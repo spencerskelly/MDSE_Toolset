@@ -21,3 +21,5 @@ Do not merge or release merely because development validation succeeds. Do not t
 
 GitHub notification preferences are personal settings; this process reduces redundant workflow runs without suppressing legitimate failures. Use Actions and the PR as the status/evidence source. Keep actionable failure notifications enabled. No repository automation can guarantee a specific number of emails. During cutover the old default branch may not yet expose manual dispatch; use qualification/* for deliberate runs.
 
+
+For a specific native provider investigation, use an immutable `investigation/windows-provider/<milestone>` branch. This runs only the current-source synthetic Windows/Node-API/Core/lease/private-stage and pinned Electron experiment, with a read-only token and detached temporary worktree. It does not run the known failing production Windows suite on each development push, replace native qualification, publish any provider to operational packages, or authorize installation. Historical frozen provider experiments remain in full qualification until current-source evidence is reviewed.

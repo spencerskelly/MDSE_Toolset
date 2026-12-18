@@ -1,8 +1,9 @@
 # Build and load an isolated, unsigned synthetic addon. Never install it.
 [CmdletBinding()]
-param()
+param([switch]$CurrentSource)
 $ErrorActionPreference = 'Stop'
 if (-not $IsWindows) { throw 'Windows required' }
+if ($CurrentSource -and ($env:GITHUB_ACTIONS -ne 'true' -or $env:GITHUB_REPOSITORY -ne 'spencerskelly/MDSE_Toolset' -or $env:GITHUB_REF -notlike 'refs/heads/investigation/windows-provider/*')) { throw 'Current-source provider investigation requires its dedicated synthetic CI branch' }
 $node = (Get-Command node -CommandType Application | Select-Object -First 1).Source
 $nodeDir = Split-Path -Parent $node
 $gyp = Join-Path $nodeDir 'node_modules/npm/node_modules/node-gyp/bin/node-gyp.js'
@@ -50,7 +51,7 @@ try {
     & $node --no-warnings (Join-Path $src 'core-writer.test.mjs') $binary $hash
     if ($LASTEXITCODE -ne 0) { throw "Native-backed Core evidence writer failed: $LASTEXITCODE" }
     if ($env:GITHUB_ACTIONS -eq 'true') {
-        & (Join-Path $PSScriptRoot 'windows-core-provider-candidate.test.ps1') -Binary $binary -Sha256 $hash
+        & (Join-Path $PSScriptRoot 'windows-core-provider-candidate.test.ps1') -Binary $binary -Sha256 $hash -CurrentSource:$CurrentSource
     }
     # Retain only the tested binary for the dependent same-run CI job.
     # Not a release artifact. Local invocations keep no binary.
