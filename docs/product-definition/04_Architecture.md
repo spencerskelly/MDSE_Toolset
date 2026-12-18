@@ -15,3 +15,15 @@
 Target: independent local vault clones; private internal GitLab controls shared model changes and approvals; SharePoint only for supporting files. User-local state stays local. Development source lives separately from engineering vaults.
 
 Initially retain inherited source paths to avoid breaking build-time dependencies. Refactor only after a demonstrated baseline. External interfaces and ownership belong in component READMEs. Changes to implementation preserving contracts do not need a separate decision record.
+
+## Maintainer and runtime boundaries
+
+Prefer TypeScript and shared core logic; keep the engineering desktop/browser workflow free from requiring users to install Python or Java for ordinary operations (maintainer/IT tools may use them). Prefer native Obsidian representations, then conventional Markdown/YAML; introduce custom syntax only where required. Workbench owns UI/navigation, disposable indexing, review disposition and schema-valid editing; Importer owns source translation, naming/identity allocation subject to the data contract, import evidence and reconciliation; Bootstrap owns safe activation/repair and verified actor resolution; Base Vault owns runtime payload and governed configuration. None may redefine semantic contracts implicitly. Maintain the [Importer specification](../../tools/importer/SPEC.md) as the translation contract: read QEAX directly rather than requiring intermediate CSV translation. Routine implementation changes need tests and interface documentation, not historical decision records.
+
+## Managed base and dependency policy
+
+Importer and base payload are a matched toolset release, checked before planning/writing. The build produces an explicit versioned plugin inventory; candidates may pin candidate components and must be labeled evaluation-only, while a qualified distribution pins only its reviewed release components. Never select a different plugin by an implicit latest-version lookup.
+
+Current managed stack: Bootstrap, Workbench, Testbench and pinned vendor Templater 2.25.0, Advanced Canvas 7.1.0, Obsidian Git 2.40.0 and Inkling 1.0.1. Vendor payloads remain unmodified from their approved release; dependency changes require source/license/security and functional review. Bases and Workbench replace Dataview; do not reintroduce it without a demonstrated requirement. The base builder and plugin lock carry actual version, source, license, governed settings and SHA-256 file hashes, not unavailable payload placeholders. The managed core plugin set enables bases, canvas, properties, file-explorer and command-palette; built-in Templates is off. Installation seeds plugin data; updates preserve user-owned data. Bootstrap may merge only explicitly governed keys, retaining other user settings. Third-party notices accompany the runtime.
+
+After local Obsidian trust and layout, Bootstrap checks all locked files, enables only matching managed plugins, merges governed settings, reconciles required/prohibited core plugins and reports results. Missing or mismatched plugins stay disabled and are identified. It never downloads. The Check and repair this vault command reruns these checks.

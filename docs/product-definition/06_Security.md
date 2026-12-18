@@ -7,3 +7,13 @@ Use least privilege, corporate authentication, approved credential stores and ve
 Browser importer is offline by design; managed vault write policy must not be bypassed. External network access, third-party code, Obsidian plugin permissions, AI-assisted workflows and telemetry must be inventoried and reviewed by IT. No claim of absence of network traffic without source and runtime evidence.
 
 Controls for dependency scanning, secret detection, licenses, SBOM and build provenance are release deliverables, not assumed implemented. Windows durability failures are holds; do not weaken or bypass safeguards.
+
+## Collaboration identity and publication
+
+Internal GitLab is the target authority for shared engineering models and authenticated review of the exact approved change; protected main records the released vault baseline. Only authorized roles may approve/merge; author cannot be sole approver. Enforce this server-side, including direct-write denial and stale-approval policy; configure reviewer count/roles/branch topology with IT. Jira is tracking only; retain historical approval evidence.
+
+Each user uses a separate local Git clone outside sync roots; new vaults target collaboration: git. SharePoint/OneDrive hold supporting files only. Legacy SharePoint modes/identities require reviewed migration; never flip the marker silently. Importer, Bootstrap, Workbench and Testbench must bind a stable unique author code to the authenticated GitLab account while preserving existing UIDs and codes. Typed names, local Git name/email, shared vault author values and local person selections are not authentication. Missing, ambiguous or mismatched identity blocks governed publication. Retain historical person notes; local drafts, settings and recovery are private. Obsidian trust is local. GitLab desktop integration and the legacy migration are unqualified targets.
+
+## Development data boundary
+
+Apply the [public data policy](../PUBLIC_DATA_POLICY.md) to all development branches, logs, issues, fixtures, artifacts and exports, regardless of visibility. Do not import actual company engineering information, protected source IDs, private ledgers, credentials, or reconstructable derived records into this repository. Use synthetic fixtures and reviewed non-proprietary abstractions; real engineering ingestion and equivalence evaluation occur only in authorized private/local storage. Screening is a backstop, not a confidentiality guarantee. A standard/parser pass does not authorize release or certify fidelity of private imported data.

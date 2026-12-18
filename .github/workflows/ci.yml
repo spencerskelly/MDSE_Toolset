@@ -33,6 +33,10 @@ jobs:
           node-version-file: .nvmrc
       - name: Ruleset format and register CSV are current
         run: npm run check:rules
+      - name: Check transitional constraint reconciliation
+        run: |
+          node --test migration/check-constraints.test.mjs
+          node migration/check-constraints.mjs
       - name: Core library unit tests
         run: npm run test:core
       - name: Single-file importer is rebuilt from source

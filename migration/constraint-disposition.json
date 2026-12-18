@@ -1,0 +1,350 @@
+{
+  "schema": 1,
+  "sourceSnapshot": "7428563311d4078d33fb79f0e8aabe0e2faac7da",
+  "inventorySha256": "5b1146d666e15adce9cdb2c90899c2c87b672349b957bbde1c683bc7dd9788da",
+  "scope": "Temporary migration evidence; not requirements authority or implementation/qualification evidence.",
+  "rows": [
+    {
+      "id": "AIP-001",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "AI-assisted preparation"
+    },
+    {
+      "id": "AIP-002",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "AI-assisted preparation"
+    },
+    {
+      "id": "AIP-003",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "AI-assisted preparation"
+    },
+    {
+      "id": "AIP-004",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "AI-assisted preparation"
+    },
+    {
+      "id": "BAS-001",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Managed base and dependency policy"
+    },
+    {
+      "id": "BAS-002",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Managed base and dependency policy"
+    },
+    {
+      "id": "BAS-003",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Managed base and dependency policy"
+    },
+    {
+      "id": "BAS-004",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Managed base and dependency policy"
+    },
+    {
+      "id": "BAS-012",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Managed base and dependency policy"
+    },
+    {
+      "id": "BAS-013",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Vault layout and external evidence"
+    },
+    {
+      "id": "BAS-014",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Vault layout and external evidence"
+    },
+    {
+      "id": "BOO-001",
+      "status": "review",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Managed base and dependency policy",
+      "note": "Historical provisional Fileclass/Breadcrumbs and Dataview references do not authorize adding plugins. Current pinned stack retained; reconcile any residual dependency references and verify license/security disposition."
+    },
+    {
+      "id": "BOO-007",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Managed base and dependency policy"
+    },
+    {
+      "id": "BOO-008",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Collaboration identity and publication"
+    },
+    {
+      "id": "DAT-001",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Development data boundary"
+    },
+    {
+      "id": "DAT-002",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Development data boundary"
+    },
+    {
+      "id": "GOV-002",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Maintainer and runtime boundaries"
+    },
+    {
+      "id": "GOV-008",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Maintainer and runtime boundaries"
+    },
+    {
+      "id": "GOV-009",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Maintainer and runtime boundaries"
+    },
+    {
+      "id": "GOV-010",
+      "status": "superseded",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Release authority and change control",
+      "note": "The old Current State note, mdse-release.yaml and check-release.py are not in the selected runtime. Product Definition and actual version/build metadata replace them."
+    },
+    {
+      "id": "GOV-012",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Maintainer and runtime boundaries"
+    },
+    {
+      "id": "GOV-017",
+      "status": "mapped",
+      "document": "docs/product-definition/01_Product.md",
+      "heading": "Model authority and scope"
+    },
+    {
+      "id": "GOV-019",
+      "status": "mapped",
+      "document": "docs/product-definition/01_Product.md",
+      "heading": "Model authority and scope"
+    },
+    {
+      "id": "GOV-020",
+      "status": "mapped",
+      "document": "docs/product-definition/01_Product.md",
+      "heading": "Model authority and scope"
+    },
+    {
+      "id": "GOV-021",
+      "status": "mapped",
+      "document": "docs/product-definition/01_Product.md",
+      "heading": "Model authority and scope"
+    },
+    {
+      "id": "GOV-022",
+      "status": "mapped",
+      "document": "docs/product-definition/01_Product.md",
+      "heading": "Model authority and scope"
+    },
+    {
+      "id": "GOV-023",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Maintainer verification expectations"
+    },
+    {
+      "id": "GOV-024",
+      "status": "superseded",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Maintainer verification expectations",
+      "note": "Replace the historical self-model dependency with representative synthetic fixtures under the agreed independent rebaseline; same semantic and verification expectations."
+    },
+    {
+      "id": "GOV-027",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Collaboration identity and publication"
+    },
+    {
+      "id": "GOV-030",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Collaboration identity and publication"
+    },
+    {
+      "id": "GOV-032",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Collaboration identity and publication"
+    },
+    {
+      "id": "GOV-033",
+      "status": "superseded",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Release authority and change control",
+      "note": "User-approved product-led rebaseline replaces historical decision precedence; no change to owner approval for scope, semantics or security."
+    },
+    {
+      "id": "GOV-034",
+      "status": "review",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Maintainer verification expectations",
+      "note": "No arbitrary test-only caps. Audit historical 25-row panel, canvas warning, 150-character part filename and vault reader bounds against current source and explicit safety limits; preserve behavior until reviewed."
+    },
+    {
+      "id": "GOV-035",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Guarded transaction and property invariants"
+    },
+    {
+      "id": "GOV-036",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Local databases, shared shards and run reports"
+    },
+    {
+      "id": "GOV-037",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Guarded transaction and property invariants"
+    },
+    {
+      "id": "GOV-038",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Collaboration identity and publication"
+    },
+    {
+      "id": "PLM-001",
+      "status": "review",
+      "document": "docs/product-definition/01_Product.md",
+      "heading": "External engineering systems",
+      "note": "Retain the source authority requirement; reconcile PDM-issued identifiers versus MDSE allocation adapters and present workflows before changing behavior."
+    },
+    {
+      "id": "PLM-002",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Deferred document intake and delivery"
+    },
+    {
+      "id": "PLM-003",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Deferred document intake and delivery"
+    },
+    {
+      "id": "PLM-004",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Deferred document intake and delivery"
+    },
+    {
+      "id": "PLM-005",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Deferred stakeholder publishing"
+    },
+    {
+      "id": "PLM-006",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Deferred stakeholder publishing"
+    },
+    {
+      "id": "PLM-007",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Deferred stakeholder publishing"
+    },
+    {
+      "id": "PLM-008",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Deferred stakeholder publishing"
+    },
+    {
+      "id": "PLM-009",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Validation planning and execution"
+    },
+    {
+      "id": "TBN-001",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Validation planning and execution"
+    },
+    {
+      "id": "TBN-002",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Validation planning and execution"
+    },
+    {
+      "id": "TBN-003",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Local databases, shared shards and run reports"
+    },
+    {
+      "id": "TBN-004",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Validation planning and execution"
+    },
+    {
+      "id": "TBN-005",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Local databases, shared shards and run reports"
+    },
+    {
+      "id": "TBN-006",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Validation planning and execution"
+    },
+    {
+      "id": "TST-001",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Maintainer verification expectations"
+    },
+    {
+      "id": "TST-002",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Maintainer verification expectations"
+    },
+    {
+      "id": "TST-003",
+      "status": "mapped",
+      "document": "docs/product-definition/01_Product.md",
+      "heading": "Model authority and scope"
+    },
+    {
+      "id": "TST-010",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Local databases, shared shards and run reports"
+    }
+  ]
+}

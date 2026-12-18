@@ -33,3 +33,7 @@ The source snapshot commit is 7428563311d4078d33fb79f0e8aabe0e2faac7da. The tran
 The one-time transfer workflow is retired from the imported review branch. Retain the inventory and migration scripts as temporary evidence until rebaseline qualification is complete; ongoing data screening is a read-only CI/local check.
 
 Candidate 0.20.105 source and regenerated runtime: 816c0b3c07d9c39ba4877ff09a042132aeb88568. [Paired build and synthetic upgrade evidence](https://github.com/spencerskelly/MDSE_Toolset/actions/runs/50245029445): 626 targeted Node tests passed, TypeScript and generated-artifact checks passed, 17 protected synthetic files preserved, zero generic public-data holds. This is not native desktop or production acceptance. The temporary paired rebuild workflow is retired; normal PR verification remains required.
+
+## Constraint reconciliation
+
+The first pass consolidates governance, data policy, base/deployment, AI, validation and lifecycle workflow rules into the living Product Definition. See `migration/constraint-disposition.json` and run `node migration/check-constraints.mjs` to check source identity, unique dispositions and target headings. `--require-complete` deliberately fails while constraints are unreviewed or held. Retire both the transitional inventory and reconciliation map only after complete review; do not distribute them as user or IT source guidance. This pass does not change software behavior, activate deferred features or establish qualification.

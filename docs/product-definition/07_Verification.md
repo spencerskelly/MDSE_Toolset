@@ -11,3 +11,11 @@ Failure of a mandatory gate blocks production release; it does not prohibit work
 ## Acceptance register
 
 The machine-readable [acceptance register](../../testing/acceptance/register.json) retains all 26 baseline gate IDs and procedures. It traces to current MDSE requirement IDs rather than a historical decision log. Run `node scripts/check-acceptance.mjs` to validate the register and `--require-pilot` or `--require-production` to enforce readiness. These commands validate recorded evidence, not execute acceptance procedures. All inherited gates remain pending until qualified against a reviewed source. Adding or changing requirements must preserve appropriate gate coverage.
+
+## Maintainer verification expectations
+
+Retain original regression tests for carried code. New code requires appropriate tests that run in CI; do not weaken tests to pass a candidate. Distinguish definition maturity, implementation evidence, behavioral verification and deployment qualification; successful parsing/normalization cannot certify real-source equivalence. Use synthetic representative models for toolset regression and apply the same authority/validation checks as end-user models. Preserve the prior 10,000-note Workbench semantic-cache completion/memory smoke requirement (not a timing benchmark); confirm it executes on candidate CI. Benchmark additional volumes and desktop performance without replacing existing safety bounds. Temporary development limits should not become product constraints; existing reviewed limits and cycle/security guards remain until reconciled.
+
+## Release authority and change control
+
+The living Product Definition and operational contracts guide development. Current reviewed release metadata, component manifests, generated artifact checks and source/qualification manifests establish software build identity. The retired methodology-workspace registry is not needed by the new baseline. Change conflicting current requirements through review and owner approval where applicable; historical logs are evidence, not overriding instructions. Ordinary changes use reviewed code, tests and the applicable documentation, without separate decision records.
