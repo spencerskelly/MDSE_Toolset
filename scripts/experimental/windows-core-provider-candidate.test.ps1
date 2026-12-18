@@ -25,6 +25,7 @@ try {
         if ($CurrentSource) {
             # Use the actual candidate source, not frozen 0.20.66 version metadata.
             # The detached checkout and provider are synthetic; nothing is published.
+            # Current-source Core, lease and stage code are committed; adapt only test fixtures.
             Invoke-Checked node @('scripts/experimental/windows-node-api/private-stage-candidate.mjs',$Binary,$Sha256,'--current-source')
             Invoke-Checked node @('scripts/experimental/windows-node-api/lease-candidate.mjs',$Binary,$Sha256,'--current-source')
             Invoke-Checked npm.cmd @('ci','--no-audit','--no-fund')

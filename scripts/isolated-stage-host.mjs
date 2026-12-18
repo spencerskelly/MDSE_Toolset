@@ -35,29 +35,30 @@ function stageRecord(p){
  const value=JSON.parse(text);if(!value||typeof value!=="object"||Array.isArray(value))throw Error("Invalid private stage record");
  return {value,hash:stageHash(b)};
 }
-function syncDir(p){const fd=openSync(p,"r");try{fsyncSync(fd);}finally{closeSync(fd);}}
-function safeDir(p){
- if(!existsSync(p)){mkdirSync(p,{mode:0o700});syncDir(dirname(p));}
- const st=lstatSync(p);if(!st.isDirectory()||st.isSymbolicLink())throw Error("Unsafe local staging directory");
+function safeDir(p,syncDir,provider){
+ if(!existsSync(p)){syncDir(dirname(p));mkdirSync(p,{mode:0o700});syncDir(dirname(p));provider?.registerCreatedDirectory(p);}
+ const st=lstatSync(p);if(!st.isDirectory()||st.isSymbolicLink())throw Error("Unsafe local staging directory");syncDir(p);
 }
-function exclusive(p,bytes){
- const fd=openSync(p,"wx",0o600);try{writeFileSync(fd,bytes);fsyncSync(fd);}finally{closeSync(fd);}syncDir(dirname(p));
+function exclusive(p,bytes,syncDir){
+ syncDir(dirname(p));const fd=openSync(p,"wx",0o600);try{writeFileSync(fd,bytes);fsyncSync(fd);}finally{closeSync(fd);}syncDir(dirname(p));
 }
 function readJson(p){
  if(!existsSync(p))return null;
  const st=lstatSync(p);if(!st.isFile()||st.isSymbolicLink()||st.size>32*1024*1024)throw Error("Unsafe or oversized local record");
  return JSON.parse(readFileSync(p,"utf8"));
 }
-export function isolatedStageHost(root,{planPath,validate}){
+export function isolatedStageHost(root,{planPath,validate,directoryProvider}){
  root=realpathSync(root);
  const env={...process.env,GIT_TERMINAL_PROMPT:"0",GCM_INTERACTIVE:"Never"};
  for(const k of Object.keys(env))if(k.startsWith("GIT_")&&!["GIT_TERMINAL_PROMPT"].includes(k))delete env[k];
  const git=(args,{index,input}={})=>execFileSync("git",["--no-optional-locks","--literal-pathspecs","-c","core.fsmonitor=false","-c","core.splitIndex=false","-c","core.sparseCheckout=false","-c","protocol.ext.allow=never","-c","protocol.file.allow=never","-C",root,...args],{encoding:"utf8",env:index?{...env,GIT_INDEX_FILE:index}:env,input,timeout:15000,maxBuffer:32*1024*1024,stdio:["pipe","pipe","pipe"]});
  if(!sameGitDirectory(fs,git(["rev-parse","--show-toplevel"]).trim(),root))throw Error("Workspace must be Git root");
  // Store under the actual per-worktree Git directory, never a publishable vault path.
- const gitDir=realpathSync(git(["rev-parse","--absolute-git-dir"]).trim()),base=join(gitDir,"mdse-private-stage");
- assertDirectoryDurability(fs,gitDir); // private preparation needs durable intent
- safeDir(base);if(existsSync(join(base,"workspace-lease.json")))throw Error("Legacy staging lease exists; inspect before migration");
+ const gitDir=fs.realpathSync.native(git(["rev-parse","--absolute-git-dir"]).trim()),base=join(gitDir,"mdse-private-stage");
+ if(directoryProvider&&!sameGitDirectory(fs,directoryProvider.canonicalRoot,gitDir))throw Error("Private stage provider root mismatch");
+ const syncDir=p=>{if(directoryProvider&&!sameGitDirectory(fs,directoryProvider.canonicalRoot,gitDir))throw Error("Private stage provider root mismatch");assertDirectoryDurability(fs,p,directoryProvider);};
+ syncDir(gitDir); // private preparation needs durable intent
+ safeDir(base,syncDir,directoryProvider);if(existsSync(join(base,"workspace-lease.json")))throw Error("Legacy staging lease exists; inspect before migration");
  const opDir=id=>{
   if(!validId(id))throw Error("Invalid operation ID");
   const parent=lstatSync(base);if(!parent.isDirectory()||parent.isSymbolicLink())throw Error("Unsafe private staging root");
@@ -152,10 +153,10 @@ export function isolatedStageHost(root,{planPath,validate}){
    const last=await previewRecovery(approved.id);
    if(!sameStage(first,last))throw Error("Private staging recovery preview changed");
    await assertOwned();
-   assertDirectoryDurability(fs,opDir(approved.id));
+   syncDir(opDir(approved.id));
    const result={...last,actor,reason:reason.trim(),at:new Date().toISOString()};
    const dest=record(approved.id,"resolution"),body=JSON.stringify(result);
-   exclusive(dest,body);
+   exclusive(dest,body,syncDir);
    if(!sameStage(stageRecord(dest).value,result)||!await stageHistory(approved.id))throw Error("Private staging resolution readback failed");
    return result;
   });
@@ -164,20 +165,31 @@ export function isolatedStageHost(root,{planPath,validate}){
   lease,assertWorkspaceReady:async()=>{if(!coordination.managed())throw Error("Managed workspace enrollment required for private staging");await assertWorkspaceJournalReady(fs,pathModule,root,()=>({execFileSync}));},snapshot,validate:async plan=>validate(plan),readPlan:async()=>readJson(planPath),
   hashBlob:async text=>git(["hash-object","--no-filters","--stdin"],{input:text}).trim(),
   prepare:async intent=>{for(const id of stageInventory()){try{if(!await stageHistory(id))throw Error("Missing terminal evidence");}catch(e){throw Error("Unresolved private staging operation: "+id+" — "+e.message);}}
-   mkdirSync(opDir(intent.id),{mode:0o700});syncDir(base);exclusive(record(intent.id,"intent"),JSON.stringify(intent));},
+   syncDir(base);const dir=opDir(intent.id);mkdirSync(dir,{mode:0o700});syncDir(base);directoryProvider?.registerCreatedDirectory(dir);syncDir(dir);exclusive(record(intent.id,"intent"),JSON.stringify(intent),syncDir);},
   readIntent:async id=>readJson(record(id,"intent")),
   buildPrivateIndex:async(id,before,path,oid,text)=>{
    const privateIndex=join(opDir(id),"index");
-   const bytes=readIndex();exclusive(privateIndex,bytes);
+   syncDir(opDir(id));const bytes=readIndex();exclusive(privateIndex,bytes,syncDir);
    if(git(["ls-files","--stage","-z"],{index:privateIndex})!==before.index)throw Error("Copied index differs from reviewed index");
    if(git(["hash-object","-w","--no-filters","--stdin"],{input:text}).trim()!==oid)throw Error("Candidate object mismatch");
    const zero="0".repeat(oid.length);
-   git(["update-index","-z","--index-info"],{index:privateIndex,input:"0 "+zero+"\t"+path+"\0"+"100644 "+oid+"\t"+path+"\0"});
-   const fd=openSync(privateIndex,"r");try{fsyncSync(fd);}finally{closeSync(fd);}syncDir(opDir(id));
+   syncDir(opDir(id));git(["update-index","-z","--index-info"],{index:privateIndex,input:"0 "+zero+"\t"+path+"\0"+"100644 "+oid+"\t"+path+"\0"});
+   syncDir(opDir(id));
+   const prior=stageRead(privateIndex),identity=lstatSync(privateIndex,{bigint:true});
+   if(prior===null||!identity.isFile()||identity.isSymbolicLink()||identity.nlink!==1n||identity.ino===0n||existsSync(privateIndex+".lock"))throw Error("Private index unavailable or unsafe before flush");
+   const sameIdentity=s=>s.isFile()&&!s.isSymbolicLink()&&s.nlink===1n&&s.dev===identity.dev&&s.ino===identity.ino&&s.size===identity.size&&s.mtimeNs===identity.mtimeNs&&s.ctimeNs===identity.ctimeNs;
+   const fd=openSync(privateIndex,"r+"); // Existing private file only; no creation, truncation or data write.
+   try{if(!sameIdentity(fs.fstatSync(fd,{bigint:true})))throw Error("Private index identity changed before file flush");
+    try{fsyncSync(fd);}catch(e){if(directoryProvider)console.error("MDSE-STAGE-INDEX-FLUSH refused: "+String(e.code??"unknown"));throw e;}
+    if(!sameIdentity(fs.fstatSync(fd,{bigint:true})))throw Error("Private index identity changed after file flush");
+   }finally{closeSync(fd);}
+   syncDir(opDir(id));const after=stageRead(privateIndex);
+   if(after===null||!after.equals(prior)||!sameIdentity(lstatSync(privateIndex,{bigint:true}))||existsSync(privateIndex+".lock"))throw Error("Private index changed during durable flush");
+   if(directoryProvider)console.log("MDSE-STAGE-INDEX-FLUSH passed "+id);
    if(!readIndex().equals(bytes))throw Error("Live index bytes changed");
    return git(["ls-files","--stage","-z"],{index:privateIndex});
   },
-  finish:async outcome=>exclusive(record(outcome.id,"outcome"),JSON.stringify(outcome)),
+  finish:async outcome=>exclusive(record(outcome.id,"outcome"),JSON.stringify(outcome),syncDir),
   readOutcome:async id=>readJson(record(id,"outcome")),
   inspect:()=>stageInventory().map(id=>({id,intent:stageRecord(record(id,"intent")).value,outcome:stageRecord(record(id,"outcome")).value,resolution:stageRecord(record(id,"resolution")).value})),
   previewRecovery,recordRecovery,

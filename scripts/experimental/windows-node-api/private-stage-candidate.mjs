@@ -27,7 +27,7 @@ function edit(file,changes){
  for(const [a,b] of changes){assert.equal(s.split(a).length,2,"Changed anchor: "+a);s=s.replace(a,b);}
  fs.writeFileSync(file,s);
 }
-edit("scripts/isolated-stage-host.mjs",[
+if(!current)edit("scripts/isolated-stage-host.mjs",[
  ['const gitDir=realpathSync(git(["rev-parse","--absolute-git-dir"]).trim()),base=join(gitDir,"mdse-private-stage");',
   'const gitDir=fs.realpathSync.native(git(["rev-parse","--absolute-git-dir"]).trim()),base=join(gitDir,"mdse-private-stage");'],
  ['function syncDir(p){const fd=openSync(p,"r");try{fsyncSync(fd);}finally{closeSync(fd);}}\nfunction safeDir(p){',

@@ -18,6 +18,7 @@ else{
 }
 const file="tools/core/src/workspace_coordination.ts";
 let s=fs.readFileSync(file,"utf8");
+if(!current){
 function edit(a,b){assert.equal(s.split(a).length,2,"Changed anchor: "+a);s=s.replace(a,b);}
 edit('export function workspaceCoordination(fs:WorkspaceFs,path:WorkspacePath,root:string){',
  'export function workspaceCoordination(fs:WorkspaceFs,path:WorkspacePath,root:string,leaseProvider?:DirectoryDurabilityPort){');
@@ -50,6 +51,7 @@ edit('   if(JSON.stringify(await read())!==JSON.stringify(record))throw Error("L
 '   // The lease removal is already durably flushed. A resurrected guard is conservative.\n'+
 '   fs.unlinkSync(releaseGuard);flushLeaseDir(folder);');
 fs.writeFileSync(file,s);
+}
 const names=["normal","competing","unavailable","wrong-root","acquire-flush","release-intent-flush","release-unlink-flush","guard-cleanup-flush","replacement","ownership"];
 const results=[];
 for(const name of names){

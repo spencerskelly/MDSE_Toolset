@@ -21,9 +21,9 @@ export function assertCurrentCandidate(stage){
  assert.equal(git("diff","--cached","--name-only"),"");
  assert.equal(git("ls-files","--others","--exclude-standard"),"");
  assert.equal(fs.readFileSync("package.json","utf8").trim(),git("show","HEAD:package.json"));
- const expected=[]; // Core port is now committed; only staging/lease experiments may patch the checkout.
+ const expected=[]; // Core, lease and staging interfaces are committed; only synthetic test fixtures may change.
  assert(["stage","lease"].includes(stage));
- if(stage==="lease")expected.push("scripts/isolated-stage-host.mjs","tools/core/test/isolated_stage.test.mjs");
+ if(stage==="lease")expected.push("tools/core/test/isolated_stage.test.mjs");
  const actual=git("diff","--name-only","HEAD").split(/\r?\n/).filter(Boolean).sort();
  assert.deepEqual(actual,expected.sort(),"Unexpected disposable candidate changes");
  console.log("Current-source synthetic boundary "+stage+" at "+process.env.GITHUB_SHA);

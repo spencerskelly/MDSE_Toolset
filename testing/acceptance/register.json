@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "reviewedSource": "a9347c8632daf4c89c0b6981cd60dcd76f0fef29",
-  "candidate": "0.20.109",
+  "reviewedSource": "e8493eef45ba32874cc643a2b06f18b552d2d2ac",
+  "candidate": "0.20.110",
   "rows": [
     {
       "id": "AC-001",
@@ -392,5 +392,5 @@
       ]
     }
   ],
-  "status": "Paired build and quantity preview browser checks passed; full qualification and acceptance remain pending."
+  "status": "Core provider interface paired development verification passed; native production acceptance pending."
 }

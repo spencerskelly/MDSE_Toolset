@@ -78,8 +78,11 @@ export function inspectWorkspaceEnrollmentJournal(fs:WorkspaceFs,path:WorkspaceP
   return {state:"complete" as const,detail:"Enrollment terminal evidence verified; not release approval",intent:i};
  }catch(e){return held(e instanceof Error?e.message:String(e));}
 }
-export function workspaceCoordination(fs:WorkspaceFs,path:WorkspacePath,root:string){
+export function workspaceCoordination(fs:WorkspaceFs,path:WorkspacePath,root:string,leaseProvider?:DirectoryDurabilityPort){
  const canonical=fs.realpathSync(root),folder=path.join(canonical,".mdse"),marker=path.join(canonical,WORKSPACE_COORDINATION_MARKER),lock=path.join(canonical,WORKSPACE_LEASE_PATH),policy=path.join(canonical,WORKSPACE_ENROLLMENT_POLICY);
+ const releaseGuard=path.join(folder,"workspace-lease-release.json");
+ const flushLeaseDir=(p:string)=>{if(leaseProvider){if(fs.realpathSync.native(leaseProvider.canonicalRoot)!==fs.realpathSync.native(canonical))throw Error("Lease provider root mismatch");assertDirectoryDurability(fs,p,leaseProvider);}};
+ function assertNoReleaseGuard(){if(coordinationStat(fs,folder)){exactName(folder,"workspace-lease-release.json");if(coordinationStat(fs,releaseGuard))throw Error("Workspace lease release held; explicit reconciliation required");}}
  function exactName(parent:string,name:string){
   if(fs.readdirSync(parent).some(n=>n!==name&&n.normalize("NFKC").toLowerCase()===name.normalize("NFKC").toLowerCase()))throw Error("Workspace enrollment path alias: "+name);
  }
@@ -91,7 +94,7 @@ export function workspaceCoordination(fs:WorkspaceFs,path:WorkspacePath,root:str
  function checkFolder(create=false){
   exactName(canonical,".mdse");
   let st=coordinationStat(fs,folder);
-  if(!st&&create){try{fs.mkdirSync(folder,{mode:0o700});}catch(e){if((e as NodeJS.ErrnoException).code!=="EEXIST")throw e;}st=coordinationStat(fs,folder);}
+  if(!st&&create){flushLeaseDir(canonical);try{fs.mkdirSync(folder,{mode:0o700});}catch(e){if(leaseProvider||(e as NodeJS.ErrnoException).code!=="EEXIST")throw e;}flushLeaseDir(canonical);leaseProvider?.registerCreatedDirectory(folder);st=coordinationStat(fs,folder);}
   if(st&&(!st.isDirectory()||st.isSymbolicLink()))throw Error("Unsafe workspace coordination folder");
  }
  function enrollmentSnapshot(){
@@ -131,25 +134,38 @@ export function workspaceCoordination(fs:WorkspaceFs,path:WorkspacePath,root:str
   if(coordinationStat(fs,folder))exactName(folder,"workspace-coordination.json");
   return !!(coordinationStat(fs,marker)||coordinationStat(fs,policy)||coordinationStat(fs,path.join(canonical,".git"))||coordinationStat(fs,path.join(canonical,WORKSPACE_ENROLLMENT_JOURNAL)));
  }
- const read=async():Promise<WorkspaceLeaseRecord|null>=>{
+ const readLease=():WorkspaceLeaseRecord|null=>{
   checkFolder();if(coordinationStat(fs,folder))exactName(folder,"workspace-lease.json");const raw=coordinationRead(fs,lock);if(raw===null)return null;
   const r=JSON.parse(raw) as WorkspaceLeaseRecord;
   if(!r||r.schema!==1||!/^[A-Za-z0-9_-]{12,100}$/.test(r.id)||!/^[A-Za-z0-9_-]{3,80}$/.test(r.actor)||typeof r.operation!=="string"||!/^[A-Za-z0-9_-]{1,100}$/.test(r.operation)||typeof r.at!=="string"||!Number.isFinite(Date.parse(r.at)))throw Error("Invalid workspace lease; inspect before proceeding");
   return r;
  };
+ const read=async():Promise<WorkspaceLeaseRecord|null>=>{checkFolder();assertNoReleaseGuard();return readLease();};
  const store:WorkspaceLeaseStore={
   acquire:async(record)=>{
-   checkFolder(true);exactName(folder,"workspace-lease.json");
+   checkFolder();assertNoReleaseGuard();flushLeaseDir(canonical);checkFolder(true);flushLeaseDir(folder);assertNoReleaseGuard();exactName(folder,"workspace-lease.json");
    let fd:number;
    try{fd=fs.openSync(lock,"wx",0o600);}catch(e){if((e as NodeJS.ErrnoException).code==="EEXIST")return false;throw e;}
    try{fs.writeFileSync(fd,JSON.stringify(record));fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
-   // Do not claim power-loss durability of the directory entry on every OS.
+   flushLeaseDir(folder);assertNoReleaseGuard();
+   if(leaseProvider&&JSON.stringify(readLease())!==JSON.stringify(record))throw Error("Lease readback changed; preserve evidence");
    return true;
   },
   read,
   release:async record=>{
    if(JSON.stringify(await read())!==JSON.stringify(record))throw Error("Lease changed; preserve current owner");
-   fs.unlinkSync(lock);
+   if(!leaseProvider){fs.unlinkSync(lock);return;}
+   flushLeaseDir(canonical);flushLeaseDir(folder);assertNoReleaseGuard();
+   if(JSON.stringify(readLease())!==JSON.stringify(record))throw Error("Lease changed; preserve current owner");
+   const body=JSON.stringify({schema:1,kind:"lease-release-intent-v1",record,authorizesWrite:false});
+   const fd=fs.openSync(releaseGuard,"wx",0o600);try{fs.writeFileSync(fd,body);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+   flushLeaseDir(folder);
+   const verifyGuard=()=>{const st=coordinationStat(fs,releaseGuard);if(!st||!st.isFile()||st.isSymbolicLink()||st.nlink!==1||coordinationRead(fs,releaseGuard)!==body)throw Error("Release evidence changed; preserve hold");};
+   verifyGuard();if(JSON.stringify(readLease())!==JSON.stringify(record))throw Error("Lease changed; preserve current owner");
+   fs.unlinkSync(lock);flushLeaseDir(folder);
+   verifyGuard();if(coordinationStat(fs,lock))throw Error("Lease appeared during release; preserve hold");
+   // The lease removal is already durably flushed. A resurrected guard is conservative.
+   fs.unlinkSync(releaseGuard);flushLeaseDir(folder);
   }
  };
  async function run<T>(actor:string,operation:string,work:()=>Promise<T>):Promise<T>{

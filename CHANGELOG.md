@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.111
+
+- Integrate explicit directory durability ports into cooperative workspace leases and private Git staging; no native activation.
+- Importer 0.20.110, Workbench 0.17.69, Testbench 0.2.34; no schema change.
+
 ### Candidate toolset 0.20.110
 
 - Integrate explicit Core directory durability port without binding a native provider or enabling Windows writes.

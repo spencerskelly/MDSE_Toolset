@@ -1,6 +1,12 @@
 {
-  "version": "0.20.109",
+  "version": "0.20.110",
   "history": [
+    {
+      "version": "0.20.110",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Integrate explicit directory durability ports into cooperative workspace leases and private Git staging; no native activation."
+    },
     {
       "version": "0.20.109",
       "date": "2026-12-18",

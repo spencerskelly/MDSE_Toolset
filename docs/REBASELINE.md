@@ -61,3 +61,5 @@ Candidate source and paired runtime: f20575a349250dc7bc476b4984ad98e944a34b9e. [
 ## Windows current-source integration
 
 Development workflow 50344346110 succeeded as one automatic run, with matching runtime and isolated Linux operational package. Focused native investigation 50349042415 passed the current-source synthetic provider, private staging, leases and same-binary Electron. Candidate 0.20.110 integrates only the tested Core interface; native host binding, target persistence and all production native gates remain open. Retain historical source evidence; no native binary shipped. See [current Windows provider](WINDOWS_PROVIDER_CURRENT.md).
+
+0.20.110 paired development validation and controlled publication passed ([run 50350388243](https://github.com/spencerskelly/MDSE_Toolset/actions/runs/50350388243)). Exact paired source e8493eef45ba32874cc643a2b06f18b552d2d2ac. Candidate 0.20.111 promotes reviewed lease and private-stage interfaces; no native activation. New development and native verification remain pending; acceptance gates stay open.

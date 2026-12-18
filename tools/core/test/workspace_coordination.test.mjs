@@ -83,3 +83,32 @@ test("enrollment change while coordinated operation runs is not reported as succ
  await assert.rejects(f.a.run("engineer","note-write",async()=>fs.unlinkSync(path.join(f.root,WORKSPACE_COORDINATION_MARKER))),/enrollment changed/);
  assert.equal(fs.existsSync(f.lock),false);
 });
+
+
+test("interrupted bound lease release holds both bound and unbound callers",async t=>{
+ const f=fixture(t),root=fs.realpathSync(f.root),guard=path.join(root,".mdse","workspace-lease-release.json");
+ const record={schema:1,id:"synthetic-lease-0001",actor:"fixture",operation:"review",at:"2026-12-18T00:00:00Z"};
+ let fail=false;
+ const provider={canonicalRoot:root,registerCreatedDirectory(){assert.fail("existing fixture folder")},flushDirectory(){
+  if(fail&&fs.existsSync(guard)&&!fs.existsSync(f.lock))throw Object.assign(Error("synthetic release refusal"),{code:"MDSE_TEST_REFUSAL"});
+ }};
+ const bound=workspaceCoordination(fs,path,root,provider);
+ assert(await bound.store.acquire(record));fail=true;
+ await assert.rejects(bound.store.release(record),/MDSE_TEST_REFUSAL/);
+ assert(!fs.existsSync(f.lock));assert(fs.existsSync(guard));
+ assert.equal(JSON.parse(fs.readFileSync(guard,"utf8")).authorizesWrite,false);
+ const second={...record,id:"synthetic-lease-0002"};
+ for(const instance of [bound,f.a,f.b]){
+  await assert.rejects(instance.store.read(),/release held/);
+  await assert.rejects(instance.store.acquire(second),/release held/);
+  assert.equal((await instance.diagnose()).state,"review");
+ }
+ assert(!fs.existsSync(f.lock));assert(fs.existsSync(guard));
+});
+test("bound lease refuses wrong root before creating any coordination record",async t=>{
+ const f=fixture(t),root=fs.realpathSync(f.root);
+ const port={canonicalRoot:path.dirname(root),registerCreatedDirectory(){assert.fail()},flushDirectory(){assert.fail("wrong root flushed")}};
+ const instance=workspaceCoordination(fs,path,root,port);
+ await assert.rejects(instance.store.acquire({schema:1,id:"synthetic-lease-0001",actor:"fixture",operation:"review",at:"2026-12-18T00:00:00Z"}),/root mismatch/);
+ assert(!fs.existsSync(f.lock));
+});

@@ -1,6 +1,6 @@
 {
   "schema": "mdse-windows-durability-inventory/1",
-  "status": "explicit-core-port-integrated-candidate-unbound",
+  "status": "explicit-core-lease-and-private-stage-ports-unbound",
   "sourceCommit": "93bf17197de57398b946e9c9ba1b9828c2683e38",
   "completeRouteAudit": false,
   "authorizesWrite": false,
@@ -41,10 +41,10 @@
     {
       "id": "WD-05",
       "source": "scripts/isolated-stage-host.mjs",
-      "anchor": "function syncDir(p)",
+      "anchor": "const syncDir=p=>",
       "operation": "Private Git stage journal and index evidence",
-      "state": "direct-bypass",
-      "action": "Unify direct directory open/sync with WD-01; preserve no live index or refs mutation."
+      "state": "explicit-port-unbound",
+      "action": "Private index host now uses shared root-bound directory port and identity-checked file flush. No production binding or live index installation."
     },
     {
       "id": "WD-06",
@@ -91,8 +91,8 @@
       "source": "tools/core/src/workspace_coordination.ts",
       "anchor": "const store:WorkspaceLeaseStore=",
       "operation": "Cooperative lease create and release",
-      "state": "separate-gap",
-      "action": "File is flushed but directory-entry persistence not claimed. Review creation, folder creation, release and stale lease semantics; do not imply lease is atomic against external writers."
+      "state": "explicit-port-unbound",
+      "action": "Bound lease creates durable release intent; all callers hold on retained guard. Unbound legacy lease remains unchanged except guard recognition; production binding and power-loss qualification pending."
     },
     {
       "id": "WD-12",
