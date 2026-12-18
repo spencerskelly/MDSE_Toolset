@@ -1807,6 +1807,531 @@
       "status": "mapped",
       "document": "docs/product-definition/05_Data_Contract.md",
       "heading": "Local databases, shared shards and run reports"
+    },
+    {
+      "id": "WKB-008",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-009",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing",
+      "note": "Retain preview, stale-baseline refusal and guarded undo. Historical all-files-or-none claim conflicts with actual transaction/recovery capability; do not claim multi-file atomicity. Verify failure and recovery paths."
+    },
+    {
+      "id": "WKB-010",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing",
+      "note": "Preserve ID/UID format, no reuse, citation and title rules; legacy shared .vault.yaml author is not authentication. Reconcile allocation with GitLab binding and server collision protection."
+    },
+    {
+      "id": "WKB-011",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-012",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-013",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-014",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-015",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-016",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-017",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-018",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-019",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-020",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-021",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-022",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-023",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context"
+    },
+    {
+      "id": "WKB-024",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-025",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-026",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-027",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-028",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context",
+      "note": "Reconcile name-first versus description-first display, truncation and fallback across note, search, canvas and table views; preserve distinct citation identity and source labels."
+    },
+    {
+      "id": "WKB-029",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation",
+      "note": "Reconcile earlier scratch-only/add-to-preview behavior with independent previews and explicit add-to-selected canvas. Validate no movement of existing cards, selected context, duplicate prevention and shared-parent layout without freezing old algorithms."
+    },
+    {
+      "id": "WKB-030",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-031",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-032",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation",
+      "note": "Reconcile earlier scratch-only/add-to-preview behavior with independent previews and explicit add-to-selected canvas. Validate no movement of existing cards, selected context, duplicate prevention and shared-parent layout without freezing old algorithms."
+    },
+    {
+      "id": "WKB-033",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context",
+      "note": "Retain accessible grouped functions and selection-driven common-related behavior; reconcile old exact selector labels and polling interval against current panel/context handling, without fixing implementation timing as a requirement."
+    },
+    {
+      "id": "WKB-034",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-035",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-036",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-037",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-038",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation",
+      "note": "Reconcile earlier scratch-only/add-to-preview behavior with independent previews and explicit add-to-selected canvas. Validate no movement of existing cards, selected context, duplicate prevention and shared-parent layout without freezing old algorithms."
+    },
+    {
+      "id": "WKB-039",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-040",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-041",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-042",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration",
+      "note": "Confirm comparison matching by note, PN and name does not align incompatible CL1/configurations or obscure quantities; retain recursive diff and non-mutating behavior."
+    },
+    {
+      "id": "WKB-043",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-044",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation",
+      "note": "Reconcile 200/212-card and >50 confirmation limits with no arbitrary test-only bounds, explicit user-selected limit and honest truncation. Preserve existing safe guard until benchmark/UX review."
+    },
+    {
+      "id": "WKB-045",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Internal structure and inherited views",
+      "note": "Qualify contextual/inherited traversal semantics, cycle safety, owner/route resolution, placeholder and visual wire behavior; reconcile historical 60/400 member display caps with performance guidance. No semantic inheritance from physical containment."
+    },
+    {
+      "id": "WKB-046",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Internal structure and inherited views"
+    },
+    {
+      "id": "WKB-047",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Internal structure and inherited views",
+      "note": "Qualify contextual/inherited traversal semantics, cycle safety, owner/route resolution, placeholder and visual wire behavior; reconcile historical 60/400 member display caps with performance guidance. No semantic inheritance from physical containment."
+    },
+    {
+      "id": "WKB-048",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Internal structure and inherited views",
+      "note": "Qualify contextual/inherited traversal semantics, cycle safety, owner/route resolution, placeholder and visual wire behavior; reconcile historical 60/400 member display caps with performance guidance. No semantic inheritance from physical containment."
+    },
+    {
+      "id": "WKB-049",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-050",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-051",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-052",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context"
+    },
+    {
+      "id": "WKB-053",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Verify definition/usage association semantics, explicit YAML-only links, derived inverse direction, approval-protected publication, candidate/bulk workflow and combined/change/missing-document views. Do not add legacy direct-main inverse commits."
+    },
+    {
+      "id": "WKB-054",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Verify definition/usage association semantics, explicit YAML-only links, derived inverse direction, approval-protected publication, candidate/bulk workflow and combined/change/missing-document views. Do not add legacy direct-main inverse commits."
+    },
+    {
+      "id": "WKB-055",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Verify definition/usage association semantics, explicit YAML-only links, derived inverse direction, approval-protected publication, candidate/bulk workflow and combined/change/missing-document views. Do not add legacy direct-main inverse commits."
+    },
+    {
+      "id": "WKB-056",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Verify definition/usage association semantics, explicit YAML-only links, derived inverse direction, approval-protected publication, candidate/bulk workflow and combined/change/missing-document views. Do not add legacy direct-main inverse commits."
+    },
+    {
+      "id": "WKB-057",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Verify definition/usage association semantics, explicit YAML-only links, derived inverse direction, approval-protected publication, candidate/bulk workflow and combined/change/missing-document views. Do not add legacy direct-main inverse commits."
+    },
+    {
+      "id": "WKB-058",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-059",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Classification review and ECO planning",
+      "note": "Reconcile old note-only ECO creation, editable approval fields, open-change detection and generated scope with authenticated branches, impact review and exact-commit approval. Define per-item review evidence before qualification."
+    },
+    {
+      "id": "WKB-060",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context",
+      "note": "Reconcile name-first versus description-first display, truncation and fallback across note, search, canvas and table views; preserve distinct citation identity and source labels."
+    },
+    {
+      "id": "WKB-061",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-062",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-063",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-064",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-065",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context"
+    },
+    {
+      "id": "WKB-066",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Classification review and ECO planning"
+    },
+    {
+      "id": "WKB-067",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Classification review and ECO planning",
+      "note": "Check category edits against source-supplied versus inferred classification, current dictionary and ownership. Preserve explicit source hints and reviewed placement; qualify multi-file undo/recovery."
+    },
+    {
+      "id": "WKB-068",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration",
+      "note": "Qualify report fields, revision-specific expansion, missing/cycle handling and Excel roundtrip; legacy =quoted-value formula output needs CSV injection review rather than unqualified reuse."
+    },
+    {
+      "id": "WKB-069",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-070",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-071",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context"
+    },
+    {
+      "id": "WKB-072",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context"
+    },
+    {
+      "id": "WKB-073",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context"
+    },
+    {
+      "id": "WKB-074",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation",
+      "note": "Reconcile 200/212-card and >50 confirmation limits with no arbitrary test-only bounds, explicit user-selected limit and honest truncation. Preserve existing safe guard until benchmark/UX review."
+    },
+    {
+      "id": "WKB-075",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Classification review and ECO planning",
+      "note": "Reconcile old note-only ECO creation, editable approval fields, open-change detection and generated scope with authenticated branches, impact review and exact-commit approval. Define per-item review evidence before qualification."
+    },
+    {
+      "id": "WKB-076",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Flow records and shared review"
+    },
+    {
+      "id": "WKB-078",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Flow records and shared review"
+    },
+    {
+      "id": "WKB-079",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Flow records and shared review"
+    },
+    {
+      "id": "WKB-080",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "External files and redline evidence"
+    },
+    {
+      "id": "WKB-081",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Flow records and shared review",
+      "note": "Reconcile flow cancellation/deletion, unfinished flow continuity across branches and exact GitLab review/merge lifecycle. Preserve existing record/evidence; no uncontrolled deletion or locally inferred approval."
+    },
+    {
+      "id": "WKB-082",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "External files and redline evidence"
+    },
+    {
+      "id": "WKB-083",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context"
+    },
+    {
+      "id": "WKB-084",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Flow records and shared review"
+    },
+    {
+      "id": "WKB-085",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "External files and redline evidence"
+    },
+    {
+      "id": "WKB-086",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "External files and redline evidence"
+    },
+    {
+      "id": "WKB-087",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "External files and redline evidence",
+      "note": "Current 0.20.105 deliberately retains editable source after export; old auto-delete requirement superseded for safety. Qualify actual desktop editor, reviewed cleanup, ECO association and superseded revision linking before completion."
+    },
+    {
+      "id": "WKB-088",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "External files and redline evidence"
+    },
+    {
+      "id": "WKB-089",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Manufacturer sourcing evidence"
+    },
+    {
+      "id": "WKB-090",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Internal structure and inherited views"
     }
   ]
 }
