@@ -1120,7 +1120,7 @@ bindOperation("genAdd","click", async () => {
     if (!vaultExists) newVaultRecovery=r.files;
     if (vaultExists) {
       if ($("toolUpd").checked) {
-        const up = await planVaultUpdate({ base: BASEVAULT, read: readVaultFile, runDate: localIso() }), taken = new Set(r.files.map((f) => f.path.toLowerCase()));
+        const up = await assertCompatibleVaultUpdate({ base: BASEVAULT, read: readVaultFile, runDate: localIso() }), taken = new Set(r.files.map((f) => f.path.toLowerCase()));
         for (const f of up.files) if (!taken.has(f.path.toLowerCase())) r.files.push(f);
         r.summaryHtml += `<h3>Toolset</h3><p>${up.status === "NO_CHANGES" ? "Already current; nothing to update." : `Updated to release ${esc(RELEASE)}: ${up.summary.add} added · ${up.summary.replace} replaced · ${up.summary.merge} merged · ${up.summary.same} already current.`}</p>`;
         log(`toolset update included: ${JSON.stringify(up.summary)}`);

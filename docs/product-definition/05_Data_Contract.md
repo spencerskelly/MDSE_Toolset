@@ -7,3 +7,5 @@ Machine-readable schemas, class tables, relationship definitions, mapping rules 
 Immutable shared receipts must be distinguished from private journals, caches and drafts. Publication scope remains a release blocker until reconciled. External supporting files require logical roots, correct revisions and provenance; do not embed secrets or personal paths in shared records.
 
 No new vault ID, part numbering scheme or schema version is introduced merely by changing development repositories.
+
+Configuration deployment does not perform schema migration. Existing schema markers must be valid and match the bundled schema before any configuration update; preserve user bytes and use an explicitly qualified migration for older or newer schema. Redline export retains the editable working copy until reviewed cleanup because external editors do not honor the workspace lease.

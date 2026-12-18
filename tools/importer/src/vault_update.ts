@@ -15,7 +15,7 @@ export type UpdateKind =
   | "json-union"      // JSON list: the base entries are added, the user's entries stay
   | "json-governed"   // JSON object: the base's keys are set, the user's other keys stay
   | "lines-union"     // line list: missing base lines are appended, nothing removed
-  | "vault-yaml"      // identity stays; only mdse_release and schema are updated
+  | "vault-yaml"      // identity and schema stay; only mdse_release is updated
   | "seed";           // written only when missing; the user may edit it
 
 export function classifyBasePath(path: string): UpdateKind {
@@ -69,8 +69,20 @@ export async function planVaultUpdate(o: UpdateInput): Promise<UpdateResult> {
   };
   const row = (path: string, action: UpdateRow["action"], kind: UpdateKind, reason: string): void => { rows.push({ path, action, kind, reason }); };
   const backups: string[] = [];
+  // Snapshot the marker once. Configuration deployment is not a model migration.
+  // Reject missing, malformed, duplicate or different installed schema before planning any writes.
+  const schemaOf = (s:string):string|null => {
+    const matches = [...s.matchAll(/^schema:[ \t]*(.*?)[ \t]*\r?$/gm)];
+    return matches.length===1 && /^mdse-vault\/\d+\.\d+$/.test(matches[0]![1]!) ? matches[0]![1]! : null;
+  };
+  const marker = Object.prototype.hasOwnProperty.call(o.base,".vault.yaml") ? await o.read(".vault.yaml") : null;
+  if(Object.prototype.hasOwnProperty.call(o.base,".vault.yaml")){
+    const to=schemaOf(o.base[".vault.yaml"]!);
+    if(!to || marker!==null && schemaOf(marker)!==to) throw Error("Vault schema differs or is invalid; explicit migration required before configuration update");
+    expected[".vault.yaml"]=marker;
+  }
   for (const path of Object.keys(o.base).sort()) {
-    const want = norm(o.base[path]!), kind = classifyBasePath(path), have0 = await o.read(path), have = have0 === null ? null : norm(have0);
+    const want = norm(o.base[path]!), kind = classifyBasePath(path), have0 = path===".vault.yaml" ? marker : await o.read(path), have = have0 === null ? null : norm(have0);
     if (have === null) { write(path, want, null); row(path, "add", kind, "missing"); continue; }
     if (have === want) { row(path, "same", kind, "already current"); continue; }
     switch (kind) {
@@ -107,7 +119,7 @@ export async function planVaultUpdate(o: UpdateInput): Promise<UpdateResult> {
       case "vault-yaml": {
         const pick = (s: string, k: string): string | undefined => new RegExp(`^${k}:\\s*(.*)$`, "m").exec(s)?.[1]?.trim();
         let text = have; const changed: string[] = [];
-        for (const k of ["mdse_release", "schema"]) {
+        for (const k of ["mdse_release"]) {
           const w = pick(want, k); if (w === undefined || pick(text, k) === w) continue;
           text = pick(text, k) === undefined ? text.replace(/\n*$/, "\n") + `${k}: ${w}\n` : text.replace(new RegExp(`^${k}:.*$`, "m"), `${k}: ${w}`); changed.push(k);
         }

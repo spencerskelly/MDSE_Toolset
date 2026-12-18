@@ -57,6 +57,12 @@ try{
   const oldRed=await oldImport("tools/workbench/src/redlines.ts"),identity={flowId:flow.flowId,guid:flow.guid,author:flow.author,at:flow.created},plan=oldRed.planRedlineCopy(part,partText,ref,identity);
   redline=plan.copyPath;partText=plan.after;flow.vals["m.link"]=redline;write(redline,new TextEncoder().encode("%PDF-1.7\nredline edited by engineer"));
  }
+ // Additional protected evidence: a completed export and a pending export intent.
+ const exportedPath="ExternalRedlines/PILOT-001/PILOT-001 DWG A RL1.pdf",exportedBytes=new TextEncoder().encode("%PDF-1.7\npreviously exported redline");
+ write(exportedPath,exportedBytes);
+ const intentPath="_ops/RedlineExports/"+flow.guid+".json";
+ if(redline)write(intentPath,JSON.stringify({schema:1,guid:flow.guid,targetUid:uid,sourceSha256:ref.sha256,copyPath:redline,copySha256:hash(await binary(redline)),root:"redlines",file:"PILOT-001/PILOT-001 DWG A RL2.pdf",size:(await binary(redline)).length,by:actor,at:now.toISOString()}));
+ partText=OX.withExtRef(partText,{...ref,root:"redlines",file:"PILOT-001/PILOT-001 DWG A RL1.pdf",sha256:hash(exportedBytes),size:exportedBytes.length,drawingRole:"redline",baseline:"A",flow:"RDL-2612-9999"});
  write(part,partText);notes.set(part,partText);
  const flowPath=OF.flowPath(flow.flowId),reportPath="Verification/Submitted-example.md";
  write(flowPath,OF.renderFlowNote(OF.flowDef("RDL"),flow));write(reportPath,OR.renderReport(run));
@@ -73,6 +79,7 @@ try{
  const pre=inventory(),protectedPaths=[...pre.keys()].filter(p=>!(p in oldBase));
  for(const p of [part,casePath,drawing,flowPath,reportPath,obsPath,OW.WB_DB_PATH,OT.TB_DB_PATH,".obsidian/plugins/mdse-workbench/data.json","Imports/Pilot-observation.json"])assert(protectedPaths.includes(p),p);
  const runDate="2026-12-09T12:00:00",plan=await assertCompatibleVaultUpdate({base:newBase,read,runDate});
+ assert(protectedPaths.includes(exportedPath));if(redline)assert(protectedPaths.includes(intentPath));
  const targets=new Set(plan.files.map(x=>x.path));for(const p of protectedPaths)assert(!targets.has(p),"Updater targeted user data: "+p);
  const host={read,record:async(p,s)=>write(p,s,"wx"),compareWrite:async(p,b,a)=>{assert.equal(await read(p),b);write(p,a,b===null?"wx":"w");}};
  if(plan.status==="WRITE_READY"){const receipt=await applyVaultDeployment(host,newBase,runDate,plan,{id:"TX-123-0123456789abcdef",actor:"pilot",context:"Synthetic compatibility",capability:"fixture compare/readback",at:now.toISOString()});assert.equal(receipt.state,"completed");}

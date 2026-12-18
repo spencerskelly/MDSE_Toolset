@@ -33,7 +33,7 @@ test("an empty folder gets the whole base vault, including the Workbench plugin 
 
 test("updating an existing vault: controlled files replaced with a saved copy, yours merged or left, identity kept", async () => {
   const v = new Map(Object.entries(base));
-  // an older vault: stale template and schema, user edits everywhere else
+  // an older release with the same vault schema: stale managed files and user edits
   v.set("99_System/05_Templates/Template - Requirement.md", "old template\n");
   v.set("99_System/03_Schemas/element-types.yaml", "old: schema\n");
   v.set(".obsidian/plugins/mdse-workbench/main.js", "// old build\n");
@@ -42,7 +42,7 @@ test("updating an existing vault: controlled files replaced with a saved copy, y
   v.set(".obsidian/app.json", JSON.stringify({ newLinkFormat: "absolute", vimMode: true, alwaysUpdateLinks: true }));
   v.set(".gitignore", "my-private/\n.DS_Store\n");
   v.set("README.md", "# My own readme\n");
-  v.set(".vault.yaml", "vault_uid: 20250101000000000\nvault_name: Acme\nauthor: pat\nmdse_release: 0.0.0-old\nschema: mdse-vault/0.0\n");
+  v.set(".vault.yaml", "vault_uid: 20250101000000000\nvault_name: Acme\nauthor: pat\nmdse_release: 0.0.0-old\nschema: mdse-vault/0.1\n");
   v.set(".obsidian/plugins/mdse-workbench/data.json", '{"defaultFolder":"Projects/Views"}');
   v.set("10_Model/Charger.md", "my note\n"); v.set("Attachments/x.pdf", "pdf");
   const before = new Map(v);
@@ -175,4 +175,25 @@ test("core-plugins.json in Obsidian's object form is merged, not held as malform
   assert.deepEqual(JSON.parse(plan.files.find((f) => f.path === path)!.content), { "file-explorer": true, canvas: true, sync: true, templates: false, bases: true });
   const again = await planVaultUpdate({ base, read: async (p) => (p === path ? plan.files.find((f) => f.path === path)!.content : null), runDate: "2026-12-14T01:00:00" });
   assert.equal(again.status, "NO_CHANGES");
+});
+
+test("configuration deployment cannot relabel an older, newer, missing or duplicate schema",async()=>{
+ for(const marker of [
+   "mdse_release: 1.1.0\nschema: mdse-vault/0.0\n",
+   "mdse_release: 1.1.0\nschema: mdse-vault/0.2\n",
+   "mdse_release: 1.1.0\n",
+   "mdse_release: 1.1.0\nschema: mdse-vault/0.1\nschema: mdse-vault/0.2\n"
+ ]){
+   const f=deploymentFixture();f.files.set(".vault.yaml",marker);const before=[...f.files];
+   await assert.rejects(f.plan(),/explicit migration required/);
+   await assert.rejects(planVaultUpdate({base:deploymentBase,read:f.host.read,runDate:when}),/explicit migration required/);
+   assert.deepEqual([...f.files],before);
+ }
+});
+test("preview pins unchanged vault marker even when only another managed file changes",async()=>{
+ const f=deploymentFixture();f.files.set(".vault.yaml",deploymentBase[".vault.yaml"]);
+ const plan=await f.plan();assert.equal(plan.expected[".vault.yaml"],deploymentBase[".vault.yaml"]);
+ f.files.set(".vault.yaml","mdse_release: 1.2.0\nschema: mdse-vault/0.2\n");
+ assert.ok((await verifyVaultUpdatePlan(plan,f.host.read)).includes(".vault.yaml"));
+ await assert.rejects(applyVaultDeployment(f.host,deploymentBase,when,plan,meta),/explicit migration required/);
 });

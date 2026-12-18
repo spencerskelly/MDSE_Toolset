@@ -1,3 +1,9 @@
+<!-- Current rebaseline guidance supersedes historical descriptions of export cleanup and schema relabeling. -->
+
+## Current candidate: 0.20.105
+
+Configuration updates stop before planning writes if an installed vault schema is missing, malformed, duplicated, older or newer than the shipped schema. Use an explicitly qualified model migration; never relabel the marker. Redline export retains the source working file after verified external copy, note association and comment extraction because an independent editor can save between compare and unlink. Review both versions before cleanup. An interrupted export uses its recorded GUID-bound intent; mismatched content or destination is held. Desktop qualification remains pending.
+
 # MDSE toolset update and Workbench acceptance
 
 **Superseding candidate instructions (2026-12-08):** For an enrolled/Git-backed vault follow [controlled offline deployment and separate activation](TOOLSET_DEPLOYMENT.md) and [enrollment](WORKSPACE_ENROLLMENT.md); do not use historical direct browser Apply. For candidate scope and qualification see [development checkpoint](DEVELOPMENT_CHECKPOINT_2026-12-08.md). The historical instructions below are retained for their earlier baseline, not current managed-vault authorization.

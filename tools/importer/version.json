@@ -1,6 +1,12 @@
 {
-  "version": "0.20.103",
+  "version": "0.20.104",
   "history": [
+    {
+      "version": "0.20.104",
+      "date": "2026-12-17",
+      "status": "candidate",
+      "summary": "Reconcile redline export provenance and retry; retain editable source; block implicit vault schema migration."
+    },
     {
       "version": "0.20.103",
       "date": "2026-12-17",

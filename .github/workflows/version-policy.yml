@@ -31,8 +31,10 @@ jobs:
             echo "No comparison base (manual dispatch or first push), metadata-only validation performed."
           elif ! git cat-file -e "$MDSE_BASE_SHA:package.json" 2>/dev/null; then
             test -f migration/source-inventory.json
-            node --input-type=module -e 'import fs from "node:fs"; const m=JSON.parse(fs.readFileSync("migration/source-inventory.json")); const p=JSON.parse(fs.readFileSync("package.json")); if(p.version!==m.release) throw Error("Initial baseline version mismatch");'
-            echo "Initial independent runtime baseline: preserved source version; subsequent changes compare normally."
+            baseline=7428563311d4078d33fb79f0e8aabe0e2faac7da
+            git merge-base --is-ancestor "$baseline" HEAD
+            node scripts/check-versions.mjs --base "$baseline"
+            echo "Independent baseline: compared against exact imported runtime; later changes require increments."
           else
             node scripts/check-versions.mjs --base "$MDSE_BASE_SHA"
           fi

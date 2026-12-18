@@ -282,3 +282,14 @@ test("D-0205: in revision notes a redline keeps the line dates; a line that diff
   assert.ok(cl2.items.some((i) => i.category === "NEW_CL2"), JSON.stringify(cl2.items.map((i) => i.category)));
   assert.ok(cl2.items.some((i) => i.category === "LINE_CHANGED" && i.kind === "change"), "the quantity change is offered with the new CL2 value");
 });
+
+test("BOM structure refresh retains redline working and exported records byte for byte",()=>{
+ const rev={revisionNotes:true},v=new Map(buildBom(parseDelimited(bom(V1)),{...opts(null),dates:true,...rev}).files.filter(f=>f.path.startsWith("BOM/")).map(f=>[f.path,f.content!] as [string,string]));
+ const [p,original]=[...v].find(([,t])=>/^- BOM revision of: A-100$/m.test(t))!;
+ const evidence=["## Redline working copy — RDL-2612-0001","","```mdse-redline",JSON.stringify({kind:"redline-working-copy",flowGuid:"20261208120100000bbbbbbbbbbbbb",copyPath:"Redlines/synthetic.pdf"}),"```","","```mdse-redline-export",JSON.stringify({kind:"redline-export",flowGuid:"20261208120100000ccccccccccccc",exportFile:"A-100/A-100 DWG A RL1.pdf"}),"```"].join("\n");
+ const note=original.replace("\n## SysML v2","\n"+evidence+"\n\n## SysML v2");assert.notEqual(note,original);v.set(p,note);
+ const rows=V1.map(r=>r.line==="1"?{...r,q:"7"}:r),sc=scan(v,rows,rev);
+ const out=applyBomUpdate(sc,{approved:new Set(sc.items.map(i=>i.id)),sourceName:"bom2.tsv",runDate:"2026-11-01T09:00:00"}).writes.find(w=>w.path===p);
+ assert.ok(out,"fixture must exercise a real BOM update");assert.ok(out.content.includes(evidence),"redline evidence must survive unchanged");
+ assert.equal(MDSE.parse(out.content).meta.uid,MDSE.parse(note).meta.uid);
+});

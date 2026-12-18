@@ -1,0 +1,73 @@
+name: Rebaseline paired build (temporary)
+on:
+  push:
+    branches: [rebaseline/source-import]
+    paths:
+      - '.github/workflows/rebaseline-paired-build.yml'
+      - 'tools/**/src/**'
+      - 'tools/**/manifest.json'
+      - 'tools/**/version.json'
+permissions:
+  contents: read
+concurrency:
+  group: rebaseline-paired-build
+  cancel-in-progress: true
+jobs:
+  rebuild:
+    if: github.repository == 'spencerskelly/MDSE_Toolset' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - name: Rebuild paired runtime and verify source
+        run: |
+          npm run build
+          npm run check:types
+          npm run test:versions
+          npm run test:workbench
+          npm run test:testbench
+          npm run test:importer
+          npm run test:bootstrap
+          npm run check:workbench
+          npm run check:testbench
+          npm run check:importer
+          node scripts/check-versions.mjs --base 7428563311d4078d33fb79f0e8aabe0e2faac7da
+      - name: Exercise populated prior-release upgrade
+        shell: bash
+        run: |
+          set -euo pipefail
+          old="$RUNNER_TEMP/prior-mdse"
+          git init -q "$old"
+          git -C "$old" fetch --depth=1 --no-tags https://github.com/spencerskelly/MDSE_v2.git d409b98645e4b776c993f19df50ea873682da2b7
+          git -C "$old" checkout --detach FETCH_HEAD
+          node --no-warnings scripts/pilot-upgrade-compatibility.mjs "$old" d409b98645e4b776c993f19df50ea873682da2b7
+      - name: Stage only regenerated runtime; verify public data policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -- tools/workbench/dist tools/testbench/dist tools/importer/dist tools/importer/TRANSLATION.md
+          test -z "$(git diff --name-only)"
+          python3 scripts/check-public-data.py
+          git diff --cached --stat
+      - name: Commit verified runtime on exact candidate branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --cached --quiet; then echo 'Runtime already current'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          gh auth setup-git
+          git commit -m 'build: regenerate and verify paired 0.20.105 runtime'
+          git push origin HEAD:refs/heads/rebaseline/source-import

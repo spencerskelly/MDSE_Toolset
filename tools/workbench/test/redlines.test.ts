@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {sha256Text} from "../../importer/src/sha256.ts";
 import {withExtRef} from "../src/ext_files.ts";
 import type {ExtRef} from "../src/ext_files.ts";
-import {planRedlineCopy,applyRedlineCopy,redlineSourceChoices,redlineOpenPath,redlineWorkingCopies,redlineExportPath,applyRedlineExport,REDLINE_EXPORT_ROOT} from "../src/redlines.ts";
+import {redlineCompletedRef,planRedlineCopy,applyRedlineCopy,redlineSourceChoices,redlineOpenPath,redlineWorkingCopies,redlineExportPath,applyRedlineExport,REDLINE_EXPORT_ROOT} from "../src/redlines.ts";
 import {extRefsOf} from "../src/ext_files.ts";
 const uid="20261208120000000aaaaaaaaaaaaa",guid="20261208120100000bbbbbbbbbbbbb",flow={flowId:"RDL-2612-0001",guid,author:"pilot",at:"2026-12-08T12:01:00Z"};
 const sourceText="%PDF-1.7\nsynthetic fixture",bytes=new TextEncoder().encode(sourceText);
@@ -57,7 +57,9 @@ async function exported(o:{failReadBack?:boolean;noteChanges?:boolean}={}){
  const f=fixture();await applyRedlineCopy(f.host,f.plan);
  const marked=new TextEncoder().encode("%PDF-1.7\nmarked up in Inkling");f.editCopy(marked);
  let note=f.note,copy:Uint8Array|null=marked;const dest=new Map<string,Uint8Array>(),removed:string[]=[];
+ let intent:any=null;
  const host={
+  readIntent:async()=>intent,createIntent:async(v:any)=>{assert.equal(intent,null);intent=structuredClone(v);},
   note:async()=>note,readCopy:async()=>copy,
   listDest:async(dir:string)=>[...dest.keys()].filter(k=>k.startsWith(dir+"/")).map(k=>k.slice(dir.length+1)),
   createDest:async(file:string,b:Uint8Array)=>{if(dest.has(file))throw Error("exists");dest.set(file,b);},
@@ -71,9 +73,9 @@ async function exported(o:{failReadBack?:boolean;noteChanges?:boolean}={}){
  return {f,host,dest,removed,get note(){return note;},get copy(){return copy;},run:()=>applyRedlineExport(host,notePath,f.note,guid,{root:REDLINE_EXPORT_ROOT,by:"pilot",at:"2026-12-11T09:00:00",comments})};
 }
 
-test("D-0210: export moves the marked-up copy out of the vault, links it as a redline with its comments, then removes the working copy",async()=>{
+test("export links the verified marked-up file with comments and retains the working copy",async()=>{
  const x=await exported();const r=await x.run();
- assert.equal(r.file,"SYN-001/SYN-001 DWG A RL1.pdf");assert.equal(r.removed,true);assert.deepEqual(x.removed.length,1);
+ assert.equal(r.file,"SYN-001/SYN-001 DWG A RL1.pdf");assert.equal(r.removed,false);assert.equal(x.removed.length,0);assert.notEqual(x.copy,null);
  assert.equal(new TextDecoder().decode(x.dest.get(r.file)),"%PDF-1.7\nmarked up in Inkling");
  assert.equal(redlineWorkingCopies(x.note).length,0,"the working-copy section is gone");
  assert.ok(!x.note.includes("![[Redlines/"),"no embed of a vault copy remains");
@@ -88,4 +90,33 @@ test("D-0210: export moves the marked-up copy out of the vault, links it as a re
 test("D-0210: a failed read-back or a changed note keeps the working copy",async()=>{
  const a=await exported({failReadBack:true});await assert.rejects(a.run(),/does not read back the same/);assert.notEqual(a.copy,null);assert.equal(a.removed.length,0);assert.equal(redlineWorkingCopies(a.note).length,1);
  const b=await exported({noteChanges:true});await assert.rejects(b.run(),/changed/);assert.notEqual(b.copy,null);assert.equal(b.removed.length,0);
+});
+
+ test("export holds if editor saves again after destination creation",async()=>{
+ const x=await exported();const read=x.host.readCopy;let calls=0;
+ x.host.readCopy=async()=>++calls===1?read():new TextEncoder().encode("%PDF-newer markup");
+ await assert.rejects(x.run(),/Working copy changed during export/);assert.equal(x.removed.length,0);assert.equal(redlineWorkingCopies(x.note).length,1);assert.equal(x.dest.size,1);
+ });
+ test("export does not invoke deletion even if a host exposes it",async()=>{
+ const x=await exported();x.host.removeCopy=async()=>{throw Error("must never delete");};
+ const result=await x.run();assert.equal(result.removed,false);assert.notEqual(x.copy,null);assert.equal(redlineWorkingCopies(x.note).length,0);assert.equal(x.dest.size,1);
+ });
+
+test("interrupted export retries the pinned destination without duplicate numbering",async()=>{
+ const x=await exported(),write=x.host.writeNote;
+ x.host.writeNote=async()=>{throw Error("interrupted");};
+ await assert.rejects(x.run(),/interrupted/);assert.equal(x.dest.size,1);assert.notEqual(x.copy,null);
+ x.host.writeNote=write;const result=await x.run();assert.equal(result.file,"SYN-001/SYN-001 DWG A RL1.pdf");assert.equal(x.dest.size,1);assert.match(x.note,/mdse-redline-export/);assert.ok(x.note.includes(source.sha256));assert.ok(x.note.includes(guid));assert.equal(redlineCompletedRef(x.note,guid)?.file,result.file);assert.equal(redlineCompletedRef(x.note,"20261208120100000ccccccccccccc"),null);
+});
+
+test("changed source link refuses export before destination creation",async()=>{
+ const x=await exported(),changed=x.f.note.replace(source.sha256, "f".repeat(64));
+ x.host.note=async()=>changed;
+ await assert.rejects(applyRedlineExport(x.host,notePath,changed,guid,{root:REDLINE_EXPORT_ROOT,by:"pilot",at:flow.at,comments:[]}),/source association changed/);
+ assert.equal(x.dest.size,0);assert.equal(x.removed.length,0);
+});
+test("comment extraction pin rejects a newer save before any destination write",async()=>{
+ const x=await exported();
+ await assert.rejects(applyRedlineExport(x.host,notePath,x.f.note,guid,{root:REDLINE_EXPORT_ROOT,by:"pilot",at:flow.at,comments:[],expectedCopySha256:"f".repeat(64)}),/changed after comment extraction/);
+ assert.equal(x.dest.size,0);assert.notEqual(x.copy,null);
 });

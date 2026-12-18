@@ -6,7 +6,7 @@ import type { ModelIndex } from "./index.ts";
 import type { EditPlan } from "./edit.ts";
 import * as F from "./flows.ts";
 import * as X from "./ext_files.ts";
-import {redlineSourceChoices,redlineOpenPath} from "./redlines.ts";
+import {redlineSourceChoices,redlineOpenPath,redlineCompletedRef,redlineWorkingCopies} from "./redlines.ts";
 
 /** This computer's flow database (D-0170), when the host has one. Drafts are unsaved edits between submits. */
 export interface FlowStore {
@@ -234,18 +234,22 @@ export function flowView(ctx: FlowCtx): HTMLElement {
         }catch(e){note=String((e as Error)?.message??e);}finally{busy=false;root.inert=false;redraw();}
       }},"Pull for markup")));
     // D-0210 (WKB-087): after Export the flow's redline is the block in the "redlines" folder, linked on the note
-    const exportedRef=X.extRefsOf(text).map(x=>x.ref).find(r=>r.flow===rec.flowId&&r.root==="redlines");
+    const exportedRef= text ? redlineCompletedRef(text,rec.guid) : null;
+    const recovered=redlineWorkingCopies(text).filter(w=>w.guid===rec.guid&&redlineOpenPath(text,identity,w.copyPath));
     const exportBtn=linked&&ctx.host.exportRedline?h("button",{class:"sm",disabled:busy||undefined,onclick:async()=>{
       if(busy||CUR?.rec!==rec)return;busy=true;root.inert=true;
-      try{const r=await ctx.host.exportRedline!(rec);rec.vals["m.link"]="redlines:"+r.file;touched();note="Exported to redlines: "+r.file+(r.removed?". The working copy was removed from the vault.":". The working copy could not be removed; remove it by hand.");}
+      try{const r=await ctx.host.exportRedline!(rec);rec.vals["m.link"]="redlines:"+r.file;touched();note="Exported to redlines: "+r.file+(r.removed?". The working copy was removed from the vault.":". Working file retained at "+copy+"; compare it with the export before any cleanup.");}
       catch(e){note=String((e as Error)?.message??e);}finally{busy=false;root.inert=false;redraw();}
     }},"Export redline"):null;
-    return h("div",{class:"grp"},h("b",{},"Redline working copy"),h("div",{class:"cap"},"Pull copies a linked PDF or image into the vault to mark up in Inkling; Export moves the marked-up copy to the redlines folder and links it on the note with its comments. The original is never changed. No release authorization."),
+    return h("div",{class:"grp"},h("b",{},"Redline working copy"),h("div",{class:"cap"},"Pull copies a linked PDF or image into the vault to mark up in Inkling; Export copies the marked-up file to the redlines folder, links it with comments, and retains the working file for reviewed cleanup. The original is never changed. No release authorization."),
       linked&&ctx.host.openRedlineCopy?h("button",{class:"sm",disabled:busy||undefined,onclick:()=>{ctx.host.openRedlineCopy!(rec).catch(e=>{note=String((e as Error)?.message??e);redraw();});}},"Open working copy in Obsidian (Inkling)"):null,
       exportBtn,
-      exportedRef?h("div",{class:"cnt"},"Exported: "+exportedRef.root+": "+exportedRef.file):null,
+      exportedRef?h("div",{class:"cnt"},"Exported: "+exportedRef.root+": "+exportedRef.file,
+        ctx.host.openExternal?h("button",{class:"sm",onclick:()=>{ctx.host.openExternal!(exportedRef).catch(e=>{note=String(e);redraw();});}},"Open exported redline"):null,
+        copy!=="redlines:"+exportedRef.file?h("button",{class:"sm",onclick:()=>{rec.vals["m.link"]="redlines:"+exportedRef.file;touched();redraw();}},"Restore export link"):null):null,
+      !linked&&!exportedRef&&recovered.length===1?h("button",{class:"sm",onclick:()=>{rec.vals["m.link"]=recovered[0]!.copyPath;touched();redraw();}},"Restore working-copy link"):null,
       copy&&!linked&&!exportedRef?h("div",{class:"hint"},"Existing markup field is not a verified working-copy association. Review it; no new copy will overwrite it."):null,
-      exportedRef?null:choices.length?rows.length?h("div",{},...rows):null:h("div",{class:"hint"},"Link a fingerprinted PDF, PNG or JPEG to the note first (a drawing must match the note's revision)."),
+      exportedRef||recovered.length?null:choices.length?rows.length?h("div",{},...rows):null:h("div",{class:"hint"},"Link a fingerprinted PDF, PNG or JPEG to the note first (a drawing must match the note's revision)."),
       !ctx.host.createRedlineCopy?h("div",{class:"hint"},"Creating a copy requires the desktop Workbench."):null);
   }
 

@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.105 — redline and vault update continuity (2026-12-17)
+
+- Reconcile redline export provenance and retry; retain editable source; block implicit vault schema migration.
+- Workbench 0.17.65, Testbench 0.2.31, Importer 0.20.104. Evaluation only; desktop qualification pending.
+
 ### Candidate toolset 0.20.104 — GitLab identity preflight and retire new SharePoint vault creation (2026-12-17)
 
 - **Importer and toolset 0.20.104:** GitLab identity preflight and retire new SharePoint vault creation

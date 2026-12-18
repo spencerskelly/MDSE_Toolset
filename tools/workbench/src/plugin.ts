@@ -2140,7 +2140,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       }finally{await fd.close();}
     };
     const create=async(rel:string,bytes:Uint8Array)=>{
-      if(!rel.startsWith("Redlines/")&&!/^_ops\/Transactions\/TX-\d+-[a-f0-9]{16}\/(?:after\.bin|prepared\.json|receipt\.json)$/.test(rel))throw Error("Redline output outside allowed paths");
+      if(!rel.startsWith("Redlines/")&&!/^_ops\/RedlineExports\/\d{17}[a-z-]{13}\.json$/.test(rel)&&!/^_ops\/Transactions\/TX-\d+-[a-f0-9]{16}\/(?:after\.bin|prepared\.json|receipt\.json)$/.test(rel))throw Error("Redline output outside allowed paths");
       const p=await locate(rel,true);if(!p)throw Error("Redline destination unavailable");
       const fd=await fs.promises.open(p,"wx",0o600);try{await fd.writeFile(bytes);await fd.sync();}finally{await fd.close();}
       const actual=await read(rel);if(!actual||actual.length!==bytes.length||!actual.every((v,i)=>v===bytes[i]))throw Error("Redline output readback failed");
@@ -2180,7 +2180,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     await (this.app.workspace.getLeaf?.("tab")??this.app.workspace.getLeaf(true)).openFile(file);
   }
   /** D-0210 (WKB-087): Export — the marked-up working copy goes to the "redlines" folder, the note links it with its comments,
-   * and the working copy is removed from the vault only after both read back. */
+   * and the working copy is retained for reviewed cleanup after both read back. */
   async exportRedline(rec:any){
     const a=this.app.vault.adapter;if(typeof a.getBasePath!=="function")throw Error("Desktop vault required");
     const fs=require("fs"),path=require("path"),vroot=a.getBasePath();
@@ -2202,14 +2202,15 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       const at=(rel:string)=>{const p=extAbs(dest.path,rel);if(!p)throw Error("Unsafe export path: "+rel);return p;};
       const host={
         note:noteOf,readCopy:files.read,
-        listDest:async(dir:string)=>{try{return await fs.promises.readdir(at(dir));}catch{return [];}},
+        readIntent:async(guid:string)=>{const raw=await files.read("_ops/RedlineExports/"+guid+".json");return raw===null?null:JSON.parse(new TextDecoder().decode(raw));},
+        createIntent:async(intent:any)=>{await files.create("_ops/RedlineExports/"+intent.guid+".json",new TextEncoder().encode(JSON.stringify(intent)));},
+        listDest:async(dir:string)=>{try{return await fs.promises.readdir(at(dir));}catch(e:any){if(e?.code==="ENOENT")return [];throw e;}},
         createDest:async(file:string,bytes:Uint8Array)=>{const p=at(file);await fs.promises.mkdir(path.dirname(p),{recursive:true});const fd=await fs.promises.open(p,"wx");try{await fd.writeFile(bytes);await fd.sync();}finally{await fd.close();}},
-        readDest:async(file:string)=>{try{return new Uint8Array(await fs.promises.readFile(at(file)));}catch{return null;}},
+        readDest:async(file:string)=>{try{return new Uint8Array(await fs.promises.readFile(at(file)));}catch(e:any){if(e?.code==="ENOENT")return null;throw e;}},
         statDest:async(file:string)=>{try{const st=await fs.promises.stat(at(file));return {size:st.size,mtime:st.mtimeMs};}catch{return null;}},
         writeNote:async(p:string,b:string,af:string)=>{await this.runNoteTransaction("Export redline "+rec.guid,[{path:p,before:b,after:af}]);},
-        removeCopy:async(p:string)=>{const abs=await files.locate(p);if(abs)await fs.promises.unlink(abs);},
       };
-      const r=await coordination.run(this.author,"redline-export",()=>WB.applyRedlineExport(host,rec.pick,before,rec.guid,{root:WB.REDLINE_EXPORT_ROOT,by:this.author,at:new Date().toISOString().slice(0,19),comments}));
+      const r=await coordination.run(this.author,"redline-export",()=>WB.applyRedlineExport(host,rec.pick,before,rec.guid,{root:WB.REDLINE_EXPORT_ROOT,by:this.author,at:new Date().toISOString().slice(0,19),comments,expectedCopySha256:require("crypto").createHash("sha256").update(copy).digest("hex")}));
       await this.fileCachePut(r.ref.sha256,copy,new Date().toISOString());   // shown at once, and offline, on this computer
       return r;
     });
