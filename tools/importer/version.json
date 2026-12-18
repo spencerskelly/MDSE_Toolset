@@ -1,6 +1,12 @@
 {
-  "version": "0.20.104",
+  "version": "0.20.105",
   "history": [
+    {
+      "version": "0.20.105",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Hold unconfirmed BOM structure changes for review; correct vault compatibility contract."
+    },
     {
       "version": "0.20.104",
       "date": "2026-12-17",

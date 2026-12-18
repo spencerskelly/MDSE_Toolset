@@ -1246,8 +1246,8 @@ bindOperation("updApply","click", async () => {
 let bomScanned = null;
 const CAP = 200;
 /** D-0199: only additions are applied at import; a change or removal is a review item ("review") or denied for a wrong source. */
-/** D-0207: a structure line of a revision the latest BOM gives is applied like an addition. */
-const bomApplies = (it) => !!it && (it.kind === "add" || !!it.latest);
+/** A source observation is not approval to replace existing structure. */
+const bomApplies = (it) => !!it && it.kind === "add";
 function bomDecisionFor(it, d) { return bomApplies(it) ? (d === "review" ? "approve" : d) : (d === "deny" ? "deny" : "review"); }
 function bomItem(id) { return bomScanned ? (bomScanned.itemById ? bomScanned.itemById.get(id) : (bomScanned.items || []).find((i) => i.id === id)) : undefined; }
 function bomApprovedIds() { return new Set(bomScanned ? [...bomScanned.decisions].filter(([id, d]) => d === "approve" && (bomItem(id) ? bomApplies(bomItem(id)) : true)).map(([id]) => id) : []); }
@@ -1297,7 +1297,7 @@ async function scanBom() {
     }
     const byHold = new Map(); for (const h of sc.holds) (byHold.get(h.code) ?? byHold.set(h.code, []).get(h.code)).push(h);
     for (const [code, list] of byHold) html += `<details><summary><b>${esc(HOLD_TEXT[code])}</b> · ${list.length}</summary><ul>${list.map((h) => `<li>${esc(h.message)}</li>`).join("")}</ul></details>`;   // GOV-034: every held note is listed
-    $("bomUpdOut").innerHTML = html; $("bomUpdStatus").innerHTML = "Additions are applied by default (D-0199). The assembly lines of a revision this BOM gives replace the vault's, since the latest BOM import is the truth for a revision; the replaced lines stay in the note's history (D-0207). Other changes and removals are never applied at import: they are flagged on the note and recorded for review in the Workbench, unless denied as a wrong source. Nothing has been written."; bomSyncButtons();
+    $("bomUpdOut").innerHTML = html; $("bomUpdStatus").innerHTML = "Additions are applied by default. Existing assembly line changes and missing lines are review observations, not automatic replacements: the input may be partial. All changes and removals are recorded for Workbench review unless denied as a wrong source. Confirm complete revision scope and resolve the observations before changing released structure. Nothing has been written."; bomSyncButtons();
     log(`bom update scan ${bom.file.name}: ${sc.items.length} changes, ${sc.holds.length} held, ${sc.unchanged} unchanged`);
   } catch (e) { reportFailure(e, "scan BOM changes"); }
 }

@@ -156,3 +156,5 @@ Redline begins from verified linked PDF or supported image; preserve original by
 ## Manufacturer sourcing evidence
 
 Keep manufacturer-specific factual evidence and timestamped sourcing observations outside the engineering model, linked to exact MPN and applicable internal PN/revision. Weekly AI-assisted review may observe availability; never authorize substitution, approve source or invent facts. Keep source time, identity, evidence and engineering review separate from controlled part definition. Use only synthetic or reviewed nonproprietary examples in development.
+
+Implementation hold: automatic replacement of existing BOM structure is disabled until a qualified complete-scope confirmation workflow exists. Individual reviewed changes remain possible through the guarded review path. Missing lines are observations, not proof of removal.

@@ -26,7 +26,7 @@ export const HOLD_TEXT: Record<HoldCode, string> = {
   CONFLICT: "SysML block not in the layout the importer writes: left alone", NO_BASELINE: "No import stamp: left alone", OLDER_IN_FILE: "File has an older revision than the vault: left alone", NOT_OWNED: "The model owns every area of the note (set at merge): left alone",
 };
 export type UpdateKind = "add" | "change" | "remove";
-export interface UpdateItem { id: string; /** D-0057: an addition puts data in the note that it lacks; a change replaces a value; a removal takes a line out. Additions are ticked by default in the page. */ kind: UpdateKind; /** D-0207: a structure line of a revision the file gives; the latest BOM import is the truth for it, so it is applied like an addition and the old line kept in the note's history. */ latest?: boolean; category: UpdateCategory; path: string; pn: string; summary: string; before: string; after: string; /** the SysML entry the item concerns, "" for a whole-note item */ key: string; /** BOM-033: the note's BOM-owned content was edited after the last import; applying this item replaces that edit */ edited: boolean; /** D-0199: the note has no import stamp, so where its value came from is unknown */ baseUnknown?: boolean }
+export interface UpdateItem { id: string; /** D-0057: an addition puts data in the note that it lacks; a change replaces a value; a removal takes a line out. Additions are ticked by default in the page. */ kind: UpdateKind; /** Historical plan metadata; never grants automatic write permission. */ latest?: boolean; category: UpdateCategory; path: string; pn: string; summary: string; before: string; after: string; /** the SysML entry the item concerns, "" for a whole-note item */ key: string; /** BOM-033: the note's BOM-owned content was edited after the last import; applying this item replaces that edit */ edited: boolean; /** D-0199: the note has no import stamp, so where its value came from is unknown */ baseUnknown?: boolean }
 export interface UpdateHold { code: HoldCode; path: string; pn: string; message: string }
 export interface UpdateScan {
   items: UpdateItem[]; holds: UpdateHold[]; unchanged: number; result: BomResult;
@@ -392,17 +392,17 @@ export function scanRevisionUpdate(grid: Grid, o: BomOptions): UpdateScan {
       const vO = new Set(cl2Of(old)), newCl2 = cl2Of(gen).filter((v) => !vO.has(v)), lab = new Set(labelsOf(old)), newLab = labelsOf(gen).filter((l) => !lab.has(l));
       if (newCl2.length) add("NEW_CL2", f.path, pn, `${title}: CL2 value${newCl2.length > 1 ? "s" : ""} ${newCl2.join(", ")} added (the vault has ${[...vO].join(", ") || "none"})`, [...vO].join(", "), newCl2.map((v) => cl2Block(gen, v)).join("\n\n"), "", "add");
       else if (newLab.length) add("NEW_CL2", f.path, pn, `${title}: revision label${newLab.length > 1 ? "s" : ""} ${newLab.map((x) => JSON.stringify(x)).join(", ")} added to the list of revisions`, "", newLab.join(", "), "", "add");
-      // structure: lines by line number; the file's lines for this revision replace the vault's (D-0207), with or without a new CL2 value (D-0205)
+      // Compare same-revision structure. The source layout alone does not prove completeness.
       const dO = ownedOf(pO, new Set<BomArea>(["structure"])).filter((d) => d.kind === "usage" || d.kind === "ref"), dG = ownedOf(pG, new Set<BomArea>(["structure"])).filter((d) => d.kind === "usage" || d.kind === "ref");
       const mO = new Map(dO.map((d) => [d.key, d])), mG = new Map(dG.map((d) => [d.key, d]));
       for (const d of dG) {
         const x = mO.get(d.key);
         if (!x) add("LINE_ADDED", f.path, pn, `${title}: line ${lineNo(d)} added: ${lineWord(d)}`, "", d.lines.join("\n"), d.key, "add");
         // D-0205: with a new CL2 value too, a differing line is offered (review only, D-0199); hidden here it surfaced only on the next scan
-        else if (bodyOf(x) !== bodyOf(d)) { add("LINE_CHANGED", f.path, pn, `${title}: line ${lineNo(d)} differs: vault ${lineWord(x)}, file ${lineWord(d)}`, x.lines.join("\n"), d.lines.join("\n"), d.key, "change"); out.items[out.items.length - 1]!.latest = true; }
+        else if (bodyOf(x) !== bodyOf(d)) { add("LINE_CHANGED", f.path, pn, `${title}: line ${lineNo(d)} differs: vault ${lineWord(x)}, file ${lineWord(d)}`, x.lines.join("\n"), d.lines.join("\n"), d.key, "change"); }
       }
-      // D-0207: the latest BOM import is the truth for a revision's structure; a line it no longer lists is taken out (kept in the note's history)
-      for (const d of dO) if (!mG.has(d.key)) { add("LINE_REMOVED", f.path, pn, `${title}: line ${lineNo(d)} no longer listed: ${lineWord(d)}`, d.lines.join("\n"), "", d.key, "remove"); out.items[out.items.length - 1]!.latest = true; }
+      // A missing line is a review observation, not proof of removal.
+      for (const d of dO) if (!mG.has(d.key)) { add("LINE_REMOVED", f.path, pn, `${title}: line ${lineNo(d)} no longer listed: ${lineWord(d)}`, d.lines.join("\n"), "", d.key, "remove"); }
       const haveAlt = new Set(altLines(old)), missAlt = altLines(gen).filter((l) => !haveAlt.has(l));
       if (missAlt.length) add("SOURCE_LINES", f.path, pn, `${title}: ${missAlt.length} BOM source observation(s) added`, "", missAlt.join("\n"), "", "add");
     }
@@ -453,7 +453,7 @@ export function applyRevisionUpdate(scan: UpdateScan, o: ApplyOptions): ApplyRes
       renameClashes(decl);
       note = MDSE.replaceSysmlBlock(note, [...po.head, ...decl.flatMap((d) => d.lines), ...po.tail].join("\n") + "\n");
       // D-0207: what the latest BOM replaced stays readable in the note
-      const replaced = structure.filter((i) => i.latest).map((i) => `- Structure replaced by the latest BOM import (${o.sourceName}, ${on}): ${i.summary.replace(/^[^:]*: /, "")}`);
+      const replaced = structure.filter((i) => i.kind !== "add").map((i) => `- Reviewed structure change (${o.sourceName}, ${on}): ${i.summary.replace(/^[^:]*: /, "")} · previous member: ${JSON.stringify(i.before)}`);
       if (replaced.length) { const have = new Set(note.split("\n")); const fresh = replaced.filter((l) => !have.has(l)); if (fresh.length) note = addToBody(note, fresh.join("\n")); }
     }
     if (cats("EARLIER_REVISIONS").some(i=>i.key==="specHistory")) {

@@ -7,6 +7,7 @@ import { buildBom, parseDelimited } from "../src/bom.ts";
 import { bomOwnedHash } from "../../core/src/bom_own.ts";
 import { scanBomUpdate, applyBomUpdate, closeApproval, bomPackageRowEvidence, bomDescriptionReviewExport } from "../src/bom_update.ts";
 import { ROOT } from "./harness.ts";
+import { bomReviewItems, isReviewKind } from "../src/bom_review.ts";
 
 const classes = JSON.parse(readFileSync(ROOT + "tools/core/src/classes.json", "utf8"));
 const HEAD = "Parent Part Number\tParent CL1\tParent CL2\tParent Part Name\tParent Source\tParent State\tLinenumber\tChild Part Number\tChild CL1\tChild CL2\tChild Name\tChild Source\tChild State\tSSC\tReference Designator\tCild Notes\tFrom\tTO\tAmount\tUnit\tParentCL1CL2";
@@ -292,4 +293,23 @@ test("BOM structure refresh retains redline working and exported records byte fo
  const out=applyBomUpdate(sc,{approved:new Set(sc.items.map(i=>i.id)),sourceName:"bom2.tsv",runDate:"2026-11-01T09:00:00"}).writes.find(w=>w.path===p);
  assert.ok(out,"fixture must exercise a real BOM update");assert.ok(out.content.includes(evidence),"redline evidence must survive unchanged");
  assert.equal(MDSE.parse(out.content).meta.uid,MDSE.parse(note).meta.uid);
+});
+
+test("partial revision input cannot automatically replace existing structure; review retains before and after",()=>{
+ const rev={revisionNotes:true},v=new Map(buildBom(parseDelimited(bom(V1)),{...opts(null),...rev}).files.filter(f=>f.path.startsWith("BOM/")).map(f=>[f.path,f.content] as [string,string]));
+ const partial=[{...V1[0]!,q:"7"}],sc=scan(v,partial,rev);
+ const changed=sc.items.find(i=>i.category==="LINE_CHANGED"&&i.pn==="A-100")!;
+ const missing=sc.items.filter(i=>i.category==="LINE_REMOVED"&&i.pn==="A-100");
+ assert.ok(changed);assert.equal(missing.length,2);
+ assert.ok([changed,...missing].every(i=>!i.latest&&isReviewKind(i)));
+ assert.equal(isReviewKind({...changed,latest:true}),true,"legacy metadata cannot authorize replacement");
+ const automatic=new Set(sc.items.filter(i=>i.kind==="add").map(i=>i.id));
+ const applied=applyBomUpdate(sc,{approved:automatic,sourceName:"partial.tsv",runDate:"2026-11-01T09:00:00"});
+ assert.ok(!applied.applied.some(i=>i.category==="LINE_CHANGED"||i.category==="LINE_REMOVED"));
+ const reviews=bomReviewItems(sc,new Set());
+ assert.ok(reviews.some(i=>i.field.startsWith("LINE_CHANGED")&&i.previous===changed.before&&i.imported===changed.after));
+ assert.ok(reviews.some(i=>i.field.startsWith("LINE_REMOVED")&&i.previous!==null&&i.imported===null));
+ const before=v.get(changed.path)!;
+ const after=applied.writes.find(w=>w.path===changed.path)?.content??before;
+ assert.equal(MDSE.extractSysml(after),MDSE.extractSysml(before));
 });

@@ -1,0 +1,59 @@
+name: Rebaseline paired build (temporary)
+on:
+  push:
+    branches: [rebaseline/source-import]
+    paths:
+      - '.github/workflows/rebaseline-paired-build.yml'
+      - 'tools/importer/**'
+      - 'docs/VAULT_DATA_CONTRACT.md'
+permissions:
+  contents: read
+concurrency:
+  group: rebaseline-paired-build
+  cancel-in-progress: true
+jobs:
+  rebuild:
+    if: github.repository == 'spencerskelly/MDSE_Toolset' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - name: Build and test paired artifacts
+        run: |
+          npm run build
+          npm run check:types
+          npm run test:versions
+          npm run test:importer
+          npm run test:core
+          npm run check:workbench
+          npm run check:testbench
+          npm run check:importer
+          node scripts/check-versions.mjs --base 23c5cafdce4cb14f88d3cc4bce178f22e27f9705
+      - name: Stage only generated importer and screen public data
+        run: |
+          set -euo pipefail
+          git add -- tools/importer/dist tools/importer/TRANSLATION.md
+          test -z "$(git diff --name-only)"
+          python3 scripts/check-public-data.py
+          git diff --cached --stat
+      - name: Commit paired runtime on exact review branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          gh auth setup-git
+          git commit -m 'build: regenerate verified importer 0.20.105'
+          git push origin HEAD:refs/heads/rebaseline/source-import

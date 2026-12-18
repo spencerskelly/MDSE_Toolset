@@ -13,7 +13,7 @@ export interface BomReviewItem {
 export const REVIEW_HOLDS = new Set(["CONFLICT", "SPEC_REVIEW", "CLASSIFICATION_REVIEW", "NO_BASELINE"]);
 const brField = (i: UpdateItem): string => i.category + (i.key ? " " + i.key : "");
 /** True when an item would replace or remove existing content: it is reviewed, never applied at import. */
-export const isReviewKind = (i: UpdateItem): boolean => i.kind !== "add" && !i.latest;   // D-0207: a latest-BOM structure line is applied, not reviewed
+export const isReviewKind = (i: UpdateItem): boolean => i.kind !== "add";   // No source layout or legacy plan flag authorizes replacement.
 /** Where the existing value came from (D-0199). With import records (item 10): "earlier-import" only when it equals
  * the value the last record gave that field, otherwise "edited". Without a record for the field: the note's import stamp. */
 export function bomPreviousSource(i: UpdateItem, history?: ReadonlyMap<string, string | null>): BomReviewItem["previousSource"] {

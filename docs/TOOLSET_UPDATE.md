@@ -317,3 +317,7 @@ New vaults target Git only. The Importer no longer offers creation/activation of
 ## Operational package export
 
 Owner requested standalone operational files and stakeholder setup guides without development decisions/background. See [distribution entry point](distribution/README.md). The operational package builder uses the exact generated base vault and committed offline artifacts from a clean source checkout; the explicit administrative module closure lets deployment run from a verified extracted package without npm or the development repository. Checkout deployment continues to check source builds. CI verifies package inventory, missing/changed/unlisted files, isolated CLI imports, synthetic deployment preview and ZIP round-trip. No production or live GitLab authorization is implied; real configuration and desktop identity integration remain open.
+
+## Candidate 0.20.106: BOM scope hold
+
+A partial BOM or redline is not evidence that existing lines should be removed. Existing structure changes and missing lines are review observations, not automatically applied. Confirm scope and review before changing existing revision structure. Same-schema configuration updates preserve populated vaults; semantic migration requires separate qualification.

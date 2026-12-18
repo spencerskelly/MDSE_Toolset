@@ -1,8 +1,8 @@
 # MDSE vault data contract
 
-Version: `mdse-vault/0.1` · exchange format `mdse-exchange` 1 · Decision D-0209 · Rules MOD-193 to MOD-199
+Version: `mdse-vault/0.1` · exchange format `mdse-exchange` 1
 
-This contract says what another tool, another team or a next-generation MDSE vault may rely on in an MDSE vault, and how data moves in and out. It is written for people who build converters and for AI agents (Rovo, Claude) reading a vault or an exchange package. The rules in `governance/RULESET.md` are the authority; this page explains them.
+This contract says what another tool, another team or a next-generation MDSE vault may rely on in an MDSE vault, and how data moves in and out. It is written for people who build converters and for AI agents (Rovo, Claude) reading a vault or an exchange package. This is the detailed exchange and compatibility contract referenced by the Product Definition. Machine-readable schema and migration contracts define precise semantics; resolve conflicts through reviewed changes.
 
 ## 1. What is stable
 
@@ -26,8 +26,8 @@ This contract says what another tool, another team or a next-generation MDSE vau
 
 - **Minor bump** (0.1 → 0.2): additive only. A new optional property, a new note type, a new folder. Older readers keep working.
 - **Major bump** (0.x → 1.0, 1.x → 2.0): a property renamed or removed, a meaning changed, a required field added. Needs a migration step.
-- Every bump has a decision (D-nnnn) and an entry in the migration registry `tools/core/src/vault_migrations.ts`, even when the step changes nothing. The registry is the ordered list of steps from each schema version to the next.
-- `0.1` is the schema as of toolset 0.20.95 (D-0208). Vaults built before 0.20.95 also say `0.1`, but they use the older folders; they are not upgraded, they are replaced.
+- Every bump has a reviewed contract change and an entry in the migration registry `tools/core/src/vault_migrations.ts`, even when the step changes nothing. The registry is the ordered list of steps from each schema version to the next.
+- `0.1` is the schema as of toolset 0.20.95 (D-0208). Older vaults can also declare `0.1` while using earlier folder layouts. Preserve their UIDs, records, revision pins and relationships. Configuration deployment does not migrate model semantics or change the schema marker. A populated vault is never replaced merely because its layout differs; any required relocation or semantic migration needs a separately qualified, guarded plan and recovery evidence.
 
 ## 3. Exchange package (`<vault>-<date>.mdse.zip`)
 
@@ -51,7 +51,7 @@ files/<vault path>   every shared vault file, byte for byte
   "vaultSchema": "mdse-vault/0.1",
   "mdseRelease": "0.20.96",
   "exportedAt": "2026-12-10T21:30:00",
-  "exportedBy": "skellyspencer",
+  "exportedBy": "syntheticuser",
   "vaultUid": "…",
   "counts": { "notes": 0, "relationships": 0, "files": 0, "attachmentsListedOnly": 0, "bytes": 0 },
   "files": [ { "path": "BOM/Parts/Part/Mechanical/P1.md", "sha256": "…", "bytes": 812, "role": "note", "included": true } ],
@@ -67,7 +67,7 @@ Excluded: what the vault's `.gitignore` keeps on each machine (per-user state, l
 ### notes.jsonl
 
 ```json
-{"uid":"20261108100000000skellyspencer","id":"OBJ-00001","type":"Object","subtype":"part","status":"Draft","title":"P1","path":"BOM/Parts/Part/Standard Hardware/P1.md","properties":{"partNumber":"P1","bomCategory":"Screw","bomType":"Standard Hardware","tags":[]},"userText":"","sourceText":"- BOM Part Number: P1\n- Name: SCREW MACH 8-32","sysml":"package OBJ_00001 { … }","primarySymbol":"OBJ_00001::P_P1"}
+{"uid":"20261108100000000syntheticuser","id":"OBJ-00001","type":"Object","subtype":"part","status":"Draft","title":"P1","path":"BOM/Parts/Part/Standard Hardware/P1.md","properties":{"partNumber":"P1","bomCategory":"Screw","bomType":"Standard Hardware","tags":[]},"userText":"","sourceText":"- BOM Part Number: P1\n- Name: SCREW MACH 8-32","sysml":"package OBJ_00001 { … }","primarySymbol":"OBJ_00001::P_P1"}
 ```
 
 - `properties`: every frontmatter key except `uid`, `id`, `type`, `subtype`, `status`. Values are strings, numbers, booleans or lists of strings as written.
@@ -107,6 +107,6 @@ The exchange package is the hand-off. A next-generation tool reads `manifest.jso
 
 ## Not yet built
 
-- "Upgrade vault": running the migration registry on a vault in place, including re-filing notes when placement rules change (BOM-041 keeps paths today). The registry exists; the in-place action is deferred until the first schema or placement change needs it.
+- "Upgrade vault": running the migration registry on a vault in place, including re-filing notes when placement rules change (BOM-041 keeps paths today). The registry exists; general in-place semantic migration remains deferred. A valid matching marker is required for configuration deployment. Do not substitute a new vault for an unqualified migration.
 - Export of linked SharePoint documents' bytes (they are outside the vault; their references are exported).
-- Packages above the ZIP32 limits (65,535 entries including folders, 4 GB). The current vault is about 20,000 files.
+- Packages above the ZIP32 limits (65,535 entries including folders, 4 GB). Large-vault support requires separate qualification.
