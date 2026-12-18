@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Copy an explicitly pinned, allowlisted tracked snapshot, never Git ancestry.
-Run only from a clean new-repository checkout on an authorized private project.
+Run only from a clean new-repository checkout on an authorized destination project.
 No source code execution, publishing, dependency installation or remote writes.
 """
 import csv

@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'migration/source-selection.json'
       - 'migration/**'
       - '.github/workflows/baseline-transfer.yml'
 permissions:
@@ -30,9 +31,10 @@ jobs:
         run: |
           node scripts/check-rules.mjs
           python3 migration/stage_and_verify.py
+          python3 migration/audit_public_snapshot.py
   transfer:
     needs: preflight
-    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == true && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -41,38 +43,49 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - name: Confirm private destination and no existing import branch
+      - name: Confirm authorized destination and determine if import is needed
+        id: gate
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.private')" = true
+          python3 - <<'PY'
+          import json, os
+          s=json.load(open('migration/source-selection.json'))
+          assert os.environ['GITHUB_REPOSITORY'] == s['destination']
+          assert s['publicTransferAuthorized'] is True
+          PY
+          test "$(gh api repos/spencerskelly/MDSE_v2 --jq '.private')" = false
           count=$(gh api "repos/$GITHUB_REPOSITORY/branches?per_page=100" --jq '[.[] | select(.name == "rebaseline/source-import")] | length')
-          test "$count" = 0
+          if [ "$count" = 0 ]; then echo 'needed=true' >> "$GITHUB_OUTPUT"; else echo 'needed=false' >> "$GITHUB_OUTPUT"; fi
       - name: Transfer only pinned allowlisted bytes
+        if: steps.gate.outputs.needed == 'true'
         run: python3 migration/transfer.py
       - name: Prepare review branch
+        if: steps.gate.outputs.needed == 'true'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c rebaseline/source-import
           python3 migration/stage_and_verify.py
+          python3 migration/audit_public_snapshot.py
           git diff --cached --stat
           git commit -m "Import pinned MDSE source candidate without historical ancestry"
       - name: Publish review branch only
+        if: steps.gate.outputs.needed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.private')" = true
+          test "$GITHUB_REPOSITORY" = spencerskelly/MDSE_Toolset
           gh auth setup-git
           git push origin HEAD:refs/heads/rebaseline/source-import
           echo "Open a pull request to main; the imported runtime is not qualified." >> "$GITHUB_STEP_SUMMARY"
   visibility-hold:
-    if: github.event_name == 'workflow_dispatch' && (github.event.repository.private != true || github.ref != 'refs/heads/main')
+    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - run: |
-          echo "Transfer refused: run from main in the private destination."
+          echo "Transfer refused: run from main in the authorized destination."
           exit 1

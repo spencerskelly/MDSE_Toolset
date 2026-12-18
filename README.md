@@ -14,4 +14,4 @@ Markdown Systems Engineering (MDSE) — an engineering knowledge, product modeli
 
 MDSE_v2 remains historical evidence. Its decisions, history, open decisions and old instructions have no normative authority here. Existing approved engineering data semantics and validated behavior must be preserved. During migration, unresolved requirements or conflicts are tracked as work, not silently discarded.
 
-This repository is independent of the engineering model repository and supporting document storage. Synthetic fixtures only; do not commit secrets or corporate engineering records.
+This repository is independent of the engineering model repository and supporting document storage. Synthetic fixtures and non-proprietary, non-identifying abstractions only. The owner permits public development during rebaseline; do not commit secrets, corporate engineering records, or reconstructable proprietary derivatives.

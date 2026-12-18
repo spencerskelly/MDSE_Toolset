@@ -60,5 +60,8 @@
     "modeling/",
     "docs/product-definition/ (old)",
     "root .obsidian/"
-  ]
+  ],
+  "destination": "spencerskelly/MDSE_Toolset",
+  "publicTransferAuthorized": true,
+  "dataPolicy": "Already-public pinned software only. No proprietary information, credentials, actual engineering records or reconstructable derivatives. Generic synthetic data and independently reviewed non-proprietary abstractions only."
 }
