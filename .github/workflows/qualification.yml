@@ -1,0 +1,71 @@
+name: Candidate qualification
+on:
+  push:
+    branches:
+      - main
+      - 'qualification/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: qualification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    uses: ./.github/workflows/version-policy.yml
+  committed-runtime:
+    name: Exact committed runtime preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: |
+          npm ci
+          npm run check:workbench
+          npm run check:testbench
+          npm run check:importer
+          python3 scripts/check-public-data.py
+  source:
+    needs: [version, committed-runtime]
+    uses: ./.github/workflows/ci.yml
+  native:
+    needs: [version, committed-runtime]
+    uses: ./.github/workflows/cross-platform-import.yml
+  package:
+    needs: [version, committed-runtime]
+    uses: ./.github/workflows/operational-package.yml
+  gate:
+    name: Candidate qualification gate
+    if: always()
+    needs: [version, committed-runtime, source, native, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      VERSION_RESULT: ${{ needs.version.result }}
+      RUNTIME_RESULT: ${{ needs.committed-runtime.result }}
+      SOURCE_RESULT: ${{ needs.source.result }}
+      NATIVE_RESULT: ${{ needs.native.result }}
+      PACKAGE_RESULT: ${{ needs.package.result }}
+    steps:
+      - name: Report all gates; reject failed, cancelled or skipped qualification
+        run: |
+          {
+            echo '### Automated candidate qualification'
+            echo "Commit: $GITHUB_SHA"
+            echo "Version: $VERSION_RESULT"
+            echo "Committed runtime: $RUNTIME_RESULT"
+            echo "Source and independent parser: $SOURCE_RESULT"
+            echo "Native platform: $NATIVE_RESULT"
+            echo "Operational ZIP and Windows extraction: $PACKAGE_RESULT"
+            echo 'Even a successful run is not production approval; private operational acceptance and IT review are separate.'
+          } >> "$GITHUB_STEP_SUMMARY"
+          for result in "$VERSION_RESULT" "$RUNTIME_RESULT" "$SOURCE_RESULT" "$NATIVE_RESULT" "$PACKAGE_RESULT"; do
+            test "$result" = success || exit 1
+          done

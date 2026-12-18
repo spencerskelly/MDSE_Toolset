@@ -53,3 +53,7 @@ Candidate source and paired runtime: f20575a349250dc7bc476b4984ad98e944a34b9e. [
 ## Candidate 0.20.108 verified
 
 [Paired build evidence](https://github.com/spencerskelly/MDSE_Toolset/actions/runs/50339604724), generated runtime 2f2eb77e636b41d29018b122baff75f84a1bf611: 239 importer tests, 31 version-tooling tests, 66 Python/browser tests and four subtests passed; TypeScript and generated consistency passed; 719 tracked entries screened, zero generic holds. Corrected the obsolete browser expectations for automatic BOM replacement. Full PR checks on the bot commit required approval. Candidate 0.20.109 adds narrow independent quantity previews; verification pending, no write authority.
+
+## 0.20.109 paired build and development workflow
+
+[Verified paired build](https://github.com/spencerskelly/MDSE_Toolset/actions/runs/50341965041), runtime a9347c8632daf4c89c0b6981cd60dcd76f0fef29: 241 importer tests, 31 version-tooling tests, 66 browser/oracle tests plus four subtests passed. Parallel source-only PR checks failed on stale importer artifacts and parser provisioning (Maven HTTP 429); native Windows retained 19 EPERM failures. These are not equivalent outcomes. Consolidate automatic push validation into development.yml and retain all full qualification jobs as reusable workflows behind qualification.yml. Remove the ad hoc paired-build workflow. Do not declare native Windows, parser provisioning or final qualification passed. The new workflow requires independent verification; no runtime version change for this CI/docs change.

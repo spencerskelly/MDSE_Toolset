@@ -1,18 +1,10 @@
 name: CI
 
 # Source qualification checks. Required failures block release.
-# The parser job runs on every push to main and on demand (D-0114). The pin records the 2026-04 pilot kernel digest; real-model validation is still pending (see testing/fixtures/golden-charger/parser-pin.json).
+# Full qualification includes the pinned independent parser. Provisioning failures block qualification.
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-  workflow_dispatch:
-    inputs:
-      parser:
-        description: Run the pinned independent SysML v2 parser gate
-        type: boolean
-        default: false
+  workflow_call:
 
 permissions:
   contents: read
@@ -136,14 +128,16 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Test disclosure-screening behavior
-        run: python3 testing/policy/test_public_data.py
+      - name: Test disclosure-screening and CI policy
+        run: |
+          python3 -m pip install pyyaml
+          python3 testing/policy/test_public_data.py
+          python3 testing/policy/test_ci_workflow.py
       - name: Screen exact Git index; never echo matches
         run: python3 scripts/check-public-data.py
 
   parser:
     name: Independent SysML v2 parser
-    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.parser)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

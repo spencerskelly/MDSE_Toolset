@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "reviewedSource": "2f2eb77e636b41d29018b122baff75f84a1bf611",
-  "candidate": "0.20.108",
+  "reviewedSource": "a9347c8632daf4c89c0b6981cd60dcd76f0fef29",
+  "candidate": "0.20.109",
   "rows": [
     {
       "id": "AC-001",
@@ -392,5 +392,5 @@
       ]
     }
   ],
-  "status": "Rebaseline candidate: scope evidence paired build and browser regression passed; acceptance remains pending."
+  "status": "Paired build and quantity preview browser checks passed; full qualification and acceptance remain pending."
 }

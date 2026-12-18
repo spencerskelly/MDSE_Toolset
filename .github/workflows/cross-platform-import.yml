@@ -1,21 +1,7 @@
 name: Native Windows and macOS importer regression
 
 on:
-  pull_request:
-    paths:
-      - tools/importer/**
-      - tools/workbench/**
-      - tools/core/**
-      - tools/testbench/**
-      - scripts/isolated-stage-host.mjs
-      - scripts/durable-journal-probe.mjs
-      - scripts/experimental/**
-      - scripts/check-application-write-paths.mjs
-      - testing/acceptance/application-write-paths.json
-      - tools/base-vault/**
-      - scripts/cross-platform-tests.mjs
-      - .github/workflows/cross-platform-import.yml
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

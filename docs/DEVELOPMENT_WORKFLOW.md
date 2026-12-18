@@ -1,0 +1,23 @@
+# Development workflow
+
+A green development run is not a qualified release. Do not reduce notification noise by disabling tests, allowing failures, or hiding known defects.
+
+## Normal work
+
+1. Start from current main (during the initial cutover, use the reviewed rebaseline/source-import branch). Use work/<short-purpose> for subsequent focused work. Group related source, tests, component versions, lockfile, generated artifacts and documentation into one coherent change. Avoid repeated intermediate pushes.
+2. In a local checkout use Node from .nvmrc, Python 3.12, npm ci, python -m pip install -r testing/requirements.txt, python -m playwright install chromium, npm run build, npm test, node scripts/smoke-importer-browser.mjs. Run the acceptance/constraint checks and review staged changes with python scripts/check-public-data.py; when company-informed use the private local denylist. Resolve failures before publishing when possible. Use disposable synthetic fixtures only.
+3. Push once per coherent increment. Development validation rebuilds before testing, runs unit/type/version/reference/browser/fixture checks and Linux package smoke, and screens the exact index. Newer pushes cancel obsolete runs. On the temporary rebaseline branch only, a separate least-privilege publisher fast-forwards the exact tested paired commit if generated files changed. No force push; no credential-bearing build job. On ordinary work branches, commit generated files locally; a source-only successful run is not qualification.
+4. Open or update a PR. Review the development run, changes and known holds. Do not request review for a stale/incomplete candidate. No independent qualification workflows run on PR synchronization, including bot commits. Repository-owned work branches receive push validation. External fork contributions are not automatically qualified: maintainer reviews source first and validates a trusted candidate without granting fork write access.
+
+## Full qualification
+
+At a coherent milestone, create a branch qualification/<version-or-milestone> pointing to the exact paired candidate commit (not a new commit with changed source). Alternatively run Candidate qualification manually on the selected branch after the workflow is available on main. The qualification branch push runs one workflow with version and committed-artifact preflight followed by existing source/parser, native Windows/macOS, packaging and Windows ZIP extraction gates. Main pushes also run it. All required jobs must pass; skipped/cancelled/failed gates block the automated qualification gate. Never use a moving qualification ref to claim older evidence applies to new bytes. Review the exact commit and ensure the PR is up to date with main before merge. Configure required checks and review in GitHub branch protection; exact qualification evidence must be reviewed even when GitHub associates the run with a separate branch. The integration cannot configure repository protection.
+
+Known release blocker: Windows managed-write durability (issue #3). Native tests remain unchanged and required for qualification. Independent parser dependency provisioning may fail because of upstream rate limits; classify as infrastructure failure, rerun deliberate qualification once the dependency is available, never count a missing parser run as passing. Real-data, security, GitLab two-user authorization, operational deployment and IT acceptance remain separate.
+
+Do not merge or release merely because development validation succeeds. Do not trigger repeated full qualifications on a known blocked unchanged candidate. The qualification workflow has read-only permissions, no release action and no automatic retry loop.
+
+## Notifications
+
+GitHub notification preferences are personal settings; this process reduces redundant workflow runs without suppressing legitimate failures. Use Actions and the PR as the status/evidence source. Keep actionable failure notifications enabled. No repository automation can guarantee a specific number of emails. During cutover the old default branch may not yet expose manual dispatch; use qualification/* for deliberate runs.
+

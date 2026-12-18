@@ -1,0 +1,52 @@
+"""Test the validation topology, not GitHub notification settings or release approval."""
+import pathlib
+import unittest
+import yaml
+
+ROOT = pathlib.Path(__file__).resolve().parents[2] / ".github" / "workflows"
+
+def load(name):
+    return yaml.load((ROOT / name).read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+
+class WorkflowPolicy(unittest.TestCase):
+    def test_no_duplicate_pull_request_or_legacy_build_triggers(self):
+        for name in ("ci.yml", "cross-platform-import.yml", "operational-package.yml", "version-policy.yml"):
+            self.assertEqual(set(load(name)["on"]), {"workflow_call"}, name)
+        self.assertFalse((ROOT / "rebaseline-paired-build.yml").exists())
+
+    def test_development_and_qualification_are_distinct(self):
+        dev, qual = load("development.yml"), load("qualification.yml")
+        self.assertEqual(set(dev["on"]), {"push"})
+        self.assertEqual(set(dev["on"]["push"]["branches"]), {"work/**", "rebaseline/source-import"})
+        self.assertEqual(set(qual["on"]["push"]["branches"]), {"main", "qualification/**"})
+        self.assertNotIn("pull_request", qual["on"])
+        self.assertEqual(dev["permissions"]["contents"], "read")
+        self.assertEqual(qual["permissions"]["contents"], "read")
+        self.assertEqual(dev["concurrency"]["cancel-in-progress"], "true")
+
+    def test_build_precedes_tests_and_packaging_precedes_publication(self):
+        jobs = load("development.yml")["jobs"]
+        steps = jobs["validate"]["steps"]
+        build = next(i for i,s in enumerate(steps) if "npm run build\n" in s.get("run",""))
+        self.assertIn("npm test", steps[build]["run"])
+        package = next(i for i,s in enumerate(steps) if "scripts/test-operational-package.mjs" in s.get("run",""))
+        self.assertGreater(package, build)
+        pub = jobs["publish-paired"]
+        self.assertEqual(pub["needs"], "validate")
+        self.assertIn("refs/heads/rebaseline/source-import", pub["if"])
+        self.assertEqual(pub["permissions"]["contents"], "write")
+        self.assertFalse(any(s.get("continue-on-error") == "true" for s in steps+pub["steps"]))
+
+    def test_qualification_requires_all_existing_gates(self):
+        jobs = load("qualification.yml")["jobs"]
+        self.assertEqual(set(jobs["gate"]["needs"]), {"version","committed-runtime","source","native","package"})
+        for name in ("source", "native", "package"):
+            self.assertEqual(set(jobs[name]["needs"]), {"version","committed-runtime"})
+            self.assertNotIn("continue-on-error", jobs[name])
+        self.assertIn("test \"$result\" = success || exit 1", jobs["gate"]["steps"][0]["run"])
+        self.assertIn("windows-2025", load("cross-platform-import.yml")["jobs"]["importer-os"]["strategy"]["matrix"]["os"])
+        self.assertIn("parser", load("ci.yml")["jobs"])
+        self.assertNotIn("if", load("ci.yml")["jobs"]["parser"])
+
+if __name__ == "__main__":
+    unittest.main()

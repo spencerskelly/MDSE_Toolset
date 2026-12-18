@@ -1,6 +1,6 @@
 # MDSE tool and release versioning
 
-The versions in the tool UI must represent **real progression**, not just repeated rebuilds of a stale version. This policy applies to MDSE_v2 source and shipped tool artifacts.
+The versions in the tool UI must represent **real progression**, not just repeated rebuilds of a stale version. This policy applies to MDSE_Toolset source and shipped tool artifacts. MDSE_v2 remains historical evidence.
 
 ## Independent semantic versions
 
@@ -54,3 +54,5 @@ A source change must update its own component version **and** the coordinated to
 The Importer previously inherited root `package.json` `0.10.0`, while the page also displayed a ten-character content hash. **v0.11.0 is the first separately tracked Importer version**, introduced with this versioning policy; it is a candidate build until staging acceptance. Workbench remains v0.10.0 and Bootstrap remains v0.1.0 because their source code has not changed in this versioning increment. The coordinated toolset advances to v0.11.0 to reflect the new Importer packaging.
 
 No existing vault was silently upgraded, and no prior importer version history beyond the inherited release/build hash is reconstructed or asserted.
+
+Development pushes use the rebuilt-candidate validation in [Development workflow](DEVELOPMENT_WORKFLOW.md); qualification uses exact committed generated outputs. During rebaseline compare against the imported baseline and most recent paired runtime, not an intermediate source-only commit. Do not bump again solely to rebuild the same change.

@@ -1,7 +1,7 @@
 name: Operational package (candidate)
 on:
-  pull_request:
-  workflow_dispatch:
+  workflow_call:
+
 permissions:
   contents: read
 jobs:

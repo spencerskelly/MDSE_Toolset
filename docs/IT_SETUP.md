@@ -15,3 +15,5 @@ Internal GitLab is a separate deployment configuration: hostname, project ID, cl
 ## Standards alignment (guidance, no certification claim)
 
 ISO/IEC/IEEE 12207 lifecycle, ISO/IEC/IEEE 29148 requirements, ISO/IEC 25010 quality, NIST SP 800-218 SSDF, OWASP SCVS, SLSA provenance, CycloneDX or SPDX SBOM and OMG SysML v2. Use the applicable practices proportionally; record the evidence, not an assertion of certification.
+
+CI setup: see [Development workflow](DEVELOPMENT_WORKFLOW.md). Require independent review and current exact-commit Candidate qualification gate before main integration; check GitHub required status configuration/merge policy and ensure qualification branches cannot become a bypass. No fork write tokens. The temporary rebaseline publisher alone has branch-scoped intended write use, with exact ancestry and allowlisted generated paths; remove that job at cutover. Do not grant broad automation write access. Personal notification settings remain with each user.

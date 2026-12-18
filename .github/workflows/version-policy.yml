@@ -1,9 +1,6 @@
 name: Enforce MDSE component version increments
 on:
-  pull_request:
-  push:
-    branches: [main]
-  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -25,16 +22,22 @@ jobs:
         run: npm run test:versions
       - name: Compare changed shipped code to its visible version
         env:
-          MDSE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          MDSE_PREVIOUS_SHA: ${{ github.event.before }}
+        shell: bash
         run: |
-          if [ -z "$MDSE_BASE_SHA" ] || [ "$MDSE_BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
-            echo "No comparison base (manual dispatch or first push), metadata-only validation performed."
-          elif ! git cat-file -e "$MDSE_BASE_SHA:package.json" 2>/dev/null; then
-            test -f migration/source-inventory.json
-            baseline=7428563311d4078d33fb79f0e8aabe0e2faac7da
-            git merge-base --is-ancestor "$baseline" HEAD
-            node scripts/check-versions.mjs --base "$baseline"
-            echo "Independent baseline: compared against exact imported runtime; later changes require increments."
-          else
-            node scripts/check-versions.mjs --base "$MDSE_BASE_SHA"
+          set -euo pipefail
+          base=origin/main
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            if [[ "$MDSE_PREVIOUS_SHA" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$MDSE_PREVIOUS_SHA" =~ ^0+$ ]]; then
+              base="$MDSE_PREVIOUS_SHA"
+            else
+              base=HEAD^
+            fi
           fi
+          git rev-parse --verify "$base^{commit}"
+          if ! git cat-file -e "$base:package.json" 2>/dev/null; then
+            test -f migration/source-inventory.json
+            base=7428563311d4078d33fb79f0e8aabe0e2faac7da
+          fi
+          git merge-base --is-ancestor "$base" HEAD
+          node scripts/check-versions.mjs --base "$base"
