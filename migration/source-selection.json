@@ -37,11 +37,7 @@
     "docs/WORKBENCH_NAVIGATION.md",
     "docs/WINDOWS_DURABILITY_PROVIDER.md",
     "docs/WINDOWS_DURABILITY_REVIEW.md",
-    "docs/WINDOWS_PROVIDER_PACKAGING.md",
-    ".github/workflows/ci.yml",
-    ".github/workflows/cross-platform-import.yml",
-    ".github/workflows/operational-package.yml",
-    ".github/workflows/version-policy.yml"
+    "docs/WINDOWS_PROVIDER_PACKAGING.md"
   ],
   "retiredDevelopmentRules": [
     "GOV-001",
@@ -63,5 +59,11 @@
   ],
   "destination": "spencerskelly/MDSE_Toolset",
   "publicTransferAuthorized": true,
-  "dataPolicy": "Already-public pinned software only. No proprietary information, credentials, actual engineering records or reconstructable derivatives. Generic synthetic data and independently reviewed non-proprietary abstractions only."
+  "dataPolicy": "Already-public pinned software only. No proprietary information, credentials, actual engineering records or reconstructable derivatives. Generic synthetic data and independently reviewed non-proprietary abstractions only.",
+  "deferredWorkflowFiles": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/cross-platform-import.yml",
+    ".github/workflows/operational-package.yml",
+    ".github/workflows/version-policy.yml"
+  ]
 }
