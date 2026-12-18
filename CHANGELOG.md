@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.112
+
+- Consolidate Workbench Git journal, import receipts and managed document creation behind the shared root-bound desktop evidence writer.
+- Importer 0.20.111, Workbench 0.17.70, Testbench 0.2.35; no schema change.
+
 ### Candidate toolset 0.20.111
 
 - Integrate explicit directory durability ports into cooperative workspace leases and private Git staging; no native activation.

@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "reviewedSource": "e8493eef45ba32874cc643a2b06f18b552d2d2ac",
-  "candidate": "0.20.110",
+  "reviewedSource": "f86f74fc50cea22553ec46cf79ea15e7cc7b7abe",
+  "candidate": "0.20.111",
   "rows": [
     {
       "id": "AC-001",
@@ -392,5 +392,5 @@
       ]
     }
   ],
-  "status": "Core provider interface paired development verification passed; native production acceptance pending."
+  "status": "Lease and private-stage interfaces paired development and publication verified; native committed-source and production acceptance pending."
 }

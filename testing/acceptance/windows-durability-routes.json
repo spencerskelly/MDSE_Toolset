@@ -1,10 +1,10 @@
 {
   "schema": "mdse-windows-durability-inventory/1",
-  "status": "explicit-core-lease-and-private-stage-ports-unbound",
+  "status": "shared-desktop-evidence-writer-unbound",
   "sourceCommit": "93bf17197de57398b946e9c9ba1b9828c2683e38",
   "completeRouteAudit": false,
   "authorizesWrite": false,
-  "scope": "15 selected source modules reviewed; 13 route groups. Not exhaustive across repository; separate qualification required.",
+  "scope": "Selected source routes reviewed; 14 route groups. Not exhaustive across repository; separate qualification required. External redline export, local draft/cache and ordinary target note writes are not qualified by this change.",
   "routes": [
     {
       "id": "WD-01",
@@ -51,24 +51,24 @@
       "source": "tools/workbench/src/plugin.ts",
       "anchor": "const journalPath=async(p:string)",
       "operation": "Local Git sync-journal resolution and archive records",
-      "state": "direct-bypass",
-      "action": "Use the same provider for async parent and destination directory flushes; keep ignored/untracked scope checks."
+      "state": "shared-boundary-unbound",
+      "action": "Shared root-bound desktopEvidenceWriter checks aliases and directory identity, exclusive file creation, exact byte readback, file and parent flush. Existing route-specific scope and recovery guards retained; native binding remains unqualified."
     },
     {
       "id": "WD-07",
       "source": "tools/workbench/src/plugin.ts",
       "anchor": "async createImportEvidence(path:string,value:any)",
       "operation": "Import intent and reconciliation evidence",
-      "state": "direct-bypass",
-      "action": "Use same provider for parent and destination directory flushes; preserve fingerprint, exclusive creation and exact readback."
+      "state": "shared-boundary-unbound",
+      "action": "Shared root-bound desktopEvidenceWriter checks aliases and directory identity, exclusive file creation, exact byte readback, file and parent flush. Existing route-specific scope and recovery guards retained; native binding remains unqualified."
     },
     {
       "id": "WD-08",
       "source": "tools/workbench/src/plugin.ts",
       "anchor": "managedDocumentService(reviewOnly=false)",
       "operation": "Managed document/binary operations and journal records",
-      "state": "direct-bypass",
-      "action": "Unify async syncDir; preserve path/alias check, retained binary evidence, file identity and byte verification."
+      "state": "shared-boundary-unbound",
+      "action": "Shared root-bound desktopEvidenceWriter checks aliases and directory identity, exclusive file creation, exact byte readback, file and parent flush. Existing route-specific scope and recovery guards retained; native binding remains unqualified."
     },
     {
       "id": "WD-09",
@@ -109,7 +109,15 @@
       "operation": "Synthetic controlled recovery host",
       "state": "experimental",
       "action": "Use bounded fixture for provider verification; never enable production recovery solely from experiment."
+    },
+    {
+      "id": "WD-14",
+      "source": "tools/core/src/workspace_coordination.ts",
+      "anchor": "export function desktopEvidenceWriter",
+      "operation": "Shared desktop evidence directory and exclusive file write",
+      "state": "explicit-port-unbound",
+      "action": "Root/ancestor identity, exact path, creation/registration and flush, exact readback; no provider loading or authorization. Actual native and desktop qualification pending."
     }
   ],
-  "integrationBase": "81f3c2f81e241b5abf39be3c3636e08e47fd870a"
+  "integrationBase": "f86f74fc50cea22553ec46cf79ea15e7cc7b7abe"
 }

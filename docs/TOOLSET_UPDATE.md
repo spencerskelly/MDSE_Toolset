@@ -337,3 +337,7 @@ Internal interface only. The Core evidence store accepts a root-bound, host-owne
 ## Candidate 0.20.111: lease and private staging interfaces
 
 Internal integration; no native provider loaded. Bound leases retain release evidence on interruption, and all callers refuse to proceed when that evidence remains. Existing unbound lease behavior otherwise retained. Private staging uses the shared directory flush boundary and checks private index file identity and bytes around flush. No live index install, Git publication, recovery authorization or schema migration. Windows managed writes remain blocked.
+
+## Candidate 0.20.112: shared desktop evidence creation
+
+Internal consolidation of Git journal, import evidence and managed document/attachment paths. No new workflow permission, native loader, provider, schema migration or external-redline change. Exact file readback and directory/identity refusal remain part of the guarded write path. Existing platform holds remain active. No production approval.

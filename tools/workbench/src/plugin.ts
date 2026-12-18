@@ -1274,22 +1274,12 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       if(new TextEncoder().encode(content).length>2*1024*1024)throw Error("Local archive exceeds record size limit");
       const ignored=await runner.run(["--no-optional-locks","check-ignore","--no-index","--",p]),tracked=await runner.run(["--no-optional-locks","ls-files","--",folder]);
       if(ignored.code!==0||tracked.code!==0||tracked.stdout.length)throw Error("Journal must be ignored and untracked");
-      WB.assertDirectoryDurability(fs,root);
+      const writer=WB.desktopEvidenceWriter(fs,path,root);
+      writer.flush(root);
       let at=root;
-      for(const part of folder.split("/")){
-        const parent=at;at=path.join(at,part);
-        try{await fs.promises.mkdir(at,{mode:0o700});}catch(e:any){if(e?.code!=="EEXIST")throw e;}
-        const st=await fs.promises.lstat(at);if(st.isSymbolicLink()||!st.isDirectory())throw Error("Unsafe journal directory");
-        const parentHandle=await fs.promises.open(parent,"r");try{await parentHandle.sync();}finally{await parentHandle.close();}
-      }
+      for(const part of folder.split("/"))at=writer.ensureChild(at,part);
       if(await journalPath(p)!==null)throw Error("Journal record exists");
-      const dirHandle=await fs.promises.open(at,"r");
-      try{
-        await dirHandle.sync(); // fail before file creation where directory durability is unsupported
-        const handle=await fs.promises.open(path.join(root,p),"wx",0o600);
-        try{await handle.writeFile(content,"utf8");await handle.sync();}finally{await handle.close();}
-        await dirHandle.sync();
-      }finally{await dirHandle.close();}
+      await writer.createExclusive(path.join(root,p),content);
     };
     return {create,read:async(p:string)=>{const f=await journalPath(p);return f===null?null:fs.promises.readFile(f,"utf8");},
       list:async(p:string)=>{const f=await journalPath(p);if(f===null)return [];const names:string[]=await fs.promises.readdir(f);if(names.length>2000)throw Error("Journal review limit exceeded");return names;}};
@@ -1475,16 +1465,11 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     if(!/^_ops\/ImportReceipts\/[a-f0-9]{64}\.(intent|reconciliation)\.json$/.test(path))throw Error("Invalid import evidence path");
     const a=this.app.vault.adapter,fs=require("fs"),p=require("path"),root=fs.realpathSync(a.getBasePath()),text=JSON.stringify(value);
     if(new TextEncoder().encode(text).length>64*1024*1024)throw Error("Import evidence exceeds local size limit");
-    WB.assertDirectoryDurability(fs,root);
+    const writer=WB.desktopEvidenceWriter(fs,p,root);
+    writer.flush(root);
     let at=root;
-    for(const part of ["_ops","ImportReceipts"]){
-      const parent=at;at=p.join(at,part);try{await fs.promises.mkdir(at,{mode:0o700});}catch(e:any){if(e?.code!=="EEXIST")throw e;}
-      const st=await fs.promises.lstat(at);if(st.isSymbolicLink()||!st.isDirectory())throw Error("Unsafe import evidence directory");
-      const handle=await fs.promises.open(parent,"r");try{await handle.sync();}finally{await handle.close();}
-    }
-    const dir=await fs.promises.open(at,"r");
-    try{await dir.sync();const fd=await fs.promises.open(p.join(root,path),"wx",0o600);try{await fd.writeFile(text,"utf8");await fd.sync();}finally{await fd.close();}await dir.sync();}
-    finally{await dir.close();}
+    for(const part of ["_ops","ImportReceipts"])at=writer.ensureChild(at,part);
+    await writer.createExclusive(p.join(root,path),text);
     if(await fs.promises.readFile(p.join(root,path),"utf8")!==text)throw Error("Import evidence readback failed");
   }
   async decideImportPackage(value:any,approve:boolean){
@@ -2001,8 +1986,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     const policy=WB.parseCollaborationPolicy(this.settings.syncRoots,this.settings.syncExtensions);
     if(!policy)throw Error("Configure explicit publication scope for the note and document folder");
     const journal=".mdse/document-operations";
-    const syncDir=async(dir:string)=>{const fd=await fs.promises.open(dir,"r");try{await fd.sync();}finally{await fd.close();}};
-    const resolve=async(rel:string,createParents=false)=>{
+    const resolve=async(rel:string,createParents=false,writer?:ReturnType<typeof WB.desktopEvidenceWriter>)=>{
       const parts=rel.split("/");let at=root;
       if(parts.some(x=>!x||x==="."||x===".."||x.includes("\\")||/[\x00-\x1f]/.test(x)))throw Error("Unsafe document path");
       for(const [i,part] of parts.entries()){
@@ -2010,7 +1994,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
         if(names.some(n=>n!==part&&n.normalize("NFKC").toLowerCase()===part.normalize("NFKC").toLowerCase()))throw Error("Case or Unicode alias: "+rel);
         const parent=at;at=p.join(at,part);
         try{const st=await fs.promises.lstat(at);if(st.isSymbolicLink()||(i<parts.length-1&&!st.isDirectory()))throw Error("Unsafe document path");}
-        catch(e:any){if(e?.code!=="ENOENT")throw e;if(i===parts.length-1)return at;if(!createParents)return null;await fs.promises.mkdir(at,{mode:0o700});await syncDir(parent);}
+        catch(e:any){if(e?.code!=="ENOENT")throw e;if(i===parts.length-1)return at;if(!createParents)return null;if(!writer)throw Error("Desktop evidence writer required for parent creation");writer.ensureChild(parent,part);}
       }
       return at;
     };
@@ -2031,11 +2015,10 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     };
     const exclusive=async(rel:string,bytes:Uint8Array)=>{
       if(reviewOnly)throw Error("Read-only document inspection");
-      WB.assertDirectoryDurability(fs,root);
-      const path=await resolve(rel,true);if(!path)throw Error("Cannot resolve destination");
-      await syncDir(p.dirname(path));const fd=await fs.promises.open(path,"wx",0o600);
-      try{await fd.writeFile(bytes);await fd.sync();}finally{await fd.close();}
-      await syncDir(p.dirname(path));
+      const writer=WB.desktopEvidenceWriter(fs,p,root);
+      writer.flush(root);
+      const path=await resolve(rel,true,writer);if(!path)throw Error("Cannot resolve destination");
+      await writer.createExclusive(path,bytes);
     };
     const writeJournal=async(id:string,suffix:string,value:any)=>{
       const {runner}=this.makeGitRunner(),rel=journal+"/"+id+"."+suffix+".json";

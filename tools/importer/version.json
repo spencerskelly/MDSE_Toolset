@@ -1,6 +1,12 @@
 {
-  "version": "0.20.110",
+  "version": "0.20.111",
   "history": [
+    {
+      "version": "0.20.111",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Consolidate Workbench Git journal, import receipts and managed document creation behind the shared root-bound desktop evidence writer."
+    },
     {
       "version": "0.20.110",
       "date": "2026-12-18",

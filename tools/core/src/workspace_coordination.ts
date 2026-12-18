@@ -30,6 +30,93 @@ export function assertDirectoryDurability(fs:WorkspaceFs,dir:string,provider?:Di
   throw Error("Managed write blocked: directory durability unavailable ("+code+"). Read-only review remains available; no fallback write.");
  }
 }
+/** Root-bound directory and exclusive file creation for desktop evidence hosts.
+ * Callers still own authorization, operation scope, lease, and recovery records.
+ * Never install a provider from this helper. Trusted/cooperative filesystem only;
+ * path and readback checks are not a cross-process atomicity guarantee. */
+export function desktopEvidenceWriter(fs:WorkspaceFs,path:WorkspacePath,workspaceRoot:string,provider?:DirectoryDurabilityPort){
+ const root=fs.realpathSync(workspaceRoot);
+ if(provider&&fs.realpathSync.native(provider.canonicalRoot)!==fs.realpathSync.native(root))throw Error("Desktop evidence provider root mismatch");
+ type DirIdentity={dev:bigint;ino:bigint};
+ const sameDir=(a:DirIdentity,b:DirIdentity)=>a.dev===b.dev&&a.ino===b.ino;
+ const seen=new Map<string,DirIdentity>();
+ function safeName(name:string){
+  if(!name||name==="."||name===".."||/[\\/<>:"|?*\x00-\x1f]/.test(name)||/[. ]$/.test(name))throw Error("Unsafe desktop evidence path component");
+ }
+ function exactName(parent:string,name:string){
+  safeName(name);
+  if(fs.readdirSync(parent).some(n=>n!==name&&n.normalize("NFKC").toLowerCase()===name.normalize("NFKC").toLowerCase()))throw Error("Desktop evidence path alias");
+ }
+ function checkOne(at:string){
+  const st=fs.lstatSync(at,{bigint:true});
+  if(!st.isDirectory()||st.isSymbolicLink()||st.ino===0n)throw Error("Unsafe desktop evidence directory");
+  const prior=seen.get(at);
+  if(prior&&!sameDir(prior,st))throw Error("Desktop evidence directory identity changed");
+  seen.set(at,{dev:st.dev,ino:st.ino});
+ }
+ function checkDir(dir:string){
+  if(!path.isAbsolute(dir)||path.normalize(dir)!==dir)throw Error("Desktop evidence requires canonical absolute paths");
+  const rel=path.relative(root,dir);
+  if(path.isAbsolute(rel)||rel===".."||rel.startsWith(".."+path.sep))throw Error("Desktop evidence path outside root");
+  if(provider&&fs.realpathSync.native(provider.canonicalRoot)!==fs.realpathSync.native(root))throw Error("Desktop evidence provider root mismatch");
+  checkOne(root);
+  let at=root;
+  if(rel)for(const name of rel.split(path.sep)){
+   exactName(at,name);at=path.join(at,name);checkOne(at);
+  }
+  // On case-insensitive hosts, path.relative can ignore a case change; require
+  // the actual canonical spelling used by this writer, not an alternative alias.
+  if(at!==dir)throw Error("Desktop evidence directory alias");
+ }
+ function flush(dir:string){
+  checkDir(dir);assertDirectoryDurability(fs,dir,provider);checkDir(dir);
+ }
+ function ensureChild(parent:string,name:string){
+  checkDir(parent);exactName(parent,name);
+  const child=path.join(parent,name);
+  let exists=true;
+  try{fs.lstatSync(child);}catch(e){if((e as NodeJS.ErrnoException).code!=="ENOENT")throw e;exists=false;}
+  if(!exists){
+   flush(parent);
+   fs.mkdirSync(child,{mode:0o700}); // competing creation is held, never adopted
+   checkOne(child);
+   flush(parent);
+   provider?.registerCreatedDirectory(child);
+  }
+  flush(child);
+  return child;
+ }
+ async function createExclusive(file:string,content:Uint8Array|string){
+  const bytes=typeof content==="string"?new TextEncoder().encode(content):new Uint8Array(content);
+  const parent=path.dirname(file),name=path.basename(file);
+  checkDir(parent);exactName(parent,name);
+  if(path.join(parent,name)!==file)throw Error("Noncanonical desktop evidence destination");
+  flush(parent);
+  const fd=await fs.promises.open(file,"wx+",0o600);
+  const safeFile=(s:import("node:fs").BigIntStats)=>s.isFile()&&!s.isSymbolicLink()&&s.ino!==0n&&s.nlink===1n&&s.size===BigInt(bytes.length);
+  const sameFile=(a:import("node:fs").BigIntStats,b:import("node:fs").BigIntStats)=>safeFile(a)&&safeFile(b)&&sameDir(a,b)&&a.size===b.size&&a.mtimeNs===b.mtimeNs&&a.ctimeNs===b.ctimeNs;
+  let identity:import("node:fs").BigIntStats;
+  try{
+   await fd.writeFile(bytes);await fd.sync();
+   identity=await fd.stat({bigint:true});
+   if(!safeFile(identity)||!sameFile(identity,await fs.promises.lstat(file,{bigint:true})))throw Error("Desktop evidence file identity changed");
+   const chunk=new Uint8Array(Math.min(bytes.length,64*1024));
+   for(let offset=0;offset<bytes.length;){
+    const {bytesRead}=await fd.read(chunk,0,Math.min(chunk.length,bytes.length-offset),offset);
+    if(!bytesRead||!chunk.subarray(0,bytesRead).every((v,i)=>v===bytes[offset+i]))throw Error("Desktop evidence byte readback failed");
+    offset+=bytesRead;
+   }
+   if(!sameFile(identity,await fd.stat({bigint:true})))throw Error("Desktop evidence changed during readback");
+  }finally{await fd.close();}
+  // Refusal here preserves the created bytes. The parent operation must record
+  // an uncertain outcome; never delete or synthesize success after a failed flush.
+  flush(parent);exactName(parent,name);
+  if(!sameFile(identity!,await fs.promises.lstat(file,{bigint:true})))throw Error("Desktop evidence changed after directory flush");
+ }
+ checkOne(root);
+ return {root,flush,ensureChild,createExclusive};
+}
+
 function coordinationStat(fs:WorkspaceFs,p:string){
  try{return fs.lstatSync(p);}catch(e){if((e as NodeJS.ErrnoException).code==="ENOENT")return null;throw e;}
 }
