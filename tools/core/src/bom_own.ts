@@ -65,9 +65,22 @@ const bomFence = (noteText: string): string => { const sec = noteText.replace(/\
 
 /** The areas of this note that a BOM update may change: `bomOwns: [facts, structure]` in the frontmatter; no property means both. */
 export function bomOwnsOf(noteText: string): Set<BomArea> {
-  const fm = /^---\n([\s\S]*?)\n---\n/.exec(noteText.replace(/\r\n?/g, "\n"))?.[1] ?? "", m = /^bomOwns:\s*\[(.*)\]\s*$/m.exec(fm);
-  if (!m) return new Set<BomArea>(["facts", "structure"]);
-  const out = new Set<BomArea>(); for (const x of m[1]!.split(",").map((y) => y.trim().replace(/^["']|["']$/g, ""))) if (x === "facts" || x === "structure") out.add(x);
+  const fm = /^---\n([\s\S]*?)\n---\n/.exec(noteText.replace(/\r\n?/g, "\n"))?.[1];
+  if (fm === undefined) return new Set<BomArea>();
+  // Legacy absence means both. An explicit but malformed, duplicate or unsupported
+  // ownership declaration must never be interpreted as the permissive legacy default.
+  const declarations = fm.split("\n").filter(l => /^(?:bomOwns|"bomOwns"|'bomOwns')\s*:/.test(l));
+  if (!declarations.length) return new Set<BomArea>(["facts", "structure"]);
+  if (declarations.length !== 1) return new Set<BomArea>();
+  const m = /^(?:bomOwns|"bomOwns"|'bomOwns')\s*:\s*\[(.*)\]\s*$/.exec(declarations[0]!);
+  if (!m) return new Set<BomArea>();
+  const out = new Set<BomArea>();
+  if (!m[1]!.trim()) return out;
+  for (const raw of m[1]!.split(",")) {
+    const x = raw.trim().replace(/^["']|["']$/g, "");
+    if ((x !== "facts" && x !== "structure") || out.has(x)) return new Set<BomArea>();
+    out.add(x);
+  }
   return out;
 }
 /** BOM-031: the part of a note that a BOM update owns and may compare: of the areas in `bomOwns`, the `description`, `manufacturerN` and `mfgPnN` properties (facts) and the importer's own SysML members

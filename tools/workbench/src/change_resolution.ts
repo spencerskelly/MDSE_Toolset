@@ -6,6 +6,7 @@
 import {validateImportReceipt} from "../../core/src/import_receipt.ts";
 import type {ImportReceipt,ReceiptEntry} from "../../core/src/import_receipt.ts";
 import {reviewBulletOpen,reviewBulletLine} from "../../importer/src/bom_review.ts";
+import {bomOwnsOf} from "../../core/src/bom_own.ts";
 export type ResolutionChoice="keep"|"accept"|"enter";
 export interface ChangeItem {
  key:string;importId:string;importAt:string;source:string;path:string;uid:string|null;field:string;group:string;
@@ -59,14 +60,14 @@ export function earlierValues(items:readonly ChangeItem[],item:ChangeItem):Chang
 /** D-0195 as changed by D-0199: bulk Accept only when every open item's existing value came unchanged from an earlier import. */
 export function bulkAcceptAllowed(group:readonly ChangeItem[]):boolean{
  const open=group.filter(i=>i.open);
- return open.length>0&&open.every(i=>i.previousSource==="earlier-import"&&crAutoKind(i.field,i.previous)!==null);
+ return open.length>0&&open.every(i=>i.previousSource==="earlier-import"&&crAutoKind(i.field,i.previous)==="yaml");
 }
 const crYamlKey=(field:string):string|null=>field==="DESCRIPTION"?"description":crIsEa(field)&&field!=="sysml"?field:null;
 /** How a value can be applied automatically, or null when it must be edited by hand. */
 export function crAutoKind(field:string,previous:string|null):"yaml"|"text"|null{
  if(crYamlKey(field))return "yaml";
- // assembly lines and SysML blocks are exact text fragments of the note
- if(previous&&(/^LINE_(CHANGED|REMOVED)\b/.test(field)||field==="sysml"))return "text";
+ // Assembly structure changes require scoped engineering edits; a receipt is not proof of complete source scope.
+ if(previous&&field==="sysml")return "text";
  return null;
 }
 const crScalar=(v:string)=>/^[\w .,/()+%-]*$/.test(v)&&v.trim()===v&&v!==""&&!/^[-?]|^\d/.test(v)?v:JSON.stringify(v);
@@ -94,6 +95,8 @@ export function removeMarker(note:string,item:{field:string;previous:string|null
 /** The note after resolving one item. Throws when a value cannot be placed exactly; the note is then edited by hand. */
 export function planResolution(note:string,item:{field:string;previous:string|null;imported:string|null},choice:ResolutionChoice,value?:string):string{
  if(choice==="keep")return removeMarker(note,item);
+ if (/^LINE_(CHANGED|REMOVED)\b/.test(item.field)) throw Error("BOM structure requires a reviewed engineering edit; automatic resolution is disabled until source scope and member targeting are qualified");
+ if(item.field==="DESCRIPTION"&&!bomOwnsOf(note).has("facts"))throw Error("BOM facts are model-owned or ownership is invalid; use a reviewed engineering edit");
  const kind=crAutoKind(item.field,item.previous),key=crYamlKey(item.field);
  // accepting a removed assembly line removes its text
  const next=choice==="accept"?(item.imported===null&&kind==="text"?"":item.imported):value;
@@ -207,7 +210,7 @@ export function mountChangeResolution(root:HTMLElement,host:ChangeResolutionHost
   if(!item.open){el("p","This item is no longer open on the note.",detail);return;}
   const form=el("div","",detail);form.style.display="grid";form.style.gap="6px";
   const choice=el("select","",form) as HTMLSelectElement;choice.setAttribute("aria-label","Resolution");
-  for(const [v,l] of [["keep","Keep existing"],["accept","Accept imported"],["enter","Enter value"]] as const){const o=el("option",l,choice) as HTMLOptionElement;o.value=v;}
+  for(const [v,l] of [["keep","Keep existing"],["accept","Accept imported"],["enter","Enter value"]] as const){const o=el("option",l,choice) as HTMLOptionElement;o.value=v;o.disabled=v!=="keep"&&crAutoKind(item.field,item.previous)===null;}
   const value=el("textarea","",form) as HTMLTextAreaElement;value.placeholder="Value (for Enter value)";value.rows=2;value.hidden=true;
   const comment=el("input","",form) as HTMLInputElement;comment.placeholder="Comment (optional)";
   if(crAutoKind(item.field,item.previous)===null)el("p","Accept and Enter cannot be placed automatically for this change: edit the note by hand, then choose Keep existing.",form).className="mdse-muted";
@@ -220,7 +223,7 @@ export function mountChangeResolution(root:HTMLElement,host:ChangeResolutionHost
   })());
  }
  async function bulk(group:ChangeItem[]){
-  if(busy)return;busy=true;let done=0;
+  if(busy||!bulkAcceptAllowed(group))return;busy=true;let done=0;
   try{for(const i of group.filter(x=>x.open)){await host.resolve(i,"accept",null,"Bulk accept (values from an earlier import)");done++;}status.textContent="Accepted "+done+" item(s).";}
   catch(e){status.textContent="Stopped after "+done+": "+(e instanceof Error?e.message:String(e));}
   finally{busy=false;await reload(false);}

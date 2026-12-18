@@ -1,6 +1,12 @@
 {
-  "version": "0.20.105",
+  "version": "0.20.106",
   "history": [
+    {
+      "version": "0.20.106",
+      "date": "2026-12-17",
+      "status": "candidate",
+      "summary": "Enforce BOM ownership in revision imports and hold automatic Workbench structure resolution."
+    },
     {
       "version": "0.20.105",
       "date": "2026-12-18",

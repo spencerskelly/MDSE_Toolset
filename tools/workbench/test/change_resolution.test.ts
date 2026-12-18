@@ -26,12 +26,13 @@ test("bulk Accept only when every open item's value came from an earlier import 
 test("keep removes only the marker; accept places the value exactly; the callout goes when empty",()=>{
  const kept=planResolution(flagged,desc,"keep");
  assert.ok(kept.includes("description: RES 10K\n")&&kept.includes("1 value(s) to review")&&!kept.includes("`RES 10K 1%`"));
- const acc=planResolution(kept,line,"accept");
- assert.ok(acc.includes("part a : X [3];")&&!acc.includes("[!flagConflict]"),"last bullet removes the callout");
+ assert.throws(()=>planResolution(kept,line,"accept"),/reviewed engineering edit/);
+ const acc=planResolution(kept,line,"keep");
+ assert.ok(acc.includes("part a : X [2];")&&!acc.includes("[!flagConflict]"),"last bullet removes the callout without changing structure");
  const desc2=planResolution(flagged,desc,"accept");assert.ok(desc2.includes("description: RES 10K 1%\n"));
  const entered=planResolution(flagged,desc,"enter","RES 10K 0.1%");assert.ok(entered.includes("description: RES 10K 0.1%\n"));
  assert.throws(()=>planResolution(flagged.replace("description: RES 10K\n","description: other\n"),desc,"accept"),/no longer holds/);
- assert.throws(()=>planResolution(flagged.replace("part a : X [2];","part a : X [2];\n        part a : X [2];"),line,"accept"),/exactly once/);
+ assert.throws(()=>planResolution(flagged.replace("part a : X [2];","part a : X [2];\n        part a : X [2];"),line,"accept"),/reviewed engineering edit/);
 });
 test("EA review items use the Source differs callout",()=>{
  const ea="---\nuid: U2\nstatus: Draft\nowner: Pat\n---\n# E\n\n> [!flagConflict] Source differs: owner\n> Source: x. Note has `Pat`, source has `Sam`. Nothing was changed.\n\n\n\n## Source: EA\n";
@@ -41,4 +42,13 @@ test("EA review items use the Source differs callout",()=>{
  const out=planResolution(ea,e,"accept");assert.ok(out.includes("owner: Sam\n")&&!out.includes("Source differs"));
  assert.equal(removeMarker(ea,e).includes("Source differs"),false);
  assert.deepEqual(earlierValues(items,items[0]!),[]);
+});
+
+test("old receipts cannot bulk accept or automatically delete assembly lines",()=>{
+ const items=loadChangeItems([rec("IMP-261210-100000-patexample",[{...line,previousSource:"earlier-import"}])],new Map([["BOM/123.md",flagged]]),[]).items;
+ assert.equal(bulkAcceptAllowed(items),false);
+ assert.equal(crAutoKind(line.field,line.previous),null);
+ assert.throws(()=>planResolution(flagged,{...line,field:"LINE_REMOVED usage:1",imported:null},"accept"),/reviewed engineering edit/);
+ assert.throws(()=>planResolution(flagged,line,"enter","        part a : X [99];"),/reviewed engineering edit/);
+ for(const declaration of ["[]","[structure]","null"])assert.throws(()=>planResolution(flagged.replace(/^---\n/,"---\nbomOwns: "+declaration+"\n"),desc,"accept"),/model-owned or ownership is invalid/);
 });

@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.107
+
+- Enforce BOM ownership in revision imports and hold automatic Workbench structure resolution.
+- Importer 0.20.106, Workbench 0.17.67, Testbench 0.2.32. No schema version change.
+
 ### Candidate toolset 0.20.106
 
 - Hold unconfirmed BOM structure changes for review; correct vault compatibility contract.

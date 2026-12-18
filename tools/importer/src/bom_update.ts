@@ -23,7 +23,7 @@ export const UPDATE_CATEGORY_TEXT: Record<UpdateCategory, string> = {
 export const HOLD_TEXT: Record<HoldCode, string> = {
   SPEC_REVIEW: "Specification-controlled facts differ: engineering review required",
   CLASSIFICATION_REVIEW: "Existing classification or folder differs from source candidate; preserve and review separately",
-  CONFLICT: "SysML block not in the layout the importer writes: left alone", NO_BASELINE: "No import stamp: left alone", OLDER_IN_FILE: "File has an older revision than the vault: left alone", NOT_OWNED: "The model owns every area of the note (set at merge): left alone",
+  CONFLICT: "SysML block not in the layout the importer writes: left alone", NO_BASELINE: "No import stamp: left alone", OLDER_IN_FILE: "File has an older revision than the vault: left alone", NOT_OWNED: "BOM ownership is absent or invalid for the proposed area: left alone",
 };
 export type UpdateKind = "add" | "change" | "remove";
 export interface UpdateItem { id: string; /** D-0057: an addition puts data in the note that it lacks; a change replaces a value; a removal takes a line out. Additions are ticked by default in the page. */ kind: UpdateKind; /** Historical plan metadata; never grants automatic write permission. */ latest?: boolean; category: UpdateCategory; path: string; pn: string; summary: string; before: string; after: string; /** the SysML entry the item concerns, "" for a whole-note item */ key: string; /** BOM-033: the note's BOM-owned content was edited after the last import; applying this item replaces that edit */ edited: boolean; /** D-0199: the note has no import stamp, so where its value came from is unknown */ baseUnknown?: boolean }
@@ -310,13 +310,26 @@ const altLines = (t: string): string[] => [...new Set(t.split("\n").filter((l) =
 const lineNo = (d: Decl): string => ATTR(d.lines, "line") || "?";
 
 const SALES_KEYS = ["salesRole", "avgSalePrice", "annualVolume"];
+/** Existing revision-note changes require the corresponding explicitly retained BOM area. */
+function revisionUpdateArea(category: UpdateCategory, key: string): BomArea {
+  return category === "LINE_ADDED" || category === "LINE_CHANGED" || category === "LINE_REMOVED"
+    || category === "DRAWING" || category === "SUPERSEDES" || category === "SOURCE_LINES"
+    || (category === "EARLIER_REVISIONS" && key !== "specHistory") ? "structure" : "facts";
+}
 export function scanRevisionUpdate(grid: Grid, o: BomOptions): UpdateScan {
   const result = buildBom(grid, { ...o, update: true, revisionNotes: true }), dir = o.dir ?? "BOM";
   const out: UpdateScan = { items: [], holds: [], unchanged: 0, result, generated: new Map(), current: new Map(), replaced: new Map(), shape: "revision" };
   if (result.status !== "WRITE_READY") return out;
   const vault = new Map<string, string>(o.existing?.files ?? []);
   let n = 0, edited = false, noBase = false;
-  const add = (category: UpdateCategory, path: string, pn: string, summary: string, before: string, after: string, key = "", kind: UpdateKind = "change"): void => { out.items.push({ id: `u${++n}`, kind, category, path, pn, summary, before, after, key, edited, baseUnknown: noBase }); };
+  const add = (category: UpdateCategory, path: string, pn: string, summary: string, before: string, after: string, key = "", kind: UpdateKind = "change"): void => {
+    const existing = out.current.get(path), area = revisionUpdateArea(category,key);
+    if (existing !== undefined && !bomOwnsOf(existing).has(area)) {
+      out.holds.push({code:"NOT_OWNED",path,pn,message:summary+" — model-owned or invalid BOM ownership for "+area+"; no change proposed."});
+      return;
+    }
+    out.items.push({ id: `u${++n}`, kind, category, path, pn, summary, before, after, key, edited, baseUnknown: noBase });
+  };
   const nameOf = (t: string): string => /^# (.+)$/m.exec(t)?.[1]?.trim() ?? "";
   for (const f of result.files) {
     if (!f.path.startsWith(dir + "/")) continue;
@@ -327,7 +340,7 @@ export function scanRevisionUpdate(grid: Grid, o: BomOptions): UpdateScan {
     const stamp = importHashOf(old);
     noBase = !stamp;   // D-0199: compared like an edited note; previous source unknown
     edited = stamp !== bomOwnedHash(old);
-    const before = out.items.length, title = nameOf(gen), yo = yamlOwned(old), yg = yamlOwned(gen);
+    const before = out.items.length, beforeHolds = out.holds.length, title = nameOf(gen), yo = yamlOwned(old), yg = yamlOwned(gen);
     // Compare existing metadata and current folder to the newly inferred candidate.
     // Do not seed contradictory missing fields or relocate an existing identity.
     const classField=(t:string,k:string):string=>{
@@ -347,7 +360,7 @@ export function scanRevisionUpdate(grid: Grid, o: BomOptions): UpdateScan {
       // Specification qualification cannot be inferred from a new manufacturer or structure.
       const beforePairs = new Set(mfrList(yo.mfr).map(pairKey)), different = mfrList(yg.mfr).some(x=>!beforePairs.has(pairKey(x))) || (!!yg.description && yg.description!==yo.description);
       if (different || observations.length) out.holds.push({code:"SPEC_REVIEW",path:f.path,pn,message:`${title}: review source changes against the controlled specification. Incompatible replacements require a new PN; no facts were overwritten.`});
-      if (out.items.length===before && !different) out.unchanged++;
+      if (out.items.length===before && out.holds.length===beforeHolds && !different) out.unchanged++;
       continue;
     }
     // description: a missing one is added; a different one is a change (unticked by the page, BOM-033)
@@ -406,7 +419,7 @@ export function scanRevisionUpdate(grid: Grid, o: BomOptions): UpdateScan {
       const haveAlt = new Set(altLines(old)), missAlt = altLines(gen).filter((l) => !haveAlt.has(l));
       if (missAlt.length) add("SOURCE_LINES", f.path, pn, `${title}: ${missAlt.length} BOM source observation(s) added`, "", missAlt.join("\n"), "", "add");
     }
-    if (out.items.length === before) out.unchanged++;
+    if (out.items.length === before && out.holds.length === beforeHolds) out.unchanged++;
   }
   out.rowChecks = reconcileBomRows(out,vault);
   return out;
@@ -424,8 +437,14 @@ export function applyRevisionUpdate(scan: UpdateScan, o: ApplyOptions): ApplyRes
   for (const it of scan.items) if (all.has(it.id)) { applied.push(it); (byPath.get(it.path) ?? byPath.set(it.path, []).get(it.path)!).push(it); }
   for (const [path, items] of byPath) {
     const gen = scan.generated.get(path)!;
-    if (items.some((i) => i.category === "NEW_PART" || i.category === "NEW_REVISION")) { writes.push({ path, content: gen }); continue; }
-    const old = scan.current.get(path)!, cats = (c: UpdateCategory): UpdateItem[] => items.filter((i) => i.category === c);
+    if (items.some((i) => i.category === "NEW_PART" || i.category === "NEW_REVISION")) {
+      if (scan.current.has(path)) throw Error("New revision/part proposal targets an existing note");
+      writes.push({ path, content: gen }); continue;
+    }
+    const old = scan.current.get(path);
+    if (old === undefined) throw Error("Existing revision update has no original baseline");
+    if (items.some(i=>!bomOwnsOf(old).has(revisionUpdateArea(i.category,i.key)))) throw Error("BOM ownership does not authorize the approved revision update");
+    const cats = (c: UpdateCategory): UpdateItem[] => items.filter((i) => i.category === c);
     let note = old;
     const yo = yamlOwned(old), yg = yamlOwned(gen);
     if (cats("DESCRIPTION").length) note = setYamlOwned(note, yg.description, null);

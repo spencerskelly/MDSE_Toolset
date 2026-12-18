@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import MDSE from "../../core/src/mdse_core.js";
 import { buildBom, parseDelimited } from "../src/bom.ts";
-import { bomOwnedHash } from "../../core/src/bom_own.ts";
+import { bomOwnedHash, bomOwnsOf } from "../../core/src/bom_own.ts";
 import { scanBomUpdate, applyBomUpdate, closeApproval, bomPackageRowEvidence, bomDescriptionReviewExport } from "../src/bom_update.ts";
 import { ROOT } from "./harness.ts";
 import { bomReviewItems, isReviewKind } from "../src/bom_review.ts";
@@ -312,4 +312,35 @@ test("partial revision input cannot automatically replace existing structure; re
  const before=v.get(changed.path)!;
  const after=applied.writes.find(w=>w.path===changed.path)?.content??before;
  assert.equal(MDSE.extractSysml(after),MDSE.extractSysml(before));
+});
+
+test("explicit BOM ownership is fail-closed; absence preserves legacy ownership",()=>{
+ const n=(s:string)=>"---\nuid: synthetic\n"+s+"\n---\n# note\n";
+ assert.deepEqual([...bomOwnsOf(n("description: example"))],["facts","structure"]);
+ for(const declaration of ["bomOwns: []","bomOwns: null","bomOwns: [invalid]","bomOwns: [facts, facts]","bomOwns: [facts]\nbomOwns: [structure]","bomOwns:\n  - facts"])assert.equal(bomOwnsOf(n(declaration)).size,0,declaration);
+ assert.deepEqual([...bomOwnsOf(n("bomOwns: [structure]"))],["structure"]);
+});
+test("revision-aware BOM updates respect facts, structure and fully model-owned notes",()=>{
+ const rev={revisionNotes:true},seed=new Map(buildBom(parseDelimited(bom(V1)),{...opts(null),...rev}).files.filter(f=>f.path.startsWith("BOM/")).map(f=>[f.path,f.content] as [string,string]));
+ const [path,old]=[...seed].find(([,t])=>/^- BOM revision of: A-100$/m.test(t))!;
+ const rows=V1.map(r=>r.line==="1"?{...r,q:"7",pname:"REVISED SYNTHETIC ASSEMBLY"}:r);
+ for(const owner of ["[facts]","[structure]","[]","null"]){
+   const v=new Map(seed);v.set(path,old.replace(/^---\n/,"---\nbomOwns: "+owner+"\n"));
+   const sc=scan(v,rows,rev),items=sc.items.filter(i=>i.path===path);
+   if(owner!=="[structure]")assert.ok(!items.some(i=>/^LINE_/.test(i.category)),owner);
+   if(owner!=="[facts]")assert.ok(!items.some(i=>i.category==="DESCRIPTION"),owner);
+   assert.ok(sc.holds.some(h=>h.path===path&&h.code==="NOT_OWNED"),owner);
+   if(owner==="[]"||owner==="null")assert.equal(items.length,0);
+   const ap=applyBomUpdate(sc,{approved:new Set(sc.items.map(i=>i.id)),sourceName:"synthetic.tsv",runDate:"2026-12-17T10:00:00"});
+   const after=ap.writes.find(w=>w.path===path)?.content??v.get(path)!;
+   if(owner!=="[structure]")assert.equal(MDSE.extractSysml(after),MDSE.extractSysml(v.get(path)!));
+   if(owner==="[]"||owner==="null")assert.equal(after,v.get(path)!);
+ }
+});
+test("revision apply rejects a proposal whose retained ownership no longer grants the area",()=>{
+ const rev={revisionNotes:true},v=new Map(buildBom(parseDelimited(bom(V1)),{...opts(null),...rev}).files.filter(f=>f.path.startsWith("BOM/")).map(f=>[f.path,f.content] as [string,string]));
+ const sc=scan(v,V1.map(r=>r.line==="1"?{...r,q:"7"}:r),rev),it=sc.items.find(i=>i.category==="LINE_CHANGED")!;
+ assert.ok(it);
+ sc.current.set(it.path,sc.current.get(it.path)!.replace(/^---\n/,"---\nbomOwns: [facts]\n"));
+ assert.throws(()=>applyBomUpdate(sc,{approved:new Set([it.id]),sourceName:"synthetic.tsv",runDate:"2026-12-17T10:00:00"}),/BOM ownership/);
 });
