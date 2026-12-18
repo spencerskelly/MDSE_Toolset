@@ -27,3 +27,7 @@ Retain the generated one-note-per-construct language reference from the catalog,
 ## Importer-specific regression
 
 Verify end markers (all cells x) are accounted for and never create a part; preserve quoted string part numbers and leading zeros. Maintain deterministic translation, source-disposition coverage, path and collision tests, deferred mapping fixtures, and compare actual resulting state after apply. Retain source-to-target equivalence as a separate private-data exercise.
+
+## BOM completeness and acceptance
+
+Account for every physical row in the selected worksheet exactly once, including header, blanks, markers, roots, alternates, repeats, historical, rejected/held and generated rows. Findings list every affected row without truncating per-code detail, with source row, parsed identity/line/revision, related row, target and disposition/reason. Preserve skipped-row cell evidence including struck values; end markers are counted without creating parts or duplicating empty content. Reconciliation checks expected master/revision/document identities and source relationships against current state including empty vault; distinguish unresolved records, missing/different relationships and proposed writes. A proposal count does not prove application or field completeness. Post-write rescan cannot report complete while unresolved data rows remain. Verify BOM sample with independent parser after SysML-output changes.

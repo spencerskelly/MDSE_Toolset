@@ -71,6 +71,459 @@
       "heading": "Vault layout and external evidence"
     },
     {
+      "id": "BOM-001",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-003",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM rows, quantities and alternates"
+    },
+    {
+      "id": "BOM-006",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-007",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-008",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-009",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-010",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-012",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-014",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM rows, quantities and alternates"
+    },
+    {
+      "id": "BOM-015",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM rows, quantities and alternates"
+    },
+    {
+      "id": "BOM-016",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-017",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-018",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM revision ordering and effectivity"
+    },
+    {
+      "id": "BOM-019",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM rows, quantities and alternates"
+    },
+    {
+      "id": "BOM-020",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM revision ordering and effectivity"
+    },
+    {
+      "id": "BOM-021",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM revision ordering and effectivity",
+      "note": "Legacy instruction ignored lifecycle values; reconcile authoritative BOM status, independent lifecycle metadata, latest-observed vs released/current and status inheritance with current imports. Do not discard or infer release status."
+    },
+    {
+      "id": "BOM-022",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-023",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation",
+      "note": "Reconcile explicit replacement/supersedes semantics, old-pin flags and native SysML versus approved MDSE-only document relationships/derived YAML; no automatic new semantic edges or false conflict for valid pins."
+    },
+    {
+      "id": "BOM-024",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM rows, quantities and alternates"
+    },
+    {
+      "id": "BOM-025",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation",
+      "note": "Reconcile explicit replacement/supersedes semantics, old-pin flags and native SysML versus approved MDSE-only document relationships/derived YAML; no automatic new semantic edges or false conflict for valid pins."
+    },
+    {
+      "id": "BOM-026",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-027",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "BOM completeness and acceptance"
+    },
+    {
+      "id": "BOM-028",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM rows, quantities and alternates"
+    },
+    {
+      "id": "BOM-029",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation",
+      "note": "Retain checked source sequencing and idempotence; remove historical file-specific instructions from active guidance. Qualify explicit scope/sheet choice and avoid assuming newest-first is universal source authority."
+    },
+    {
+      "id": "BOM-030",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-031",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-032",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-033",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-034",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-035",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-036",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-037",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-038",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-039",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-040",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "BOM completeness and acceptance"
+    },
+    {
+      "id": "BOM-041",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization",
+      "note": "Reconcile legacy BOM/Parts folder scheme and product family rules with Concepts/Structures target, explicit classification inputs, reviewed placement and existing path stability. No automatic relocation."
+    },
+    {
+      "id": "BOM-042",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-043",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM revision ordering and effectivity"
+    },
+    {
+      "id": "BOM-044",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-045",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM revision ordering and effectivity"
+    },
+    {
+      "id": "BOM-046",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-047",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-048",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-049",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-051",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM document and change evidence",
+      "note": "Reconcile historical drives/list direction and latestChange/latestEco vs source bomEco, author role, release history and exact GitLab approval; no editable-field authorization."
+    },
+    {
+      "id": "BOM-054",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-056",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-057",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-058",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM document and change evidence"
+    },
+    {
+      "id": "BOM-059",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM rows, quantities and alternates"
+    },
+    {
+      "id": "BOM-060",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM document and change evidence"
+    },
+    {
+      "id": "BOM-061",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-062",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-063",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-064",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM revision ordering and effectivity"
+    },
+    {
+      "id": "BOM-065",
+      "status": "review",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "BOM completeness and acceptance",
+      "note": "Verify or implement read-only stale Changes from previous revision check using actual defined predecessor, without changing notes; retain until regression demonstrated."
+    },
+    {
+      "id": "BOM-066",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-067",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization",
+      "note": "Validate optional sales-ledger mapping, account configuration, PN joins, USD net price, annualized units and salesRole semantics on authorized private data. Never expose customer records or deployment-specific account/product identifiers; do not infer classification from sales alone or silently replace reviewed values."
+    },
+    {
+      "id": "BOM-068",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM document and change evidence",
+      "note": "Reconcile historical drives/list direction and latestChange/latestEco vs source bomEco, author role, release history and exact GitLab approval; no editable-field authorization."
+    },
+    {
+      "id": "BOM-069",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM document and change evidence",
+      "note": "Validate governed document-type word/suffix recognition in bom_docs.ts, ambiguous suffix diagnostics, document identity and reference quantities. Suffix alone is not sufficient; software/firmware remain parts. Review data-informed rules for nonproprietary generalization."
+    },
+    {
+      "id": "BOM-070",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-071",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM document and change evidence"
+    },
+    {
+      "id": "BOM-072",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM document and change evidence"
+    },
+    {
+      "id": "BOM-073",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-074",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-075",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-076",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-077",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "BOM completeness and acceptance"
+    },
+    {
+      "id": "BOM-078",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "BOM completeness and acceptance"
+    },
+    {
+      "id": "BOM-079",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-080",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-081",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
       "id": "BOO-001",
       "status": "review",
       "document": "docs/product-definition/04_Architecture.md",
