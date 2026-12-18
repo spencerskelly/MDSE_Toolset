@@ -1,0 +1,54 @@
+name: Baseline source transfer
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mdse-baseline-source-transfer
+  cancel-in-progress: false
+jobs:
+  transfer:
+    if: github.event.repository.private == true && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Confirm private destination and no existing import branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.private')" = true
+          count=$(gh api "repos/$GITHUB_REPOSITORY/branches?per_page=100" --jq '[.[] | select(.name == "rebaseline/source-import")] | length')
+          test "$count" = 0
+      - name: Transfer only pinned allowlisted bytes
+        run: python3 migration/transfer.py
+      - name: Prepare review branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c rebaseline/source-import
+          git add --all
+          git diff --cached --stat
+          git commit -m "Import pinned MDSE source candidate without historical ancestry"
+      - name: Publish review branch only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY" --jq '.private')" = true
+          gh auth setup-git
+          git push origin HEAD:refs/heads/rebaseline/source-import
+          echo "Open a pull request to main; the imported runtime is not qualified." >> "$GITHUB_STEP_SUMMARY"
+  visibility-hold:
+    if: github.event.repository.private != true || github.ref != 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "Transfer refused: run from main in the private destination."
+          exit 1

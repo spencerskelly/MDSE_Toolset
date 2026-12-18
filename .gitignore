@@ -1,5 +1,11 @@
 # Local development outputs and secrets
 node_modules/
+*.tsbuildinfo
+coverage/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
 .env
 .env.*
 !.env.example
@@ -8,16 +14,34 @@ node_modules/
 *.pfx
 *.p12
 *.log
-__pycache__/
-.pytest_cache/
-coverage/
+tmp/
+scratch/
+.claude/settings.local.json
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+.obsidian/workspaces.json
+.obsidian/appearance.json
+.obsidian/hotkeys.json
+.obsidian/graph.json
+.obsidian/cache
+.obsidian/plugins/*/data.json
+99_System/22_Views/*
+!99_System/22_Views/README.md
 .DS_Store
 Thumbs.db
-# No proprietary engineering source files
-*.qeax
+.idea/
+.vscode/*
+!.vscode/extensions.json
 *.qea
-*.eapx
+*.qeax
 *.eap
+*.eapx
 *.xlsx
 *.xlsm
-# Generated runtime artifacts are deliberately tracked where required by the build.
+private/
+evidence/
+/_ops/Databases/
+/_ops/Transactions/
+/_ops/ImportReceipts/
+/.mdse/
+# Generated runtime artifacts remain tracked where required by build verification.
