@@ -7,6 +7,8 @@ on:
       - 'tools/**/src/**'
       - 'tools/**/manifest.json'
       - 'tools/**/version.json'
+      - 'scripts/components.mjs'
+      - 'scripts/bump.test.mjs'
 permissions:
   contents: read
 concurrency:

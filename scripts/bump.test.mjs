@@ -12,7 +12,7 @@ const git = (root, ...a) => { const r = spawnSync("git", a, { cwd: root, encodin
 const run = (root, ...a) => spawnSync(process.execPath, [bump, ...a, "--base", "main", "--no-build"], { cwd: root, encoding: "utf8", env: { ...process.env, MDSE_BUMP_ROOT: root } });
 const ver = (root, p) => JSON.parse(readFileSync(join(root, p), "utf8")).version;
 
-test("bump raises only the components whose source changed, once, with history and changelog", () => {
+test("bump raises affected and embedding components once, with history and changelog", () => {
   const dir = mkdtempSync(join(tmpdir(), "mdse-bump-"));
   try {
     git(dir, "init", "-q", "-b", "main"); git(dir, "config", "user.email", "ci@example.invalid"); git(dir, "config", "user.name", "Bump");
@@ -31,16 +31,17 @@ test("bump raises only the components whose source changed, once, with history a
     assert.equal(ver(dir, "tools/workbench/manifest.json"), "0.12.3");
     assert.equal(ver(dir, "tools/importer/version.json"), "0.13.3");
     assert.equal(ver(dir, "package.json"), "0.13.3");
-    assert.equal(ver(dir, "tools/testbench/manifest.json"), "0.1.2", "untouched component stays");
+    assert.equal(ver(dir, "tools/testbench/manifest.json"), "0.1.3", "Testbench embeds shared Workbench code");
     assert.equal(ver(dir, "tools/bootstrap/manifest.json"), "0.1.0");
     const h = JSON.parse(readFileSync(join(dir, "tools/importer/version.json"), "utf8")).history;
     assert.deepEqual(h.map((x) => [x.version, x.summary]), [["0.13.3", "Fix the thing."], ["0.13.2", "old"]]);
     let cl = readFileSync(join(dir, "CHANGELOG.md"), "utf8");
-    assert.match(cl, /## Unreleased\n\n### Candidate toolset 0.13.3 — Fix the thing \(\d{4}-\d{2}-\d{2}\)\n\n- \*\*Workbench 0\.12\.3 \/ Importer and toolset 0\.13\.3:\*\* Fix the thing\.\n/);
+    assert.match(cl, /## Unreleased\n\n### Candidate toolset 0.13.3 — Fix the thing \(\d{4}-\d{2}-\d{2}\)\n\n- \*\*Workbench 0\.12\.3 \/ Testbench 0\.1\.3 \/ Importer and toolset 0\.13\.3:\*\* Fix the thing\.\n/);
     // a second run after more work moves nothing again and adds the new summary to the same entry
     r = run(dir, "patch", "And another fix.");
     assert.equal(r.status, 0, r.stderr);
     assert.equal(ver(dir, "tools/workbench/manifest.json"), "0.12.3");
+    assert.equal(ver(dir, "tools/testbench/manifest.json"), "0.1.3");
     cl = readFileSync(join(dir, "CHANGELOG.md"), "utf8");
     assert.equal(cl.match(/### Candidate toolset 0\.13\.3/g).length, 1);
     assert.match(cl, /And another fix\./);
