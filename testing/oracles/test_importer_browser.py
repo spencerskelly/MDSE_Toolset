@@ -401,6 +401,24 @@ class BomUpdateBrowser(unittest.TestCase):
             pg.click("#bomScan"); pg.wait_for_function("document.getElementById('bomUpdStatus').textContent.includes('Nothing has been written')")
             out = pg.inner_text("#bomUpdOut")
             self.assertIn("Part description changed", out); self.assertIn("Assembly line changed", out)
+            # Scope review is a private, read-only evidence export, not authorization.
+            import json
+            original = pg.evaluate("window.__readPart('81076-002 -N')")
+            self.assertTrue(pg.is_visible("#bomScopePanel"))
+            self.assertEqual(pg.input_value("#bomScopeClaim"), "partial")
+            self.assertIn("81076-002 | -N", pg.inner_text("#bomScopeTarget"))
+            pg.fill("#bomScopeConfirm", "81076-002 | -N")
+            pg.fill("#bomScopeReason", "Synthetic partial input")
+            with pg.expect_download() as exported:
+                pg.click("#bomScopeExport")
+            report = json.loads(pathlib.Path(exported.value.path()).read_text())
+            self.assertEqual(report["assessment"], "partial")
+            self.assertFalse(report["authorizesWrite"])
+            self.assertFalse(report["authenticatedApproval"])
+            self.assertEqual(report["target"]["revision"], "-N")
+            self.assertTrue(report["existingMembers"] and report["sourceRows"])
+            self.assertEqual(pg.evaluate("window.__readPart('81076-002 -N')"), original)
+            self.assertEqual(pg.input_value("tbody[data-cat=LINE_CHANGED] select.decision"), "review")
             # D-0199: changes are never applied at import; they are flagged on the note and recorded for review
             self.assertEqual(pg.input_value("tbody[data-cat=DESCRIPTION] select.decision"), "review")
             pg.click("button.bomBulk[data-cat=DESCRIPTION][data-decision=approve]")
