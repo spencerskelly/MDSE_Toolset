@@ -6,7 +6,7 @@ Status: pinned source snapshot transferred to rebaseline/source-import; qualific
 
 - Historical main: spencerskelly/MDSE_v2 at efd4cc3a5e3b2e11b0ba159cb6de2fd72b58924b.
 - Selected development candidate: PR 66 head d409b98645e4b776c993f19df50ea873682da2b7 (toolset 0.20.104). Includes main, GitLab helper, new-vault Git target and distribution changes. CI, version and operational package passed; native Windows/macOS workflow failed on Windows. Not production qualified.
-- Redline/upgrade PR 65 head 9da93e931f22e4770d522cfd549e427d18c96614: 17 commits ahead of main's comparison base, nine source/test changes; conflicts with current main/candidate and needs a separate reconciled PR, version bump, rebuild and tests. Do not merge historical commit ancestry. No loss of work: remains pinned in the historical repository.
+- Redline/upgrade PR 65 head 9da93e931f22e4770d522cfd549e427d18c96614: nine source/test changes reconciled onto the independent baseline without importing Git ancestry. Runtime rebuilt at 0.20.105; populated synthetic upgrade test passed. Native desktop acceptance and reviewed redline cleanup remain open.
 - importer-output-integrity and reconciliation/legacy-branches-20261214 are fully behind main (zero unique commits at review).
 
 ## Import method
@@ -28,6 +28,8 @@ No change to existing engineering data or production systems is part of this mig
 
 ## Migration verification
 
-The source snapshot commit is 7428563311d4078d33fb79f0e8aabe0e2faac7da. The transfer retains no old Git ancestry and the inventory records original file hashes. The four CI workflow files are restored separately with rebaseline-specific review adjustments; acceptance gates use current requirements while retaining gate IDs/procedures. The previous native addon experiments are explicitly isolated at their historical public source, not imported history or evidence of current desktop qualification. The first version comparison uses metadata checks because the new main has no runtime version; subsequent runtime changes require normal version increments.
+The source snapshot commit is 7428563311d4078d33fb79f0e8aabe0e2faac7da. The transfer retains no old Git ancestry and the inventory records original file hashes. The four CI workflow files are restored separately with rebaseline-specific review adjustments; acceptance gates use current requirements while retaining gate IDs/procedures. The previous native addon experiments are explicitly isolated at their historical public source, not imported history or evidence of current desktop qualification. The version policy compares against the exact imported runtime when main has no runtime version; later changes require normal version increments.
 
 The one-time transfer workflow is retired from the imported review branch. Retain the inventory and migration scripts as temporary evidence until rebaseline qualification is complete; ongoing data screening is a read-only CI/local check.
+
+Candidate 0.20.105 source and regenerated runtime: 816c0b3c07d9c39ba4877ff09a042132aeb88568. [Paired build and synthetic upgrade evidence](https://github.com/spencerskelly/MDSE_Toolset/actions/runs/50245029445): 626 targeted Node tests passed, TypeScript and generated-artifact checks passed, 17 protected synthetic files preserved, zero generic public-data holds. This is not native desktop or production acceptance. The temporary paired rebuild workflow is retired; normal PR verification remains required.

@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "reviewedSource": "7428563311d4078d33fb79f0e8aabe0e2faac7da",
-  "candidate": "0.20.104",
+  "reviewedSource": "816c0b3c07d9c39ba4877ff09a042132aeb88568",
+  "candidate": "0.20.105",
   "rows": [
     {
       "id": "AC-001",
@@ -392,5 +392,5 @@
       ]
     }
   ],
-  "status": "Rebaseline candidate; all prior acceptance procedures retained, none transferred as passed."
+  "status": "Rebaseline candidate; synthetic source/upgrade regression passed; all acceptance gates still require qualification against reviewed source."
 }
