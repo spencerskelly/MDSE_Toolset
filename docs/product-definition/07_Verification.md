@@ -23,3 +23,7 @@ The living Product Definition and operational contracts guide development. Curre
 ## Language reference and parser evidence
 
 Retain the generated one-note-per-construct language reference from the catalog, distinguishing language constructs, standard-library concepts and patterns. Show description, endpoints, nearest distinction, example and usage frequency; report documented, scanner-recognized, importer-written and parser-accepted status independently. Ship the generated reference in the managed language folder. Scanner examples must be recognized without warnings (patterns include each named construct); unclassified statements are reported, not dropped. Run the pinned independent parser in CI and locally; package parser-check evidence in qualification deliverables and mark it stale in Workbench after a SysML change. Parser acceptance, semantic fidelity, UI and package acceptance remain separate gates. This retains the target; report distribution and staleness behavior still require qualification.
+
+## Importer-specific regression
+
+Verify end markers (all cells x) are accounted for and never create a part; preserve quoted string part numbers and leading zeros. Maintain deterministic translation, source-disposition coverage, path and collision tests, deferred mapping fixtures, and compare actual resulting state after apply. Retain source-to-target equivalence as a separate private-data exercise.
