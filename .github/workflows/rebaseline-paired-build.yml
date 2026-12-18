@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/rebaseline-paired-build.yml'
       - 'tools/**/src/**'
+      - 'tools/**/test/**'
       - 'tools/**/manifest.json'
       - 'tools/**/version.json'
       - 'scripts/components.mjs'

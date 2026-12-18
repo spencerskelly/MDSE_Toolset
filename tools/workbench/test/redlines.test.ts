@@ -63,7 +63,7 @@ async function exported(o:{failReadBack?:boolean;noteChanges?:boolean}={}){
   note:async()=>note,readCopy:async()=>copy,
   listDest:async(dir:string)=>[...dest.keys()].filter(k=>k.startsWith(dir+"/")).map(k=>k.slice(dir.length+1)),
   createDest:async(file:string,b:Uint8Array)=>{if(dest.has(file))throw Error("exists");dest.set(file,b);},
-  readDest:async(file:string)=>o.failReadBack?new TextEncoder().encode("%PDF-other"):dest.get(file)??null,
+  readDest:async(file:string)=>o.failReadBack&&dest.has(file)?new TextEncoder().encode("%PDF-other"):dest.get(file)??null,
   statDest:async(file:string)=>dest.has(file)?{size:dest.get(file)!.length,mtime:1765400000000}:null,
   writeNote:async(_p:string,b:string,a:string)=>{if(note!==b)throw Error("stale");note=a;},
   removeCopy:async(p:string)=>{removed.push(p);copy=null;},
@@ -119,4 +119,12 @@ test("comment extraction pin rejects a newer save before any destination write",
  const x=await exported();
  await assert.rejects(applyRedlineExport(x.host,notePath,x.f.note,guid,{root:REDLINE_EXPORT_ROOT,by:"pilot",at:flow.at,comments:[],expectedCopySha256:"f".repeat(64)}),/changed after comment extraction/);
  assert.equal(x.dest.size,0);assert.notEqual(x.copy,null);
+});
+
+test("concurrent export destination claimant is never overwritten or deleted",async()=>{
+ const x=await exported(),create=x.host.createIntent,claimed=new TextEncoder().encode("%PDF-concurrent claimant");
+ x.host.createIntent=async(v:any)=>{await create(v);x.dest.set(v.file,claimed);};
+ await assert.rejects(x.run(),/claimed concurrently/);
+ assert.deepEqual(x.dest.get("SYN-001/SYN-001 DWG A RL1.pdf"),claimed);
+ assert.equal(x.note,x.f.note);assert.notEqual(x.copy,null);assert.equal(x.removed.length,0);
 });
