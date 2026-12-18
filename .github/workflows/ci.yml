@@ -1,0 +1,182 @@
+name: CI
+
+# Source qualification checks. Required failures block release.
+# The parser job runs on every push to main and on demand (D-0114). The pin records the 2026-04 pilot kernel digest; real-model validation is still pending (see testing/fixtures/golden-charger/parser-pin.json).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      parser:
+        description: Run the pinned independent SysML v2 parser gate
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rules-and-core:
+    name: Rules, core library, importer build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Ruleset format and register CSV are current
+        run: npm run check:rules
+      - name: Core library unit tests
+        run: npm run test:core
+      - name: Single-file importer is rebuilt from source
+        run: npm run check:importer
+
+  workbench-validation:
+    name: Workbench build, tests and generated output
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Workbench unit tests
+        run: npm run test:workbench
+      - name: Check committed Workbench output
+        run: npm run check:workbench
+      - name: Verify Workbench can build from source
+        if: always()
+        run: npm run build:workbench
+      - name: Testbench unit tests
+        run: npm run test:testbench
+      - name: Check committed Testbench output
+        run: npm run check:testbench
+
+  types:
+    name: TypeScript type check (GOV-002)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Install the pinned compiler
+        run: npm ci
+      - name: Type check every tool's source and both plugin shells
+        run: npm run check:types
+
+  repo-checks:
+    name: Importer and Bootstrap tests, version and generated-reference checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Install pinned dependencies
+        run: npm ci
+      - name: Importer unit tests
+        run: npm run test:importer
+      - name: Bootstrap unit tests
+        run: npm run test:bootstrap
+      - name: Version and acceptance tooling tests
+        run: npm run test:versions
+      - name: Validate current requirement and acceptance trace
+        run: node scripts/check-acceptance.mjs
+      - name: Generated language notes are current
+        run: npm run check:language
+      - name: Generated relationship reference is current
+        run: npm run check:relationships
+      - name: Generated EA path table is current
+        run: npm run check:ea-paths
+
+  oracles-and-fixtures:
+    name: Python oracles, fixtures, browser smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r testing/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Oracle tests (note format, core cross-check, QEAX reader, importer in a browser)
+        run: npm run test:oracles
+      - name: Golden Charger fixture extraction and regression
+        run: npm run test:fixtures
+      - name: Importer startup and vault-gate browser smoke
+        run: node scripts/smoke-importer-browser.mjs
+
+  data-policy:
+    name: No real engineering data
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Reject source and spreadsheet files (DAT-002)
+        run: |
+          bad=$(git ls-files | grep -Ei '\.(qea|qeax|eap|eapx|xlsx|xlsm)$' || true)
+          if [ -n "$bad" ]; then echo "Real-data file types are not allowed in this repository:"; echo "$bad"; exit 1; fi
+
+  parser:
+    name: Independent SysML v2 parser
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.parser)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Assemble the BOM importer sample model
+        run: node --no-warnings testing/fixtures/bom-sample/assemble_bom_sysml.mjs "$RUNNER_TEMP/bom-sample.sysml"
+      - name: Extract and assemble the Golden Charger model
+        run: |
+          python3 testing/fixtures/golden-charger/extract_sysml.py --check
+          python3 testing/fixtures/golden-charger/external_parser_gate.py --output "$RUNNER_TEMP/golden-charger.sysml"
+      - name: Provision the pinned validator
+        run: bash testing/fixtures/golden-charger/provision_parser.sh "$RUNNER_TEMP/sysml-parser"
+      - name: Accept the baseline model
+        working-directory: ${{ runner.temp }}/sysml-parser/sysmlv2-validator
+        run: ./validate-sysml "$RUNNER_TEMP/golden-charger.sysml"
+      - name: Accept the BOM importer sample model
+        working-directory: ${{ runner.temp }}/sysml-parser/sysmlv2-validator
+        run: ./validate-sysml "$RUNNER_TEMP/bom-sample.sysml"
+      - name: Reject malformed syntax and unresolved types
+        working-directory: ${{ runner.temp }}/sysml-parser/sysmlv2-validator
+        run: python3 "$GITHUB_WORKSPACE/testing/fixtures/golden-charger/semantic_regression.py" --source "$RUNNER_TEMP/golden-charger.sysml" --validator "./validate-sysml {model}"
+      - name: Structural probes (ports, ownership, multiplicity)
+        working-directory: ${{ runner.temp }}/sysml-parser/sysmlv2-validator
+        run: python3 "$GITHUB_WORKSPACE/testing/fixtures/golden-charger/structural_checks.py" --source "$RUNNER_TEMP/golden-charger.sysml" --validator "./validate-sysml {model}"
+      - name: Upload parser evidence
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: parser-evidence
+          path: |
+            ${{ runner.temp }}/sysml-parser/parser-provenance.txt
+            ${{ runner.temp }}/sysml-parser/parser-sha256.txt
+            ${{ runner.temp }}/golden-charger.sysml
+            ${{ runner.temp }}/bom-sample.sysml
+          if-no-files-found: warn
+          retention-days: 30

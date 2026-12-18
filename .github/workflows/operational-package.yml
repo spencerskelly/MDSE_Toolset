@@ -1,0 +1,83 @@
+name: Operational package (candidate)
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - name: Assemble operational distribution from committed artifacts
+        run: node scripts/package-operational.mjs "$RUNNER_TEMP/mdse-operational"
+      - name: Verify isolated package and administrative preview
+        run: node scripts/test-operational-package.mjs "$RUNNER_TEMP/mdse-operational"
+      - name: Create ZIP, verify extraction and record checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mdse-delivery"
+          python - "$RUNNER_TEMP/mdse-operational" "$RUNNER_TEMP/mdse-delivery/MDSE_Operational_Candidate.zip" <<'PY'
+          import pathlib, sys, zipfile, hashlib, tempfile
+          root, archive = map(pathlib.Path, sys.argv[1:])
+          files = sorted(p for p in root.rglob("*") if p.is_file())
+          with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+              for p in files:
+                  z.write(p, p.relative_to(root).as_posix())
+          with tempfile.TemporaryDirectory() as d, zipfile.ZipFile(archive) as z:
+              assert z.testzip() is None
+              assert sorted(z.namelist()) == sorted(p.relative_to(root).as_posix() for p in files)
+              z.extractall(d)
+              assert all((pathlib.Path(d) / p.relative_to(root)).read_bytes() == p.read_bytes() for p in files)
+          archive.with_suffix(".zip.sha256").write_text(hashlib.sha256(archive.read_bytes()).hexdigest()+"  "+archive.name+"\n", encoding="utf-8")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mdse-operational-candidate-${{ github.run_id }}
+          path: ${{ runner.temp }}/mdse-delivery/
+          if-no-files-found: error
+          retention-days: 30
+  windows-package:
+    needs: package
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@v4
+        with:
+          name: mdse-operational-candidate-${{ github.run_id }}
+          path: ${{ runner.temp }}/mdse-delivery
+      - name: Verify downloaded ZIP and exercise extracted package on Windows
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $delivery = Join-Path $env:RUNNER_TEMP 'mdse-delivery'
+          $archive = Join-Path $delivery 'MDSE_Operational_Candidate.zip'
+          $checksum = (Get-Content -Raw "$archive.sha256").Trim().Split(' ')[0]
+          if ($checksum -notmatch '^[0-9a-f]{64}$' -or (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant() -ne $checksum) {
+            throw 'Operational ZIP checksum mismatch'
+          }
+          $out = Join-Path $env:RUNNER_TEMP 'mdse-extracted'
+          Expand-Archive -LiteralPath $archive -DestinationPath $out
+          node (Join-Path $out 'scripts/package-integrity.mjs')
+          if ($LASTEXITCODE -ne 0) { throw 'Package integrity verification failed' }
+          node scripts/test-operational-package.mjs $out
+          if ($LASTEXITCODE -ne 0) { throw 'Windows package smoke failed' }

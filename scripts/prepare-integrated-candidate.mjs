@@ -31,7 +31,7 @@ for(const tool of ["workbench","importer"]){
  const rel="tools/"+tool+"/dist/mdse_"+tool+".html";
  write("offline/"+path.basename(rel),fs.readFileSync(path.join(root,rel)));
 }
-for(const rel of ["docs/TOOLSET_DEPLOYMENT.md","docs/WORKBENCH_NAVIGATION.md","docs/WORKSPACE_MANAGEMENT.md","docs/ENGINEERING_IMPORTS.md","docs/ENGINEERING_HANDOFF.md","docs/TESTBENCH_LOCAL_RUNS.md","docs/INTEGRATED_PILOT.md","docs/USER_TESTING_START_HERE.md","docs/PILOT_UPGRADE_CONTINUITY.md","docs/SHAREPOINT_PERSONAL_SETUP.md","testing/acceptance/PILOT_RECORD_TEMPLATE.md"])
+for(const rel of ["docs/TOOLSET_DEPLOYMENT.md","docs/WORKBENCH_NAVIGATION.md","docs/WORKSPACE_MANAGEMENT.md","docs/ENGINEERING_IMPORTS.md","docs/TESTBENCH_LOCAL_RUNS.md","docs/distribution/README.md","docs/distribution/README_USER.md","docs/distribution/README_IT.md","docs/distribution/README_APPROVER.md","docs/distribution/README_AI.md","docs/distribution/IT_SETUP_TEMPLATE.md","testing/acceptance/PILOT_RECORD_TEMPLATE.md"])
  write(rel,fs.readFileSync(path.join(root,rel)));
 const sha=execFileSync("git",["rev-parse","HEAD"],{cwd:root,encoding:"utf8"}).trim();
 const manifest={schema:1,kind:"mdse-pilot-candidate",release,sourceCommit:sha,plugins:versions,desktopQualified:false,productionApproved:false,files:inventory.sort((a,b)=>a.path.localeCompare(b.path))};

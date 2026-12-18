@@ -17,4 +17,10 @@ Initial rebaseline requirements; detailed semantic constraints and existing IDs 
 | MDSE-SEC-001 | No credentials or real engineering records shall be committed to the development repository. | Secret/data scanning and review |
 | MDSE-UX-001 | Routine engineering work should not require users to understand Git internals. | Representative user workflow pilot |
 
+| MDSE-PLM-003 | Document discovery and managed association shall respect master/revision identity, external source authority, content fingerprints and original-file retention; ambiguous candidates require review. | Document discovery/association fixtures and representative controlled source |
+| MDSE-PLM-004 | Controlled release shall preserve approved change scope and unfinished flow continuity, with traceable release and applicable external system handoff. | Release workflow and ERP handoff acceptance |
+| MDSE-DAT-004 | Property constraints and gate deferrals shall preserve legacy content, reject invalid values and make outstanding review visible. | Property validation and gate workflow tests |
+| MDSE-COL-002 | Shared records shall preserve owner/type identity, detect incompatible or duplicate records and exclude local drafts. | Shared shard and access tests |
+| MDSE-UX-002 | Indexing and engineering queries shall preserve result correctness under realistic data volumes and edits, with performance evaluated on supported desktops. | Synthetic and representative-data benchmarks |
+
 Quality targets for performance, maintainability and interaction capability will be measured against a pinned baseline; do not invent thresholds without a benchmark. Critical integrity and security holds block release.

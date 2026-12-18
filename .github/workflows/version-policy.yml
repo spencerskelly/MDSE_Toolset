@@ -1,0 +1,38 @@
+name: Enforce MDSE component version increments
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  version-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Verify metadata and monotonic semantic versions
+        run: npm run check:versions
+      - name: Run version-policy regression fixtures
+        run: npm run test:versions
+      - name: Compare changed shipped code to its visible version
+        env:
+          MDSE_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$MDSE_BASE_SHA" ] || [ "$MDSE_BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            echo "No comparison base (manual dispatch or first push), metadata-only validation performed."
+          elif ! git cat-file -e "$MDSE_BASE_SHA:package.json" 2>/dev/null; then
+            test -f migration/source-inventory.json
+            node --input-type=module -e 'import fs from "node:fs"; const m=JSON.parse(fs.readFileSync("migration/source-inventory.json")); const p=JSON.parse(fs.readFileSync("package.json")); if(p.version!==m.release) throw Error("Initial baseline version mismatch");'
+            echo "Initial independent runtime baseline: preserved source version; subsequent changes compare normally."
+          else
+            node scripts/check-versions.mjs --base "$MDSE_BASE_SHA"
+          fi

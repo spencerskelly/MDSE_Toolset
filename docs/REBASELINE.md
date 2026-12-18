@@ -1,6 +1,6 @@
 # Controlled baseline transfer
 
-Status: source transfer pending. This repository has independent initial commits, not a fork or mirror. Historical repo stays untouched until cutover.
+Status: pinned source snapshot transferred to rebaseline/source-import; qualification pending. This repository has independent initial commits, not a fork or mirror. Historical repo stays untouched until cutover.
 
 ## Source pins
 
@@ -11,7 +11,7 @@ Status: source transfer pending. This repository has independent initial commits
 
 ## Import method
 
-The owner authorized public visibility during heavy development, with no proprietary information. A one-time source-transfer workflow runs from main after the authorization is committed (or manually if needed). It only imports the already-public pinned candidate and checks exact staged bytes and high-confidence disclosure patterns; no real engineering data is authorized. It transfers an explicit allowlist of tracked source, build scripts, synthetic tests, runtime contracts, pinned vendor payloads and selected operational docs into a separate review branch, with a byte-level provenance inventory. CI workflows are selected but transferred separately through a workflow-authorized repository integration, because the migration token cannot create workflow files. Do not increase token permissions or add credentials merely to bypass this boundary. No Git history, old decisions, roadmaps, self-model or historical product definition are copied. The compatibility inventory carries Active and Check rules as transitional evidence (not new normative governance), excluding specifically retired development-process rules; all omitted active requirements need disposition before cutover. No test should be weakened to force a pass.
+The owner authorized public visibility during heavy development, with no proprietary information. A one-time source-transfer workflow runs from main after the authorization is committed (or manually if needed). It only imports the already-public pinned candidate and checks exact staged bytes and high-confidence disclosure patterns; no real engineering data is authorized. It transfers an explicit allowlist of tracked source, build scripts, synthetic tests, runtime contracts, pinned vendor payloads and selected operational docs into a separate review branch, with a byte-level provenance inventory. CI workflows were selected but transferred separately through a workflow-authorized repository integration, because the migration token cannot create workflow files. Do not increase token permissions or add credentials merely to bypass this boundary. No Git history, old decisions, roadmaps, self-model or historical product definition are copied. The compatibility inventory carries Active and Check rules as transitional evidence (not new normative governance), excluding specifically retired development-process rules; all omitted active requirements need disposition before cutover. No test should be weakened to force a pass.
 
 Review the branch, independently check confidentiality and dependencies, open a PR, run full build and tests, reconcile redline work, then refine the Product Definition and eliminate the transitional rules inventory only after requirement coverage is confirmed. Some inherited docs may refer to archived paths; correct links and status during review. Preserve actual runtime paths initially. If a required file is omitted, add only the necessary reviewed file, not the entire historical directory.
 
@@ -25,3 +25,7 @@ Review the branch, independently check confidentiality and dependencies, open a 
 - Product owner approves cutover; archive old repo only after new baseline is accepted.
 
 No change to existing engineering data or production systems is part of this migration.
+
+## Migration verification
+
+The source snapshot commit is 7428563311d4078d33fb79f0e8aabe0e2faac7da. The transfer retains no old Git ancestry and the inventory records original file hashes. The four CI workflow files are restored separately with rebaseline-specific review adjustments; acceptance gates use current requirements while retaining gate IDs/procedures. The previous native addon experiments are explicitly isolated at their historical public source, not imported history or evidence of current desktop qualification. The first version comparison uses metadata checks because the new main has no runtime version; subsequent runtime changes require normal version increments.
