@@ -417,6 +417,10 @@ class BomUpdateBrowser(unittest.TestCase):
             self.assertFalse(report["authenticatedApproval"])
             self.assertEqual(report["target"]["revision"], "-N")
             self.assertTrue(report["existingMembers"] and report["sourceRows"])
+            previews = [p for p in report["memberPreviews"] if p["status"] == "preview"]
+            self.assertEqual(len(previews), 1)
+            self.assertEqual((previews[0]["oldValue"], previews[0]["newValue"]), ("2", "3"))
+            self.assertFalse(previews[0]["authorizesWrite"])
             self.assertEqual(pg.evaluate("window.__readPart('81076-002 -N')"), original)
             self.assertEqual(pg.input_value("tbody[data-cat=LINE_CHANGED] select.decision"), "review")
             # D-0199: changes are never applied at import; they are flagged on the note and recorded for review

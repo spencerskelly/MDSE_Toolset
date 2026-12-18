@@ -674,8 +674,81 @@ export function bomScopeReviewExport(scan:UpdateScan,grid:Grid,context:BomScopeC
  const data={schema:1,kind:"bom-revision-scope-review",readOnly:true,authorizesWrite:false,authenticatedApproval:false,
    ...context,layout:scan.result.summary.layout,target,baselineNoteSha256:sha256Text(old),generatedNoteSha256:sha256Text(gen),
    claim,reason:reason.trim(),assessment:claim==="partial"?"partial":holds.length?"held":"asserted-complete-unverified",
-   holds,sourceRowCount:audit.length,sourceRows,unresolved,findings,existingMembers:members(before),proposedMembers:members(after),proposals};
+   holds,sourceRowCount:audit.length,sourceRows,unresolved,findings,existingMembers:members(before),proposedMembers:members(after),proposals,
+   memberPreviews:proposals.map(p=>({proposalId:p.id,...previewBomQuantityChange(scan,path,p.id,old)}))};
  const raw=JSON.stringify(data);
  if(new TextEncoder().encode(raw).length>64*1024*1024)throw Error("Scope review export exceeds 64 MiB; review smaller source groups");
  return {...data,fingerprint:sha256Text(raw)};
+}
+
+
+/** Independent quantity-only preview. Never authorizes writes or returns a note
+ * to an apply path. Other structural changes require engineering review. */
+export function previewBomQuantityChange(scan:UpdateScan,path:string,id:string,live:string){
+ const hold=(reason:string)=>({status:"held" as const,reason});
+ const old=scan.current.get(path),gen=scan.generated.get(path);
+ if(old===undefined||gen===undefined||live!==old)return hold("Target changed or missing; rescan");
+ const target=bomScopeTargets(scan).find(t=>t.path===path);
+ if(!target)return hold("Exact revision identity or structure ownership is not established");
+ if(scan.holds.some(h=>h.path===path))return hold("Target has unresolved scan holds");
+ const items=scan.items.filter(i=>i.path===path&&i.id===id);
+ if(items.length!==1)return hold("Proposal is missing or ambiguous");
+ const it=items[0]!;
+ if(it.kind!=="change"||it.category!=="LINE_CHANGED")return hold("Only quantity-only changes are supported; additions and removals require separate review");
+ if(!/^usage:[^#~\r\n]+$/.test(it.key))return hold("An unambiguous source line key is required");
+ const before=splitSysml(sysmlOf(old)??""),after=splitSysml(sysmlOf(gen)??"");
+ if(!before?.tail.length||!after?.tail.length)return hold("Unsupported member layout");
+ const matches=(p:Parts)=>p.decl.filter(d=>d.key===it.key||d.key.startsWith(it.key+"#"));
+ const bm=matches(before),am=matches(after);
+ if(bm.length!==1||am.length!==1||!bm[0]!.owned||!am[0]!.owned||bm[0]!.kind!=="usage"||am[0]!.kind!=="usage")return hold("Ambiguous or non-BOM-owned member");
+ const b=bm[0]!,a=am[0]!;
+ if(b.lines.join("\n")!==it.before||a.lines.join("\n")!==it.after)return hold("Proposal member bytes differ from scanned members");
+ const header=/^ {8}part (\w+) : (\w+(?:::\w+)*)(?: \[([1-9]\d*)\])? \{$/;
+ const bh=header.exec(b.lines[0]??""),ah=header.exec(a.lines[0]??"");
+ if(!bh||!ah||bh[2]!==ah[2]||b.lines.at(-1)!=="        }"||a.lines.at(-1)!=="        }")return hold("Member declaration or child type/pin changed; manual review required");
+ const name=bh[1]!,sourceName=ah[1]!;
+ const witnesses=(scan.result.rowAudit??[]).filter(r=>r.target===path&&r.memberName===sourceName&&r.disposition==="generated-part");
+ if(witnesses.length!==1||!witnesses[0]!.childTarget||!witnesses[0]!.childMasterTarget)return hold("Exact generated source-row witness missing or ambiguous");
+ const names=(p:Parts,n:string)=>p.decl.filter(d=>new RegExp("^ {8}part "+n+"(?:\\s|;)").test(d.lines[0]??""));
+ if(names(before,name).length!==1||names(after,sourceName).length!==1)return hold("Duplicate member name");
+ const bp=b.lines.slice(1,-1),ap=a.lines.slice(1,-1);
+ const pin=(ls:string[])=>ls.filter(l=>/^ {12}attribute childRevision = "[^"\r\n]*";$/.test(l));
+ const bpin=pin(bp),apin=pin(ap);
+ if(bpin.length!==1||apin.length!==1||bpin[0]!==apin[0])return hold("Child revision pin missing or changed");
+ const qty=/^ {12}attribute quantity = (0|[1-9]\d*)(?:\.\d+)?;$/;
+ const unit=/^ {12}attribute unit = "[^"\r\n]+";$/;
+ const same=(x:string[],y:string[])=>JSON.stringify(x)===JSON.stringify(y);
+ let replacement:string[],mode:"count"|"measured",oldValue:string,newValue:string;
+ const bq=bp.filter(l=>qty.test(l)),aq=ap.filter(l=>qty.test(l));
+ if(bq.length===0&&aq.length===0&&!bp.some(l=>/\battribute (quantity|unit)\b/.test(l))&&!ap.some(l=>/\battribute (quantity|unit)\b/.test(l))){
+   oldValue=bh[3]??"1";newValue=ah[3]??"1";
+   if(oldValue===newValue||![oldValue,newValue].every(v=>Number.isSafeInteger(Number(v))&&Number(v)>0)||!same(bp,ap))return hold("Other member content changed or quantity is unsupported");
+   mode="count";replacement=["        part "+name+" : "+bh[2]+(newValue==="1"?"":" ["+newValue+"]")+" {",...b.lines.slice(1)];
+ }else{
+   if(bh[3]||ah[3]||bq.length!==1||aq.length!==1||bp.filter(l=>/\battribute quantity\b/.test(l)).length!==1||ap.filter(l=>/\battribute quantity\b/.test(l)).length!==1)return hold("Ambiguous measured quantity");
+   const bu=bp.filter(l=>unit.test(l)),au=ap.filter(l=>unit.test(l));
+   if(bu.length!==1||au.length!==1||bu[0]!==au[0]||bp.filter(l=>/\battribute unit\b/.test(l)).length!==1||ap.filter(l=>/\battribute unit\b/.test(l)).length!==1||!same(bp.map(l=>qty.test(l)?"<quantity>":l),ap.map(l=>qty.test(l)?"<quantity>":l)))return hold("Unit or other member content changed");
+   oldValue=bq[0]!.trim().slice("attribute quantity = ".length,-1);newValue=aq[0]!.trim().slice("attribute quantity = ".length,-1);
+   if(oldValue===newValue||![oldValue,newValue].every(v=>Number.isFinite(Number(v))&&Number(v)>0))return hold("Unsupported measured quantity");
+   mode="measured";replacement=b.lines.map(l=>qty.test(l)?aq[0]!:l);
+ }
+ if(old.includes("\r"))return hold("Non-LF note layout requires manual review");
+ const headings=[...old.matchAll(/^## SysML v2[ \t]*$/gm)];
+ if(headings.length!==1)return hold("Authoritative SysML section is ambiguous");
+ const sectionStart=headings[0]!.index!+headings[0]![0].length;
+ const section=old.slice(sectionStart),end=section.search(/\n## /),zone=end<0?section:section.slice(0,end);
+ const fences=[...zone.matchAll(/^\x60{3}sysml[ \t]*\n([\s\S]*?)\n\x60{3}[ \t]*$/gm)];
+ if(fences.length!==1)return hold("Authoritative SysML fence is ambiguous");
+ const fence=fences[0]!,body=fence[1]!,member=it.before,next=replacement.join("\n");
+ if(body.trimEnd()!==(sysmlOf(old)??"").trimEnd())return hold("Parsed SysML differs from exact fenced bytes");
+ const at=body.indexOf(member);
+ if(at<0||body.indexOf(member,at+1)>=0||(at>0&&body[at-1]!=="\n")||(at+member.length<body.length&&body[at+member.length]!=="\n"))return hold("Exact member range cannot be proven");
+ const offset=sectionStart+fence.index!+fence[0].indexOf("\n")+1+at;
+ if(old.slice(offset,offset+member.length)!==member)return hold("Member range verification failed");
+ const candidate=old.slice(0,offset)+next+old.slice(offset+member.length);
+ const check=splitSysml(sysmlOf(candidate)??"");
+ if(!check||!same(check.decl.map(d=>d.key),before.decl.map(d=>d.key))||!same(check.head,before.head)||!same(check.tail,before.tail)||!same(check.decl.map(d=>d.lines.join("\n")),before.decl.map(d=>d.key===it.key?next:d.lines.join("\n"))))return hold("Preview would affect other parsed members");
+ return {status:"preview" as const,mode,oldValue,newValue,sourceRow:witnesses[0]!.row,memberKey:it.key,memberName:name,
+   before:member,after:next,baselineNoteSha256:sha256Text(old),candidateNoteSha256:sha256Text(candidate),
+   authorizesWrite:false as const,independentPreview:true as const};
 }

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import MDSE from "../../core/src/mdse_core.js";
 import { buildBom, parseDelimited } from "../src/bom.ts";
 import { bomOwnedHash, bomOwnsOf } from "../../core/src/bom_own.ts";
-import { scanBomUpdate, applyBomUpdate, closeApproval, bomPackageRowEvidence, bomDescriptionReviewExport, bomScopeTargets, bomScopeReviewExport } from "../src/bom_update.ts";
+import { scanBomUpdate, applyBomUpdate, closeApproval, bomPackageRowEvidence, bomDescriptionReviewExport, bomScopeTargets, bomScopeReviewExport, previewBomQuantityChange } from "../src/bom_update.ts";
 import { ROOT } from "./harness.ts";
 import { sha256Text } from "../src/sha256.ts";
 import { bomReviewItems, isReviewKind } from "../src/bom_review.ts";
@@ -366,4 +366,37 @@ test("scope review pins one existing revision, exact members and source rows wit
  assert.equal(bomScopeReviewExport(sc,grid,context,t.path,"complete",t.label,"reason").assessment,"held");
  sc.result.rowAudit!.pop();
  assert.throws(()=>bomScopeReviewExport(sc,grid,context,t.path,"complete",t.label,"reason"),/row coverage/);
+});
+
+
+test("quantity preview targets exact existing line, preserves other note bytes and never applies",()=>{
+ const rev={revisionNotes:true},v=new Map(buildBom(parseDelimited(bom(V1)),{...opts(null),...rev}).files.filter(f=>f.path.startsWith("BOM/")).map(f=>[f.path,f.content] as [string,string]));
+ const rows=V1.map(r=>r.line==="1"?{...r,q:"7"}:r.line==="3"?{...r,q:"6.25"}:r),sc=scan(v,rows,rev);
+ const changes=sc.items.filter(i=>i.category==="LINE_CHANGED");
+ assert.equal(changes.length,2);
+ for(const it of changes){
+  const old=v.get(it.path)!,p=previewBomQuantityChange(sc,it.path,it.id,old);
+  assert.equal(p.status,"preview",p.status==="held"?p.reason:"");
+  if(p.status!=="preview")throw Error("unexpected hold");
+  assert.equal(p.authorizesWrite,false);assert.equal(p.independentPreview,true);
+  assert.equal(p.mode,it.key==="usage:1"?"count":"measured");
+  assert.equal(p.newValue,it.key==="usage:1"?"7":"6.25");
+  assert.equal(p.candidateNoteSha256,sha256Text(old.replace(p.before,()=>p.after)));
+  assert.equal(p.baselineNoteSha256,sha256Text(old));
+  assert.equal(previewBomQuantityChange(sc,it.path,it.id,old+"\n").status,"held");
+  assert.equal(v.get(it.path),old);
+ }
+});
+test("quantity preview holds pin changes, unit changes, missing rows, duplicates and unsupported removals",()=>{
+ const rev={revisionNotes:true},v=new Map(buildBom(parseDelimited(bom(V1)),{...opts(null),...rev}).files.filter(f=>f.path.startsWith("BOM/")).map(f=>[f.path,f.content] as [string,string]));
+ for(const rows of [V1.map(r=>r.line==="1"?{...r,cr:"-B99",q:"7"}:r),V1.map(r=>r.line==="3"?{...r,u:"mm",q:"7"}:r),V1.slice(0,1)]){
+  const sc=scan(v,rows,rev),it=sc.items.find(i=>i.category==="LINE_CHANGED"||i.category==="LINE_REMOVED")!;
+  assert.ok(it);assert.equal(previewBomQuantityChange(sc,it.path,it.id,v.get(it.path)!).status,"held");
+ }
+ const sc=scan(v,V1.map(r=>r.line==="1"?{...r,q:"7"}:r),rev),it=sc.items.find(i=>i.category==="LINE_CHANGED")!,old=v.get(it.path)!;
+ const original=sc.result.rowAudit!;sc.result.rowAudit=original.filter(r=>r.target!==it.path);
+ assert.equal(previewBomQuantityChange(sc,it.path,it.id,old).status,"held");
+ sc.result.rowAudit=original;
+ sc.current.set(it.path,old.replace(it.before,()=>it.before+"\n"+it.before));
+ assert.equal(previewBomQuantityChange(sc,it.path,it.id,sc.current.get(it.path)!).status,"held");
 });

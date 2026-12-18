@@ -1,6 +1,12 @@
 {
-  "version": "0.20.107",
+  "version": "0.20.108",
   "history": [
+    {
+      "version": "0.20.108",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Generate exact, read-only quantity edit previews; hold ambiguous members and non-quantity changes."
+    },
     {
       "version": "0.20.107",
       "date": "2026-12-18",

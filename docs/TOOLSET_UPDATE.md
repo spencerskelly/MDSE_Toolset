@@ -325,3 +325,7 @@ A partial BOM or redline is not evidence that existing lines should be removed. 
 ## Candidate 0.20.108: private BOM scope review
 
 Scan a BOM against an existing vault, select an existing revision in the scope panel, choose partial/uncertain or assert complete, type the displayed PN | revision and record the reason. Export the private JSON review evidence. It does not write notes, authorize deletion or release; an assertion is not proof that the source is complete. Preserve the exact original source and use the guarded engineering edit workflow. Never upload actual scope exports to MDSE_Toolset.
+
+## Candidate 0.20.109: exact quantity preview
+
+The private scope review export also lists independent per-member quantity-only previews or hold reasons. Counts and measured quantities with unchanged units are supported for exact generated usage shapes. It shows the old and proposed member, source row, existing note fingerprint and hypothetical candidate fingerprint. It is not a patch file and cannot be imported as authorization; do not concatenate previews or use them to bypass Workbench and controlled release. No removal, type/pin change or model-owned edit is authorized.

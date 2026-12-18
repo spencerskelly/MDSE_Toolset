@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "reviewedSource": "f20575a349250dc7bc476b4984ad98e944a34b9e",
-  "candidate": "0.20.107",
+  "reviewedSource": "2f2eb77e636b41d29018b122baff75f84a1bf611",
+  "candidate": "0.20.108",
   "rows": [
     {
       "id": "AC-001",
@@ -392,5 +392,5 @@
       ]
     }
   ],
-  "status": "Rebaseline candidate: paired build, ownership and review regression passed; all acceptance gates still require qualification against reviewed source."
+  "status": "Rebaseline candidate: scope evidence paired build and browser regression passed; acceptance remains pending."
 }

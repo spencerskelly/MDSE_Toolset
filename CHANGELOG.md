@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.109
+
+- Generate exact, read-only quantity edit previews; hold ambiguous members and non-quantity changes.
+- Importer 0.20.108; no schema change.
+
 ### Candidate toolset 0.20.108
 
 - Export exact private BOM revision scope evidence without authorizing writes; align browser regression tests with guarded import.
