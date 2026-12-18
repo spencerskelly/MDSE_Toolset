@@ -5,8 +5,9 @@ import { readFileSync } from "node:fs";
 import MDSE from "../../core/src/mdse_core.js";
 import { buildBom, parseDelimited } from "../src/bom.ts";
 import { bomOwnedHash, bomOwnsOf } from "../../core/src/bom_own.ts";
-import { scanBomUpdate, applyBomUpdate, closeApproval, bomPackageRowEvidence, bomDescriptionReviewExport } from "../src/bom_update.ts";
+import { scanBomUpdate, applyBomUpdate, closeApproval, bomPackageRowEvidence, bomDescriptionReviewExport, bomScopeTargets, bomScopeReviewExport } from "../src/bom_update.ts";
 import { ROOT } from "./harness.ts";
+import { sha256Text } from "../src/sha256.ts";
 import { bomReviewItems, isReviewKind } from "../src/bom_review.ts";
 
 const classes = JSON.parse(readFileSync(ROOT + "tools/core/src/classes.json", "utf8"));
@@ -343,4 +344,26 @@ test("revision apply rejects a proposal whose retained ownership no longer grant
  assert.ok(it);
  sc.current.set(it.path,sc.current.get(it.path)!.replace(/^---\n/,"---\nbomOwns: [facts]\n"));
  assert.throws(()=>applyBomUpdate(sc,{approved:new Set([it.id]),sourceName:"synthetic.tsv",runDate:"2026-12-17T10:00:00"}),/BOM ownership/);
+});
+
+test("scope review pins one existing revision, exact members and source rows without permission to write",()=>{
+ const rev={revisionNotes:true},v=new Map(buildBom(parseDelimited(bom(V1)),{...opts(null),...rev}).files.filter(f=>f.path.startsWith("BOM/")).map(f=>[f.path,f.content] as [string,string]));
+ const rows=[{...V1[0]!,q:"7"}],grid=parseDelimited(bom(rows)),sc=scan(v,rows,rev);
+ const targets=bomScopeTargets(sc);assert.equal(targets.length,1);
+ const t=targets[0]!,context={sourceName:"synthetic.tsv",sourceSha256:"a".repeat(64),gridSha256:sha256Text(JSON.stringify(grid)),sheet:null,vaultFingerprint:"b".repeat(64),actor:"syntheticuser",at:"2026-12-18T08:00:00Z",importerVersion:"0.20.107"};
+ const before=[...v],report=bomScopeReviewExport(sc,grid,context,t.path,"partial",t.label,"Partial supplier observation");
+ assert.equal(report.authorizesWrite,false);assert.equal(report.authenticatedApproval,false);assert.equal(report.assessment,"partial");
+ assert.equal(report.target.uid,t.uid);assert.equal(report.baselineNoteSha256,sha256Text(v.get(t.path)!));
+ assert.equal(report.existingMembers.length,3);assert.equal(report.proposedMembers.length,1);assert.equal(report.sourceRows.length,1);
+ assert.equal(report.proposals.filter(p=>p.category==="LINE_REMOVED").length,2);
+ assert.deepEqual([...v],before);
+ assert.throws(()=>bomScopeReviewExport(sc,grid,context,t.path,"complete","wrong","reason"),/Confirm the exact/);
+ assert.throws(()=>bomScopeReviewExport(sc,parseDelimited(bom(V1)),context,t.path,"complete",t.label,"reason"),/changed scope source/);
+ assert.throws(()=>bomScopeReviewExport(sc,grid,context,t.path,"complete",t.label," "),/justification/);
+ const asserted=bomScopeReviewExport(sc,grid,context,t.path,"complete",t.label,"Confirmed source scope outside tool");
+ assert.ok(["held","asserted-complete-unverified"].includes(asserted.assessment));assert.equal(asserted.authorizesWrite,false);
+ sc.result.rowAudit![1]!.disposition="rejected";
+ assert.equal(bomScopeReviewExport(sc,grid,context,t.path,"complete",t.label,"reason").assessment,"held");
+ sc.result.rowAudit!.pop();
+ assert.throws(()=>bomScopeReviewExport(sc,grid,context,t.path,"complete",t.label,"reason"),/row coverage/);
 });

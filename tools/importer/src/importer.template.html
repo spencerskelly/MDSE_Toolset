@@ -93,6 +93,12 @@ ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:6px 0}
 <section class="card" id="cBomUpd" aria-labelledby="h-bu"><h2 id="h-bu">Update an existing vault from a BOM</h2>
 <p class="lead">For a later BOM export. Keep the working vault selected, choose a BOM, then scan. Nothing is written by the scan. You get the changes grouped by category. Additions (data the note lacks) are ticked for you; changes and removals are not. Tick or untick a whole category or single items. Only what the BOM wrote is compared and changed: in a note merged with its EA element, the ports, satisfy, connect and everything else from the model stay as they are. Notes whose BOM-written parts were edited after the last import are compared too: the BOM's value is offered back and every item for them is marked <i>[edited since last import]</i>, because applying it replaces the edit. Notes with no import stamp are listed and left alone.</p>
 <div class="row"><button id="bomScan" class="alt" disabled>Scan for BOM changes</button><button id="bomApply" disabled>Apply ticked changes</button><button id="bomPackage" class="alt" disabled>Export reviewed BOM change package</button><button id="bomObservations" class="alt" disabled>Export description observations</button></div>
+<div id="bomScopePanel" hidden><p class="mut">Private revision scope review — does not apply changes or approve release. Select one existing revision, inspect its scan, and record whether the source is complete or partial.</p>
+<label for="bomScopeTarget">Revision</label> <select id="bomScopeTarget"></select>
+<label for="bomScopeClaim">Source scope</label> <select id="bomScopeClaim"><option value="partial">Partial / uncertain</option><option value="complete">Assert complete</option></select>
+<label for="bomScopeConfirm">Type exact PN | revision</label> <input id="bomScopeConfirm" type="text" autocomplete="off">
+<label for="bomScopeReason">Source scope justification</label> <textarea id="bomScopeReason" maxlength="2000" rows="2"></textarea>
+<button id="bomScopeExport" type="button" class="alt" disabled>Export private scope review</button></div>
 <p id="bomUpdStatus" style="margin:8px 0 0"></p><div id="bomUpdOut"></div></section>
 
 <section class="card off" id="cTrust" aria-labelledby="h-trust"><h2 id="h-trust"><span class="badge">5</span>Open in Obsidian and trust the vault</h2>
@@ -147,7 +153,7 @@ $("releaseHistory").innerHTML = "<ul>" + IMPORTER_HISTORY.map((r) => "<li><b>v" 
 let source = null, bom = null, sales = null, vaultHandle = null, person = null;
 let vaultMode="zip",vaultReady=false,selectedVaultUid=null,operationBusy=false;
 function bindOperation(id,event,fn){$(id).addEventListener(event,async ev=>{if(operationBusy||$(id).disabled)return;operationBusy=true;document.querySelector("main").inert=true;try{await fn(ev);}catch(e){log("Operation stopped: "+(e.message||e));$("genStatus").textContent=e.message||String(e);}finally{operationBusy=false;document.querySelector("main").inert=false;refreshButtons();}});}
-function invalidateBom(){bomScanned=null;$("bomApply").disabled=$("bomPackage").disabled=$("bomObservations").disabled=true;$("bomUpdOut").replaceChildren();$("bomUpdStatus").textContent="";}
+function invalidateBom(){$("bomScopePanel").hidden=true;$("bomScopeExport").disabled=true;bomScanned=null;$("bomApply").disabled=$("bomPackage").disabled=$("bomObservations").disabled=true;$("bomUpdOut").replaceChildren();$("bomUpdStatus").textContent="";}
 function invalidateMaintenance(){pendingUpdate=null;$("updApply").disabled=true;$("updOut").replaceChildren();$("updStatus").textContent="";pendingBringIn=null;$("xchApply").disabled=true;$("xchOut").replaceChildren();$("xchStatus").textContent="";}
 function invalidateResults(){invalidateBom();invalidateMaintenance();$("genOut").replaceChildren();$("checkOut").replaceChildren();$("genStatus").textContent="";$("prog").hidden=true;$("st4").className=$("st5").className="";$("cTrust").classList.add("off");$("trustBody").textContent="Available after building a vault.";}
 function selectTask(mode){const maintenance=mode==="maintenance";$("cMaintenance").hidden=!maintenance;for(const id of ["cSrc","cGen","cBomUpd","cTrust"])$(id).hidden=maintenance;$("taskImport").classList.toggle("alt",maintenance);$("taskMaintenance").classList.toggle("alt",!maintenance);$("taskHint").textContent=maintenance?"Preview toolset changes without selecting a source. Existing write safeguards apply.":"Import sources, check data or create a new ZIP.";}
@@ -220,7 +226,7 @@ bindOperation("bomFile","change", async (ev) => {
       (errs.length ? `<p class="bad">${errs.map((x) => esc(x.message)).join("<br>")}</p>` : "") + (warnings.length ? `<p class="warn">${warnings.map(esc).join("<br>")}</p>` : "") +
       (warns.length ? `<p class="mut">${warns.length} note(s) to review; they go into the findings file.</p>` : "");
     $("bomStatus").innerHTML = errs.length || !p.usages.length ? `<span class=bad>${esc(f.name)} cannot be imported</span>` : `<span class=ok>${esc(f.name)}</span> · ${(f.size / 1024).toFixed(0)} KiB`;
-    if (!errs.length && p.usages.length) bom = { file: f, grid, warnings }; refreshButtons(); log(`bom ${f.name}: ${p.layout}, ${p.usages.length} lines`);
+    if (!errs.length && p.usages.length) bom = { file: f, grid, warnings, sheet:sheet??null }; refreshButtons(); log(`bom ${f.name}: ${p.layout}, ${p.usages.length} lines`);
   } catch (e) { $("bomStatus").innerHTML = `<span class=bad>${esc(e.message)}</span>`; log("bom error: " + e.message); }
 });
 async function readSalesFile(f) {   // first sheet that parses, or the delimited text
@@ -400,7 +406,7 @@ function refreshButtons(){
  $("eaPackage").disabled=!(person&&source&&!bom&&existing);$("checkNow").disabled=!(ready&&existing);$("updPreview").disabled=!(person&&existing);$("bomScan").disabled=!(person&&bom&&existing);
  $("updApply").disabled=!(write&&pendingUpdate&&pendingUpdate.root===vaultHandle);
  $("xchExport").disabled=!(person&&existing);$("xchPreview").disabled=!(person&&existing&&$("xchFile").files.length);$("xchApply").disabled=!(write&&pendingBringIn&&pendingBringIn.root===vaultHandle);
- if(scanMatches(bomScanned))bomSyncButtons();else $("bomApply").disabled=$("bomPackage").disabled=$("bomObservations").disabled=true;
+ if(scanMatches(bomScanned))bomSyncButtons();else {$("bomApply").disabled=$("bomPackage").disabled=$("bomObservations").disabled=$("bomScopeExport").disabled=true;$("bomScopePanel").hidden=true;}
  $("genHint").textContent=!person?"Enter your name first.":!ready?"Choose a QEAX or BOM first.":!zip&&!live?"Choose a valid vault or switch to ZIP mode.":existing&&bom?"For subsequent BOMs, scan for BOM changes and review the proposals below.":"";
  $("st2").className=live||zip?"done":person?"now":"";$("st3").className=person?"now":"";$("clearVault").disabled=zip;$("taskMaintenance").disabled=!existing;
 }
@@ -1258,6 +1264,7 @@ function bomSyncButtons() {
   $("bomApply").disabled = !(vaultMode==="write"&&scanMatches(bomScanned)&&(n||d||bomReviewCount()));
   $("bomPackage").disabled = !(scanMatches(bomScanned)&&n);
   $("bomObservations").disabled = !(scanMatches(bomScanned)&&bomScanned.items.some(i=>i.category==="DESCRIPTION"));
+  $("bomScopeExport").disabled=!(scanMatches(bomScanned)&&$("bomScopeTarget").options.length);
   $("bomApply").textContent = "Apply " + n + " addition(s) · flag " + bomReviewCount() + " for review · record " + d + " denied";
   const status = $("bomDecisionCount");
   if (status) status.textContent = n + " additions approved · " + bomReviewCount() + " to review in the Workbench · " + d + " denied · " + (bomScanned.items.length - n - d - bomReviewCount()) + " pending";
@@ -1275,11 +1282,15 @@ bindOperation("bomScan","click", () => scanBom());
 /** Scans the chosen BOM against the vault and lists the proposals (also run after an apply that met notes changed since its scan). */
 async function scanBom() {
   try {
-    $("bomApply").disabled = true; $("bomPackage").disabled = true; $("bomObservations").disabled = true; bomScanned = null; $("bomUpdOut").innerHTML = ""; $("bomUpdStatus").textContent = "Scanning the BOM against the vault. A large file takes a minute or two…"; await tick(); await rescanVault();
+    $("bomApply").disabled = true; $("bomPackage").disabled = true; $("bomObservations").disabled = true; $("bomScopePanel").hidden=true; $("bomScopeExport").disabled=true; bomScanned = null; $("bomUpdOut").innerHTML = ""; $("bomUpdStatus").textContent = "Scanning the BOM against the vault. A large file takes a minute or two…"; await tick(); await rescanVault();
     const fp = await fileSha256(bom.file), runDate = localIso();
     const sc = scanBomUpdate(bom.grid, { sourceName: bom.file.name, fingerprint: fp, runDate, authorCode: person.code, classes: CLASSES, existing: { hasVault: true, files: new Map(vaultFiles), allPaths: new Set(allPaths) }, pending: [], revisionNotes: true, sales: sales ? sales.totals : null, salesSource: sales ? sales.file.name : undefined });
     if (sc.result.status !== "WRITE_READY") { $("bomUpdStatus").innerHTML = `<span class=bad>${esc(sc.result.problems.join(" ") || "The BOM cannot be read.")}</span>`; return; }
     bomScanned = sc; sc.actor=person.code; sc.runDate = runDate; sc.scanFiles = new Map(vaultFiles); sc.packageRoot=vaultHandle; sc.packageBom=bom; sc.packageSales=sales; sc.packageSources=[{kind:"BOM",name:bom.file.name,sha256:fp}]; if(sales)sc.packageSources.push({kind:"sales",name:sales.file.name,sha256:await fileSha256(sales.file)}); sc.packageVaultMarker=await readVaultFile(".vault.yaml");
+    sc.scopeGridHash=sha256Text(JSON.stringify(bom.grid));
+    const targets=bomScopeTargets(sc), select=$("bomScopeTarget");select.replaceChildren();
+    for(const t of targets){const option=document.createElement("option");option.value=t.path;option.textContent=t.label;select.append(option);}
+    $("bomScopePanel").hidden=!targets.length;$("bomScopeClaim").value="partial";$("bomScopeConfirm").value="";$("bomScopeReason").value="";
     sc.itemById = new Map(sc.items.map(it => [it.id, it]));
     sc.decisions = new Map(sc.items.map(it => [it.id, bomApplies(it) ? "approve" : "review"]));
     sc.byCat = new Map(); for (const it of sc.items) (sc.byCat.get(it.category) ?? sc.byCat.set(it.category, []).get(it.category)).push(it);
@@ -1322,6 +1333,21 @@ $("bomUpdOut").addEventListener("click", (ev) => {
     if (next === list.length) t.remove();
     else t.textContent = "Show next " + Math.min(CAP,list.length-next) + " (" + (list.length-next) + " remaining)";
   }
+});
+bindOperation("bomScopeExport","click",async()=>{
+ const sc=bomScanned;
+ try{
+  if(!scanMatches(sc)||!sc.packageVaultMarker)throw Error("Rescan the same BOM and target vault with a .vault.yaml marker");
+  const path=$("bomScopeTarget").value,claim=$("bomScopeClaim").value,confirmation=$("bomScopeConfirm").value,reason=$("bomScopeReason").value;
+  const sourceSha256=await fileSha256(bom.file), marker=await readVaultFile(".vault.yaml"), note=await readVaultFile(path);
+  if(!scanMatches(sc)||sc!==bomScanned||sourceSha256!==sc.packageSources[0].sha256||marker!==sc.packageVaultMarker||note!==sc.current.get(path))throw Error("Source or target changed; rescan before scope review");
+  const context={sourceName:sc.packageSources[0].name,sourceSha256,gridSha256:sc.scopeGridHash,sheet:bom.sheet,actor:person.code,at:new Date().toISOString(),vaultFingerprint:await importPackageHash(marker),importerVersion:IMPORTER_VERSION};
+  if(!scanMatches(sc)||sc!==bomScanned)throw Error("Selection changed; rescan");
+  const report=bomScopeReviewExport(sc,bom.grid,context,path,claim,confirmation,reason);
+  const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"})),a=document.createElement("a");
+  a.href=url;a.download="MDSE-BOM-scope-"+report.fingerprint.slice(0,16)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  $("bomUpdStatus").textContent="Private scope review exported: "+report.assessment+". "+report.holds.join("; ")+". No notes written; no authorization. Keep outside the public development repository.";
+ }catch(e){$("bomUpdStatus").textContent=e.message||String(e);}
 });
 bindOperation("bomObservations","click",async()=>{
  const sc=bomScanned;

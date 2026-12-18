@@ -1,6 +1,12 @@
 {
-  "version": "0.20.106",
+  "version": "0.20.107",
   "history": [
+    {
+      "version": "0.20.107",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Export exact private BOM revision scope evidence without authorizing writes; align browser regression tests with guarded import."
+    },
     {
       "version": "0.20.106",
       "date": "2026-12-17",

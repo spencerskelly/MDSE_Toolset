@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.108
+
+- Export exact private BOM revision scope evidence without authorizing writes; align browser regression tests with guarded import.
+- Importer 0.20.107; no schema change.
+
 ### Candidate toolset 0.20.107
 
 - Enforce BOM ownership in revision imports and hold automatic Workbench structure resolution.

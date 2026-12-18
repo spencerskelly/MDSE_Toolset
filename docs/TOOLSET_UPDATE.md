@@ -321,3 +321,7 @@ Owner requested standalone operational files and stakeholder setup guides withou
 ## Candidate 0.20.106: BOM scope hold
 
 A partial BOM or redline is not evidence that existing lines should be removed. Existing structure changes and missing lines are review observations, not automatically applied. Confirm scope and review before changing existing revision structure. Same-schema configuration updates preserve populated vaults; semantic migration requires separate qualification.
+
+## Candidate 0.20.108: private BOM scope review
+
+Scan a BOM against an existing vault, select an existing revision in the scope panel, choose partial/uncertain or assert complete, type the displayed PN | revision and record the reason. Export the private JSON review evidence. It does not write notes, authorize deletion or release; an assertion is not proof that the source is complete. Preserve the exact original source and use the guarded engineering edit workflow. Never upload actual scope exports to MDSE_Toolset.

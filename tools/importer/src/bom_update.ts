@@ -621,3 +621,61 @@ export function bomDescriptionReviewExport(scan:UpdateScan,grid:Grid,context:{so
  if(new TextEncoder().encode(raw).length>64*1024*1024)throw Error("Description observation export exceeds 64 MiB; retain original source and review smaller BOM groups");
  return {...data,fingerprint:sha256Text(raw)};
 }
+
+
+/** Read-only evidence for one existing revision's proposed structural changes.
+ * A declared complete source is NOT authenticated approval or a proof of completeness.
+ * No apply path consumes this record. Keep source and export private. */
+const scopeLine = (i:UpdateItem):boolean => ["LINE_ADDED","LINE_CHANGED","LINE_REMOVED"].includes(i.category);
+export function bomScopeTargets(scan:UpdateScan){
+ if(scan.shape!=="revision"||scan.result.status!=="WRITE_READY")return [];
+ const targets=[];
+ for(const path of new Set(scan.items.filter(scopeLine).map(i=>i.path))){
+  const old=scan.current.get(path),gen=scan.generated.get(path);
+  if(!old||!gen||!bomOwnsOf(old).has("structure"))continue;
+  try{
+   const m=MDSE.parse(old).meta,g=MDSE.parse(gen).meta;
+   const pn=String(m.partNumber??""),revision=String(m.revision??""),uid=String(m.uid??"");
+   if(!pn||!revision||!(/^\d{17}[a-z-]{13}$/).test(uid)||m.uid!==g.uid||m.partNumber!==g.partNumber||m.revision!==g.revision)continue;
+   if(!isRevNote(old)||!isRevNote(gen))continue;
+   targets.push({path,pn,revision,uid,label:pn+" | "+revision});
+  }catch{/* ambiguous identity: no scope claim */}
+ }
+ return targets.sort((a,b)=>a.path.localeCompare(b.path));
+}
+export interface BomScopeContext {
+ sourceName:string;sourceSha256:string;gridSha256:string;sheet:string|null;
+ vaultFingerprint:string;actor:string;at:string;importerVersion:string;
+}
+export function bomScopeReviewExport(scan:UpdateScan,grid:Grid,context:BomScopeContext,path:string,claim:"complete"|"partial",confirmation:string,reason:string){
+ const hash=(v:string)=>/^[a-f0-9]{64}$/.test(v);
+ if(!context.sourceName||!hash(context.sourceSha256)||!hash(context.vaultFingerprint)||!hash(context.gridSha256)||
+    context.gridSha256!==sha256Text(JSON.stringify(grid))||!context.importerVersion||!/^[A-Za-z0-9_-]{3,80}$/.test(context.actor)||!Number.isFinite(Date.parse(context.at)))throw Error("Invalid or changed scope source context; rescan");
+ if(claim!=="complete"&&claim!=="partial")throw Error("Select complete or partial scope");
+ const target=bomScopeTargets(scan).find(t=>t.path===path);
+ if(!target||confirmation!==target.label||!reason.trim()||reason.length>2000)throw Error("Confirm the exact PN | revision and provide source-scope justification (1–2000 characters)");
+ const audit=scan.result.rowAudit??[];
+ if(audit.length!==grid.length||audit.some((a,i)=>a.row!==i+1))throw Error("Source row coverage is incomplete; rescan");
+ const old=scan.current.get(path)!,gen=scan.generated.get(path)!;
+ const before=splitSysml(sysmlOf(old)??""),after=splitSysml(sysmlOf(gen)??"");
+ if(!before||!after||!before.tail.length||!after.tail.length)throw Error("Cannot identify exact revision member boundaries");
+ const members=(parts:Parts)=>ownedOf(parts,new Set<BomArea>(["structure"])).filter(d=>d.kind==="usage"||d.kind==="ref").map(d=>({key:d.key,member:d.lines.join("\n"),sha256:sha256Text(d.lines.join("\n"))}));
+ const related=audit.filter(a=>a.target===path);
+ const sourceRows=related.map(a=>({...a,cells:grid[a.row-1]??[]}));
+ const unresolved=audit.filter(a=>["rejected","held","review","existing-review"].includes(a.disposition)).map(a=>({row:a.row,disposition:a.disposition,reason:a.reason}));
+ const holds:string[]=[];
+ if(scan.result.summary.layout!=="flat")holds.push("Non-flat/redline source: completeness not qualified");
+ if(!related.some(a=>a.disposition==="generated-part"||a.disposition==="generated-document"))holds.push("No generated structure rows for exact target");
+ if(unresolved.length)holds.push("Unresolved source rows exist; scope cannot be assumed");
+ if(scan.holds.some(h=>h.path===path))holds.push("Target has unresolved scan holds");
+ const findings=scan.result.findings.filter(x=>x.level!=="info").map(x=>({level:x.level,code:x.code}));
+ if(findings.length)holds.push("Source findings require review before completeness can be relied upon");
+ const proposals=scan.items.filter(i=>i.path===path&&scopeLine(i)).map(i=>({id:i.id,kind:i.kind,category:i.category,key:i.key,before:i.before,after:i.after}));
+ const data={schema:1,kind:"bom-revision-scope-review",readOnly:true,authorizesWrite:false,authenticatedApproval:false,
+   ...context,layout:scan.result.summary.layout,target,baselineNoteSha256:sha256Text(old),generatedNoteSha256:sha256Text(gen),
+   claim,reason:reason.trim(),assessment:claim==="partial"?"partial":holds.length?"held":"asserted-complete-unverified",
+   holds,sourceRowCount:audit.length,sourceRows,unresolved,findings,existingMembers:members(before),proposedMembers:members(after),proposals};
+ const raw=JSON.stringify(data);
+ if(new TextEncoder().encode(raw).length>64*1024*1024)throw Error("Scope review export exceeds 64 MiB; review smaller source groups");
+ return {...data,fingerprint:sha256Text(raw)};
+}
