@@ -1,14 +1,38 @@
 name: Baseline source transfer
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'migration/**'
+      - '.github/workflows/baseline-transfer.yml'
 permissions:
   contents: read
 concurrency:
   group: mdse-baseline-source-transfer
   cancel-in-progress: false
 jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Dry-run byte-verified transfer in disposable runner
+        run: python3 migration/transfer.py
+      - name: Check compatibility inventory and staged byte identity
+        run: |
+          node scripts/check-rules.mjs
+          python3 migration/stage_and_verify.py
   transfer:
-    if: github.event.repository.private == true && github.ref == 'refs/heads/main'
+    needs: preflight
+    if: github.event_name == 'workflow_dispatch' && github.event.repository.private == true && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -33,7 +57,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c rebaseline/source-import
-          git add --all
+          python3 migration/stage_and_verify.py
           git diff --cached --stat
           git commit -m "Import pinned MDSE source candidate without historical ancestry"
       - name: Publish review branch only
@@ -46,7 +70,7 @@ jobs:
           git push origin HEAD:refs/heads/rebaseline/source-import
           echo "Open a pull request to main; the imported runtime is not qualified." >> "$GITHUB_STEP_SUMMARY"
   visibility-hold:
-    if: github.event.repository.private != true || github.ref != 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && (github.event.repository.private != true || github.ref != 'refs/heads/main')
     runs-on: ubuntu-24.04
     steps:
       - run: |
