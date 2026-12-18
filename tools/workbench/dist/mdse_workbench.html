@@ -675,9 +675,22 @@ const bomFence = (noteText        )         => { const sec = noteText.replace(/\
 
 /** The areas of this note that a BOM update may change: `bomOwns: [facts, structure]` in the frontmatter; no property means both. */
 function bomOwnsOf(noteText        )               {
-  const fm = /^---\n([\s\S]*?)\n---\n/.exec(noteText.replace(/\r\n?/g, "\n"))?.[1] ?? "", m = /^bomOwns:\s*\[(.*)\]\s*$/m.exec(fm);
-  if (!m) return new Set         (["facts", "structure"]);
-  const out = new Set         (); for (const x of m[1] .split(",").map((y) => y.trim().replace(/^["']|["']$/g, ""))) if (x === "facts" || x === "structure") out.add(x);
+  const fm = /^---\n([\s\S]*?)\n---\n/.exec(noteText.replace(/\r\n?/g, "\n"))?.[1];
+  if (fm === undefined) return new Set         ();
+  // Legacy absence means both. An explicit but malformed, duplicate or unsupported
+  // ownership declaration must never be interpreted as the permissive legacy default.
+  const declarations = fm.split("\n").filter(l => /^(?:bomOwns|"bomOwns"|'bomOwns')\s*:/.test(l));
+  if (!declarations.length) return new Set         (["facts", "structure"]);
+  if (declarations.length !== 1) return new Set         ();
+  const m = /^(?:bomOwns|"bomOwns"|'bomOwns')\s*:\s*\[(.*)\]\s*$/.exec(declarations[0] );
+  if (!m) return new Set         ();
+  const out = new Set         ();
+  if (!m[1] .trim()) return out;
+  for (const raw of m[1] .split(",")) {
+    const x = raw.trim().replace(/^["']|["']$/g, "");
+    if ((x !== "facts" && x !== "structure") || out.has(x)) return new Set         ();
+    out.add(x);
+  }
   return out;
 }
 /** BOM-031: the part of a note that a BOM update owns and may compare: of the areas in `bomOwns`, the `description`, `manufacturerN` and `mfgPnN` properties (facts) and the importer's own SysML members
@@ -18078,6 +18091,7 @@ function addImportReviewFlags(writes           , current                        
 
 
 
+
                                               
                       
                                                                                                                 
@@ -18131,14 +18145,14 @@ function earlierValues(items                      ,item           )             
 /** D-0195 as changed by D-0199: bulk Accept only when every open item's existing value came unchanged from an earlier import. */
 function bulkAcceptAllowed(group                      )        {
  const open=group.filter(i=>i.open);
- return open.length>0&&open.every(i=>i.previousSource==="earlier-import"&&crAutoKind(i.field,i.previous)!==null);
+ return open.length>0&&open.every(i=>i.previousSource==="earlier-import"&&crAutoKind(i.field,i.previous)==="yaml");
 }
 const crYamlKey=(field       )            =>field==="DESCRIPTION"?"description":crIsEa(field)&&field!=="sysml"?field:null;
 /** How a value can be applied automatically, or null when it must be edited by hand. */
 function crAutoKind(field       ,previous            )                   {
  if(crYamlKey(field))return "yaml";
- // assembly lines and SysML blocks are exact text fragments of the note
- if(previous&&(/^LINE_(CHANGED|REMOVED)\b/.test(field)||field==="sysml"))return "text";
+ // Assembly structure changes require scoped engineering edits; a receipt is not proof of complete source scope.
+ if(previous&&field==="sysml")return "text";
  return null;
 }
 const crScalar=(v       )=>/^[\w .,/()+%-]*$/.test(v)&&v.trim()===v&&v!==""&&!/^[-?]|^\d/.test(v)?v:JSON.stringify(v);
@@ -18166,6 +18180,8 @@ function removeMarker(note       ,item                                          
 /** The note after resolving one item. Throws when a value cannot be placed exactly; the note is then edited by hand. */
 function planResolution(note       ,item                                                         ,choice                 ,value        )       {
  if(choice==="keep")return removeMarker(note,item);
+ if (/^LINE_(CHANGED|REMOVED)\b/.test(item.field)) throw Error("BOM structure requires a reviewed engineering edit; automatic resolution is disabled until source scope and member targeting are qualified");
+ if(item.field==="DESCRIPTION"&&!bomOwnsOf(note).has("facts"))throw Error("BOM facts are model-owned or ownership is invalid; use a reviewed engineering edit");
  const kind=crAutoKind(item.field,item.previous),key=crYamlKey(item.field);
  // accepting a removed assembly line removes its text
  const next=choice==="accept"?(item.imported===null&&kind==="text"?"":item.imported):value;
@@ -18279,7 +18295,7 @@ function mountChangeResolution(root            ,host                     )      
   if(!item.open){el("p","This item is no longer open on the note.",detail);return;}
   const form=el("div","",detail);form.style.display="grid";form.style.gap="6px";
   const choice=el("select","",form)                     ;choice.setAttribute("aria-label","Resolution");
-  for(const [v,l] of [["keep","Keep existing"],["accept","Accept imported"],["enter","Enter value"]]         ){const o=el("option",l,choice)                     ;o.value=v;}
+  for(const [v,l] of [["keep","Keep existing"],["accept","Accept imported"],["enter","Enter value"]]         ){const o=el("option",l,choice)                     ;o.value=v;o.disabled=v!=="keep"&&crAutoKind(item.field,item.previous)===null;}
   const value=el("textarea","",form)                       ;value.placeholder="Value (for Enter value)";value.rows=2;value.hidden=true;
   const comment=el("input","",form)                    ;comment.placeholder="Comment (optional)";
   if(crAutoKind(item.field,item.previous)===null)el("p","Accept and Enter cannot be placed automatically for this change: edit the note by hand, then choose Keep existing.",form).className="mdse-muted";
@@ -18292,7 +18308,7 @@ function mountChangeResolution(root            ,host                     )      
   })());
  }
  async function bulk(group             ){
-  if(busy)return;busy=true;let done=0;
+  if(busy||!bulkAcceptAllowed(group))return;busy=true;let done=0;
   try{for(const i of group.filter(x=>x.open)){await host.resolve(i,"accept",null,"Bulk accept (values from an earlier import)");done++;}status.textContent="Accepted "+done+" item(s).";}
   catch(e){status.textContent="Stopped after "+done+": "+(e instanceof Error?e.message:String(e));}
   finally{busy=false;await reload(false);}
