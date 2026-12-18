@@ -1,0 +1,122 @@
+/* Private, local recoverable DB checkpoints. Not engineering publication
+ * or a native durability guarantee. No automatic restore, reset or deletion.
+ * Full database images are retained on first save and changed kept state.
+ * Host must guard archive creation and read back exact bytes. */
+import {Sha256} from "../../importer/src/sha256.ts";
+import type {MdseDb} from "./mdse_db.ts";
+const localDbHash=(bytes:Uint8Array)=>new Sha256().update(bytes).hex();
+export interface LocalDbSnapshotHost {
+ read(path:string):Promise<Uint8Array|null>;
+ retain(path:string,bytes:Uint8Array):Promise<void>;
+ write(path:string,bytes:Uint8Array):Promise<void>;
+}
+const localDbLimit=64*1024*1024;
+const localDbSame=(a:Uint8Array|null,b:Uint8Array|null)=>a===null||b===null?a===b:a.length===b.length&&a.every((v,i)=>v===b[i]);
+export function localDbRecoveryRoot(path:string):string{
+ if(path!==".mdse/workbench.db"&&path!==".mdse/testbench.db")throw Error("Unsupported local database path");
+ return ".mdse/local-db-recovery/"+path.slice(6,-3);
+}
+export function localDbSnapshots(host:LocalDbSnapshotHost,path:string,loaded:Uint8Array|null,keptState:string){
+ const root=localDbRecoveryRoot(path);
+ let expected=loaded===null?null:new Uint8Array(loaded),kept=keptState,first=true,busy=false;
+ async function archive(bytes:Uint8Array){
+  if(!bytes.length||bytes.length>localDbLimit)throw Error("Local database checkpoint size outside supported range");
+  const sha256=localDbHash(bytes),rel=root+"/"+sha256+".db";
+  if(await host.read(rel)===null)await host.retain(rel,new Uint8Array(bytes));
+  const retained=await host.read(rel);
+  if(retained===null||retained.length!==bytes.length||localDbHash(retained)!==sha256)throw Error("Local database checkpoint missing or corrupt: "+rel);
+ }
+ async function save(source:Uint8Array,nextKept:string){
+  if(busy)throw Error("Local database snapshot busy");
+  busy=true;
+  try{
+   const next=new Uint8Array(source);
+   if(!next.length||next.length>localDbLimit)throw Error("Local database exceeds checkpoint size limit");
+   if(!localDbSame(await host.read(path),expected))throw Error("Local database changed since load or last verified save; preserve files and review");
+   if(first||kept!==nextKept){
+    if(expected!==null)await archive(expected);
+    await archive(next);
+   }
+   if(!localDbSame(await host.read(path),expected))throw Error("Local database changed during checkpoint; preserve files and review");
+   if(!localDbSame(next,expected))await host.write(path,new Uint8Array(next));
+   if(!localDbSame(await host.read(path),next))throw Error("Local database readback failed; retained checkpoints preserved");
+   expected=next;kept=nextKept;first=false;
+  }finally{busy=false;}
+ }
+ return {save};
+}
+
+/** Listing is a candidate inventory, not proof of validity or chronological
+ * order. Select one checkpoint and independently verify it before export. */
+export interface LocalDbRecoveryHost {
+ list(root:string):Promise<{files:string[];folders:string[]}>;
+ read(path:string):Promise<Uint8Array|null>;
+}
+export function localDbCheckpointHash(path:string,rel:string):string{
+ const prefix=localDbRecoveryRoot(path)+"/";
+ const name=rel.startsWith(prefix)?rel.slice(prefix.length):"";
+ if(!/^[a-f0-9]{64}\.db$/.test(name))throw Error("Invalid local database checkpoint path");
+ return name.slice(0,-3);
+}
+export async function listLocalDbCheckpoints(host:LocalDbRecoveryHost,path:string){
+ const inventory=await host.list(localDbRecoveryRoot(path));
+ if(inventory.files.length+inventory.folders.length>2000)throw Error("Local checkpoint listing exceeds 2000 entries; inspect retained directory manually");
+ const candidates:string[]=[],held:string[]=[],seen=new Set<string>();
+ for(const rel of inventory.files){
+  try{localDbCheckpointHash(path,rel);if(seen.has(rel))throw Error("Duplicate checkpoint");seen.add(rel);candidates.push(rel);}
+  catch{held.push(rel);}
+ }
+ held.push(...inventory.folders);
+ return {candidates:candidates.sort(),held:held.sort()};
+}
+export async function inspectLocalDbCheckpoint(host:LocalDbRecoveryHost,path:string,rel:string,open:(bytes:Uint8Array)=>MdseDb){
+ const sha256=localDbCheckpointHash(path,rel),bytes=await host.read(rel);
+ if(bytes===null||!bytes.length||bytes.length>localDbLimit||localDbHash(bytes)!==sha256)throw Error("Checkpoint missing, oversized or corrupt");
+ const db=open(new Uint8Array(bytes));
+ try{
+  if(db.opened!=="opened")throw Error("Checkpoint must open without reset or migration");
+  const tables=db.schema.tables.filter(t=>t.kept).map(t=>{
+   const rows=db.all("SELECT * FROM "+t.name);
+   if(rows.some(row=>Object.values(row).some(v=>v!==null&&typeof v!=="string"&&typeof v!=="number")))throw Error("Unsupported retained draft value");
+   return {name:t.name,rows:rows.sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)))};
+  });
+  const result={schema:1,kind:"local-draft-recovery-export",database:path,checkpoint:rel,sha256,bytes:bytes.length,dbSchema:db.schema.name,dbVersion:db.schema.version,tables};
+  const json=JSON.stringify(result,null,2);
+  if(new TextEncoder().encode(json).length>8*1024*1024)throw Error("Draft export exceeds 8 MiB; retain the original checkpoint for manual inspection");
+  const current=await host.read(rel);
+  if(current===null||current.length!==bytes.length||localDbHash(current)!==sha256)throw Error("Checkpoint changed during inspection");
+  return {result,json,drafts:tables.reduce((n,t)=>n+t.rows.length,0),authorizesWrite:false as const};
+ }finally{db.close();}
+}
+/** Shared lightweight recovery view. Only reads retained files and displays
+ * a selectable JSON export. It does not mutate the live database or vault. */
+export async function renderLocalDbRecovery(el:HTMLElement,host:LocalDbRecoveryHost,path:string,open:(bytes:Uint8Array)=>MdseDb){
+ const doc=el.ownerDocument;
+ const add=(tag:string,text:string)=>{const node=doc.createElement(tag);node.textContent=text;el.append(node);return node;};
+ add("h2","Local database recovery — read-only");
+ add("p","Select a retained checkpoint to verify and inspect its unsaved draft records. Checkpoint names identify content, not time. No automatic restoration, deletion or engineering publication.");
+ add("p","Retained files: "+localDbRecoveryRoot(path));
+ const status=add("p","Reading checkpoint inventory…");
+ try{
+  const rows=await listLocalDbCheckpoints(host,path);
+  status.textContent=rows.candidates.length+" candidate checkpoints; "+rows.held.length+" unexpected entries held.";
+  if(rows.held.length)add("pre",rows.held.slice(0,50).join("\n"));
+  if(!rows.candidates.length)return;
+  const select=doc.createElement("select");select.setAttribute("aria-label","Retained database checkpoint");
+  for(const p of rows.candidates){const option=doc.createElement("option");option.value=p;option.textContent=p.slice(p.lastIndexOf("/")+1);select.append(option);}
+  el.append(select);
+  const button=doc.createElement("button");button.textContent="Inspect selected checkpoint";el.append(button);
+  const detail=add("p","No checkpoint inspected.");
+  const output=doc.createElement("textarea");output.setAttribute("aria-label","Verified draft recovery JSON");output.readOnly=true;output.rows=12;output.style.width="100%";output.hidden=true;el.append(output);
+  select.onchange=()=>{output.value="";output.hidden=true;detail.textContent="Selection changed; inspect again.";};
+  button.onclick=async()=>{
+   const selected=select.value;button.disabled=true;select.disabled=true;output.value="";output.hidden=true;
+   detail.textContent="Verifying selected checkpoint…";
+   try{const report=await inspectLocalDbCheckpoint(host,path,selected,open);
+    detail.textContent="Verified "+report.drafts+" retained rows. Copy the JSON below for review; the original database and checkpoint remain unchanged.";
+    output.value=report.json;output.hidden=false;
+   }catch(e){detail.textContent="Held: "+(e instanceof Error?e.message:String(e));}
+   finally{button.disabled=false;select.disabled=false;}
+  };
+ }catch(e){status.textContent="Held: "+(e instanceof Error?e.message:String(e));}
+}

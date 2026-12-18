@@ -1,0 +1,104 @@
+# IT setup, deployment and support
+
+**Candidate status:** production use is not approved. The GitLab identity/review helper is available, but desktop authentication integration, server-side validation, real Windows acceptance and migration remain open. Use a private test project and synthetic vault until the engineering release owner authorizes further scope.
+
+## 1. Information required from IT
+
+Complete the following before deploying to a team. Copy [IT_SETUP_TEMPLATE.md](IT_SETUP_TEMPLATE.md) outside the verified package, fill in the non-secret values, and distribute it through an approved internal channel. No corporate server details or credentials are bundled.
+
+| Required input | IT value |
+| --- | --- |
+| GitLab HTTPS hostname (standard DNS/HTTPS port) | Pending |
+| GitLab version and subscription tier | Pending |
+| Private engineering vault project ID and clone URL | Pending |
+| Corporate authentication, MFA/SSO and approved credential storage | Pending |
+| Network access, proxy and corporate certificate requirements | Pending |
+| Admin, Developer, reviewer and release-authority groups | Pending |
+| Approved Obsidian, Git, glab and Node.js 22+ installers | Pending |
+| Local non-synced vault and package paths | Pending |
+| SharePoint library names, logical roots and access permissions | Pending |
+| Backup/restore, retention, support and change-approval contacts | Pending |
+| Trusted CI runner and protected pipeline enforcement | Pending |
+
+Obsidian minimum version is in base-vault/.obsidian/plugin-lock.yaml (1.13.0 in the current build). Verify actual supported desktop versions and extensions. The offline HTML does not need a web server or npm. Administrative commands use Node.js 22+ and included dependency modules, not a development checkout. GitLab helper also requires Git and glab, with approved TLS trust and credential configuration. Do not disable TLS or use shared human accounts.
+
+## 2. Package verification and distribution
+
+Obtain the ZIP from the authorized engineering distribution channel; independently verify its published SHA-256. Extract to a short non-synced folder. From that folder run:
+
+    node scripts/package-integrity.mjs
+
+This checks the complete manifest inventory, including hidden files, byte counts and SHA-256. It detects changes against the supplied manifest; it does not authenticate a maliciously replaced manifest. Obtain the checksum through a trusted channel. Verify component versions and candidate status in package-manifest.json. Distribute the full verified package, not individual mixed-version files.
+
+Retain previous packages and approval records. The manifest sourceCommit pins the toolset source; this is not the engineering vault commit. Do not put the deployment package itself in the engineering vault or its Git history. Review third-party plugin notice/source and license obligations before redistribution; base-vault contains the pinned plugin notices and bundled runtime.
+
+## 3. GitLab project and access
+
+Create a private engineering vault project independent of the public toolset repository. Use corporate identities and least privilege; engineers normally have Developer, designated release authorities have Maintainer. Confirm the actual tier supports mandatory approvals (Premium/Ultimate recommended); do not assume GitLab Free can enforce independent approvals.
+
+Protect main: no direct pushes, no force pushes; merge only through authorized maintainers after required independent approvals, successful trusted pipeline and resolved discussions. Disable MR author/committer self-approval and per-MR rule overrides where supported; reset approvals on changed commits. Review inherited/group and wildcard rules, protected CI definitions and actual negative tests. A successful helper policy observation is not proof of enforcement.
+
+Provision a separate admin-reviewed initial baseline and protect the identity registry and workspace policy from ordinary engineering modifications. Use an appropriate independent control for these files, e.g. protected approval rules / Code Owners where available. Define a trusted server-side validator for UID/PN/revision collisions, approved paths, immutable receipts, exact reviewed changes and lifecycle integrity; the complete validator is not included yet. Do not permit production release until it is implemented and qualified.
+
+### Stable identity registry
+
+At the root of the approved main baseline, create .mdse-gitlab-identities.json with the schema below. Example values are synthetic; never deploy them as real identities.
+
+    {
+      "schema": 1,
+      "instance": "gitlab.example.test",
+      "projectId": 123,
+      "authors": [
+        {"userId": 101, "code": "engineera----", "previousCodes": [], "active": true}
+      ]
+    }
+
+Map immutable numeric user IDs, not usernames/email, to the stable 13-character MDSE code. Match existing author codes and aliases, scan historical note UID suffixes and AI codes for collisions, never recycle a departed person's code, mark inactive instead of deleting historical evidence. Do not put tokens in the registry. Commit only in the internal project with separately reviewed admin authorization.
+
+From the extracted package directory:
+
+    glab auth login --hostname GITLAB_HOST
+    node scripts/gitlab-workspace.mjs identity GITLAB_HOST PROJECT_ID
+    node scripts/gitlab-workspace.mjs policy GITLAB_HOST PROJECT_ID
+
+The helper uses approved glab authentication, requires a standard HTTPS hostname, checks protected main identity binding and observes project policies. It does not configure GitLab, sign in for someone else or authorize desktop writes. It strips common token override environment variables. Verify credential/keyring settings and TLS manually. An unavailable approval-policy API or nonzero exit is a hold.
+
+## 4. Storage boundaries
+
+- Each engineer has a separate local Git clone. Do not put a vault, .git, personal databases, credentials or local recovery journals in a synced SharePoint folder.
+- SharePoint stores external drawings/datasheets/documents/design files/validation originals and exports. Assign consistent logical root names; local mappings can differ. Preserve immutable revisions or archive evidence; confirm references/hash and access.
+- Backup local drafts/settings and recovery evidence separately. Back up the internal repository and the supporting file store with retention and restore testing. Never assume Git stores ignored .mdse data.
+- Keep .mdse local/ignored and protect private backup/recovery paths. Verify no private journal, credential or scratch files are staged. Immutable import receipts are intended to be committed; current publication scope conflicts with that requirement and is a release blocker, not a reason to weaken exclusions blindly.
+
+## 5. Initial vault and workspace enrollment
+
+Generate a new offline vault through the Importer only for authorized evaluation or approved baseline preparation; base-vault is an uninitialized template with sample notes. Do not copy it over an existing vault. For migration, freeze old writes, take a verified backup including hidden and ignored data, resolve interrupted operations on originating PCs, preserve all note UIDs, code history, receipts, redlines and external file references. Do not simply flip a legacy SharePoint marker.
+
+For an approved initialized private Git baseline, IT creates and separately reviews .mdse-workspace.json at its root. Synthetic example (actual UID must match .vault.yaml):
+
+    {"schema":1,"mode":"managed","vaultUid":"20261207000000000aaaaaaaaaaaaa","enrollmentId":"enrollment-000001"}
+
+All clones use the approved shared policy. The command generates the local schema-2 marker; do not manually create it. Close Obsidian and every other writer/sync/Git process. Use real authorized actor code and approval reference in place of placeholders; save plans outside the package and vault.
+
+    node scripts/workspace-enrollment.mjs preview "VAULT_PATH" ADMIN_CODE APPROVAL_REF
+    node scripts/workspace-enrollment.mjs apply "VAULT_PATH" "APPROVED_PLAN_JSON" ADMIN_CODE APPROVAL_REF
+    node scripts/workspace-enrollment.mjs inspect "VAULT_PATH"
+
+Save the exact JSON output of preview as APPROVED_PLAN_JSON and independently approve it before apply. On Windows PowerShell use UTF-8 without BOM (PowerShell 7: redirect JSON with Out-File -Encoding utf8); never edit plan bytes/fields to pass a stale check. The local marker, lease and journal stay ignored/untracked. A blocked durability check, stale plan or unresolved journal is a hold. No automatic retry or bypass. The command records an asserted administrative actor/reference, not an authenticated GitLab approval.
+
+## 6. Controlled updates and activation
+
+Save local drafts/runs and take a verified complete vault snapshot. Test on a disposable populated copy first. Close Obsidian and stop all other writers. Verify managed enrollment, no outstanding operations, compatible versions and the package inventory. Review required private ignore patterns; existing update backups/report paths under 99_System/11_Import must be ignored/untracked in Git where the planner requires them. Keep those records in the private backup. Do not commit them.
+
+    node scripts/toolset-deploy.mjs preview "VAULT_PATH" update ADMIN_CODE APPROVAL_REF
+    node scripts/toolset-deploy.mjs apply "VAULT_PATH" "APPROVED_PLAN_JSON" ADMIN_CODE APPROVAL_REF --closed
+
+The preview is saved and approved outside the vault and package. For activation, create a distinct preview using mode activate and separately approve/apply it using the same apply syntax. Never reuse an update preview for activation. The guarded deployment tool uses the verified bundled base payload; it does not update existing engineering notes, personal databases, per-user settings or Git refs. Review the precise plan. Verify readback, Bootstrap version/activation status and plugin locks before reopening Obsidian. Coordinate governed tracked plugin/schema updates through the approved Git branch/review process; local update is not release approval.
+
+Windows native durability limitations can block Apply. Do not bypass the guard, delete a journal, or replace the existing vault with a fresh base to clear it. Escalate and preserve recovery evidence. Review/interrupted enrollment commands are documented by running the enrollment command with no arguments; recovery needs separate authorization.
+
+## 7. Acceptance and support checklist
+
+Before allowing real engineering work: verify exact package/version; test clean and upgraded vaults; test two independent accounts/clones, renamed/inactive identity, direct-main denial, self-review denial, stale-review reset, CI enforcement and branch collisions; confirm supported offline import/export, reviewed import, drawing revision/hash, redline and Testbench recovery; validate local draft isolation, backups and restore on actual Windows desktops. Record results with source and artifact hashes. Engineering release owner must explicitly authorize deployment. Until identity integration is complete, do not claim user attribution is enforced in the desktop plugins.
+
+Record support incidents privately with package version/source commit, OS, operation, journal status and error. Never send credentials or proprietary engineering files to the public toolset repository.

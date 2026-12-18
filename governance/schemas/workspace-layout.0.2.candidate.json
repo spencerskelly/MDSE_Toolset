@@ -1,0 +1,180 @@
+{
+  "schemaVersion": "mdse-workspace-profile/0.2",
+  "status": "hybrid architecture approved per D-0212; remaining folder details review-candidate; not wired into base-vault builder",
+  "replacesOnActivation": "workspace-layout.candidate.json v0.1 vaultFolders only; external roots unchanged",
+  "workspaceFolders": [
+    "Vault",
+    "Drawings",
+    "Datasheets",
+    "Documents",
+    "Design Files",
+    "Validation",
+    "Regulations",
+    "Source Archive",
+    "Intake",
+    "Sourcing"
+  ],
+  "engineeringFolders": {
+    "0_Concepts": {
+      "01_Products": [
+        "011_Charger",
+        "012_Battery_Monitor",
+        "013_Digital",
+        "014_Kit"
+      ],
+      "02_Modules": [
+        "021_ECU",
+        "022_PCBA",
+        "023_Electrical_Module",
+        "024_Mechanical_Module",
+        "025_Cable_Module",
+        "026_Firmware"
+      ],
+      "03_Assemblies": [
+        "031_Circuit_ASM",
+        "032_Electrical_ASM",
+        "033_Mechanical_ASM",
+        "034_Wire&Cable_ASM",
+        "035_HMI_ASM"
+      ],
+      "04_Components": [
+        "041_Electronic_Part",
+        "042_Electrical_Part",
+        "043_Mechanical_Part",
+        "044_Interface_Part",
+        "045_Wire&Cable_Part",
+        "046_HMI_Part",
+        "047_Digital_Part",
+        "048_Shipped_Part",
+        "049_Material"
+      ],
+      "05_Concept_Review": []
+    },
+    "1_Structures": {
+      "11_Charger": [],
+      "12_Battery_Monitor": [],
+      "13_Digital": [],
+      "14_Kit": [],
+      "15_Modules": [
+        "151_ECU",
+        "152_PCBA",
+        "153_Electrical_Module",
+        "154_Mechanical_Module",
+        "155_Cable_Module",
+        "156_Firmware"
+      ],
+      "16_Assemblies": [
+        "161_Circuit_ASM",
+        "162_Electrical_ASM",
+        "163_Mechanical_ASM",
+        "164_Wire&Cable_ASM",
+        "165_HMI_ASM"
+      ],
+      "17_Components": [
+        "171_Electronic_Part",
+        "172_Electrical_Part",
+        "173_Mechanical_Part",
+        "174_Interface_Part",
+        "175_Wire&Cable_Part",
+        "176_HMI_Part",
+        "177_Digital_Part",
+        "178_Shipped_Part",
+        "179_Material"
+      ],
+      "18_Structure_Review": []
+    },
+    "2_Use_Cases": {
+      "21_Who": [],
+      "22_What": [],
+      "23_When": [],
+      "24_Where": [],
+      "25_Why": [],
+      "26_Use_Case_Review": []
+    },
+    "3_Requirements": {
+      "31_Regulations": [],
+      "32_Market_Reqs": [],
+      "33_Customer_Reqs": [],
+      "34_Engineering_Reqs": [],
+      "35_Operations_Reqs": [],
+      "36_Design_Guides": [],
+      "37_Requirement_Review": []
+    },
+    "4_Functions": {
+      "41_fComms": [],
+      "42_fData": [],
+      "43_fEnergy": [],
+      "44_fMonitor": [],
+      "45_fOperate": [],
+      "46_fReview": []
+    },
+    "5_Designs": {
+      "51_dElectrical": [
+        "511_dInterrupt",
+        "512_dInsulation",
+        "513_dOperability",
+        "514_dEMC"
+      ],
+      "52_dMechanical": [
+        "521_dManufacturability",
+        "522_dMaterial",
+        "523_dEnvironmental"
+      ],
+      "53_dInterface": [
+        "531_dConnection",
+        "532_dComms",
+        "533_dCompatibility"
+      ],
+      "54_dThermal": [],
+      "55_dUseability": [
+        "551_dCompliance",
+        "552_dDurability",
+        "553_dServiceability"
+      ],
+      "56_dReview": [],
+      "57_dArchitecture": [
+        "571_dModules",
+        "572_dCircuits",
+        "573_dSystem_Architecture"
+      ],
+      "58_dMarking_Documentation": [
+        "581_dMarking",
+        "582_dDocumentation"
+      ],
+      "59_dSoftware": []
+    },
+    "6_Validation": {
+      "61_Campaigns": [],
+      "62_Plans": [],
+      "63_Legs": [],
+      "64_Verification_Cases": [],
+      "65_Activities": [],
+      "66_Results": [],
+      "67_Validation_Review": []
+    }
+  },
+  "operationalRoots": [
+    "ECO",
+    "99_System",
+    "_ops"
+  ],
+  "routingConstraints": {
+    "concepts": "abstract Object definitions only; review folder does not waive type restrictions",
+    "structures": "controlled or intended physical/configuration structure, including released firmware; not a second BOM/Parts hierarchy",
+    "physicalModules": "separately identifiable physical/configuration-controlled modules, not arbitrary design grouping",
+    "logicalModules": "5_Designs/57_dArchitecture/571_dModules; contextual membership does not add BOM quantities",
+    "logicalCircuits": "5_Designs/57_dArchitecture/572_dCircuits",
+    "physicalCircuitAssemblies": "1_Structures/16_Assemblies/161_Circuit_ASM only when independently controlled assembly, not schematic circuit grouping",
+    "context": "2_Use_Cases/24_Where",
+    "manuals": "5_Designs/58_dMarking_Documentation/582_dDocumentation when independent documentation element warranted; otherwise link directly from owning element",
+    "shippedParts": "packaging and shipping materials only",
+    "materials": "dedicated material and consumable category",
+    "review": "unclassified new elements only; existing notes retain path with review issue"
+  },
+  "pending": [
+    "Confirm 58 marking/documentation relocated from mechanical, 59 software and validation child folder names",
+    "Review existing classification/abstract crosswalk, legacy docs and BOM paths; no automatic migration",
+    "Native SysML relationship mapping and parser qualification"
+  ],
+  "notes": "Generic folder profile, no real part or product data. Folder containment is navigation only. Existing operational roots remain supported, no extra engineering context/document root. Explicitly supersedes historic QEAX skeleton only once approved and qualified. Hybrid architecture approved D-0212."
+}

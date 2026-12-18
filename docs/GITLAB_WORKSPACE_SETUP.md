@@ -1,0 +1,63 @@
+# Internal GitLab — workstation and vault setup (candidate)
+
+Owner selected GitLab on 2026-12-16/17. D-0213 is the collaboration direction. This is a standalone source candidate; it is not an installed Workbench integration, an internal-server configuration, or a release approval.
+
+## IT / project owner (one time)
+
+- Use a **private** GitLab project for the engineering vault, separate from the public MDSE_v2 toolchain and engineering source-data repositories. Use corporate authentication and individual human accounts; no shared user or service token for human approval. Confirm GitLab version, tier, TLS and backup/restore. The first helper supports a standard HTTPS DNS hostname, not a subpath or custom HTTPS port.
+- GitLab Premium/Ultimate is recommended for mandatory approval rules. Free tier cannot be assumed to enforce the required independent review. Configure Settings > Repository > Branch rules: protect main, Allowed to push and merge = No one, Allowed to merge = designated maintainers, force push disabled. Inspect group and wildcard protections too. Engineers normally Developer; limit Maintainer and Owner.
+- Settings > Merge requests: require successful pipeline and all discussions resolved; at least one independent eligible approval, prohibit MR creator and committers from approval, prohibit per-MR overrides, remove approvals when new commits arrive. Confirm inherited restrictions and protected CI configuration; test enforcement rather than trusting a settings screenshot. Additional review thresholds by risk remain an owner decision.
+- Admin-controlled identity registry: create .mdse-gitlab-identities.json in the separately reviewed initial main baseline. Protect changes with an admin approval policy; ordinary engineering publication excludes dotfiles. Bind instance DNS name + project ID + numeric GitLab user ID to the existing stable 13-character code; reserve historical aliases forever. Never reuse a departing person's code; set active false. Check collisions against existing person notes, all existing UID suffixes, AI codes and legacy records before adoption. Do not change old UIDs, use usernames as stable IDs, or put tokens in this file.
+
+Synthetic example (replace the entire configuration with verified internal values; do not publish real employee mappings in the toolset repository):
+
+    {
+      "schema": 1,
+      "instance": "gitlab.example.test",
+      "projectId": 123,
+      "authors": [
+        {"userId": 101, "code": "engineera----", "previousCodes": [], "active": true},
+        {"userId": 102, "code": "engineerb----", "previousCodes": [], "active": true}
+      ]
+    }
+
+Keep existing SharePoint vaults read-only during migration: resolve unfinished journals on originating PCs, export personal drafts and settings, capture source and receipt hashes, preserve original vault UID and all IDs, establish reviewed Git baseline and clone outside sync. Keep rollback snapshot; do not merely change the collaboration marker.
+
+## Engineer setup (once per computer)
+
+Install Node 22+, Git and a current approved GitLab CLI (glab) through IT. Authenticate to the approved host in the system browser:
+
+    glab auth login --hostname gitlab.example.test --web
+    glab auth status --hostname gitlab.example.test
+
+Verify credential storage is the OS keyring, TLS verification enabled and the correct corporate human account. Do not pass tokens on command lines, use insecure storage, disable certificate checks, use shared/service credentials, or set environment token overrides. Configure Git credential helper/SSH separately under IT policy. The helper pins the API host and HTTPS environment, but relies on the trusted installed glab and its local configuration; it is not an independent host attestation.
+
+Clone the private project locally (example C:\MDSE\Vault), outside SharePoint/OneDrive. Map SharePoint external drawing/datasheet/document/source/redline roots in Workbench separately for each PC. Do not sync .git, .obsidian user settings or the vault through SharePoint. Verify external revision/hash and local availability; use immutable released versions or archive evidence, not only a mutable filename.
+
+## Standalone helper
+
+From the trusted toolchain checkout:
+
+    node scripts/gitlab-workspace.mjs identity gitlab.example.test 123
+    node scripts/gitlab-workspace.mjs policy gitlab.example.test 123
+    node scripts/gitlab-workspace.mjs review gitlab.example.test 123 "C:\MDSE\Vault"
+
+identity queries the current authenticated account and private project, reads the binding at the protected main commit (not a working-tree file), checks for duplicate IDs/codes and rechecks main. No cached identity or typed name is accepted. It returns a point-in-time observation; no runtime consumes it yet.
+
+policy reads exact main protection, project merge settings, approval settings and rules. It reports findings (exit 2) or observations-match; unavailable tier/permissions is a finding. It cannot certify effective group/wildcard policy, reviewer eligibility or trusted CI. Complete live negative tests before enabling production.
+
+review requires a clean local change branch, matching origin fetch and push URLs, exact published source SHA, and an unprotected source branch; finds an existing open MR or provides a new MR link. It does not create a branch, commit, push, create/approve/merge an MR, alter Git config, bypass journals, or certify the diff. Recheck actual current diff in GitLab. Local inspection rejects known OneDrive paths but cannot recognize all sync tools; IT must enforce the deployment location. The review helper is not a replacement for the existing guarded MDSE publication service.
+
+Exit 1 = failed inspection; no action. Credentials and raw API error output are not printed. The helper runs glab outside the vault and strips common token override environment variables; trust the installed binaries, local OS and configuration. No offline authenticated result is fabricated.
+
+## Daily operation and next integration
+
+Start/resume independent change branch in the approved Git client; use Workbench for note edits and engineering review. Save a reviewed checkpoint, push to the change branch, use review to find/open its MR, request independent review in GitLab, merge only after CI and approval. Update local baseline after release, without automatically combining unapproved changes. Existing shared change-set branch proposal GOV-025 remains pending owner selection.
+
+The new-vault browser control now offers Git only; new vault generation rejects an explicit SharePoint mode. Existing legacy SharePoint markers and personal recovery behavior are retained until reviewed migration. An offline generated Git marker is not an authenticated identity. Next: integrate GitLab identity resolution into Bootstrap, Workbench and Testbench with per-mutation guards; offline Importer preview/export actor is a proposal, desktop verifies it. Retire SharePoint identity UI only after legacy migration and recovery path exist. Add protected GitLab CI validator for canonical UID, PN/revision, SysML and cross-branch claim checks; enforce approval evidence server-side. Preserve controlled redline export. Package together with versions and generated artifacts only after rebuild and testing.
+
+Relevant references: https://docs.gitlab.com/cli/auth/login/ ; https://docs.gitlab.com/cli/api/ ; https://docs.gitlab.com/api/repository_files/ ; https://docs.gitlab.com/api/merge_request_approvals/ ; https://docs.gitlab.com/user/project/merge_requests/approvals/settings/ ; https://docs.gitlab.com/user/project/repository/branches/protection_rules/ .
+
+## Verified build and outstanding integration gates
+
+Toolset 0.20.104 / Importer 0.20.103 (build ede37c97c2) passed the full repository npm test suite and separate browser smoke in [review branch rebuild 50005425520](https://github.com/spencerskelly/MDSE_v2/actions/runs/50005425520). This does not authenticate a real GitLab account or qualify installed desktop operation. The legacy SharePoint identity UI still exists for old vault recovery; do not use it for new deployment. Existing Git runtime still reads the shared author marker; the new helper is not yet a runtime write gate. A private project, host/version/tier and real user mappings are required to qualify the next increment.

@@ -1,0 +1,409 @@
+{
+  "schema": 1,
+  "reviewedSource": "39baba2474fb4ba9686dff3f8b75885c92303f41",
+  "candidate": "0.20.27",
+  "asOf": "2026-12-07",
+  "automatedBaseline": {
+    "run": 47763534765,
+    "source": "a3a6868f62cc789043c61024ebe4b812a14ab6c6",
+    "testsPassed": 587,
+    "testsFailed": 0,
+    "benchmark": {
+      "notes": 10000,
+      "freshMs": 297.952716,
+      "coldMs": 379.823351,
+      "warmMs": 123.93365,
+      "editFreshMs": 219.190956,
+      "editCachedMs": 111.186697,
+      "heapUsedMiB": 173.6938858
+    },
+    "scope": "Candidate workflow only; not full npm test, independent parser, or desktop acceptance."
+  },
+  "rows": [
+    {
+      "id": "AC-001",
+      "decisions": [
+        "D-0186",
+        "D-0187"
+      ],
+      "area": "Transactions",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Interrupt note and shared-DB writes at each journal boundary; restart and inspect intent, receipt and conflicting content.",
+      "expected": "No unreviewed overwrite, no lost preimage, no silent success or automatic retry.",
+      "evidence": [
+        "tools/core/src/transaction.ts",
+        "tools/core/src/workspace_coordination.ts"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-002",
+      "decisions": [
+        "D-0186"
+      ],
+      "area": "Transactions",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Run Workbench, Testbench, importer and external editor contention on separate processes on each supported desktop OS.",
+      "expected": "Participating writers exclude each other; nonparticipating changes are detected or workflow blocks; stale lease never silently stolen.",
+      "evidence": [
+        "tools/core/src/workspace_lease.ts",
+        "tools/core/src/workspace_coordination.ts"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-003",
+      "decisions": [
+        "D-0180",
+        "D-0181",
+        "D-0182"
+      ],
+      "area": "Part identity",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Import synthetic master, explicit CL1, CL2 history, specification-controlled OTS and incompatible alternate; exercise control transition.",
+      "expected": "Stable UID and historical pins; CL1-only definition, CL2 body history, no inferred revision or incompatible substitution.",
+      "evidence": [],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-004",
+      "decisions": [
+        "D-0178",
+        "D-0179",
+        "D-0184",
+        "D-0185"
+      ],
+      "area": "BOM",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Scan first import and later revisions; deny dependencies, approve/deny by change type, compare source counts, quantity/unit and retained history.",
+      "expected": "Every audited row accounted for; no automatic deletion; denial retained; independently compare actual BOM and note identities.",
+      "evidence": [
+        "tools/importer/src/bom_update.ts",
+        "tools/core/src/import_reconciliation.ts"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-005",
+      "decisions": [
+        "D-0175",
+        "D-0185"
+      ],
+      "area": "BOM",
+      "level": "production",
+      "implementation": "partial",
+      "procedure": "On private representative multi-sheet source, rescan after applying accepted package and independently verify all source fields, manufacturer pairs, dates and alternate effectivity.",
+      "expected": "All source records present or explicitly disposed with reason; no false complete verdict.",
+      "evidence": [
+        "tools/core/src/import_history.ts"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-006",
+      "decisions": [
+        "D-0175",
+        "D-0186"
+      ],
+      "area": "EA import",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Use sanitized QEAX source with definitions, usages, connectors, duplicate names, preserved BOM-owned data and attachments; export and apply through Workbench.",
+      "expected": "Stable own source GUIDs, protected fields preserved, pending or unsupported mappings reported, hashes and receipts match.",
+      "evidence": [
+        "tools/core/src/ea_import_evidence.ts",
+        "tools/core/src/import_package.ts"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-007",
+      "decisions": [
+        "D-0175"
+      ],
+      "area": "EA import",
+      "level": "production",
+      "implementation": "partial",
+      "procedure": "Run independent parser on resulting representative private model and audit every source element, connector, package and deferred mapping.",
+      "expected": "Semantic validity and exact source coverage or explicitly approved exceptions; no target-only connector claim.",
+      "evidence": [],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-008",
+      "decisions": [
+        "D-0186"
+      ],
+      "area": "Import recovery",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Interrupt binary creation, note transaction and reconciliation separately; inspect and reconstruct only verifiable missing reconciliation.",
+      "expected": "Preserve partial files, record unresolved state; no replay, no binary rollback claim.",
+      "evidence": [
+        "tools/core/src/import_history.ts",
+        "tools/core/src/document_identity.ts"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-009",
+      "decisions": [
+        "D-0183",
+        "D-0177"
+      ],
+      "area": "Documents",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Scan part master, CL1 revision and manufacturer PN; verify CL2, prior current drawing, redline and wrong revision.",
+      "expected": "Correct candidates, no silent replacement or current designation, historical references retained.",
+      "evidence": [
+        "tools/workbench/src/ext_files.ts"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-010",
+      "decisions": [
+        "D-0183",
+        "D-0186"
+      ],
+      "area": "Documents",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Import same bytes twice, conflicting filename, corrupted destination, interrupt link transaction; scan external roots.",
+      "expected": "Content matches, duplicates reported, original file preserved and partial association visible.",
+      "evidence": [
+        "tools/workbench/src/managed_documents.ts",
+        "tools/core/src/document_identity.ts"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-011",
+      "decisions": [
+        "D-0177"
+      ],
+      "area": "Documents",
+      "level": "production",
+      "implementation": "gap",
+      "procedure": "Validate Altium linked parameters, SolidWorks metadata and PDM-authoritative paths with representative controlled source.",
+      "expected": "No geometry or unintended copy, no overwrite of authority; mapping agreed.",
+      "evidence": [],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-012",
+      "decisions": [
+        "D-0188"
+      ],
+      "area": "Properties and gates",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Edit invalid list values and legacy values; defer required field with Review, reopen section, resolve and resubmit.",
+      "expected": "Invalid edits rejected, legacy preserved, deferral visible, stale submission not accepted.",
+      "evidence": [
+        "tools/core/src/property_fields.ts"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-013",
+      "decisions": [
+        "D-0189"
+      ],
+      "area": "Workbench UX",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Find note by name and alias, inspect BOM and where-used, create relationship and canvas, switch workflows, reopen artifact.",
+      "expected": "One contextual panel/popout, artifact tabs remain available, correct context and relationship direction.",
+      "evidence": [],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-014",
+      "decisions": [
+        "D-0176",
+        "D-0187"
+      ],
+      "area": "Shared records",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Publish review observations from two owner shards; add malformed, duplicate and incompatible shard; search across both.",
+      "expected": "Valid rows visible, duplicate and incompatible data flagged, local drafts never published.",
+      "evidence": [
+        "tools/core/src/user_databases.ts"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-015",
+      "decisions": [
+        "D-0176",
+        "D-0187"
+      ],
+      "area": "Shared records",
+      "level": "production",
+      "implementation": "gap",
+      "procedure": "Establish authenticated actor mapping, complete shared data-type coverage and role tests; verify denied actions.",
+      "expected": "No spoofed approvals, no unauthorized writes, shared operations auditable.",
+      "evidence": [],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-016",
+      "decisions": [
+        "D-0176"
+      ],
+      "area": "Collaboration",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "In two disposable clones exercise clean, ahead, behind, diverged, dirty, concurrent remote update and uncertain push.",
+      "expected": "Guarded scope and lease checks, no protected-branch mutation, no automatic overwrite; unresolved evidence retained.",
+      "evidence": [],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-017",
+      "decisions": [
+        "D-0176",
+        "D-0186"
+      ],
+      "area": "Collaboration",
+      "level": "production",
+      "implementation": "gap",
+      "procedure": "Resolve competing notes in a controlled workspace and verify live index/worktree compare-and-stage and interruption handling.",
+      "expected": "Exact source versions preserved; only approved path staged; no uncertain auto-retry. Desktop live installation remains disabled.",
+      "evidence": [
+        "tools/core/src/isolated_stage.ts",
+        "tools/core/src/engineering_resolution.ts"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-018",
+      "decisions": [
+        "D-0176"
+      ],
+      "area": "Release",
+      "level": "production",
+      "implementation": "gap",
+      "procedure": "Test shared change-set branch, scheduled sync, merge approval, author separation, next branch, unfinished flow carry-forward, ECN handoff.",
+      "expected": "Only approved element changes merge; unfinished flows carry forward; role enforcement and approval authority agreed; ERP handoff verified.",
+      "evidence": [],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-019",
+      "decisions": [
+        "D-0190"
+      ],
+      "area": "Verification reuse",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Select affected requirements/ECO, inspect explicit verifies edges and group selected cases by setup and initial state.",
+      "expected": "No inferred coverage or default inclusion; missing metadata visible, selected context stable.",
+      "evidence": [],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-020",
+      "decisions": [
+        "D-0190"
+      ],
+      "area": "Test execution",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Execute synthetic case, attach evidence, submit report and attempt overwrite; reopen historical run after case edit.",
+      "expected": "Source identity/hash retained; bytes verified; submitted report not overwritten.",
+      "evidence": [],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-021",
+      "decisions": [
+        "D-0190"
+      ],
+      "area": "Test execution",
+      "level": "production",
+      "implementation": "gap",
+      "procedure": "Register legacy reports, bind exact product configurations, preserve procedure snapshots, plan campaign/legs, correction and state transitions.",
+      "expected": "Traceable requirements, procedures, configurations and immutable original reports; approved correction and planning behavior.",
+      "evidence": [],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-022",
+      "decisions": [
+        "D-0189"
+      ],
+      "area": "Performance",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Run synthetic 10k and 50k index benchmark; compare full index parity after edit, deletion and rename.",
+      "expected": "Exact parse-count assertions, no stale relationship output; record elapsed time and memory.",
+      "evidence": [
+        "scripts/benchmark-index.mjs",
+        "tools/workbench/test/index_cache.test.ts"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-023",
+      "decisions": [
+        "D-0189"
+      ],
+      "area": "Performance",
+      "level": "production",
+      "implementation": "pending",
+      "procedure": "Measure representative private BOM and EA datasets, cold start, edit, search, where-used, large inventory and database query latency on target desktops.",
+      "expected": "Record baseline and candidate timings, peak memory and responsiveness; approve practical limits before rollout.",
+      "evidence": [],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-024",
+      "decisions": [
+        "D-0174"
+      ],
+      "area": "Data policy",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Run tracked-file type policy and inspect candidate diff, fixtures, docs, generated files and prior history for identifiable company content.",
+      "expected": "No real engineering data or identifiers in public repository; history exposure reviewed separately.",
+      "evidence": [],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-025",
+      "decisions": [
+        "D-0186",
+        "D-0189"
+      ],
+      "area": "Build and update",
+      "level": "pilot",
+      "implementation": "partial",
+      "procedure": "Run full repository test command, language and EA mapping checks, artifact reproducibility, browser smoke and independent parser fixture gate; install on disposable vault.",
+      "expected": "All automated gates pass at pinned source; compatible desktop versions and rollback verified.",
+      "evidence": [],
+      "acceptance": "pending"
+    },
+    {
+      "id": "AC-026",
+      "decisions": [
+        "D-0176",
+        "D-0186"
+      ],
+      "area": "Release",
+      "level": "production",
+      "implementation": "pending",
+      "procedure": "Execute controlled upgrade, restore prior compatible build, backup and restore disposable vault, review acceptance evidence and open defects.",
+      "expected": "No loss of source data or unsaved drafts; explicit approval and release record; no automatic production enrollment.",
+      "evidence": [],
+      "acceptance": "pending"
+    }
+  ]
+}

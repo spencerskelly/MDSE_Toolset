@@ -1,0 +1,84 @@
+schemaVersion: '1.19'
+date: '2026-10-29'
+basis: MDSE ruleset 1.23
+commonProperties: [type, subtype, id, uid, status, tags]   # order fixed by W-97
+optionalProperties:
+  - name: abstract
+    value: boolean
+    default: false
+    omitWhenDefault: true
+    meaning: "Reusable definition may organize/generalize a specialization family but cannot itself be selected as the effective definition of an occurrence. Abstractness is not inherited (W-314/W-319)."
+relationshipFields: after governed optional properties (or after tags when none are present), in the order of relationships.yaml; may hold lists (W-126, W-319)
+translatedOnlyProperties: [eaType]   # written by the translator, between status and tags (W-31, W-97)
+classes:
+- name: Object
+  prefix: OBJ
+  subtype: ["electrical", "circuit", "mechanical", "software", "firmware", "part", "interface"]
+- name: Item Flow
+  prefix: IFLOW
+  subtype: ["information", "energy", "material"]
+- name: Behavior
+  prefix: BEH
+  subtype: ["function", "activity", "action", "step"]
+- name: Functional Flow
+  prefix: FFLOW
+  subtype: []
+- name: Condition
+  prefix: COND
+  subtype: ["state", "state machine", "mode", "design"]
+- name: Requirement
+  prefix: REQ
+  subtype: ["functional", "design", "standard", "stakeholder", "engineering"]
+  # D-0015: standard = regulatory/standards requirement (STD); stakeholder = customer or internal business need (STK).
+  # Every other subtype keeps the class prefix.
+  prefix_by_subtype: {standard: STD, stakeholder: STK}
+- name: Use Case
+  prefix: UC
+  subtype: ["what", "where", "why", "when", "who"]
+- name: Actor
+  prefix: ACT
+  subtype: []
+- name: Failure Mode
+  prefix: FM
+  subtype: []
+- name: Issue
+  prefix: ISS
+  subtype: ["engineering issue", "lifecycle risk"]
+- name: Info
+  prefix: INFO
+  subtype: ["change", "decision", "goal", "task", ""]
+  # D-0111: Info records work and decisions that no other class covers. A subtype is added by a decision.
+  # change = an engineering change (ECO); its id takes the ECO prefix and it carries jiraKey, jiraUrl and branch (GOV-026).
+  # The empty entry keeps a blank subtype valid for EA InformationItems (MOD-065): the format check rejects a blank
+  # subtype on any class whose list does not contain it. Templates and the Workbench offer the named subtypes (OD-27).
+  prefix_by_subtype: {change: ECO}
+- name: Verification
+  prefix: VER
+  subtype: ["test", "analysis", "inspection", "demonstration"]
+- name: Procedure
+  prefix: PROC
+  subtype: ["test", "assembly", "configuration", "commissioning", "calibration", "maintenance", "repair", "decommissioning"]
+- name: Setup
+  prefix: SETUP
+  subtype: []
+- name: Plan
+  prefix: PLAN
+  subtype: []
+- name: Result
+  prefix: RES
+  subtype: []
+- name: Document
+  prefix: DOC
+  subtype: []
+- name: Artifact
+  prefix: ART
+  subtype: []
+- name: modelCheck
+  prefix: MC
+  folder: null   # no folder of its own: translated notes stay in their EA package folders (W-117, W-181)
+  subtype: ["StateNode", "Change", "Boundary", "Decision", "ActivityPartition", "Trigger", "Synchronization", "Sequence", "ActionPin", "ProxyConnector", "Event", "ActivityParameter", "Package", "Review"]
+  note: 'Holding class for EA elements with no approved mapping; the subtype is the EA type (W-100, W-146, W-147). Sorted in stage 2 (Post-Import Task 7). Not meant to be created by hand (W-181).'
+- name: Diagram
+  prefix: DIA
+  folder: 72_Diagrams
+  subtype: ["custom", "logical", "use case", "composite structure", "statechart", "activity", "sequence", "package"]

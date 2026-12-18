@@ -1,0 +1,114 @@
+{
+  "schema": "mdse-windows-durability-inventory/1",
+  "status": "targeted-source-review-proposed",
+  "sourceCommit": "93bf17197de57398b946e9c9ba1b9828c2683e38",
+  "completeRouteAudit": false,
+  "authorizesWrite": false,
+  "scope": "15 selected source modules reviewed; 13 route groups. Not exhaustive across repository; separate qualification required.",
+  "routes": [
+    {
+      "id": "WD-01",
+      "source": "tools/core/src/workspace_coordination.ts",
+      "anchor": "export function assertDirectoryDurability",
+      "operation": "Shared synchronous directory capability and flush",
+      "state": "central-boundary",
+      "action": "Inject verified native provider; retain non-Windows implementation and refusal on unavailable capability."
+    },
+    {
+      "id": "WD-02",
+      "source": "tools/core/src/transaction_evidence.ts",
+      "anchor": "const syncDir=(p:string)=>assertDirectoryDurability(fs,p)",
+      "operation": "Prepared, review, terminal and binary evidence parent creation and flush",
+      "state": "shared-boundary",
+      "action": "Preserve exact ordering, exclusive creation, file flush and readback; use provider for every directory flush."
+    },
+    {
+      "id": "WD-03",
+      "source": "scripts/workspace-enrollment.mjs",
+      "anchor": "function prepareDurability()",
+      "operation": "Enrollment preflight, journal and marker publication",
+      "state": "shared-boundary",
+      "action": "Preserve root and folder checks; flush both rename parents and retained intent."
+    },
+    {
+      "id": "WD-04",
+      "source": "scripts/toolset-deploy.mjs",
+      "anchor": "async function apply(approved,actor,approvalRef)",
+      "operation": "Offline deployment journal and controlled file write",
+      "state": "shared-boundary",
+      "action": "Preserve before-image, exclusive creation, file flush and parent flush. In-place update and external-writer limits separately qualify."
+    },
+    {
+      "id": "WD-05",
+      "source": "scripts/isolated-stage-host.mjs",
+      "anchor": "function syncDir(p)",
+      "operation": "Private Git stage journal and index evidence",
+      "state": "direct-bypass",
+      "action": "Unify direct directory open/sync with WD-01; preserve no live index or refs mutation."
+    },
+    {
+      "id": "WD-06",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "const journalPath=async(p:string)",
+      "operation": "Local Git sync-journal resolution and archive records",
+      "state": "direct-bypass",
+      "action": "Use the same provider for async parent and destination directory flushes; keep ignored/untracked scope checks."
+    },
+    {
+      "id": "WD-07",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async createImportEvidence(path:string,value:any)",
+      "operation": "Import intent and reconciliation evidence",
+      "state": "direct-bypass",
+      "action": "Use same provider for parent and destination directory flushes; preserve fingerprint, exclusive creation and exact readback."
+    },
+    {
+      "id": "WD-08",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "managedDocumentService(reviewOnly=false)",
+      "operation": "Managed document/binary operations and journal records",
+      "state": "direct-bypass",
+      "action": "Unify async syncDir; preserve path/alias check, retained binary evidence, file identity and byte verification."
+    },
+    {
+      "id": "WD-09",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "WB.assertApplicationWriteReady",
+      "operation": "Shared desktop engineering mutation gate",
+      "state": "shared-boundary",
+      "action": "Retain coordination and pending evidence check; do not claim Obsidian adapter readback provides target durability."
+    },
+    {
+      "id": "WD-10",
+      "source": "tools/testbench/src/plugin.ts",
+      "anchor": "TB.assertApplicationWriteReady",
+      "operation": "Testbench governed writes and local-draft coordination",
+      "state": "shared-boundary",
+      "action": "Keep local drafts separate; verify target persistence independently of journal durability."
+    },
+    {
+      "id": "WD-11",
+      "source": "tools/core/src/workspace_coordination.ts",
+      "anchor": "const store:WorkspaceLeaseStore=",
+      "operation": "Cooperative lease create and release",
+      "state": "separate-gap",
+      "action": "File is flushed but directory-entry persistence not claimed. Review creation, folder creation, release and stale lease semantics; do not imply lease is atomic against external writers."
+    },
+    {
+      "id": "WD-12",
+      "source": "tools/importer/src/workspace_guard.ts",
+      "anchor": "export async function browserWorkspaceWritable",
+      "operation": "Browser managed-workspace refusal",
+      "state": "unchanged-hold",
+      "action": "Browser cannot supply native provider or exclusive coordination. Keep preview/export only for managed vaults."
+    },
+    {
+      "id": "WD-13",
+      "source": "scripts/experimental/controlled-recovery-host.mjs",
+      "anchor": "assertDirectoryDurability(fs,root)",
+      "operation": "Synthetic controlled recovery host",
+      "state": "experimental",
+      "action": "Use bounded fixture for provider verification; never enable production recovery solely from experiment."
+    }
+  ]
+}

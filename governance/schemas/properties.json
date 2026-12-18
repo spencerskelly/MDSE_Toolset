@@ -1,0 +1,658 @@
+{
+  "schemaVersion": "1.11",
+  "date": "2026-12-06",
+  "decision": "D-0065, D-0124, D-0131, D-0136, D-0147, D-0163, D-0164, D-0172",
+  "meaning": "Every YAML property a tool may write to a note. A property not listed here is a contract failure (testing: tools/importer/test/contract.test.ts). Relationship fields (a list of wiki links, relationships.yaml) are allowed without a row. Owner says who may change the value: bom, ea, person, tool, sales. Owner values: bom, ea, person, tool, sales (the NetSuite sales ledger), and \"bom+person\" for a value the BOM fills at import and a person may change afterwards. A row with `values` is a governed list: the value is one of them, and adding a value is a rules edit.",
+  "order": [
+    "type",
+    "subtype",
+    "id",
+    "uid",
+    "status",
+    "numberingStatus",
+    "partLifecycle",
+    "eaType",
+    "tags",
+    "name",
+    "aliases",
+    "partNumber",
+    "description",
+    "revision",
+    "ecoNumber",
+    "openedOn",
+    "jiraKey",
+    "jiraUrl",
+    "ecrDate",
+    "owner",
+    "reason",
+    "branch",
+    "issuedDate",
+    "directorApprover",
+    "directorApprovedOn",
+    "managerApprover",
+    "managerApprovedOn",
+    "leadApprover",
+    "leadApprovedOn",
+    "mechanicalApprover",
+    "mechanicalApprovedOn",
+    "electricalApprover",
+    "electricalApprovedOn",
+    "designApprover",
+    "designApprovedOn",
+    "projectApprover",
+    "projectApprovedOn",
+    "productApprover",
+    "productApprovedOn",
+    "purchasingApprover",
+    "purchasingApprovedOn",
+    "qualityApprover",
+    "qualityApprovedOn",
+    "regulatoryApprover",
+    "regulatoryApprovedOn",
+    "manufacturingApprover",
+    "manufacturingApprovedOn",
+    "approvedOn",
+    "level",
+    "sourcing",
+    "makeBuy",
+    "businessLine",
+    "salesRole",
+    "avgSalePrice",
+    "annualVolume",
+    "objectType",
+    "partCategory",
+    "controlMethod"
+  ],
+  "properties": [
+    {
+      "name": "type",
+      "owner": "ea+bom+person",
+      "appliesTo": "every note",
+      "meaning": "Class of the note (element-types.yaml).",
+      "source": "Class table"
+    },
+    {
+      "name": "subtype",
+      "owner": "ea+bom+person",
+      "appliesTo": "every note",
+      "meaning": "Approved classification within the class.",
+      "source": "Class table"
+    },
+    {
+      "name": "id",
+      "owner": "tool",
+      "appliesTo": "every note",
+      "meaning": "PREFIX-NNNNN, never reused (MOD-020).",
+      "source": "Allocated by the importer or the template"
+    },
+    {
+      "name": "uid",
+      "owner": "tool",
+      "appliesTo": "every note",
+      "meaning": "Permanent identity: creation time plus author code (MOD-019).",
+      "source": "Allocated by the importer or the template"
+    },
+    {
+      "name": "status",
+      "owner": "person",
+      "appliesTo": "every note",
+      "meaning": "Draft, Active, Retired.",
+      "source": "Template"
+    },
+    {
+      "name": "numberingStatus",
+      "owner": "tool",
+      "appliesTo": "Object/part notes",
+      "meaning": "Controlled PN lifecycle on a modeled part. Review means business number pending; Assigned means a first PN was issued after approval.",
+      "source": "Workbench number assignment",
+      "values": [
+        "Review",
+        "Assigned"
+      ]
+    },
+    {
+      "name": "partLifecycle",
+      "owner": "tool",
+      "appliesTo": "Object/part notes",
+      "meaning": "Product part availability, independent of model note Draft/Approved/Retired status.",
+      "source": "Workbench part lifecycle",
+      "values": [
+        "proposed",
+        "current",
+        "obsolete"
+      ]
+    },
+    {
+      "name": "eaType",
+      "owner": "ea",
+      "appliesTo": "translated notes",
+      "meaning": "EA stereotype or object type, temporary (MOD-035).",
+      "source": "EA t_object"
+    },
+    {
+      "name": "tags",
+      "owner": "person",
+      "appliesTo": "every note",
+      "meaning": "Obsidian tags.",
+      "source": "Person"
+    },
+    {
+      "name": "name",
+      "owner": "ea",
+      "appliesTo": "notes with a model name",
+      "meaning": "Current name of the note (MOD-171).",
+      "source": "EA element Name"
+    },
+    {
+      "name": "aliases",
+      "owner": "ea",
+      "appliesTo": "notes with other names",
+      "meaning": "Other names: former names, EA Alias, abbreviations (MOD-172).",
+      "source": "EA Alias, earlier names, person"
+    },
+    {
+      "name": "partNumber",
+      "owner": "bom+person",
+      "appliesTo": "notes with a part number",
+      "meaning": "Controlled business part number kept as a string. Imported numbers remain source-faithful; new numbers are assigned only after the policy is approved and allocation is recorded. Distinct from SysML ID/UID.",
+      "source": "Imported BOM Part Number or approved Workbench allocation"
+    },
+    {
+      "name": "description",
+      "owner": "bom",
+      "appliesTo": "BOM part notes",
+      "meaning": "The BOM name or description of the part (BOM-016).",
+      "source": "BOM name column"
+    },
+    {
+      "name": "revision",
+      "owner": "bom",
+      "appliesTo": "BOM revision notes",
+      "meaning": "The CL1 value as exported for a BOM revision note. CL2 observations and complete source labels are retained in the body. Existing joined values require approved normalization (D-0182).",
+      "source": "BOM CL1 column"
+    },
+    {
+      "name": "ecoNumber",
+      "owner": "tool",
+      "appliesTo": "Info/change notes",
+      "meaning": "Unique ECO business identifier ECO-YYMMDD, with -NN for additional ECOs opened on one local date.",
+      "source": "Workbench number allocation register"
+    },
+    {
+      "name": "openedOn",
+      "owner": "tool",
+      "appliesTo": "Info/change notes",
+      "meaning": "Date the ECO was opened locally, YYYY-MM-dd, distinct from ECR date, issue date and approval date.",
+      "source": "Workbench ECO creation"
+    },
+    {
+      "name": "jiraKey",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Key of the Jira ticket that approved the ECO (GOV-026). Approval, approver and date stay in Jira (GOV-027).",
+      "source": "Person, from the Jira ticket"
+    },
+    {
+      "name": "jiraUrl",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Link to the Jira ticket (GOV-026).",
+      "source": "Person, from the Jira ticket"
+    },
+    {
+      "name": "ecrDate",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date the engineering change request was made, YYYY-MM-dd (GOV-026, D-0131). Not the issued date.",
+      "source": "Person, from the Jira ticket"
+    },
+    {
+      "name": "owner",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Author code of the person who owns the ECO (GOV-026, D-0131). Each changed item also names its responsible person (BOM-051).",
+      "source": "Person"
+    },
+    {
+      "name": "reason",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Why the change is made, one line (GOV-026, D-0131).",
+      "source": "Person"
+    },
+    {
+      "name": "branch",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Name of the repository branch that brings the ECO in (GOV-026).",
+      "source": "Person"
+    },
+    {
+      "name": "issuedDate",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date the ECO was issued, YYYY-MM-dd (GOV-026, MOD-175, D-0118). Not the ECR date. Serial numbers are tracked in another system.",
+      "source": "Person"
+    },
+    {
+      "name": "directorApprover",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Author code of the person who approves the ECO for the director role, copied from Jira; blank when nobody has been named for that role (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "directorApprovedOn",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date that approver signed the approval for the director role, YYYY-MM-dd; blank until signed (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "managerApprover",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Author code of the person who approves the ECO for the manager role, copied from Jira; blank when nobody has been named for that role (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "managerApprovedOn",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date that approver signed the approval for the manager role, YYYY-MM-dd; blank until signed (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "leadApprover",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Author code of the person who approves the ECO for the lead role, copied from Jira; blank when nobody has been named for that role (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "leadApprovedOn",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date that approver signed the approval for the lead role, YYYY-MM-dd; blank until signed (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "mechanicalApprover",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Author code of the person who approves the ECO for the mechanical role, copied from Jira; blank when nobody has been named for that role (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "mechanicalApprovedOn",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date that approver signed the approval for the mechanical role, YYYY-MM-dd; blank until signed (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "electricalApprover",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Author code of the person who approves the ECO for the electrical role, copied from Jira; blank when nobody has been named for that role (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "electricalApprovedOn",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date that approver signed the approval for the electrical role, YYYY-MM-dd; blank until signed (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "designApprover",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Author code of the person who approves the ECO for the design role, copied from Jira; blank when nobody has been named for that role (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "designApprovedOn",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date that approver signed the approval for the design role, YYYY-MM-dd; blank until signed (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "projectApprover",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Author code of the person who approves the ECO for the project role, copied from Jira; blank when nobody has been named for that role (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "projectApprovedOn",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date that approver signed the approval for the project role, YYYY-MM-dd; blank until signed (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "productApprover",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Author code of the person who approves the ECO for the product role, copied from Jira; blank when nobody has been named for that role (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "productApprovedOn",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date that approver signed the approval for the product role, YYYY-MM-dd; blank until signed (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "purchasingApprover",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Author code of the person who approves the ECO for the purchasing role, copied from Jira; blank when nobody has been named for that role (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "purchasingApprovedOn",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date that approver signed the approval for the purchasing role, YYYY-MM-dd; blank until signed (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "qualityApprover",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Author code of the person who approves the ECO for the quality role, copied from Jira; blank when nobody has been named for that role (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "qualityApprovedOn",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date that approver signed the approval for the quality role, YYYY-MM-dd; blank until signed (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "regulatoryApprover",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Author code of the person who approves the ECO for the regulatory role, copied from Jira; blank when nobody has been named for that role (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "regulatoryApprovedOn",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date that approver signed the approval for the regulatory role, YYYY-MM-dd; blank until signed (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "manufacturingApprover",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Author code of the person who approves the ECO for the manufacturing role, copied from Jira; blank when nobody has been named for that role (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "manufacturingApprovedOn",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date that approver signed the approval for the manufacturing role, YYYY-MM-dd; blank until signed (GOV-027, MOD-175, D-0164).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "approvedOn",
+      "owner": "person",
+      "appliesTo": "Info notes of subtype change",
+      "meaning": "Date of the whole approval of the ECO, YYYY-MM-dd, copied from Jira; blank while the ECO is open (GOV-027, MOD-175, D-0118). The ECO tab treats an ECO with no value as open (GOV-031).",
+      "source": "Person, from the Jira approval"
+    },
+    {
+      "name": "level",
+      "owner": "bom+person",
+      "appliesTo": "Part notes",
+      "values": [
+        "product",
+        "assembly",
+        "part"
+      ],
+      "meaning": "Level of a part: product is a top-level assembly. Filled from `bomRole` (`final` is product, `sub` is assembly, `part` and `unused` are part, BOM-042) (MOD-178).",
+      "source": "BOM structure (bomRole)"
+    },
+    {
+      "name": "sourcing",
+      "owner": "bom+person",
+      "appliesTo": "Part notes",
+      "values": [
+        "designed",
+        "standard hardware",
+        "OTS"
+      ],
+      "meaning": "How the part is sourced: designed, standard hardware or off-the-shelf (MOD-178). Filled from the BOM where it can be; not the same as `makeBuy`. Spelling as written in MOD-178.",
+      "source": "BOM where available, else a person"
+    },
+    {
+      "name": "makeBuy",
+      "owner": "bom+person",
+      "appliesTo": "BOM part notes",
+      "values": [
+        "make",
+        "buy",
+        "other"
+      ],
+      "meaning": "Make or buy. Filled from the BOM `source` column: `make` and `buy` as read, any other non-blank value except `null` is `other`; a file with no source column, or a blank or `null` value, writes none. The value follows the first source that gave it (BOM-061); not the same as `sourcing`.",
+      "source": "BOM source column"
+    },
+    {
+      "name": "businessLine",
+      "owner": "person",
+      "appliesTo": "Part notes and elements a Part implements",
+      "values": [
+        "IPC",
+        "GSE",
+        "MHE",
+        "BMID",
+        "PD",
+        "RV",
+        "PT"
+      ],
+      "meaning": "One business line; IPC when more than one line uses the part or assembly (MOD-188).",
+      "source": "Person"
+    },
+    {
+      "name": "salesRole",
+      "owner": "sales",
+      "appliesTo": "BOM part notes",
+      "values": [
+        "product",
+        "spare",
+        "PIA"
+      ],
+      "meaning": "How the part earns its place: product (sold, top-level, in a product family), spare (any other sold part), PIA (part in assembly: not sold, used in an assembly). A top-level part that is not sold has no salesRole. Draft, NS-01.",
+      "source": "NetSuite sales ledger and BOM structure"
+    },
+    {
+      "name": "avgSalePrice",
+      "owner": "sales",
+      "appliesTo": "sold BOM part notes",
+      "meaning": "Average sale price in USD over the whole ledger: net USD revenue divided by net USD units, returns netted. Gross of discounts. Absent when net units are zero or negative. Draft, NS-01.",
+      "source": "NetSuite sales ledger"
+    },
+    {
+      "name": "annualVolume",
+      "owner": "sales",
+      "appliesTo": "sold BOM part notes",
+      "meaning": "Net units sold per year over the whole ledger (net units x 12 / months from the first to the last posting period of the file); all currencies, intercompany sales not counted. Draft, NS-01.",
+      "source": "NetSuite sales ledger"
+    },
+    {
+      "name": "bomCategory",
+      "owner": "bom",
+      "appliesTo": "BOM part notes",
+      "meaning": "The category of a BOM part: the value of the optional `category` column in the BOM file (BOM-062) or, when there is none, the category from the words of the description by the ordered rules in tools/importer/src/bom_category.ts (BOM-041, BOM-063). \"Uncategorized\" when no rule matches.",
+      "source": "BOM category column or BOM description"
+    },
+    {
+      "name": "bomType",
+      "owner": "bom",
+      "appliesTo": "BOM part notes",
+      "meaning": "The part's type, for example Electronic Component: the BOM file's `Type` (or `Child Type`) column, else the type of its subtype or of its description words; it is the part's folder under BOM/Parts/<Part|Assembly> (D-0204, D-0208). Absent for a Product and a top assembly, and when no type is known.",
+      "source": "BOM Type column"
+    },
+    {
+      "name": "bomRole",
+      "owner": "bom",
+      "appliesTo": "BOM part notes",
+      "meaning": "final (has child lines, no parent in the BOMs read), sub (both), part (no child lines, used somewhere), unused (neither).",
+      "source": "BOM structure"
+    },
+    {
+      "name": "bomEco",
+      "owner": "bom",
+      "appliesTo": "BOM revision notes (part number notes when there is no revision note)",
+      "meaning": "ECO numbers a BOM gives for the part, as text in file order, each once (BOM-072). A text reference, not a link to an ECO note (BOM-051, BOM-068).",
+      "source": "BOM cell holding ECO- and digits (Drawing Location in the redline exports)"
+    },
+    {
+      "name": "docType",
+      "owner": "bom+person",
+      "appliesTo": "BOM Document notes",
+      "values": [
+        "DWG",
+        "SCH",
+        "WI",
+        "SPEC",
+        "TDWG",
+        "EXT",
+        "MAN",
+        "SRC",
+        "GBR",
+        "PRJ",
+        "BOM",
+        "WL",
+        "DOC"
+      ],
+      "meaning": "Document type code of MOD-179, from the line's name or part-number suffix (BOM-069).",
+      "source": "BOM name and part number"
+    },
+    {
+      "name": "sourceRole",
+      "owner": "tool",
+      "appliesTo": "BOM part notes",
+      "meaning": "authoritative-model.",
+      "source": "Importer"
+    },
+    {
+      "name": "primarySymbol",
+      "owner": "tool",
+      "appliesTo": "notes with a SysML block",
+      "meaning": "Qualified SysML name of the note's main element.",
+      "source": "Importer"
+    },
+    {
+      "name": "importSource",
+      "owner": "tool",
+      "appliesTo": "BOM part notes",
+      "meaning": "File the BOM-owned content last came from (BOM-031).",
+      "source": "Importer"
+    },
+    {
+      "name": "importedOn",
+      "owner": "tool",
+      "appliesTo": "BOM part notes",
+      "meaning": "Date of the last BOM import or update.",
+      "source": "Importer"
+    },
+    {
+      "name": "importHash",
+      "owner": "tool",
+      "appliesTo": "BOM part notes",
+      "meaning": "Hash of the BOM-owned content (D-0050).",
+      "source": "Importer"
+    },
+    {
+      "name": "bomOwns",
+      "owner": "person",
+      "appliesTo": "merged BOM part notes",
+      "meaning": "Areas the BOM still owns after a merge (BOM-036).",
+      "source": "Workbench merge"
+    },
+    {
+      "name": "abstract",
+      "owner": "person",
+      "appliesTo": "definitions",
+      "meaning": "Abstract definition flag, written only when true.",
+      "source": "Person"
+    },
+    {
+      "name": "aliasOf",
+      "owner": "person",
+      "appliesTo": "notes waiting to merge",
+      "meaning": "Same part as another note, awaiting a merge (MOD-167).",
+      "source": "Workbench"
+    },
+    {
+      "name": "manufacturer<N>",
+      "pattern": "^manufacturer\\d+$",
+      "owner": "bom",
+      "appliesTo": "BOM part notes",
+      "meaning": "Manufacturer of the Nth source of the part (BOM-028).",
+      "source": "BOM manufacturer column"
+    },
+    {
+      "name": "mfgPn<N>",
+      "pattern": "^mfgPn\\d+$",
+      "owner": "bom",
+      "appliesTo": "BOM part notes",
+      "meaning": "Manufacturer part number of the Nth source (BOM-028).",
+      "source": "BOM manufacturer part number column"
+    },
+    {
+      "name": "objectType",
+      "owner": "bom+person",
+      "appliesTo": "Part master notes",
+      "values": [
+        "Product",
+        "Assembly",
+        "Part"
+      ],
+      "meaning": "Object level inferred from BOM role at first import; reviewed on the master, not on revision notes.",
+      "source": "BOM role or engineering review"
+    },
+    {
+      "name": "partCategory",
+      "owner": "bom+person",
+      "appliesTo": "Part master notes",
+      "values": [
+        "Charger",
+        "BMID",
+        "Kit",
+        "Electronics",
+        "Electrical",
+        "Interconnects",
+        "Mechanical",
+        "Hardware",
+        "Thermal",
+        "Materials",
+        "Identification",
+        "Review"
+      ],
+      "meaning": "Governed broad classification. Product uses Charger, BMID or Kit; Assembly and Part use shared engineering categories. Review is temporary. Detailed hierarchical classification is a later increment.",
+      "source": "Existing BOM category mapped conservatively or engineering review"
+    },
+    {
+      "name": "controlMethod",
+      "owner": "person",
+      "appliesTo": "Part master notes",
+      "values": [
+        "specification",
+        "revision",
+        "review"
+      ],
+      "meaning": "Engineering control method on master only; review is temporary. Changes are previewed with a reason; historical identities stay; specification records source observations on master and holds changed facts for review; revision creates notes from explicit CL1 evidence. See D-0181.",
+      "source": "Engineering review"
+    }
+  ]
+}
