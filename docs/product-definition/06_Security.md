@@ -17,3 +17,7 @@ Each user uses a separate local Git clone outside sync roots; new vaults target 
 ## Development data boundary
 
 Apply the [public data policy](../PUBLIC_DATA_POLICY.md) to all development branches, logs, issues, fixtures, artifacts and exports, regardless of visibility. Do not import actual company engineering information, protected source IDs, private ledgers, credentials, or reconstructable derived records into this repository. Use synthetic fixtures and reviewed non-proprietary abstractions; real engineering ingestion and equivalence evaluation occur only in authorized private/local storage. Screening is a backstop, not a confidentiality guarantee. A standard/parser pass does not authorize release or certify fidelity of private imported data.
+
+## Legacy author and template allocation transition
+
+The existing UID format, person notes and codes remain readable. Authentication and allocation are distinct: historical EA author mapping and AI provenance are not proof of current actor identity. Author codes, timestamp rules, source namespaces, fallback mappings, template allocation and any retained local-model tokens must be reconciled against the authenticated GitLab account binding before new controlled allocation is authorized. Use deployment-specific approved mappings, not private names or source-specific identifiers in public instructions. AI-only provenance codes retain the lower-case tool-name (maximum 11 letters) plus ai, hyphen-padded to 13 characters convention; they never grant human approval.

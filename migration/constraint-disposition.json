@@ -232,6 +232,610 @@
       "heading": "Collaboration identity and publication"
     },
     {
+      "id": "MOD-001",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Templates and legacy local-model token allocation need collision-safe authenticated allocation. Preserve global identity uniqueness and legacy tokens; verify retirement of obsolete local-model behavior and the existing duplicate-review process."
+    },
+    {
+      "id": "MOD-002",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-003",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-004",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-005",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-006",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-007",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Templates and legacy local-model token allocation need collision-safe authenticated allocation. Preserve global identity uniqueness and legacy tokens; verify retirement of obsolete local-model behavior and the existing duplicate-review process."
+    },
+    {
+      "id": "MOD-008",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-009",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition"
+    },
+    {
+      "id": "MOD-010",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-011",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-012",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Templates and legacy local-model token allocation need collision-safe authenticated allocation. Preserve global identity uniqueness and legacy tokens; verify retirement of obsolete local-model behavior and the existing duplicate-review process."
+    },
+    {
+      "id": "MOD-013",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-014",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-015",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-016",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming",
+      "note": "Verify per-source provenance field/section rules, link-safe filenames, case-insensitive uniqueness, BOM/master/revision/prototype vs model-note naming and PN property/attribute authority against current importer and dictionary. Do not propagate deprecated Source: EA labels to other sources."
+    },
+    {
+      "id": "MOD-017",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-018",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-019",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-020",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-021",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-022",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-023",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-024",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape",
+      "note": "Reconcile historic system-note identity exemptions, ordered fields and eaType with current generated support, property registry and class schema; do not rewrite existing notes or silently remove fields."
+    },
+    {
+      "id": "MOD-025",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-026",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming",
+      "note": "Verify per-source provenance field/section rules, link-safe filenames, case-insensitive uniqueness, BOM/master/revision/prototype vs model-note naming and PN property/attribute authority against current importer and dictionary. Do not propagate deprecated Source: EA labels to other sources."
+    },
+    {
+      "id": "MOD-027",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape",
+      "note": "Reconcile historic system-note identity exemptions, ordered fields and eaType with current generated support, property registry and class schema; do not rewrite existing notes or silently remove fields."
+    },
+    {
+      "id": "MOD-028",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-029",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape",
+      "note": "Reconcile historic system-note identity exemptions, ordered fields and eaType with current generated support, property registry and class schema; do not rewrite existing notes or silently remove fields."
+    },
+    {
+      "id": "MOD-030",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape",
+      "note": "Reconcile historic system-note identity exemptions, ordered fields and eaType with current generated support, property registry and class schema; do not rewrite existing notes or silently remove fields."
+    },
+    {
+      "id": "MOD-031",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-032",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-033",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-034",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming",
+      "note": "Verify per-source provenance field/section rules, link-safe filenames, case-insensitive uniqueness, BOM/master/revision/prototype vs model-note naming and PN property/attribute authority against current importer and dictionary. Do not propagate deprecated Source: EA labels to other sources."
+    },
+    {
+      "id": "MOD-036",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape",
+      "note": "Reconcile historic system-note identity exemptions, ordered fields and eaType with current generated support, property registry and class schema; do not rewrite existing notes or silently remove fields."
+    },
+    {
+      "id": "MOD-047",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-048",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-052",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming",
+      "note": "Verify per-source provenance field/section rules, link-safe filenames, case-insensitive uniqueness, BOM/master/revision/prototype vs model-note naming and PN property/attribute authority against current importer and dictionary. Do not propagate deprecated Source: EA labels to other sources."
+    },
+    {
+      "id": "MOD-055",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-073",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-074",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-075",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-076",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-095",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Folder navigation",
+      "note": "Reconcile old recommended 5–6 levels and one-child collapse with later full-depth preservation and new base-vault structure. No new default cap."
+    },
+    {
+      "id": "MOD-107",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming"
+    },
+    {
+      "id": "MOD-117",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-118",
+      "status": "superseded",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Independent release architecture",
+      "note": "New independent repository and source baseline replace the numbered V1/V2 methodology-workspace folders."
+    },
+    {
+      "id": "MOD-119",
+      "status": "superseded",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Independent release architecture",
+      "note": "Historic EA-read-only-first phase sequence no longer describes the candidate; managed configuration, personal preferences, preview, migration, rollback and cross-vault deferral remain."
+    },
+    {
+      "id": "MOD-120",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-139",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Language reference and parser evidence"
+    },
+    {
+      "id": "MOD-141",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-146",
+      "status": "superseded",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Independent release architecture",
+      "note": "Explicit reviewed source, schema and component pins replace ambiguous latest-version guidance; no requirement to hide exact version from technical reference."
+    },
+    {
+      "id": "MOD-147",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-148",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-163",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-164",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-165",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Language reference and parser evidence"
+    },
+    {
+      "id": "MOD-166",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Language reference and parser evidence"
+    },
+    {
+      "id": "MOD-167",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-168",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-169",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-170",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming",
+      "note": "Verify per-source provenance field/section rules, link-safe filenames, case-insensitive uniqueness, BOM/master/revision/prototype vs model-note naming and PN property/attribute authority against current importer and dictionary. Do not propagate deprecated Source: EA labels to other sources."
+    },
+    {
+      "id": "MOD-171",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming"
+    },
+    {
+      "id": "MOD-172",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming"
+    },
+    {
+      "id": "MOD-173",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming",
+      "note": "Verify per-source provenance field/section rules, link-safe filenames, case-insensitive uniqueness, BOM/master/revision/prototype vs model-note naming and PN property/attribute authority against current importer and dictionary. Do not propagate deprecated Source: EA labels to other sources."
+    },
+    {
+      "id": "MOD-174",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Folder navigation"
+    },
+    {
+      "id": "MOD-175",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Engineering change record review",
+      "note": "Review existing ECO schema, IDs vs business change numbers, template, example and release-history fields with current GitLab approval authority and BOM revision contract; no automatic migration."
+    },
+    {
+      "id": "MOD-176",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Legacy Part/PRT class and technology fields differ from present Object/part schema and target physical/logical separation; PDM numbering authority conflicts with current MDSE allocation. Preserve existing identities; resolve through schema/numbering review."
+    },
+    {
+      "id": "MOD-177",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Legacy Part/PRT class and technology fields differ from present Object/part schema and target physical/logical separation; PDM numbering authority conflicts with current MDSE allocation. Preserve existing identities; resolve through schema/numbering review."
+    },
+    {
+      "id": "MOD-178",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Legacy Part/PRT class and technology fields differ from present Object/part schema and target physical/logical separation; PDM numbering authority conflicts with current MDSE allocation. Preserve existing identities; resolve through schema/numbering review."
+    },
+    {
+      "id": "MOD-179",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Reconcile document codes/subtypes, applicability/waivers, table-drawing variant semantics, source/archive ownership, and redline cleanup with current schema and document runtime. No destructive migration or automatic deletion."
+    },
+    {
+      "id": "MOD-180",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Reconcile document codes/subtypes, applicability/waivers, table-drawing variant semantics, source/archive ownership, and redline cleanup with current schema and document runtime. No destructive migration or automatic deletion."
+    },
+    {
+      "id": "MOD-181",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Reconcile document codes/subtypes, applicability/waivers, table-drawing variant semantics, source/archive ownership, and redline cleanup with current schema and document runtime. No destructive migration or automatic deletion."
+    },
+    {
+      "id": "MOD-182",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Reconcile document codes/subtypes, applicability/waivers, table-drawing variant semantics, source/archive ownership, and redline cleanup with current schema and document runtime. No destructive migration or automatic deletion."
+    },
+    {
+      "id": "MOD-183",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Reconcile document codes/subtypes, applicability/waivers, table-drawing variant semantics, source/archive ownership, and redline cleanup with current schema and document runtime. No destructive migration or automatic deletion."
+    },
+    {
+      "id": "MOD-184",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Resolve explicit MDSE-only link fields, usage-versus-definition association, source endpoints, inverse generation and release-time review, zero-quantity document references and configured business-line semantics against current model and collaboration contracts."
+    },
+    {
+      "id": "MOD-185",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Resolve explicit MDSE-only link fields, usage-versus-definition association, source endpoints, inverse generation and release-time review, zero-quantity document references and configured business-line semantics against current model and collaboration contracts."
+    },
+    {
+      "id": "MOD-186",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Resolve explicit MDSE-only link fields, usage-versus-definition association, source endpoints, inverse generation and release-time review, zero-quantity document references and configured business-line semantics against current model and collaboration contracts."
+    },
+    {
+      "id": "MOD-187",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Resolve explicit MDSE-only link fields, usage-versus-definition association, source endpoints, inverse generation and release-time review, zero-quantity document references and configured business-line semantics against current model and collaboration contracts."
+    },
+    {
+      "id": "MOD-188",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Resolve explicit MDSE-only link fields, usage-versus-definition association, source endpoints, inverse generation and release-time review, zero-quantity document references and configured business-line semantics against current model and collaboration contracts."
+    },
+    {
+      "id": "MOD-189",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Engineering change record review",
+      "note": "Review existing ECO schema, IDs vs business change numbers, template, example and release-history fields with current GitLab approval authority and BOM revision contract; no automatic migration."
+    },
+    {
+      "id": "MOD-190",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Engineering change record review",
+      "note": "Review existing ECO schema, IDs vs business change numbers, template, example and release-history fields with current GitLab approval authority and BOM revision contract; no automatic migration."
+    },
+    {
+      "id": "MOD-191",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Engineering change record review",
+      "note": "Review existing ECO schema, IDs vs business change numbers, template, example and release-history fields with current GitLab approval authority and BOM revision contract; no automatic migration."
+    },
+    {
+      "id": "MOD-192",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Engineering change record review",
+      "note": "Review existing ECO schema, IDs vs business change numbers, template, example and release-history fields with current GitLab approval authority and BOM revision contract; no automatic migration."
+    },
+    {
+      "id": "MOD-193",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Exchange compatibility",
+      "note": "Update the shipped detailed contract to remove historical authority, unsafe replacement wording and mandatory decision-log references while preserving exact format, schema and migration behavior. Regenerate paired runtime and verify compatibility."
+    },
+    {
+      "id": "MOD-194",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Exchange compatibility",
+      "note": "Update the shipped detailed contract to remove historical authority, unsafe replacement wording and mandatory decision-log references while preserving exact format, schema and migration behavior. Regenerate paired runtime and verify compatibility."
+    },
+    {
+      "id": "MOD-195",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Exchange compatibility"
+    },
+    {
+      "id": "MOD-196",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Exchange compatibility"
+    },
+    {
+      "id": "MOD-197",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Exchange compatibility"
+    },
+    {
+      "id": "MOD-198",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Exchange compatibility"
+    },
+    {
+      "id": "MOD-199",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Exchange compatibility"
+    },
+    {
+      "id": "MOD-200",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-201",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
       "id": "PLM-001",
       "status": "review",
       "document": "docs/product-definition/01_Product.md",
