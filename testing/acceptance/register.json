@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "reviewedSource": "816c0b3c07d9c39ba4877ff09a042132aeb88568",
-  "candidate": "0.20.105",
+  "reviewedSource": "f20575a349250dc7bc476b4984ad98e944a34b9e",
+  "candidate": "0.20.107",
   "rows": [
     {
       "id": "AC-001",
@@ -392,5 +392,5 @@
       ]
     }
   ],
-  "status": "Rebaseline candidate; synthetic source/upgrade regression passed; all acceptance gates still require qualification against reviewed source."
+  "status": "Rebaseline candidate: paired build, ownership and review regression passed; all acceptance gates still require qualification against reviewed source."
 }
