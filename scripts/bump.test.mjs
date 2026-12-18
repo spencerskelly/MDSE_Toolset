@@ -54,3 +54,20 @@ test("bump refuses without a level and a summary", () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /Usage/);
 });
+
+test("shared BOM review changes increment the embedding Workbench, importer and toolset",()=>{
+ const dir=mkdtempSync(join(tmpdir(),"mdse-bump-review-"));
+ try{
+  git(dir,"init","-q","-b","main");git(dir,"config","user.email","ci@example.invalid");git(dir,"config","user.name","Bump");
+  put(dir,"package.json",JSON.stringify({version:"1.0.0"}));
+  put(dir,"tools/importer/version.json",JSON.stringify({version:"1.0.0",history:[{version:"1.0.0",date:"2026-12-01",status:"candidate",summary:"base"}]}));
+  put(dir,"tools/workbench/manifest.json",JSON.stringify({version:"1.0.0"}));
+  put(dir,"tools/bootstrap/manifest.json",JSON.stringify({version:"1.0.0"}));
+  put(dir,"tools/testbench/manifest.json",JSON.stringify({version:"1.0.0"}));
+  put(dir,"tools/importer/src/bom_review.ts","// base\n");put(dir,"CHANGELOG.md","# Changelog\n\n## Unreleased\n");
+  git(dir,"add",".");git(dir,"commit","-qm","base");git(dir,"checkout","-qb","work");put(dir,"tools/importer/src/bom_review.ts","// changed\n");
+  const r=run(dir,"patch","Review contract.");assert.equal(r.status,0,r.stderr);
+  for(const path of ["package.json","tools/importer/version.json","tools/workbench/manifest.json"])assert.equal(ver(dir,path),"1.0.1");
+  for(const path of ["tools/bootstrap/manifest.json","tools/testbench/manifest.json"])assert.equal(ver(dir,path),"1.0.0");
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});

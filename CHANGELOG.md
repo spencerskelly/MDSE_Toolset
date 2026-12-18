@@ -7,7 +7,7 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 ### Candidate toolset 0.20.106
 
 - Hold unconfirmed BOM structure changes for review; correct vault compatibility contract.
-- Importer 0.20.105. No schema version change. Evaluation only.
+- Importer 0.20.105, Workbench 0.17.66. No schema version change. Evaluation only.
 
 ### Candidate toolset 0.20.105 — redline and vault update continuity (2026-12-17)
 
