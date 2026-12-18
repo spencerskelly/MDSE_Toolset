@@ -1,0 +1,17 @@
+# IT and repository administration
+
+## Development repository
+
+Set visibility to Private before importing the source baseline. Use organization-owned storage/accounts if required by company policy; confirm source ownership and license obligations. Enable MFA/SSO as applicable, assign least-privilege maintainers, and set branch rules for main: PR review, required checks, resolved discussions, no force push/deletion; restrict administrative bypass. Confirm feature availability for the actual GitHub plan. Configure Actions with default read-only token, approved actions/runners, no secrets in untrusted PR jobs. Only the one-time migration job may have explicit contents-write permission; retire it after successful transfer.
+
+Enable available dependency graph, Dependabot/security alerts, secret scanning and push protection; if unavailable, implement approved equivalent checks. Establish private vulnerability reporting and backups. These are setup requirements, not a claim that settings are currently enabled.
+
+## Software evaluation
+
+Review Product Definition, component boundaries, license notices and dependency lockfiles. Build with the pinned toolchain, run the full verification suite, independently check release hashes and source identity, and inspect the exact distributed runtime. Require threat model, SBOM, vulnerability and license disposition, test outcomes and known gaps. Review outbound network access and data storage. Use only synthetic test data in this repository.
+
+Internal GitLab is a separate deployment configuration: hostname, project ID, clone URL, tier, identity/approval policies, corporate TLS, roles, external document roots, backup and support. Obtain values via authorized internal channels; do not store credentials here. Operational instructions will be imported from the existing candidate and updated through review.
+
+## Standards alignment (guidance, no certification claim)
+
+ISO/IEC/IEEE 12207 lifecycle, ISO/IEC/IEEE 29148 requirements, ISO/IEC 25010 quality, NIST SP 800-218 SSDF, OWASP SCVS, SLSA provenance, CycloneDX or SPDX SBOM and OMG SysML v2. Use the applicable practices proportionally; record the evidence, not an assertion of certification.

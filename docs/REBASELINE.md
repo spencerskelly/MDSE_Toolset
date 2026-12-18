@@ -1,0 +1,27 @@
+# Controlled baseline transfer
+
+Status: source transfer pending. This repository has independent initial commits, not a fork or mirror. Historical repo stays untouched until cutover.
+
+## Source pins
+
+- Historical main: spencerskelly/MDSE_v2 at efd4cc3a5e3b2e11b0ba159cb6de2fd72b58924b.
+- Selected development candidate: PR 66 head d409b98645e4b776c993f19df50ea873682da2b7 (toolset 0.20.104). Includes main, GitLab helper, new-vault Git target and distribution changes. CI, version and operational package passed; native Windows/macOS workflow failed on Windows. Not production qualified.
+- Redline/upgrade PR 65 head 9da93e931f22e4770d522cfd549e427d18c96614: 17 commits ahead of main's comparison base, nine source/test changes; conflicts with current main/candidate and needs a separate reconciled PR, version bump, rebuild and tests. Do not merge historical commit ancestry. No loss of work: remains pinned in the historical repository.
+- importer-output-integrity and reconciliation/legacy-branches-20261214 are fully behind main (zero unique commits at review).
+
+## Import method
+
+After making the repository private, run the manually triggered Baseline source transfer workflow from main. It transfers an explicit allowlist of tracked source, build scripts, synthetic tests, runtime contracts, pinned vendor payloads and selected operational docs into a separate review branch, with a byte-level provenance inventory. No Git history, old decisions, roadmaps, self-model or historical product definition are copied. The compatibility inventory carries Active and Check rules as transitional evidence (not new normative governance), excluding specifically retired development-process rules; all omitted active requirements need disposition before cutover. No test should be weakened to force a pass.
+
+Review the branch, inspect dependencies and security, open a PR, run full build and tests, reconcile redline work, then refine the Product Definition and eliminate the transitional rules inventory only after requirement coverage is confirmed. Some inherited docs may refer to archived paths; correct links and status during review. Preserve actual runtime paths initially. If a required file is omitted, add only the necessary reviewed file, not the entire historical directory.
+
+## Acceptance
+
+- Independent Git ancestry and no historical governance logs; exact source pins and inventory.
+- Full source build and test suite; compare generated runtime and observed behavior.
+- Reconcile all active/Check constraints and open functional risks; archive historical IDs without changing vault semantics.
+- Existing vault upgrade, redline, native Windows recovery and GitLab qualification.
+- Independent IT source build, security review, three distribution packages.
+- Product owner approves cutover; archive old repo only after new baseline is accepted.
+
+No change to existing engineering data or production systems is part of this migration.

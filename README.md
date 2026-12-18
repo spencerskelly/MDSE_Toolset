@@ -1,7 +1,17 @@
 # MDSE Toolset
 
-Independent development baseline for Markdown Systems Engineering (MDSE).
+Markdown Systems Engineering (MDSE) — an engineering knowledge, product modeling, lifecycle and verification toolset.
 
-**Status: rebaseline in progress; not a production release.** The product definition, source migration, compatibility and release gates must be completed before deployment. No engineering vault data belongs here.
+**Status: independent development rebaseline; not a production release.** Source transfer and qualification are pending. No engineering vault data belongs in this repository.
 
-The working repository will have independent Git history. Historical evidence remains in MDSE_v2 and is not normative. See the Product Definition and setup instructions as they are added.
+## Start here
+
+- [Product Definition](docs/product-definition/README.md): current intended behavior and requirements.
+- [Contributing](CONTRIBUTING.md): development, review and verification.
+- [IT and security](docs/IT_SETUP.md): repository, evaluation and deployment controls.
+- [Release process](docs/RELEASE.md): three release deliverables and approval gates.
+- [Baseline transfer](docs/REBASELINE.md): pinned source, scope and acceptance.
+
+MDSE_v2 remains historical evidence. Its decisions, history, open decisions and old instructions have no normative authority here. Existing approved engineering data semantics and validated behavior must be preserved. During migration, unresolved requirements or conflicts are tracked as work, not silently discarded.
+
+This repository is independent of the engineering model repository and supporting document storage. Synthetic fixtures only; do not commit secrets or corporate engineering records.

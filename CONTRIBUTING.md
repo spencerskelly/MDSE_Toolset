@@ -1,0 +1,11 @@
+# Contributing
+
+1. Start with a current requirement or issue. Define observable acceptance criteria and identify affected contracts/components.
+2. Branch from main. Make a focused change; add tests for changed behavior, failure paths and compatibility as applicable.
+3. Use the pinned toolchain and lockfiles. After source transfer, use npm ci, npm run build and npm test; also run affected browser/native/package checks. Follow component version rules. Capture source commit, platform, exact command and result; pending/failed is not passed.
+4. Open a PR with rationale, affected requirements, data/security impact, verification and migration/rollback notes. An independent reviewer checks the change. Do not merge with failing required checks.
+5. Update the Product Definition only when intended behavior changes; update technical documentation when interface/operation changes. Git and issues provide ordinary history; architectural records are optional for exceptional long-lived choices.
+6. Product owner approval is required for scope, data semantics and breaking compatibility changes; IT/engineering approval for security or approval authority changes. Routine implementation improvements need technical review, not product-owner approval.
+7. A development merge is not production authorization. Release evidence and approval are separate.
+
+During rebaseline the build commands are not available until the runtime is imported. Do not treat this foundation as a working release.

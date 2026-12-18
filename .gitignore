@@ -1,0 +1,23 @@
+# Local development outputs and secrets
+node_modules/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.log
+__pycache__/
+.pytest_cache/
+coverage/
+.DS_Store
+Thumbs.db
+# No proprietary engineering source files
+*.qeax
+*.qea
+*.eapx
+*.eap
+*.xlsx
+*.xlsm
+# Generated runtime artifacts are deliberately tracked where required by the build.
