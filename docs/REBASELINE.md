@@ -29,3 +29,5 @@ No change to existing engineering data or production systems is part of this mig
 ## Migration verification
 
 The source snapshot commit is 7428563311d4078d33fb79f0e8aabe0e2faac7da. The transfer retains no old Git ancestry and the inventory records original file hashes. The four CI workflow files are restored separately with rebaseline-specific review adjustments; acceptance gates use current requirements while retaining gate IDs/procedures. The previous native addon experiments are explicitly isolated at their historical public source, not imported history or evidence of current desktop qualification. The first version comparison uses metadata checks because the new main has no runtime version; subsequent runtime changes require normal version increments.
+
+The one-time transfer workflow is retired from the imported review branch. Retain the inventory and migration scripts as temporary evidence until rebaseline qualification is complete; ongoing data screening is a read-only CI/local check.

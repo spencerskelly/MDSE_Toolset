@@ -129,10 +129,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - name: Reject source and spreadsheet files (DAT-002)
-        run: |
-          bad=$(git ls-files | grep -Ei '\.(qea|qeax|eap|eapx|xlsx|xlsm)$' || true)
-          if [ -n "$bad" ]; then echo "Real-data file types are not allowed in this repository:"; echo "$bad"; exit 1; fi
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test disclosure-screening behavior
+        run: python3 testing/policy/test_public_data.py
+      - name: Screen exact Git index; never echo matches
+        run: python3 scripts/check-public-data.py
 
   parser:
     name: Independent SysML v2 parser

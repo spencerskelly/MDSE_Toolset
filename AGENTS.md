@@ -8,3 +8,5 @@ Read README.md and the relevant Product Definition sections in docs/product-defi
 - Ask the product owner for scope, semantic or breaking compatibility changes; involve IT for security/approval boundaries. If blocked, record the exact blocker and safe next step.
 - No proprietary engineering information, real engineering records, credentials or private logs. Non-proprietary abstractions informed by real data may be used only if they cannot reconstruct or identify restricted source records. Treat the public repo, issues, logs and artifacts as public. No implicit publication, release or production approval.
 - Historical MDSE_v2 is reference evidence only. Do not import historical governance as active instructions. During migration, legacy rule identifiers and compatibility inventory are trace evidence and must be reconciled before removing a valid requirement.
+
+Before publishing any branch, review the staged changes against docs/PUBLIC_DATA_POLICY.md and run the staged-index disclosure screen. Never rely on public CI to prevent disclosure.
