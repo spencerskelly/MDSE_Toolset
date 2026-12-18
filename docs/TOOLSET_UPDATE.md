@@ -329,3 +329,7 @@ Scan a BOM against an existing vault, select an existing revision in the scope p
 ## Candidate 0.20.109: exact quantity preview
 
 The private scope review export also lists independent per-member quantity-only previews or hold reasons. Counts and measured quantities with unchanged units are supported for exact generated usage shapes. It shows the old and proposed member, source row, existing note fingerprint and hypothetical candidate fingerprint. It is not a patch file and cannot be imported as authorization; do not concatenate previews or use them to bypass Workbench and controlled release. No removal, type/pin change or model-owned edit is authorized.
+
+## Candidate 0.20.110: explicit Core durability dependency
+
+Internal interface only. The Core evidence store accepts a root-bound, host-owned directory flush port. Existing Workbench, Testbench and administrative callers remain unbound and retain the same platform refusal. No provider shipped or installed; no activation, release authorization, schema change or journal migration. Rebuild the paired components together.

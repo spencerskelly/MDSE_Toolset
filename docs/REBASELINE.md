@@ -57,3 +57,7 @@ Candidate source and paired runtime: f20575a349250dc7bc476b4984ad98e944a34b9e. [
 ## 0.20.109 paired build and development workflow
 
 [Verified paired build](https://github.com/spencerskelly/MDSE_Toolset/actions/runs/50341965041), runtime a9347c8632daf4c89c0b6981cd60dcd76f0fef29: 241 importer tests, 31 version-tooling tests, 66 browser/oracle tests plus four subtests passed. Parallel source-only PR checks failed on stale importer artifacts and parser provisioning (Maven HTTP 429); native Windows retained 19 EPERM failures. These are not equivalent outcomes. Consolidate automatic push validation into development.yml and retain all full qualification jobs as reusable workflows behind qualification.yml. Remove the ad hoc paired-build workflow. Do not declare native Windows, parser provisioning or final qualification passed. The new workflow requires independent verification; no runtime version change for this CI/docs change.
+
+## Windows current-source integration
+
+Development workflow 50344346110 succeeded as one automatic run, with matching runtime and isolated Linux operational package. Focused native investigation 50349042415 passed the current-source synthetic provider, private staging, leases and same-binary Electron. Candidate 0.20.110 integrates only the tested Core interface; native host binding, target persistence and all production native gates remain open. Retain historical source evidence; no native binary shipped. See [current Windows provider](WINDOWS_PROVIDER_CURRENT.md).

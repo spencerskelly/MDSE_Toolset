@@ -5,8 +5,10 @@ import path from "node:path";
 import assert from "node:assert/strict";
 import {execFileSync,spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
+import {assertCurrentCandidate} from "./current-candidate-context.mjs";
 const [binary,hash,...extra]=process.argv.slice(2);
-assert.equal(extra.length,0);
+const current=extra.length===1&&extra[0]==="--current-source";
+assert(current||extra.length===0,"Unsupported candidate mode");
 assert.equal(process.platform,"win32");
 assert.equal(process.env.GITHUB_ACTIONS,"true");
 assert.match(hash,/^[a-f0-9]{64}$/);
@@ -15,8 +17,11 @@ const root=process.cwd();
 assert(path.basename(root).startsWith("mdse-provider-core-candidate-"));
 assert(fs.statSync(path.join(root,".git")).isFile());
 assert.equal(execFileSync("git",["branch","--show-current"],{encoding:"utf8"}).trim(),"");
-assert.equal(JSON.parse(fs.readFileSync("package.json","utf8")).version,"0.20.66");
-assert(fs.existsSync(path.join(process.env.RUNNER_TEMP,"mdse-core-candidate-exact","manifest.json")));
+if(current)assertCurrentCandidate("stage");
+else{
+ assert.equal(JSON.parse(fs.readFileSync("package.json","utf8")).version,"0.20.66");
+ assert(fs.existsSync(path.join(process.env.RUNNER_TEMP,"mdse-core-candidate-exact","manifest.json")));
+}
 function edit(file,changes){
  let s=fs.readFileSync(file,"utf8");
  for(const [a,b] of changes){assert.equal(s.split(a).length,2,"Changed anchor: "+a);s=s.replace(a,b);}

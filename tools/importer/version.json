@@ -1,6 +1,12 @@
 {
-  "version": "0.20.108",
+  "version": "0.20.109",
   "history": [
+    {
+      "version": "0.20.109",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Integrate explicit Core directory durability port without binding a native provider or enabling Windows writes."
+    },
     {
       "version": "0.20.108",
       "date": "2026-12-18",

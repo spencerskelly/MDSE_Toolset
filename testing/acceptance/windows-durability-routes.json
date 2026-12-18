@@ -1,6 +1,6 @@
 {
   "schema": "mdse-windows-durability-inventory/1",
-  "status": "targeted-source-review-proposed",
+  "status": "explicit-core-port-integrated-candidate-unbound",
   "sourceCommit": "93bf17197de57398b946e9c9ba1b9828c2683e38",
   "completeRouteAudit": false,
   "authorizesWrite": false,
@@ -11,16 +11,16 @@
       "source": "tools/core/src/workspace_coordination.ts",
       "anchor": "export function assertDirectoryDurability",
       "operation": "Shared synchronous directory capability and flush",
-      "state": "central-boundary",
-      "action": "Inject verified native provider; retain non-Windows implementation and refusal on unavailable capability."
+      "state": "explicit-port-unbound",
+      "action": "Optional explicit host-owned port implemented; default native Node flush retained; trusted desktop binding remains unqualified."
     },
     {
       "id": "WD-02",
       "source": "tools/core/src/transaction_evidence.ts",
-      "anchor": "const syncDir=(p:string)=>assertDirectoryDurability(fs,p)",
+      "anchor": "const syncDir=(p:string)=>assertDirectoryDurability(fs,p,provider)",
       "operation": "Prepared, review, terminal and binary evidence parent creation and flush",
-      "state": "shared-boundary",
-      "action": "Preserve exact ordering, exclusive creation, file flush and readback; use provider for every directory flush."
+      "state": "explicit-port-unbound",
+      "action": "Shared evidence store accepts root-bound port, registration and native flush; no production callers supply it."
     },
     {
       "id": "WD-03",
@@ -110,5 +110,6 @@
       "state": "experimental",
       "action": "Use bounded fixture for provider verification; never enable production recovery solely from experiment."
     }
-  ]
+  ],
+  "integrationBase": "81f3c2f81e241b5abf39be3c3636e08e47fd870a"
 }

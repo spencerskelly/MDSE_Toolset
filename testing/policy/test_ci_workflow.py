@@ -24,6 +24,20 @@ class WorkflowPolicy(unittest.TestCase):
         self.assertEqual(qual["permissions"]["contents"], "read")
         self.assertEqual(dev["concurrency"]["cancel-in-progress"], "true")
 
+    def test_native_investigation_is_deliberate_and_read_only(self):
+        flow = load("windows-provider-investigation.yml")
+        self.assertEqual(set(flow["on"]), {"push"})
+        self.assertEqual(flow["on"]["push"]["branches"], ["investigation/windows-provider/*"])
+        self.assertEqual(flow["permissions"]["contents"], "read")
+        self.assertEqual(flow["jobs"]["electron"]["needs"], "current-provider")
+        for job in flow["jobs"].values():
+            self.assertNotIn("permissions", job)
+            self.assertNotIn("continue-on-error", job)
+            for step in job["steps"]:
+                self.assertNotIn("repository", step.get("with", {}))
+                self.assertNotIn("continue-on-error", step)
+        self.assertTrue(any("-CurrentSource" in s.get("run","") for s in flow["jobs"]["current-provider"]["steps"]))
+
     def test_build_precedes_tests_and_packaging_precedes_publication(self):
         jobs = load("development.yml")["jobs"]
         steps = jobs["validate"]["steps"]

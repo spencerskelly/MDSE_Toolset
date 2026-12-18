@@ -10,11 +10,20 @@ export const WORKSPACE_ENROLLMENT_JOURNAL=".mdse/enrollment-journal";
 export const WORKSPACE_LEASE_PATH=".mdse/workspace-lease.json";
 type WorkspaceFs=typeof import("node:fs");
 type WorkspacePath=typeof import("node:path");
+/** Explicit host-owned durability capability, not mutation or recovery authority.
+ * Only a trusted desktop host may construct a bound provider. No browser loader.
+ * No application currently binds this optional port. */
+export interface DirectoryDurabilityPort {
+ readonly canonicalRoot:string;
+ registerCreatedDirectory(directory:string):void;
+ flushDirectory(directory:string):void;
+}
 /** Check the actual existing directory before any journal/target creation.
  * Directory flush failure is a capability failure, never a successful sync.
  * A successful probe is not proof against arbitrary hardware/power loss. */
-export function assertDirectoryDurability(fs:WorkspaceFs,dir:string):void {
+export function assertDirectoryDurability(fs:WorkspaceFs,dir:string,provider?:DirectoryDurabilityPort):void {
  try{
+  if(provider){provider.flushDirectory(dir);return;}
   const fd=fs.openSync(dir,"r");try{fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
  }catch(e){
   const code=(e as NodeJS.ErrnoException)?.code??"unknown";

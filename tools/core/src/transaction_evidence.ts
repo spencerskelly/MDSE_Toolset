@@ -1,7 +1,7 @@
 /* Desktop-only durable evidence store; inject Node fs/path for browser bundles.
  * No journal cleanup or replay. A missing, malformed or conflict receipt blocks
  * another managed mutation. Trusted filesystem; no guarantee against external writers. */
-import {assertDirectoryDurability} from "./workspace_coordination.ts";
+import {assertDirectoryDurability,type DirectoryDurabilityPort} from "./workspace_coordination.ts";
 import {Sha256} from "../../importer/src/sha256.ts";
 import {documentSafeRelative} from "./document_identity.ts";
 type EvidenceFs=typeof import("node:fs");
@@ -24,10 +24,11 @@ const evidenceHash=(bytes:Uint8Array|null):string|null=>bytes===null?null:new Sh
 const validActor=(actor:unknown):actor is string=>typeof actor==="string"&&/^[A-Za-z0-9_-]{3,80}$/.test(actor);
 const validReason=(reason:unknown):reason is string=>typeof reason==="string"&&!!reason.trim()&&reason.length<=1000&&!/[\x00-\x1f\x7f]/.test(reason);
 
-export function transactionEvidenceStore(fs:EvidenceFs,path:EvidencePath,vaultRoot:string){
+export function transactionEvidenceStore(fs:EvidenceFs,path:EvidencePath,vaultRoot:string,provider?:DirectoryDurabilityPort){
  const root=fs.realpathSync(vaultRoot),base="_ops/Transactions",max=64*1024*1024;
  const stat=(p:string)=>{try{return fs.lstatSync(p);}catch(e){if((e as NodeJS.ErrnoException).code==="ENOENT")return null;throw e;}};
- const syncDir=(p:string)=>assertDirectoryDurability(fs,p);
+ if(provider&&provider.canonicalRoot!==root)throw Error("Managed write blocked: provider root mismatch");
+ const syncDir=(p:string)=>assertDirectoryDurability(fs,p,provider);
  const assertWritable=()=>syncDir(root);
  const resolve=(rel:string,createParents=false)=>{
   if(!rel.startsWith(base+"/")&&rel!==base)throw Error("Outside evidence store");
@@ -36,7 +37,7 @@ export function transactionEvidenceStore(fs:EvidenceFs,path:EvidencePath,vaultRo
   for(const [i,part] of parts.entries()){
    if(fs.readdirSync(at).some(n=>n!==part&&n.normalize("NFKC").toLowerCase()===part.normalize("NFKC").toLowerCase()))throw Error("Evidence path alias");
    const parent=at;at=path.join(at,part);
-   let s=stat(at);if(!s&&i<parts.length-1){if(!createParents)return null;fs.mkdirSync(at,{mode:0o700});syncDir(parent);s=stat(at);}
+   let s=stat(at);if(!s&&i<parts.length-1){if(!createParents)return null;fs.mkdirSync(at,{mode:0o700});syncDir(parent);provider?.registerCreatedDirectory(at);s=stat(at);}
    if(s&&(s.isSymbolicLink()||(i<parts.length-1&&!s.isDirectory())))throw Error("Unsafe evidence path");
   }
   return at;
@@ -284,8 +285,8 @@ export function transactionEvidenceStore(fs:EvidenceFs,path:EvidencePath,vaultRo
 /** Shared desktop application mutation gate. Invoke under existing workspace
  * coordination before any governed side effect. Inspection and local drafts
  * are separate calls, not an override of a failed gate. */
-export function assertApplicationWriteReady(fs:EvidenceFs,path:EvidencePath,root:string,managed:boolean){
- const store=transactionEvidenceStore(fs,path,root);
+export function assertApplicationWriteReady(fs:EvidenceFs,path:EvidencePath,root:string,managed:boolean,provider?:DirectoryDurabilityPort){
+ const store=transactionEvidenceStore(fs,path,root,provider);
  store.assertClear();
  if(managed)store.assertWritable();
  return store;

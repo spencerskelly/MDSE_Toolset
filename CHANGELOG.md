@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.110
+
+- Integrate explicit Core directory durability port without binding a native provider or enabling Windows writes.
+- Importer 0.20.109, Workbench 0.17.68, Testbench 0.2.33; no schema change.
+
 ### Candidate toolset 0.20.109
 
 - Generate exact, read-only quantity edit previews; hold ambiguous members and non-quantity changes.

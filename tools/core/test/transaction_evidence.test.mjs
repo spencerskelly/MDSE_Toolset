@@ -288,3 +288,36 @@ test("historical child witness survives later legitimate source edits but not ch
  fs.writeFileSync(path.join(f.dir,"resolution.json"),"{}");
  assert.throws(()=>f.store.inspectHistoricalCompletedChild(id),/terminal evidence/);
 });
+
+
+// These tests exercise the contract and call ordering only. They do not claim
+// native directory persistence; the real provider tests run on Windows separately.
+test("explicit directory port refuses foreign root and never falls back on refusal",t=>{
+ const {root}=fixture(t),canonical=fs.realpathSync(root);
+ const incapable={...fs,openSync:()=>assert.fail("fallback filesystem open")};
+ const provider={canonicalRoot:canonical,registerCreatedDirectory:()=>assert.fail("unexpected creation"),
+  flushDirectory:()=>{throw Object.assign(Error("synthetic refusal"),{code:"MDSE_PROVIDER_UNAVAILABLE"});}};
+ assert.throws(()=>transactionEvidenceStore(incapable,path,root,{...provider,canonicalRoot:canonical+"-other"}),/provider root mismatch/);
+ const store=transactionEvidenceStore(incapable,path,root,provider);
+ assert.deepEqual(store.inspect(),[]);
+ assert.throws(()=>assertApplicationWriteReady(incapable,path,root,true,provider),/MDSE_PROVIDER_UNAVAILABLE/);
+ assert.throws(()=>store.create(base+"/prepared.json",encode({meta:{id}})),/MDSE_PROVIDER_UNAVAILABLE/);
+ assert.deepEqual(fs.readdirSync(root),[]);
+});
+test("explicit directory port preserves flush and exclusive evidence ordering; failed final flush retains hold",t=>{
+ const {root}=fixture(t),canonical=fs.realpathSync(root),events=[],registered=new Set(["."]);
+ const relative=p=>path.relative(canonical,p).split(path.sep).join("/")||".";
+ const provider={canonicalRoot:canonical,registerCreatedDirectory(p){
+  const rel=relative(p);assert(fs.statSync(p).isDirectory());assert(registered.has(relative(path.dirname(p))));
+  assert(!registered.has(rel));registered.add(rel);events.push("register:"+rel);
+ },flushDirectory(p){
+  const rel=relative(p);assert(registered.has(rel));events.push("flush:"+rel);
+  if(rel===base&&fs.existsSync(path.join(canonical,base,"prepared.json")))throw Object.assign(Error("synthetic final refusal"),{code:"MDSE_FINAL_FLUSH"});
+ }};
+ const store=assertApplicationWriteReady(fs,path,root,true,provider),bytes=encode({meta:{id},operations:[{path:"Parts/A.md",before:"before",after:"after"}]});
+ assert.throws(()=>store.create(base+"/prepared.json",bytes),/MDSE_FINAL_FLUSH/);
+ assert.deepEqual(events,["flush:.","flush:.","flush:.","register:_ops","flush:_ops","register:_ops/Transactions","flush:_ops/Transactions","register:"+base,"flush:"+base,"flush:"+base]);
+ assert.deepEqual(fs.readFileSync(path.join(root,base,"prepared.json")),Buffer.from(bytes));
+ assert.throws(()=>store.assertClear(),/Unresolved/);
+ assert.equal(fs.existsSync(path.join(root,base,"receipt.json")),false);
+});

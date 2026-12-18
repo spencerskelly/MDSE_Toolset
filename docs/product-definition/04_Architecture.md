@@ -31,3 +31,5 @@ After local Obsidian trust and layout, Bootstrap checks all locked files, enable
 ## Independent release architecture
 
 The new repository builds independently of retired V1/V2 development workspaces. Preserve approved compatibility contracts, managed release/schema/plugin configuration, personal preferences, preview/dry-run diff, retained originals, reviewed migration and rollback. Cross-vault resolution remains deferred until single-vault qualification. Use the reviewed component and contract versions from the current pinned source, not an unqualified implicit latest version. The exact versions belong in source metadata, schema files and release manifests.
+
+The shared transaction evidence store exposes an optional host-owned root-bound directory durability port. Host binding is distinct from authorization, target persistence and lease durability. No browser or current desktop caller supplies this port. Failed or unavailable flush does not fall back to weaker writes; current Windows managed mutations remain held. See [Windows current provider evaluation](../WINDOWS_PROVIDER_CURRENT.md).

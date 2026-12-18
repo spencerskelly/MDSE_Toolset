@@ -1,0 +1,56 @@
+name: Windows provider investigation
+on:
+  push:
+    branches:
+      - 'investigation/windows-provider/*'
+
+permissions:
+  contents: read
+concurrency:
+  group: windows-provider-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  current-provider:
+    name: Current-source synthetic Node-API and Core integration
+    if: github.repository == 'spencerskelly/MDSE_Toolset'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    outputs:
+      binary_sha256: ${{ steps.native.outputs.binary_sha256 }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Build and test current-source synthetic provider
+        id: native
+        shell: pwsh
+        run: ./scripts/experimental/windows-node-api.test.ps1 -CurrentSource
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mdse-synthetic-addon-win-x64
+          path: ${{ runner.temp }}/mdse-addon-test-artifact/mdse_directory_spike.node
+          if-no-files-found: error
+          retention-days: 1
+  electron:
+    name: Current-source same-binary synthetic Electron check
+    needs: current-provider
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: mdse-synthetic-addon-win-x64
+          path: ${{ runner.temp }}/mdse-addon-electron-artifact
+      - name: Verify exact tested binary in pinned Electron host
+        env:
+          MDSE_EXPECTED_SHA256: ${{ needs.current-provider.outputs.binary_sha256 }}
+        shell: pwsh
+        run: ./scripts/experimental/windows-electron-addon.test.ps1
