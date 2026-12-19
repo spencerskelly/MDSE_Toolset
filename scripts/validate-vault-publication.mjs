@@ -15,7 +15,7 @@ const maxTree=100000,maxNotes=50000,maxNote=1024*1024,maxTotal=256*1024*1024;
 const utf=b=>new TextDecoder("utf-8",{fatal:true}).decode(b);
 const requireCheck=(ok,code)=>{if(!ok)throw Error(code);};
 const key=s=>s.normalize("NFKC").toUpperCase();
-const noteKeys=["uid","id","type","subtype","primarySymbol","partNumber","revision","cl1","ecoNumber","numberingStatus"];
+const noteKeys=["uid","id","type","subtype","primarySymbol","partNumber","revision","cl1","ecoNumber","numberingStatus","status","partLifecycle"];
 function policyFrom(value){
  requireCheck(value&&value.schema===1&&Array.isArray(value.roots)&&Array.isArray(value.extensions)&&Object.keys(value).sort().join(",")==="extensions,roots,schema","Invalid independent publication policy");
  requireCheck(value.roots.length>0&&value.roots.length<=100&&value.extensions.length>0&&value.extensions.length<=30&&value.roots.every(x=>typeof x==="string"&&x.length<=200&&!x.includes(";"))&&value.extensions.every(x=>typeof x==="string"&&/^\.[a-z0-9]+$/.test(x)),"Invalid independent publication scope");
@@ -111,16 +111,69 @@ function identities(rows,changed){
   const m=n.meta;
   if(!m.type||!m.uid||!m.id){problems.push({code:"PARTIAL_GOVERNED_IDENTITY",path:p});continue;}
   if(!/^\d{17}[a-z-]{13}$/.test(m.uid)||!/^[A-Z]+-\d{5}$/.test(m.id))problems.push({code:"INVALID_GOVERNED_IDENTITY",path:p});
-  if(changed.has(p))for(const issue of MDSE.validate(text,classes))problems.push({code:"NOTE_"+issue.code,path:p});
+  if(changed.has(p)){
+   for(const issue of MDSE.validate(text,classes))problems.push({code:"NOTE_"+issue.code,path:p});
+   if(typeof m.status!=="string"||!m.status.trim())problems.push({code:"INVALID_NOTE_STATUS",path:p});
+   if(Object.hasOwn(m,"partLifecycle")&&(!(m.type==="Object"&&m.subtype==="part")||!["proposed","current","obsolete"].includes(m.partLifecycle)))problems.push({code:"INVALID_PART_LIFECYCLE",path:p});
+  }
   collision("UID",m.uid,p);collision("ID",m.id,p);collision("SYMBOL",m.primarySymbol,p);
   const number=newNumberIdentity(text);
   if(number)collision(number.kind==="part"?"PART_MASTER":"ECO",number.number,p);
   const rev=m.revision||m.cl1||"";
   if(m.type==="Object"&&m.subtype==="part"&&m.partNumber&&rev)collision("PART_REVISION",JSON.stringify([key(m.partNumber),key(rev)]),p);
   if(m.revision&&m.cl1&&key(m.revision)!==key(m.cl1))problems.push({code:"CONFLICTING_REVISION_FIELDS",path:p});
-  byUid.set(m.uid,{path:p,id:m.id,type:m.type,subtype:m.subtype,part:m.partNumber??"",rev,eco:m.ecoNumber??"",numberingStatus:m.numberingStatus??""});
+  byUid.set(m.uid,{path:p,id:m.id,type:m.type,subtype:m.subtype,part:m.partNumber??"",rev,eco:m.ecoNumber??"",numberingStatus:m.numberingStatus??"",status:m.status??"",partLifecycle:m.partLifecycle??""});
  }
  return {byUid,problems};
+}
+// Inspect only changed Markdown blobs per introduced commit; a UID-preserving
+// move in the same commit is not a deletion. Exact Git object reads keep this
+// provider-neutral, independent of the working tree and proposed executable.
+function changedMarkdown(host,changes,side,cache){
+ const entries=changes.filter(c=>/\.md$/i.test(c.path)&&c[side+"Mode"]!=="000000");
+ requireCheck(entries.length<=maxNotes,"Changed Markdown inventory exceeds supported limit");
+ const ids=[...new Set(entries.map(c=>c[side+"Oid"]))];
+ requireCheck(ids.every(publicationOid),"Invalid changed Markdown object identity");
+ const objects=new Map();
+ for(let i=0;i<ids.length;i+=256){
+  const batch=ids.slice(i,i+256);
+  const rows=utf(host.git(["cat-file","--batch-check=%(objectname) %(objecttype) %(objectsize)"],Buffer.from(batch.join("\n")+"\n"),batch.length*256+1024)).trimEnd().split("\n");
+  requireCheck(rows.length===batch.length,"Incomplete changed object inventory");
+  for(let j=0;j<batch.length;j++){
+   const [oid,kind,size,...extra]=rows[j].split(" ");
+   requireCheck(oid===batch[j]&&/^(blob|commit|tree|tag)$/.test(kind)&&/^\d+$/.test(size)&&!extra.length,"Invalid changed object inventory");
+   objects.set(oid,{kind,size:Number(size)});
+  }
+ }
+ const files=new Map(entries.map(c=>[c.path,{...objects.get(c[side+"Oid"]),mode:c[side+"Mode"],blob:c[side+"Oid"]}]));
+ return readNotes(host,files,cache);
+}
+const retired=n=>typeof n.status==="string"&&n.status.trim().toLowerCase()==="retired";
+function lifecycleHistory(host,commits){
+ const problems=[];
+ for(const c of commits){
+  if(!c.changes.some(x=>/\.md$/i.test(x.path)))continue;
+  const cache=new Map(),before=changedMarkdown(host,c.changes,"old",cache),after=changedMarkdown(host,c.changes,"new",cache);
+  const a=identities(before.notes,new Set()),b=identities(after.notes,new Set(after.notes.map(([p])=>p)));
+  const add=(code,path)=>problems.push({code,path,commit:c.oid});
+  for(const p of [...before.problems,...after.problems,...b.problems]){
+   if(["INVALID_NOTE_STATUS","INVALID_PART_LIFECYCLE","UNSUPPORTED_MARKDOWN_BLOB"].includes(p.code)||
+     p.code==="AMBIGUOUS_IDENTITY_KEY"&&["status","partLifecycle"].includes(p.field))problems.push({...p,commit:c.oid});
+  }
+  for(const [uid,old] of a.byUid){
+   const current=b.byUid.get(uid);
+   if(!current){add("GOVERNED_UID_REMOVED_IN_COMMIT",old.path);continue;}
+   if(retired(old)&&!retired(current))add("RETIRED_NOTE_REACTIVATION_REQUIRES_REVIEW",current.path);
+   // Retirement can produce a minimal stub (WKB-040); preserve that existing
+   // representation. Explicit part availability otherwise cannot silently
+   // fall back to Workbench's implicit current classification.
+   if(!retired(current)){
+    if(old.partLifecycle&&!current.partLifecycle)add("PART_LIFECYCLE_REMOVED",current.path);
+    if(old.partLifecycle==="obsolete"&&current.partLifecycle!=="obsolete")add("OBSOLETE_PART_REACTIVATION_REQUIRES_REVIEW",current.path);
+   }
+  }
+ }
+ return problems;
 }
 export async function validateVaultPublication(repo,base,head,policyValue){
  const policy=policyFrom(policyValue),host=readHost(repo);
@@ -161,11 +214,11 @@ export async function validateVaultPublication(repo,base,head,policyValue){
  }
  requireCheck(register===headFiles.get(NUMBER_REGISTER_PATH)&&numberPolicy===headFiles.get(NUMBER_POLICY_PATH),"Numbering history differs from pinned head");
  const numberReview=validateNumberPublication(baseFiles,headFiles,ai.byUid,bi.byUid,numberHistory);
- problems.push(...numberReview.problems);
+ problems.push(...numberReview.problems,...lifecycleHistory(host,history.commits));
  // No candidate-supplied executable, policy, credentials or approval is used.
  // Results are private review records: paths may contain engineering data.
  return {schema:1,status:problems.length?"held":"checks-pass",base,head,commits:history.commits.length,baseNotes:ai.byUid.size,headNotes:bi.byUid.size,legacyUnregisteredNumbers:numberReview.legacyUnregistered,problemCount:problems.length,problems:problems.slice(0,2000),authorizesMerge:false,productionQualified:false,
-  limitations:["Checks every introduced commit for path/mode scope; identity and collision checks cover base/head snapshots only.","Number allocation ledger history is checked per commit; master/ledger consistency at final head. Unregistered imported or established legacy numbers are reported, not automatically registered. No full YAML or SysML conformance, lifecycle transition, receipt, approval, secret or artifact validation.","No baseline exceptions; existing invalid identities hold. Separate reviewed migration needed for identity changes or deletion."]};
+  limitations:["Checks every introduced commit for path/mode scope; identity and collision checks cover base/head snapshots only.","Number allocation ledger history is checked per commit; master/ledger consistency at final head. Unregistered imported or established legacy numbers are reported, not automatically registered. Changed lifecycle fields, retirement/reactivation holds and UID removal checked per commit. No complete lifecycle transition policy, full YAML or SysML conformance, receipt, approval, secret or artifact validation.","No baseline exceptions; existing invalid identities hold. Separate reviewed migration needed for identity changes or deletion."]};
 }
 async function main(){
  const [repo,base,head,policyFile,...extra]=process.argv.slice(2);

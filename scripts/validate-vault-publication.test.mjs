@@ -83,3 +83,32 @@ test("voided allocation cannot be reused by a later master; candidate policy cha
  const r=await f.check(f.commit());
  assert(r.problems.some(p=>p.code==="NUMBER_HISTORY_REWRITTEN"));assert(r.problems.some(p=>p.code==="NUMBER_POLICY_CHANGE_REQUIRES_ADMIN_BASELINE"));
 });
+
+const withLifecycle=(text,state)=>text.replace("status: Draft","status: Draft\npartLifecycle: "+state);
+test("explicit availability may progress from proposed to current without changing identity",async t=>{
+ const f=fixture(t);f.write("Parts/B.md",withLifecycle(note(3,"P2"),"proposed"));f.commit();
+ f.write("Parts/B.md",withLifecycle(note(3,"P2"),"current"));const r=await f.check(f.commit());
+ assert.equal(r.status,"checks-pass",JSON.stringify(r.problems));assert.equal(r.authorizesMerge,false);
+});
+test("retired or obsolete reactivation in intermediate commits is held even after restoration",async t=>{
+ const f=fixture(t);f.write("Parts/A.md",note(1,"P1").replace("status: Draft","status: Retired"));f.write("Parts/A-A.md",withLifecycle(note(2,"P1","A"),"obsolete"));f.commit();
+ f.write("Parts/A.md",note(1,"P1"));f.write("Parts/A-A.md",withLifecycle(note(2,"P1","A"),"current"));const bypass=f.commit();
+ f.write("Parts/A.md",note(1,"P1").replace("status: Draft","status: Retired"));f.write("Parts/A-A.md",withLifecycle(note(2,"P1","A"),"obsolete"));const r=await f.check(f.commit());
+ for(const code of ["RETIRED_NOTE_REACTIVATION_REQUIRES_REVIEW","OBSOLETE_PART_REACTIVATION_REQUIRES_REVIEW"])assert(r.problems.some(p=>p.code===code&&p.commit===bypass),code);
+});
+test("explicit part lifecycle removal and invalid or ambiguous values are held",async t=>{
+ const f=fixture(t);f.write("Parts/A.md",withLifecycle(note(1,"P1"),"proposed"));f.commit();
+ f.write("Parts/A.md",note(1,"P1"));f.write("Parts/B.md",withLifecycle(note(3,"P2"),"released"));
+ f.write("Parts/C.md",withLifecycle(note(4,"P3"),"current").replace("partLifecycle: current","partLifecycle: current\npartLifecycle: obsolete"));
+ const r=await f.check(f.commit());
+ for(const code of ["PART_LIFECYCLE_REMOVED","INVALID_PART_LIFECYCLE","AMBIGUOUS_IDENTITY_KEY"])assert(r.problems.some(p=>p.code===code),code);
+});
+test("a UID removed and reintroduced later is held; a same-commit move is permitted",async t=>{
+ const f=fixture(t);fs.unlinkSync(path.join(f.root,"Parts/A.md"));const removed=f.commit();f.write("Parts/A-restored.md",note(1,"P1"));
+ const r=await f.check(f.commit());assert(r.problems.some(p=>p.code==="GOVERNED_UID_REMOVED_IN_COMMIT"&&p.commit===removed));
+});
+test("private import receipts remain excluded even with an explicitly allowed operations root and JSON extension",async t=>{
+ const f=fixture(t);f.write("_ops/ImportReceipts/IMP-261218-120000-synthetic.json","{}");const head=f.commit();
+ const r=await validateVaultPublication(f.root,f.base,head,{...policy,roots:[...policy.roots,"_ops"],extensions:[".md",".json"]});
+ assert(r.problems.some(p=>p.code==="PUBLICATION_SCOPE"&&p.path.startsWith("_ops/ImportReceipts/")&&p.detail.includes("Local-only")));
+});
