@@ -26,10 +26,12 @@ function readHost(repo){
  const root=realpathSync(repo),env={...process.env};
  for(const k of Object.keys(env))if(/^GIT_/i.test(k))delete env[k];
  Object.assign(env,{GIT_CONFIG_NOSYSTEM:"1",GIT_CONFIG_GLOBAL:process.platform==="win32"?"NUL":"/dev/null",GIT_NO_REPLACE_OBJECTS:"1",GIT_NO_LAZY_FETCH:"1",GIT_TERMINAL_PROMPT:"0",GIT_OPTIONAL_LOCKS:"0"});
- const run=(...args)=>{
-  try{return execFileSync("git",["--no-replace-objects","--no-optional-locks","-c","core.fsmonitor=false","-c","protocol.ext.allow=never","-c","protocol.file.allow=never","-C",root,...args],{env,encoding:"utf8",stdio:["ignore","pipe","pipe"],timeout:30000,maxBuffer:4*1024*1024,windowsHide:true}).trim();}
-  catch{throw Error("Trusted Git object inspection failed or history is incomplete");}
+ const rawText=(...args)=>{
+  try{return new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(execFileSync("git",["--no-replace-objects","--no-optional-locks","-c","core.fsmonitor=false","-c","protocol.ext.allow=never","-c","protocol.file.allow=never","-C",root,...args],{env,stdio:["ignore","pipe","pipe"],timeout:30000,maxBuffer:4*1024*1024,windowsHide:true}));}
+  catch{throw Error("Trusted Git object inspection failed, UTF-8 invalid or history incomplete");}
  };
+ const run=(...args)=>rawText(...args).trim();
+ run.rawText=rawText;
  ensure(run("rev-parse","--is-shallow-repository")==="false","Complete Git history required");
  ensure(!run("for-each-ref","--format=%(refname)","refs/replace"),"Replacement refs refused");
  const graft=run("rev-parse","--path-format=absolute","--git-path","info/grafts");
@@ -135,7 +137,7 @@ export function inspectReleasedDelta(repo,base,merge,ecoPath){
  ensure(eco&&eco.newMode==="100644"&&oid(eco.newOid)&&eco.status!=="D","ECO note must be in the released delta");
  const size=Number(git("cat-file","-s",eco.newOid));
  ensure(Number.isSafeInteger(size)&&size>0&&size<=1024*1024&&git("cat-file","-t",eco.newOid)==="blob","Unsupported ECO note object");
- return {changes,ecoText:git("cat-file","blob",eco.newOid)};
+ return {changes,ecoText:git.rawText("cat-file","blob",eco.newOid)};
 }
 
 // Bounded read of regular Markdown blobs already identified by a reconciled
@@ -151,7 +153,7 @@ export function inspectReleasedMarkdown(repo,changes){
   const n=Number(git("cat-file","-s",blob));
   ensure(Number.isSafeInteger(n)&&n>=0&&n<=1024*1024,"Released Markdown exceeds inspection limit");
   total+=n;ensure(total<=16*1024*1024,"Released Markdown inventory exceeds byte limit");
-  const text=git("cat-file","blob",blob);cache.set(blob,text);return text;
+  const text=git.rawText("cat-file","blob",blob);cache.set(blob,text);return text;
  }
  return changes.map(c=>({change:c,before:/\.md$/i.test(c.path)?read(c.oldMode,c.oldOid):null,after:/\.md$/i.test(c.path)?read(c.newMode,c.newOid):null}));
 }
