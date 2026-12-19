@@ -2,6 +2,7 @@
 import {execFileSync} from "node:child_process";
 import path from "node:path";
 import {realpathSync} from "node:fs";
+const ensure=(ok,message)=>{if(!ok)throw Error(message);};
 export function inspectLocalGit(vault) {
   const root = realpathSync(vault);
   const env = { ...process.env };

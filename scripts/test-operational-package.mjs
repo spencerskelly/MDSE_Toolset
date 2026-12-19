@@ -26,6 +26,8 @@ for(const script of ["gitlab-workspace.mjs","github-workspace.mjs","workspace-en
  const r=spawnSync(process.execPath,[path.join(packageRoot,"scripts",script)],{cwd:packageRoot,encoding:"utf8",timeout:30000});
  assert.equal(r.status,1,script+" usage exit");assert.match(r.stderr,/Usage:/,script+" modules must load outside checkout");
 }
+const facade=spawnSync(process.execPath,["--input-type=module","-e",'import { workspaceProvider } from "./scripts/git-workspace-provider.mjs"; if(typeof workspaceProvider!=="function") process.exit(1)'],{cwd:packageRoot,encoding:"utf8",timeout:30000});
+assert.equal(facade.status,0,facade.stderr);
 exec("package-integrity.mjs",[]);
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),"mdse-operational-test-"));
 try{

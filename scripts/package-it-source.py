@@ -29,7 +29,7 @@ DOCS = {
     "docs/DEVELOPMENT_WORKFLOW.md", "docs/IT_SETUP.md", "docs/PUBLIC_DATA_POLICY.md",
     "docs/RELEASE.md", "docs/VAULT_DATA_CONTRACT.md", "docs/VERSIONING.md",
     "docs/DOCUMENT_DISCOVERY_AND_LINKING.md", "docs/ENGINEERING_IMPORTS.md",
-    "docs/GITLAB_WORKSPACE_SETUP.md", "docs/TESTBENCH_LOCAL_RUNS.md",
+    "docs/GITLAB_WORKSPACE_SETUP.md", "docs/GITHUB_WORKSPACE_SETUP.md", "docs/TESTBENCH_LOCAL_RUNS.md",
     "docs/TOOLSET_DEPLOYMENT.md", "docs/TOOLSET_UPDATE.md",
     "docs/WORKBENCH_NAVIGATION.md", "docs/WORKSPACE_ENROLLMENT.md",
     "docs/WORKSPACE_MANAGEMENT.md", "docs/WINDOWS_HOST_TRUST.md",
@@ -53,6 +53,8 @@ EXACT = TOP | DOCS | ACCEPTANCE | {
 REQUIRED = {
     ".nvmrc", "package.json", "package-lock.json", "tsconfig.check.json",
     "docs/IT_SETUP.md", "docs/VAULT_DATA_CONTRACT.md",
+    "docs/GITHUB_WORKSPACE_SETUP.md", "docs/GITLAB_WORKSPACE_SETUP.md",
+    "scripts/github-workspace.mjs", "scripts/gitlab-workspace.mjs", "scripts/git-workspace-provider.mjs",
     "docs/distribution/README_IT_SOURCE.md", "docs/product-definition/03_Requirements.md",
     "governance/RULESET.md", "governance/register/rules-register.csv",
     "scripts/package-it-source.py", "scripts/check-public-data.py",
