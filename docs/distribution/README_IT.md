@@ -63,6 +63,8 @@ From the extracted package directory:
 
 The helper uses approved glab authentication, requires a standard HTTPS hostname, checks protected main identity binding and observes project policies. It does not configure GitLab, sign in for someone else or authorize desktop writes. It strips common token override environment variables. Verify credential/keyring settings and TLS manually. An unavailable approval-policy API or nonzero exit is a hold.
 
+For an existing MR, use `node scripts/gitlab-workspace.mjs approval GITLAB_HOST PROJECT_ID MR_IID REVIEWED_SHA` to observe mandatory rules, independent registry-bound reviewers and exact-head successful MR pipeline. This never approves or merges and is not a server-side validator or proof that approval is bound to SHA. Unsupported/hidden rules or different pipeline SHA hold. Confirm actual GitLab version and tier and run live negative tests.
+
 ## 4. Storage boundaries
 
 - Each engineer has a separate local Git clone. Do not put a vault, .git, personal databases, credentials or local recovery journals in a synced SharePoint folder.

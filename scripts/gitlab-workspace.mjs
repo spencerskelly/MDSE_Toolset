@@ -157,6 +157,59 @@ export async function gitlabReview(api, target, identity, local) {
     limitation: "Review and approve the actual current diff in GitLab. This is not a publication, approval, or atomic attestation." };
 }
 
+/** Read-only evidence for an explicitly reviewed source commit. GitLab is the
+ * authority; this is not an approval event, atomic attestation or merge gate. */
+export async function gitlabApprovalObservation(api,target,identity,iid,expectedSha){
+  ensure(id(iid)&&oid(expectedSha),"Numeric MR IID and exact reviewed source SHA required");
+  const endpoint=target.prefix+"/merge_requests/"+iid;
+  const policy=await gitlabPolicy(api,target,identity);
+  ensure(policy.status==="observations-match","GitLab approval and protection policy observations incomplete");
+  const registryEndpoint=target.prefix+"/repository/files/"+enc(REGISTRY)+"/raw?ref="+identity.baseline;
+  const authors=parseGitlabRegistry(await api(registryEndpoint,true),target);
+  const active=new Map(authors.filter(a=>a.active).map(a=>[a.userId,a.code]));
+  const observe=async()=>{
+    const m=await api(endpoint);
+    ensure(m?.iid===iid&&m.state==="opened"&&m.source_project_id===target.projectId&&m.target_project_id===target.projectId&&m.target_branch==="main"&&
+      m.sha===expectedSha&&m.diff_refs?.head_sha===expectedSha&&m.draft===false&&id(m.author?.id)&&active.has(m.author.id),"MR identity, author, state or exact reviewed head differs");
+    const branch=m.source_branch;
+    ensure(typeof branch==="string"&&/^[A-Za-z0-9][A-Za-z0-9._/-]{0,180}$/.test(branch)&&!branch.includes("..")&&!branch.includes("//")&&!branch.endsWith("/")&&!/^(main|master|trunk|release|production)(\/|$)/i.test(branch),"MR source is not an allowed change branch");
+    const remote=await api(target.prefix+"/repository/branches/"+enc(branch));
+    ensure(remote?.name===branch&&remote.protected===false&&remote.commit?.id===expectedSha,"Source branch changed or is protected");
+    const hp=m.head_pipeline;
+    ensure(id(hp?.id)&&hp.project_id===target.projectId&&hp.sha===expectedSha&&hp.status==="success"&&hp.source==="merge_request_event","Successful exact-head MR pipeline not observed");
+    ensure(m.detailed_merge_status==="mergeable"&&m.blocking_discussions_resolved===true,"MR merge status or discussions not ready");
+    const a=await api(endpoint+"/approval_state");
+    ensure(a?.approval_rules_overwritten===false&&Array.isArray(a.rules)&&a.rules.length>0&&a.rules.length<=100,"Applicable approval rules unavailable, overridden or incomplete");
+    const rules=[],seen=new Set();
+    for(const r of a.rules){
+      ensure(id(r?.id)&&!seen.has(r.id)&&Number.isSafeInteger(r.approvals_required)&&r.approvals_required>=0&&r.overridden===false&&r.contains_hidden_groups===false,"Unverifiable or overridden MR approval rule");
+      seen.add(r.id);
+      if(!r.approvals_required)continue;
+      ensure(["regular","any_approver","code_owner","report_approver"].includes(r.rule_type)&&r.approved===true&&Array.isArray(r.approved_by),"Required approval rule not satisfied");
+      const ids=new Set();
+      for(const u of r.approved_by){
+        ensure(id(u?.id)&&!ids.has(u.id)&&u.id!==m.author.id&&u.state==="active"&&u.bot!==true&&active.has(u.id),"Approval is duplicate, self, inactive or not bound to an approved human identity");
+        ids.add(u.id);
+      }
+      ensure(ids.size>=r.approvals_required,"Insufficient independent registered approvals");
+      rules.push({id:r.id,required:r.approvals_required,approvers:[...ids].sort((a,b)=>a-b)});
+    }
+    ensure(rules.length>0,"No mandatory approval rule observed");
+    return {iid,sourceHead:expectedSha,sourceBranch:branch,authorId:m.author.id,pipelineId:hp.id,rules:rules.sort((a,b)=>a.id-b.id)};
+  };
+  const first=await observe();
+  const current=await gitlabIdentity(api,target);
+  ensure(current.userId===identity.userId&&current.authorCode===identity.authorCode&&current.baseline===identity.baseline&&current.projectUrl===identity.projectUrl,"Identity or protected main changed during observation");
+  ensure((await gitlabPolicy(api,target,current)).status==="observations-match","Project policy changed during observation");
+  const after=await observe();
+  ensure(JSON.stringify(first)===JSON.stringify(after),"MR approval evidence changed during observation");
+  const main=await api(target.prefix+"/repository/branches/main");
+  ensure(main?.protected===true&&main.commit?.id===identity.baseline,"Protected baseline changed after observation");
+  return {status:"observations-match",schema:1,projectId:target.projectId,baseline:identity.baseline,...after,
+    authorizesWrite:false,authorizesMerge:false,approvalBoundToExactSha:false,
+    limitation:"Point-in-time observations only; the approval API does not independently attest approved SHA. Verify actual approved diff, committers, effective policy, pipeline trust and live enforcement. Merged-result pipelines with different SHA are intentionally held."};
+}
+
 function gitlabApi(target) {
   // Do not run glab from the vault (it may contain a local glab configuration).
   // Require IT-managed, TLS-verified glab installation/configuration; no tokens on command lines.
@@ -202,14 +255,14 @@ export function inspectLocalGit(vault) {
 }
 
 async function main(args) {
-  const [command, host, project, vault, ...extra] = args;
-  ensure(["identity", "policy", "review"].includes(command) && !extra.length &&
-    (command === "review" ? !!vault : vault === undefined),
-    "Usage: node scripts/gitlab-workspace.mjs identity|policy <host> <project-id>; review <host> <project-id> <vault-root>");
+  const [command, host, project, ...extra] = args;
+  ensure((["identity","policy"].includes(command)&&extra.length===0)||(command==="review"&&extra.length===1&&!!extra[0])||
+    (command==="approval"&&extra.length===2&&/^[1-9][0-9]*$/.test(extra[0])&&id(Number(extra[0]))&&oid(extra[1])),
+    "Usage: node scripts/gitlab-workspace.mjs identity|policy <host> <project-id>; review <host> <project-id> <vault-root>; approval <host> <project-id> <mr-iid> <reviewed-sha>");
   const target = gitlabTarget(host, project), api = gitlabApi(target);
   const identity = await gitlabIdentity(api, target);
   const result = command === "identity" ? identity : command === "policy" ?
-    await gitlabPolicy(api, target, identity) : await gitlabReview(api, target, identity, inspectLocalGit(vault));
+    await gitlabPolicy(api, target, identity) : command==="approval"?await gitlabApprovalObservation(api,target,identity,Number(extra[0]),extra[1]):await gitlabReview(api,target,identity,inspectLocalGit(extra[0]));
   console.log(JSON.stringify(result, null, 2));
   if (result.status === "review-required") process.exitCode = 2;
 }

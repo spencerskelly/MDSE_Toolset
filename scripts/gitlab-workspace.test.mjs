@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { gitlabTarget, parseGitlabRegistry, gitlabIdentity, gitlabPolicy, gitlabReview, inspectLocalGit, REGISTRY } from "./gitlab-workspace.mjs";
+import { gitlabTarget, parseGitlabRegistry, gitlabIdentity, gitlabPolicy, gitlabReview, gitlabApprovalObservation, inspectLocalGit, REGISTRY } from "./gitlab-workspace.mjs";
 const host = "gitlab.example.test", target = gitlabTarget(host, "123");
 const head = "a".repeat(40), change = "b".repeat(40), url = "https://" + host + "/engineering/vault";
 const base = { schema: 1, instance: host, projectId: 123, authors: [
@@ -98,4 +98,36 @@ test("local Git inspection checks actual worktree root, dirty state and exact re
     mkdirSync(path.join(root,"nested"));
     assert.throws(()=>inspectLocalGit(path.join(root,"nested")),/worktree root/);
   } finally {rmSync(root,{recursive:true,force:true});}
+});
+
+const mrEndpoint="projects/123/merge_requests/4",approvalEndpoint=mrEndpoint+"/approval_state";
+const mr={iid:4,state:"opened",source_project_id:123,target_project_id:123,target_branch:"main",source_branch:"eco/test",sha:change,diff_refs:{head_sha:change},draft:false,author:{id:1},head_pipeline:{id:42,project_id:123,sha:change,status:"success",source:"merge_request_event"},detailed_merge_status:"mergeable",blocking_discussions_resolved:true};
+const rule={id:1,rule_type:"regular",approvals_required:1,approved:true,overridden:false,contains_hidden_groups:false,approved_by:[{id:2,state:"active"}]};
+const approval={approval_rules_overwritten:false,rules:[rule]};
+const approvalMock=(overrides={})=>mock({[mrEndpoint]:mr,[approvalEndpoint]:approval,...overrides});
+test("approval observation requires reviewed exact head and independent active registered approver",async()=>{
+ const api=approvalMock(),a=await gitlabIdentity(api,target),r=await gitlabApprovalObservation(api,target,a,4,change);
+ assert.equal(r.status,"observations-match");assert.deepEqual(r.rules,[{id:1,required:1,approvers:[2]}]);
+ for(const k of ["authorizesWrite","authorizesMerge","approvalBoundToExactSha"])assert.equal(r[k],false);
+});
+test("stale MR, source, pipeline, fork, draft and unavailable policy hold",async()=>{
+ const a=await gitlabIdentity(approvalMock(),target);
+ for(const bad of [{sha:head},{diff_refs:{head_sha:head}},{source_project_id:124},{draft:true},{head_pipeline:{...mr.head_pipeline,sha:head}},{head_pipeline:{...mr.head_pipeline,status:"failed"}},{head_pipeline:{...mr.head_pipeline,source:"push"}},{blocking_discussions_resolved:false}]){
+  await assert.rejects(gitlabApprovalObservation(approvalMock({[mrEndpoint]:{...mr,...bad}}),target,a,4,change));
+ }
+ await assert.rejects(gitlabApprovalObservation(approvalMock({"projects/123/repository/branches/eco%2Ftest":{...source,commit:{id:head}}}),target,a,4,change));
+ await assert.rejects(gitlabApprovalObservation(approvalMock({"projects/123/approvals":Error("tier")}),target,a,4,change));
+});
+test("missing, overwritten, hidden, self, duplicate, inactive, unknown or insufficient approvals hold",async()=>{
+ const a=await gitlabIdentity(approvalMock(),target);
+ for(const bad of [{...approval,approval_rules_overwritten:true},{...approval,rules:[]},{...approval,rules:[{...rule,approvals_required:0}]},...[
+  {overridden:true},{contains_hidden_groups:true},{approved:false},{approvals_required:2},{approved_by:[{id:1,state:"active"}]},
+  {approved_by:[{id:3,state:"active"}]},{approved_by:[{id:2,state:"blocked"}]},{approved_by:[{id:2,state:"active",bot:true}]},{approved_by:[{id:2,state:"active"},{id:2,state:"active"}]}
+ ].map(x=>({...approval,rules:[{...rule,...x}]}))]){
+  await assert.rejects(gitlabApprovalObservation(approvalMock({[approvalEndpoint]:bad}),target,a,4,change));
+ }
+});
+test("changed approval or source head between observations holds",async()=>{
+ const a=await gitlabIdentity(approvalMock(),target),api=approvalMock();let n=0;
+ await assert.rejects(gitlabApprovalObservation(async e=>e===approvalEndpoint&&++n===2?{...approval,rules:[{...rule,id:2}]}:api(e),target,a,4,change),/changed during observation/);
 });

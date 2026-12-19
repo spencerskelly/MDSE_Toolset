@@ -61,3 +61,9 @@ Relevant references: https://docs.gitlab.com/cli/auth/login/ ; https://docs.gitl
 ## Verified build and outstanding integration gates
 
 Toolset 0.20.104 / Importer 0.20.103 (build ede37c97c2) passed the full repository npm test suite and separate browser smoke in [review branch rebuild 50005425520](https://github.com/spencerskelly/MDSE_v2/actions/runs/50005425520). This does not authenticate a real GitLab account or qualify installed desktop operation. The legacy SharePoint identity UI still exists for old vault recovery; do not use it for new deployment. Existing Git runtime still reads the shared author marker; the new helper is not yet a runtime write gate. A private project, host/version/tier and real user mappings are required to qualify the next increment.
+
+## Exact-head approval observation (read-only)
+
+    node scripts/gitlab-workspace.mjs approval gitlab.example.test 123 4 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+
+Use the actual MR IID and SHA of the reviewed diff (not a value copied blindly from current HEAD). Checks project policy, source and MR head, applicable mandatory rules, independent active registry-bound approvers, resolved discussions, and successful MR pipeline for that exact source SHA. Repeats the observation and protected baseline checks. Unsupported fields, hidden groups, rule overrides, differing pipeline SHA (including merged-result pipelines), missing approvals or changed evidence hold. Uses GET only; no approval, push or merge. GitLab approval-state data is not an independent SHA-bound approval receipt; committer exclusion and pipeline trust require effective policy and live tests. Result always denies write/merge authority. See https://docs.gitlab.com/api/merge_request_approvals/ and https://docs.gitlab.com/api/merge_requests/. Verify actual installed version/tier before use.
