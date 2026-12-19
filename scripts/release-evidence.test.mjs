@@ -27,6 +27,7 @@ test("independent expected identity, host, project, request and source head must
  for(const patch of [{provider:"gitlab"},{host:"other.example.test"},{projectId:124},{requestId:12},{sourceHead:"c".repeat(40)},{baseline:"d".repeat(40)},{observerId:10}])assert.throws(()=>make({...f,expected:{...f.expected,...patch}}));
  assert.throws(()=>make({...f,identity:{...f.identity,authorizesMerge:true}}));
  assert.throws(()=>make({...f,observation:{...f.observation,authorizesMerge:true}}));
+ assert.throws(()=>make({...f,observation:{...f.observation,authorizesRelease:"false"}}));
 });
 test("invalid and duplicate provider observations are refused",()=>{
  for(const patch of [{reviews:[]},{reviews:[{id:12,userId:8,commit:head}]},{reviews:[{id:12,userId:9,commit:base}]},{reviews:[{id:12,userId:9,commit:head},{id:14,userId:9,commit:head}]},{checks:[]}]){const f=fixture();assert.throws(()=>make({...f,observation:{...f.observation,...patch}}));}

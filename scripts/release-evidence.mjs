@@ -13,7 +13,7 @@ const name=s=>typeof s==="string"&&s.length>0&&s.length<=200&&!/[\x00-\x1f\x7f]/
 const list=x=>Array.isArray(x)&&x.length>0&&x.length<=100;
 const unique=x=>new Set(x).size===x.length;
 const sorted=x=>[...x].sort((a,b)=>a-b);
-const shape=(x,keys)=>x!==null&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).sort().join(",")===[...keys].sort().join(",");
+const shape=(x,keys)=>x!==null&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const canonical=x=>JSON.stringify(x,null,2)+"\n";
 const hash=body=>createHash("sha256").update("MDSE private pre-merge evidence v1\0","utf8").update(canonical(body),"utf8").digest("hex");
 const MAX_BYTES=256*1024;
@@ -47,7 +47,7 @@ function normalizeBody(x){
 export function buildPreMergeEvidence(expected,identity,observation,observedAt){
  const b=binding(expected),o=observation;
  ensure(identity?.schema===1&&identity.authorizesWrite===false&&identity.authorizesMerge===false&&["provider","host","projectId","baseline"].every(k=>identity[k]===b[k])&&identity.userId===b.observerId,"Observer identity or baseline mismatch");
- ensure(o?.schema===1&&o.status==="observations-match"&&o.authorizesWrite===false&&o.authorizesMerge===false&&o.authorizesRelease!==true&&["provider","host","projectId","baseline","sourceHead"].every(k=>o[k]===b[k]),"Provider observation or exact head mismatch");
+ ensure(o?.schema===1&&o.status==="observations-match"&&o.authorizesWrite===false&&o.authorizesMerge===false&&(!Object.hasOwn(o,"authorizesRelease")||o.authorizesRelease===false)&&["provider","host","projectId","baseline","sourceHead"].every(k=>o[k]===b[k]),"Provider observation or exact head mismatch");
  ensure((b.provider==="github"?o.number:o.iid)===b.requestId,"Review request mismatch");
  if(b.provider==="gitlab")ensure(o.approvalBoundToExactSha===false,"GitLab exact-SHA limitation missing");
  const details=b.provider==="github"?{reviews:o.reviews,checks:o.checks}:{pipelineId:o.pipelineId,rules:o.rules};
