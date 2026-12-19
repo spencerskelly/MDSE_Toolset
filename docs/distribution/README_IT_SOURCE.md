@@ -15,3 +15,5 @@
 Record source and artifact identities, build host/toolchain, full test outcomes and holds, dependency/SBOM/license/vulnerability disposition, actual desktop/Windows storage and two-user internal GitLab approval evidence in authorized private records. Use testing/acceptance/register.json and the empty pilot record template. No native Windows provider is available for operational use; the synthetic experiments do not authorize it. Do not upload company files, real identifiers, actual IT paths, credentials or private evidence to the public development repository.
 
 Use the separate operational distribution for end users. A qualification evidence package and independent IT/engineering approvals remain required.
+
+The separate qualification evidence candidate ZIP is described in [README_QUALIFICATION.md](README_QUALIFICATION.md). It contains the matching source/operational package manifests and partial dependency inventory, not the software or completed acceptance evidence. Verify all three source pins before using the records for review.
