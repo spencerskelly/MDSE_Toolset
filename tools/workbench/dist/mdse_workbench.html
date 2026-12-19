@@ -1254,8 +1254,60 @@ function desktopEvidenceWriter(fs            ,path              ,workspaceRoot  
   flush(parent);exactName(parent,name);
   if(!sameFile(identity ,await fs.promises.lstat(file,{bigint:true})))throw Error("Desktop evidence changed after directory flush");
  }
+ // Existing target persistence is separate from evidence persistence. The
+ // caller owns mutation, retained intent and workspace lease. This does not
+ // load or authorize a provider, and does not assert power-loss qualification.
+ function verifyTarget(relative       ,expected            ){
+  if(typeof relative!=="string"||!relative||relative.includes("\\")||relative.startsWith("/"))throw Error("Unsafe desktop target path");
+  const parts=relative.split("/");
+  for(const name of parts){
+   safeName(name);
+   if(/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(name))throw Error("Unsafe desktop target device name");
+  }
+  const stat=(at       )=>{try{return fs.lstatSync(at,{bigint:true});}catch(e){if((e                         ).code==="ENOENT")return null;throw e;}};
+  let parent=root;
+  const dirs=[root];
+  for(const name of parts.slice(0,-1)){
+   checkDir(parent);exactName(parent,name);
+   const child=path.join(parent,name),st=stat(child);
+   if(!st){
+    if(expected!==null||seen.has(child))throw Error("Desktop target parent missing or changed");
+    flush(parent);exactName(parent,name);
+    if(stat(child))throw Error("Desktop target parent appeared during verification");
+    return;
+   }
+   checkDir(child);dirs.push(child);parent=child;
+  }
+  const name=parts[parts.length-1] ,file=path.join(parent,name);
+  checkDir(parent);exactName(parent,name);
+  if(expected===null){
+   if(stat(file))throw Error("Desktop target expected absent");
+   for(const dir of [...dirs].reverse())flush(dir);
+   exactName(parent,name);
+   if(stat(file))throw Error("Desktop target appeared during verification");
+   return;
+  }
+  const bytes=new TextEncoder().encode(expected);
+  const safe=(s                                   )                                   =>!!s&&s.isFile()&&!s.isSymbolicLink()&&s.ino!==0n&&s.nlink===1n&&s.size===BigInt(bytes.length);
+  const same=(a                              ,b                                   )=>safe(a)&&safe(b)&&sameDir(a,b)&&a.size===b.size&&a.mtimeNs===b.mtimeNs&&a.ctimeNs===b.ctimeNs;
+  const before=stat(file);
+  if(!safe(before))throw Error("Desktop target missing, unsafe or incorrect size");
+  const fd=fs.openSync(file,"r+");
+  try{
+   const opened=fs.fstatSync(fd,{bigint:true});
+   if(!same(opened,before))throw Error("Desktop target identity changed before flush");
+   const actual=fs.readFileSync(fd);
+   if(actual.length!==bytes.length||!actual.every((v,i)=>v===bytes[i]))throw Error("Desktop target byte mismatch");
+   fs.fsyncSync(fd);
+   const synced=fs.fstatSync(fd,{bigint:true});
+   if(!same(opened,synced)||!same(synced,stat(file)))throw Error("Desktop target changed during flush");
+   for(const dir of [...dirs].reverse())flush(dir);
+   exactName(parent,name);
+   if(!same(synced,fs.fstatSync(fd,{bigint:true}))||!same(synced,stat(file)))throw Error("Desktop target changed after directory flush");
+  }finally{fs.closeSync(fd);}
+ }
  checkOne(root);
- return {root,flush,ensureChild,createExclusive};
+ return {root,flush,ensureChild,createExclusive,verifyTarget};
 }
 
 function coordinationStat(fs            ,p       ){
