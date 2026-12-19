@@ -40,6 +40,7 @@ jobs:
         run: |
           python3 testing/policy/test_public_data.py
           python3 testing/policy/test_ci_workflow.py
+          python3 testing/policy/test_it_source_package.py
           python3 scripts/check-public-data.py
           node --test migration/check-constraints.test.mjs
           node migration/check-constraints.mjs
@@ -96,13 +97,35 @@ jobs:
         run: |
           node scripts/package-operational.mjs "$RUNNER_TEMP/mdse-operational"
           node scripts/test-operational-package.mjs "$RUNNER_TEMP/mdse-operational"
+      - name: Verify IT source ZIP and independent extracted build
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mdse-it-delivery"
+          python3 scripts/package-it-source.py build "$RUNNER_TEMP/mdse-it-delivery/MDSE_IT_Source_Candidate.zip"
+          python3 scripts/package-it-source.py verify "$RUNNER_TEMP/mdse-it-delivery/MDSE_IT_Source_Candidate.zip" --extract "$RUNNER_TEMP/mdse-it-source"
+          (
+            cd "$RUNNER_TEMP/mdse-it-source"
+            npm ci --offline --ignore-scripts --no-audit --no-fund
+            npm run check:types
+            npm run check:workbench
+            npm run check:testbench
+            npm run check:importer
+            node scripts/check-acceptance.mjs
+          )
+          (cd "$RUNNER_TEMP/mdse-it-delivery" && sha256sum MDSE_IT_Source_Candidate.zip > MDSE_IT_Source_Candidate.zip.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mdse-it-source-evaluation
+          path: ${{ runner.temp }}/mdse-it-delivery/
+          if-no-files-found: error
+          retention-days: 7
       - name: Record development evidence and outstanding qualification
         run: |
           {
             echo '### Development validation'
             echo "Source: $GITHUB_SHA"
             echo "Paired checkout: $(git rev-parse HEAD)"
-            echo 'Source/unit/browser/fixture/generated checks and Linux package smoke passed.'
+            echo 'Source/unit/browser/fixture/generated checks, Linux operational package smoke and extracted IT source build checks passed.'
             echo 'Independent parser, native platform qualification and Windows ZIP extraction are NOT run in this workflow.'
             echo 'Windows managed-write durability remains an open release blocker (issue #3).'
             echo 'No production authorization.'

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "reviewedSource": "d0a9fca4a11a00484f9ec9853a98f48c820d1345",
+  "reviewedSource": "b7854f82d45d556a3cadcf20d896b57510c55d76",
   "candidate": "0.20.112",
   "rows": [
     {
@@ -392,5 +392,5 @@
       ]
     }
   ],
-  "status": "Shared desktop writer paired development and publication verified; committed-source native investigation and production acceptance pending."
+  "status": "Paired runtime and diagnostic development verified; committed-source native synthetic tests passed at d0a9fca; actual desktop/IT/production acceptance remains pending."
 }

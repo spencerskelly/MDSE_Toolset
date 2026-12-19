@@ -45,6 +45,9 @@ class WorkflowPolicy(unittest.TestCase):
         self.assertIn("npm test", steps[build]["run"])
         package = next(i for i,s in enumerate(steps) if "scripts/test-operational-package.mjs" in s.get("run",""))
         self.assertGreater(package, build)
+        source = next(i for i,s in enumerate(steps) if "package-it-source.py build" in s.get("run",""))
+        self.assertGreater(source, package)
+        self.assertIn("npm run check:importer", steps[source]["run"])
         pub = jobs["publish-paired"]
         self.assertEqual(pub["needs"], "validate")
         self.assertIn("refs/heads/rebaseline/source-import", pub["if"])
