@@ -1,6 +1,12 @@
 {
-  "version": "0.20.116",
+  "version": "0.20.117",
   "history": [
+    {
+      "version": "0.20.117",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Stage and verify local desktop database replacement without truncating the existing primary; preserve checkpoints and failed staging."
+    },
     {
       "version": "0.20.116",
       "date": "2026-12-18",

@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.118
+
+- Stage and file-flush local desktop database replacement before same-directory rename; recheck baseline, preserve failed staging and verify retained checkpoint bytes. No native directory durability claim. Legacy personal adapter and browser paths unchanged.
+- Importer 0.20.117, Workbench 0.17.76, Testbench 0.2.41; no vault schema change.
+
 ### Candidate toolset 0.20.117
 
 - Retain managed saved canvas creation and edits as text transactions with independent persistence verification; allow reviewed saved canvas recovery without model-index pollution. Use session-owned ignored scratch preview paths and stop automatic preview deletion. No native activation.

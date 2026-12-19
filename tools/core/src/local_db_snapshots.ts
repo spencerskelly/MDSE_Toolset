@@ -4,11 +4,13 @@
  * Host must guard archive creation and read back exact bytes. */
 import {Sha256} from "../../importer/src/sha256.ts";
 import type {MdseDb} from "./mdse_db.ts";
+import {desktopEvidenceWriter} from "./workspace_coordination.ts";
 const localDbHash=(bytes:Uint8Array)=>new Sha256().update(bytes).hex();
 export interface LocalDbSnapshotHost {
  read(path:string):Promise<Uint8Array|null>;
  retain(path:string,bytes:Uint8Array):Promise<void>;
- write(path:string,bytes:Uint8Array):Promise<void>;
+ write(path:string,bytes:Uint8Array,expected:Uint8Array|null):Promise<void>;
+ verifyCheckpoint?(path:string,bytes:Uint8Array):Promise<void>;
 }
 const localDbLimit=64*1024*1024;
 const localDbSame=(a:Uint8Array|null,b:Uint8Array|null)=>a===null||b===null?a===b:a.length===b.length&&a.every((v,i)=>v===b[i]);
@@ -25,6 +27,7 @@ export function localDbSnapshots(host:LocalDbSnapshotHost,path:string,loaded:Uin
   if(await host.read(rel)===null)await host.retain(rel,new Uint8Array(bytes));
   const retained=await host.read(rel);
   if(retained===null||retained.length!==bytes.length||localDbHash(retained)!==sha256)throw Error("Local database checkpoint missing or corrupt: "+rel);
+  await host.verifyCheckpoint?.(rel,bytes);
  }
  async function save(source:Uint8Array,nextKept:string){
   if(busy)throw Error("Local database snapshot busy");
@@ -38,12 +41,78 @@ export function localDbSnapshots(host:LocalDbSnapshotHost,path:string,loaded:Uin
     await archive(next);
    }
    if(!localDbSame(await host.read(path),expected))throw Error("Local database changed during checkpoint; preserve files and review");
-   if(!localDbSame(next,expected))await host.write(path,new Uint8Array(next));
+   if(!localDbSame(next,expected))await host.write(path,new Uint8Array(next),expected===null?null:new Uint8Array(expected));
    if(!localDbSame(await host.read(path),next))throw Error("Local database readback failed; retained checkpoints preserved");
    expected=next;kept=nextKept;first=false;
   }finally{busy=false;}
  }
  return {save};
+}
+
+/** Desktop local-only database host. File flush and verified staging, not
+ * shared transaction authority or a Windows directory/power-loss guarantee.
+ * Caller owns workspace coordination. Never delete an uncertain staging file. */
+export function localDbDesktopHost(fs:typeof import("node:fs"),path:typeof import("node:path"),vaultRoot:string,primary:string):LocalDbSnapshotHost {
+ const recovery=localDbRecoveryRoot(primary),guard=desktopEvidenceWriter(fs,path,vaultRoot),root=guard.root;
+ const stat=(p:string)=>{try{return fs.lstatSync(p,{bigint:true});}catch(e){if((e as NodeJS.ErrnoException).code==="ENOENT")return null;throw e;}};
+ const checkRoot=()=>{if(fs.realpathSync(vaultRoot)!==root)throw Error("Local DB root changed");guard.checkDir(root);};
+ function locate(rel:string,parents=false){
+  if(rel!==primary) localDbCheckpointHash(primary,rel);
+  checkRoot();let at=root;const parts=rel.split("/");
+  for(const [i,name] of parts.entries()){
+   guard.checkDir(at);
+   if(fs.readdirSync(at).some(n=>n!==name&&n.normalize("NFKC").toLowerCase()===name.normalize("NFKC").toLowerCase()))throw Error("Local DB path alias");
+   const next=path.join(at,name),s=stat(next);
+   if(i===parts.length-1)return next;
+   if(!s){if(!parents)return null;fs.mkdirSync(next,{mode:0o700});}
+   guard.checkDir(next);at=next;
+  }
+  throw Error("Invalid local DB path");
+ }
+ const safe=(s:import("node:fs").BigIntStats|null):s is import("node:fs").BigIntStats=>!!s&&s.isFile()&&!s.isSymbolicLink()&&s.nlink===1n&&s.ino!==0n&&s.size<=BigInt(localDbLimit);
+ const same=(a:import("node:fs").BigIntStats,b:import("node:fs").BigIntStats|null)=>safe(a)&&safe(b)&&a.dev===b.dev&&a.ino===b.ino&&a.size===b.size&&a.mtimeNs===b.mtimeNs&&a.ctimeNs===b.ctimeNs;
+ function readAt(file:string,sync=false){
+  checkRoot();guard.checkDir(path.dirname(file));
+  const before=stat(file);if(!before)return null;
+  if(!safe(before))throw Error("Unsafe or oversized local DB file");
+  const fd=fs.openSync(file,sync?"r+":"r");
+  try{
+   if(!same(before,fs.fstatSync(fd,{bigint:true})))throw Error("Local DB identity changed before read");
+   const bytes=new Uint8Array(fs.readFileSync(fd));if(sync)fs.fsyncSync(fd);
+   const after=fs.fstatSync(fd,{bigint:true});
+   guard.checkDir(path.dirname(file));
+   if(!same(before,after)||!same(after,stat(file))||BigInt(bytes.length)!==after.size)throw Error("Local DB changed during read");
+   return bytes;
+  }finally{fs.closeSync(fd);}
+ }
+ const read=async(rel:string)=>{const file=locate(rel);return file?readAt(file):null;};
+ function create(file:string,bytes:Uint8Array){
+  if(!bytes.length||bytes.length>localDbLimit)throw Error("Local DB size outside supported range");
+  guard.checkDir(path.dirname(file));
+  const fd=fs.openSync(file,"wx",0o600);
+  try{fs.writeFileSync(fd,bytes);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+  if(!localDbSame(readAt(file),bytes))throw Error("Local DB staged bytes differ");
+ }
+ return {
+  read,
+  retain:async(rel,bytes)=>{localDbCheckpointHash(primary,rel);const file=locate(rel,true)!;create(file,bytes);},
+  verifyCheckpoint:async(rel,bytes)=>{localDbCheckpointHash(primary,rel);const file=locate(rel);if(!file||!localDbSame(readAt(file,true),bytes))throw Error("Local DB checkpoint file verification failed");},
+  write:async(rel,bytes,expected)=>{
+   if(rel!==primary)throw Error("Local DB primary path required");
+   const file=locate(rel,true)!;
+   if(!localDbSame(readAt(file),expected))throw Error("Local DB changed before staged replacement");
+   if(expected===null){create(file,bytes);return;}
+   const tmp=file+".mdse-pending-"+crypto.randomUUID()+".tmp";
+   try{
+    create(tmp,bytes);
+    if(locate(rel)!==file||!localDbSame(readAt(file),expected))throw Error("Local DB changed during staging");
+    // Same-directory rename on a cooperative filesystem; never unlink the
+    // primary to make a failed rename succeed. A failed rename retains staging.
+    fs.renameSync(tmp,file);
+    if(!localDbSame(readAt(file,true),bytes))throw Error("Local DB replacement readback failed");
+   }catch(e){throw Error("Local DB replacement held; preserve checkpoints and any staging file "+path.basename(tmp)+": "+(e instanceof Error?e.message:String(e)));}
+  }
+ };
 }
 
 /** Listing is a candidate inventory, not proof of validity or chronological

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {localDbSnapshots,localDbRecoveryRoot,listLocalDbCheckpoints,inspectLocalDbCheckpoint} from "../src/local_db_snapshots.ts";
+import {localDbSnapshots,localDbDesktopHost,localDbRecoveryRoot,listLocalDbCheckpoints,inspectLocalDbCheckpoint} from "../src/local_db_snapshots.ts";
 import {MdseDb} from "../src/mdse_db.ts";
 import {loadSqlJsNode} from "../src/sqljs_node.ts";
 import {createHash} from "node:crypto";
@@ -65,4 +65,35 @@ test("checkpoint mutation during verification invalidates export",async()=>{
  const f=recoveryFixture();let reads=0;
  f.host.read=async()=>++reads===1?f.bytes:new Uint8Array([1]);
  await assert.rejects(inspectLocalDbCheckpoint(f.host,path,f.rel,f.open),/changed during inspection/);
+});
+
+import * as diskFs from "node:fs";
+import * as diskPath from "node:path";
+import {tmpdir} from "node:os";
+function diskFixture(t){
+ const root=diskFs.mkdtempSync(diskPath.join(tmpdir(),"mdse-local-db-"));t.after(()=>diskFs.rmSync(root,{recursive:true,force:true}));
+ diskFs.mkdirSync(diskPath.join(root,".mdse"));
+ const file=diskPath.join(root,path);diskFs.writeFileSync(file,"original");
+ return {root,file};
+}
+test("desktop local DB stages verified replacement and retains full checkpoints",async t=>{
+ const f=diskFixture(t),host=localDbDesktopHost(diskFs,diskPath,f.root,path),s=localDbSnapshots(host,path,b("original"),"old");
+ await s.save(b("next"),"new");
+ assert.equal(diskFs.readFileSync(f.file,"utf8"),"next");
+ assert.equal(diskFs.readdirSync(diskPath.join(f.root,localDbRecoveryRoot(path))).length,2);
+ assert.equal(diskFs.readdirSync(diskPath.dirname(f.file)).some(n=>n.endsWith(".tmp")),false);
+});
+test("desktop rename refusal preserves primary, staged bytes and checkpoints",async t=>{
+ const f=diskFixture(t),fs={...diskFs,renameSync(){throw Error("synthetic rename refusal");}},host=localDbDesktopHost(fs,diskPath,f.root,path),s=localDbSnapshots(host,path,b("original"),"old");
+ await assert.rejects(s.save(b("next"),"new"),/replacement held/);
+ assert.equal(diskFs.readFileSync(f.file,"utf8"),"original");
+ const staged=diskFs.readdirSync(diskPath.dirname(f.file)).find(n=>n.endsWith(".tmp"));assert.ok(staged);
+ assert.equal(diskFs.readFileSync(diskPath.join(diskPath.dirname(f.file),staged),"utf8"),"next");
+ assert.equal(diskFs.readdirSync(diskPath.join(f.root,localDbRecoveryRoot(path))).length,2);
+});
+test("desktop local DB rejects aliased primary and out-of-scope paths",async t=>{
+ const f=diskFixture(t),host=localDbDesktopHost(diskFs,diskPath,f.root,path);
+ await assert.rejects(host.read("other.db"),/checkpoint path/);
+ diskFs.renameSync(f.file,f.file+".old");diskFs.writeFileSync(diskPath.join(diskPath.dirname(f.file),"WORKBENCH.DB"),"foreign");
+ await assert.rejects(host.read(path),/alias/);
 });

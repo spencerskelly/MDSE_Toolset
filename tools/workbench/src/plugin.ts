@@ -1795,12 +1795,13 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
   async loadFlowDb() {
     try {
       const SQL=await initSqlJs({wasmBinary:WB.base64Bytes(SQLJS_WASM_B64)}),a=this.personalAdapter(),p=WB.WB_DB_PATH,recovery=WB.localDbRecoveryRoot(p);
-      const read=async(rel:string):Promise<Uint8Array|null>=>(await a.exists(rel))?new Uint8Array(await a.readBinary(rel)):null;
+      const disk=!this.personal?.uid&&typeof a.getBasePath==="function"?WB.localDbDesktopHost(require("fs"),require("path"),a.getBasePath(),p):null;
+      const read=async(rel:string):Promise<Uint8Array|null>=>disk?disk.read(rel):(await a.exists(rel))?new Uint8Array(await a.readBinary(rel)):null;
       const bytes=await read(p);
       if(bytes===null&&await a.exists(recovery))throw Error("Primary database missing with retained checkpoints; explicit recovery required");
       this.flowDb=WB.openWorkbenchDb(SQL,bytes);
       const write=async(rel:string,b:Uint8Array)=>{const dir=rel.slice(0,rel.lastIndexOf("/"));let current="";for(const part of dir.split("/")){current=current?current+"/"+part:part;if(!await a.exists(current))await a.mkdir(current);}await a.writeBinary(rel,new Uint8Array(b).buffer);};
-      this.localDbCheckpoint=WB.localDbSnapshots({read,write,retain:async(rel:string,b:Uint8Array)=>{if(await a.exists(rel))throw Error("Local checkpoint appeared; review");await write(rel,b);}},p,bytes,this.flowDb.keptState());
+      this.localDbCheckpoint= WB.localDbSnapshots(disk??{read,write,retain:async(rel:string,b:Uint8Array)=>{if(await a.exists(rel))throw Error("Local checkpoint appeared; review");await write(rel,b);}},p,bytes,this.flowDb.keptState());
       this.reindexFlows();
     } catch(e) {
       this.flowDb=null;this.localDbCheckpoint=null;
