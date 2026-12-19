@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "reviewedSource": "f86f74fc50cea22553ec46cf79ea15e7cc7b7abe",
-  "candidate": "0.20.111",
+  "reviewedSource": "d0a9fca4a11a00484f9ec9853a98f48c820d1345",
+  "candidate": "0.20.112",
   "rows": [
     {
       "id": "AC-001",
@@ -392,5 +392,5 @@
       ]
     }
   ],
-  "status": "Lease and private-stage interfaces paired development and publication verified; native committed-source and production acceptance pending."
+  "status": "Shared desktop writer paired development and publication verified; committed-source native investigation and production acceptance pending."
 }
