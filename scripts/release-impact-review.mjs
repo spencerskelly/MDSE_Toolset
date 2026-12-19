@@ -25,14 +25,14 @@ function walkSnapshot(files,changedPaths,label,limit){
   for(const s of new Set([n.meta.primarySymbol,n.def?.symbol].filter(Boolean)))register(symbols,s,n.path,"AMBIGUOUS_SYMBOL");
  }
  for(const d of ix.duplicates)report("DUPLICATE_INDEX_ID","",d);
- const seeds=new Set(changedPaths.filter(p=>ix.notes.has(p))),queue=[],seen=new Map(),links=new Map();
+ const seeds=new Set(changedPaths.filter(p=>ix.notes.has(p))),queue=[],seen=new Map(),links=new Map();let capped=false;
  function add(p,depth){
   if(seen.has(p))return;
-  if(seen.size>=limit){report("IMPACT_LIMIT_REACHED",p);return;}
+  if(seen.size>=limit){if(!capped)report("IMPACT_LIMIT_REACHED",p);capped=true;return;}
   seen.set(p,depth);queue.push(p);
  }
  for(const p of sorted(seeds))add(p,0);
- function consider(e,from,to,depth,direction){
+ function consider(e,from,to,depth){
   if(!to||!ix.notes.has(to)){report("UNRESOLVED_RELATIONSHIP",from,e.kind);return;}
   const id=JSON.stringify([e.from,e.to,e.kind,e.via,e.label,e.detail,e.ref?.owner??""]);
   links.set(id,{from:e.from,to:e.to,kind:e.kind,via:e.via,label:e.label,detail:e.detail,owner:e.ref?.owner??null});
@@ -77,7 +77,8 @@ export function analyzeImpactSnapshots(snapshots,{limit=5000}={}){
  const union=new Map();
  for(const [label,result] of [["base",before],["head",after]])for(const n of result.nodes){
   const entry=union.get(n.uid)??{uid:n.uid,base:null,head:null};
-  entry[label]=n;union.set(n.uid,entry);
+  if(entry[label]){entry.ambiguous??=[];entry.ambiguous.push({snapshot:label,node:n});}else entry[label]=n;
+  union.set(n.uid,entry);
  }
  return {schema:1,kind:"area-of-effect-review",base:snapshots.base,head:snapshots.head,changedPaths:paths,before,after,affected:[...union.values()].sort((a,b)=>cmp(a.uid,b.uid)),unclassified,diagnostics:[...snapshots.problems,...before.diagnostics,...after.diagnostics],status:"held-for-impact-review",complete:false,authorizesRelease:false,authorizesEcoClosure:false};
 }

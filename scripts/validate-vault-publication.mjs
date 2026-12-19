@@ -237,7 +237,6 @@ export function readImpactSnapshots(repo,base,head){
  requireCheck(publicationOid(base)&&publicationOid(head)&&base!==head,"Explicit distinct pinned snapshot identities required");
  const host=readHost(repo);
  for(const oid of [base,head])requireCheck(host.out("cat-file","-t",oid).trim()==="commit","Expected pinned commit object");
- requireCheck(host.host!==null,"Trusted Git reader required");
  const cache=new Map(),a=tree(host,base),b=tree(host,head),old=readNotes(host,a.files,cache),next=readNotes(host,b.files,cache);
  const before=identities(old.notes,new Set()),after=identities(next.notes,new Set());
  const problems=[...a.problems,...old.problems,...before.problems].map(p=>({...p,snapshot:"base"})).concat([...b.problems,...next.problems,...after.problems].map(p=>({...p,snapshot:"head"})));

@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {analyzeImpactSnapshots} from "./release-impact-review.mjs";
+import {analyzeImpactSnapshots,inspectAreaOfEffect} from "./release-impact-review.mjs";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {execFileSync} from "node:child_process";
 const uid=n=>"2026121912000000"+n+"engineera----";
 function note(n,{type="Object",subtype="part",id="PRT",symbol="P"+n,extra=[],sysml=""}={}){
  return ["---","type: "+type,"subtype: "+subtype,"id: "+id+"-"+String(n).padStart(5,"0"),"uid: "+uid(n),"status: Draft","tags: []","primarySymbol: "+symbol,...extra,"---","# Synthetic "+n,"",...(sysml?["## SysML v2","","\x60\x60\x60sysml",sysml,"\x60\x60\x60",""]:[])].join("\n");
@@ -23,7 +27,7 @@ test("where-used follows the exact referenced revision and preserves removed rel
 test("impact follows satisfaction and verification relationships in both directions",()=>{
  const object=note(1,{sysml:"part def P1 { satisfy requirement R4; }"});
  const requirement=note(4,{type:"Requirement",subtype:"",id:"REQ",symbol:"R4",sysml:"requirement def R4 {}"});
- const verify=note(5,{type:"Verification",subtype:"",id:"VER",symbol:"V5",sysml:"verification def V5 { verify R4; }"});
+ const verify=note(5,{type:"Verification",subtype:"",id:"VER",symbol:"V5",sysml:"verification def V5 { objective { verify R4; } }"});
  const a=[["Object.md",object],["Req.md",requirement],["Verify.md",verify]];
  const r=run(a,a,["Object.md"]);
  assert(r.after.nodes.some(n=>n.path==="Req.md"));
@@ -41,4 +45,19 @@ test("ambiguous names, unresolved references, limits and nonmodel files remain e
 test("UID-preserving move is represented as one identity across snapshots",()=>{
  const n=child(1,"A"),r=run([["old.md",n]],[["new.md",n]],["old.md","new.md"]);
  assert.equal(r.affected.length,1);assert.equal(r.affected[0].base.path,"old.md");assert.equal(r.affected[0].head.path,"new.md");
+});
+
+test("pinned Git snapshot review ignores uncommitted working tree edits",t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"mdse-impact-"));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const git=(...args)=>execFileSync("git",["-C",dir,...args],{encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();
+ const write=(p,s)=>fs.writeFileSync(path.join(dir,p),s);
+ git("init","-b","main");git("config","user.name","Synthetic");git("config","user.email","synthetic@example.test");git("config","commit.gpgsign","false");git("config","core.autocrlf","false");
+ write("A.md",child(1,"A"));write("B.md",child(2,"B"));write("Parent.md",parent("P1"));git("add",".");git("commit","-m","base");const base=git("rev-parse","HEAD");
+ write("A.md",child(1,"A")+"\nChanged.");git("add",".");git("commit","-m","review");const head=git("rev-parse","HEAD");
+ write("Parent.md",parent("P2"));
+ const r=inspectAreaOfEffect(dir,base,head);
+ assert.deepEqual(r.changedPaths,["A.md"]);
+ assert(r.after.nodes.some(n=>n.path==="Parent.md"));
+ assert(!r.after.nodes.some(n=>n.path==="B.md"));
+ assert.equal(fs.readFileSync(path.join(dir,"Parent.md"),"utf8"),parent("P2"));
 });
