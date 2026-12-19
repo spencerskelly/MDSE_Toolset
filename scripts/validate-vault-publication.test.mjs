@@ -84,7 +84,8 @@ test("voided allocation cannot be reused by a later master; candidate policy cha
  assert(r.problems.some(p=>p.code==="NUMBER_HISTORY_REWRITTEN"));assert(r.problems.some(p=>p.code==="NUMBER_POLICY_CHANGE_REQUIRES_ADMIN_BASELINE"));
 });
 
-const withLifecycle=(text,state)=>text.replace("status: Draft","status: Draft\npartLifecycle: "+state);
+// Core validation requires the standard leading properties through tags.
+const withLifecycle=(text,state)=>text.replace("tags: []","tags: []\npartLifecycle: "+state);
 test("explicit availability may progress from proposed to current without changing identity",async t=>{
  const f=fixture(t);f.write("Parts/B.md",withLifecycle(note(3,"P2"),"proposed"));f.commit();
  f.write("Parts/B.md",withLifecycle(note(3,"P2"),"current"));const r=await f.check(f.commit());
@@ -111,4 +112,14 @@ test("private import receipts remain excluded even with an explicitly allowed op
  const f=fixture(t);f.write("_ops/ImportReceipts/IMP-261218-120000-synthetic.json","{}");const head=f.commit();
  const r=await validateVaultPublication(f.root,f.base,head,{...policy,roots:[...policy.roots,"_ops"],extensions:[".md",".json"]});
  assert(r.problems.some(p=>p.code==="PUBLICATION_SCOPE"&&p.path.startsWith("_ops/ImportReceipts/")&&p.detail.includes("Local-only")));
+});
+
+test("out-of-order lifecycle field remains held by the existing note validator",async t=>{
+ const f=fixture(t);f.write("Parts/B.md",note(3,"P2").replace("status: Draft","status: Draft\npartLifecycle: current"));
+ const r=await f.check(f.commit());assert(r.problems.some(p=>p.code==="NOTE_PROPERTY_ORDER"&&p.path==="Parts/B.md"));
+});
+test("obsolete part can be moved with its UID and explicit availability intact",async t=>{
+ const f=fixture(t);f.write("Parts/A.md",withLifecycle(note(1,"P1"),"obsolete"));f.commit();
+ fs.renameSync(path.join(f.root,"Parts/A.md"),path.join(f.root,"Parts/A-moved.md"));
+ const r=await f.check(f.commit());assert.equal(r.status,"checks-pass",JSON.stringify(r.problems));
 });
