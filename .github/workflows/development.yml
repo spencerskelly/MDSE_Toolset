@@ -56,9 +56,18 @@ jobs:
             base=7428563311d4078d33fb79f0e8aabe0e2faac7da
           fi
           node scripts/check-versions.mjs --base "$base"
+          # Work branches must use the same paired-runtime version floor as
+          # integration, not only the older main/import baseline.
+          candidate_base=
           if [ "$GITHUB_REF" = refs/heads/rebaseline/source-import ] &&
              [[ "$MDSE_PREVIOUS_SHA" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$MDSE_PREVIOUS_SHA" =~ ^0+$ ]]; then
-            paired=$(git log -1 --format=%H "$MDSE_PREVIOUS_SHA" -- tools/importer/dist tools/workbench/dist tools/testbench/dist)
+            candidate_base="$MDSE_PREVIOUS_SHA"
+          elif [[ "$GITHUB_REF" = refs/heads/work/* ]] &&
+               git show-ref --verify --quiet refs/remotes/origin/rebaseline/source-import; then
+            candidate_base=$(git merge-base HEAD origin/rebaseline/source-import)
+          fi
+          if [ -n "$candidate_base" ]; then
+            paired=$(git log -1 --format=%H "$candidate_base" -- tools/importer/dist tools/workbench/dist tools/testbench/dist)
             test -n "$paired"
             git merge-base --is-ancestor "$paired" HEAD
             node scripts/check-versions.mjs --base "$paired"

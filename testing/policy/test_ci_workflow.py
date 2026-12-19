@@ -24,6 +24,18 @@ class WorkflowPolicy(unittest.TestCase):
         self.assertEqual(qual["permissions"]["contents"], "read")
         self.assertEqual(dev["concurrency"]["cancel-in-progress"], "true")
 
+    def test_development_checks_paired_runtime_floor_on_work_and_integration(self):
+        steps = load("development.yml")["jobs"]["validate"]["steps"]
+        step = next(s for s in steps if s.get("name") == "Compare versions to the last paired candidate and main")
+        run = step["run"]
+        self.assertIn('refs/heads/work/*', run)
+        self.assertIn('git merge-base HEAD origin/rebaseline/source-import', run)
+        self.assertIn('candidate_base="$MDSE_PREVIOUS_SHA"', run)
+        self.assertIn('git log -1 --format=%H "$candidate_base"', run)
+        self.assertIn('git merge-base --is-ancestor "$paired" HEAD', run)
+        self.assertIn('node scripts/check-versions.mjs --base "$paired"', run)
+        self.assertNotIn('continue-on-error', step)
+
     def test_native_investigation_is_deliberate_and_read_only(self):
         flow = load("windows-provider-investigation.yml")
         self.assertEqual(set(flow["on"]), {"push"})

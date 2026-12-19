@@ -1,6 +1,6 @@
 /* ECO note and its impact (D-0131, BOM-051, GOV-026). Slice one: pick the changed items, see where each is used, check, and write the
  * ECO note on the working tree. It plans only; the Edit lens shows the diff and applies it with an Undo.
- * Not here: creating the branch (the engineer does, GOV-028), new parts (OD-24 first), the check across open branches (OD-26), approval (authenticated Git host under GOV-027; Jira is tracking only). */
+ * Not here: creating the branch (the engineer does, GOV-028), new parts (OD-24 first), the check across open branches (OD-26), approval (Jira). */
 import type { ModelIndex, Note } from "./index.ts";
 import type { EditPlan, EdClasses } from "./edit.ts";
 import * as ED from "./edit.ts";
@@ -41,7 +41,7 @@ export function ecoDrives(ix: ModelIndex, eco: Note): Note[] {
   return eco.links.filter((l) => l.field === "drives").map((l) => ix.byName.get(l.target.toLowerCase())).map((p) => (p ? ix.notes.get(p) : undefined)).filter((n): n is Note => !!n);
 }
 
-/** The checks of slice one. `error` blocks the plan; `warn` is shown. GOV-031 is checked here only against ECO notes in this working tree that have no approval date: other open branches are not visible (OD-26). Historical approvedOn is not proof of current Git approval. */
+/** The checks of slice one. `error` blocks the plan; `warn` is shown. GOV-031 is checked here only against ECO notes in this working tree that have no approval date: other open branches are not visible (OD-26). */
 export function ecoChecks(ix: ModelIndex, items: EcoItem[]): EcoCheck[] {
   const out: EcoCheck[] = [], seen = new Set<string>();
   const others = [...ix.notes.values()].filter((n) => isEco(n) && !n.meta.approvedOn);
