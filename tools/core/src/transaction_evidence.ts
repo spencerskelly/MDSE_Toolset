@@ -104,7 +104,7 @@ export function transactionEvidenceStore(fs:EvidenceFs,path:EvidencePath,vaultRo
   if(disposition!=="accept-before"&&disposition!=="accept-after")throw Error("Unsupported terminal disposition");
   const after=disposition==="accept-after";
   const safe=(rel:unknown,binary:boolean)=>{
-   if(typeof rel!=="string"||!documentSafeRelative(rel)||rel!==rel.normalize("NFC")||rel.normalize("NFKC").toLowerCase().startsWith("_ops/transactions/")||(!binary&&!/\.(md|json)$/i.test(rel)))throw Error("Unsupported retained recovery target");
+   if(typeof rel!=="string"||!documentSafeRelative(rel)||rel!==rel.normalize("NFC")||rel.normalize("NFKC").toLowerCase().startsWith("_ops/transactions/")||(!binary&&!/\.(md|json|canvas)$/i.test(rel))||rel.normalize("NFKC").toLowerCase().startsWith("99_system/22_views/"))throw Error("Unsupported retained recovery target");
    return rel;
   };
   if(p.kind==="binary-create-v1"||p.kind==="user-db-append-v1"){
@@ -139,7 +139,7 @@ export function transactionEvidenceStore(fs:EvidenceFs,path:EvidencePath,vaultRo
   const targets:TransactionTargetReview[]=[];
   const current= (rel:string,binary=false):Uint8Array|null=>{
    if(!rel||rel.startsWith("/")||rel.includes("\\")||/[<>:"|?*\x00-\x1f\x7f]/.test(rel)||rel.split("/").some(p=>!p||p.startsWith(".")||p.endsWith(".")||p.endsWith(" "))||rel.toLowerCase().startsWith("_ops/transactions/"))throw Error("Unsafe target path");
-   if(!binary&&!/\.(md|json|db)$/i.test(rel))throw Error("Unsupported target type");
+   if((!binary&&!/\.(md|json|db|canvas)$/i.test(rel))||rel.normalize("NFKC").toLowerCase().startsWith("99_system/22_views/"))throw Error("Unsupported target type");
    if(!documentSafeRelative(rel)||rel.normalize("NFKC").toLowerCase().startsWith("_ops/transactions/"))throw Error("Unsafe target path");
    let at=root;
    for(const [i,part] of rel.split("/").entries()){

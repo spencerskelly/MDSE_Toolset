@@ -98,17 +98,13 @@ const ensureFolder = async (app: any, dir: string): Promise<void> => {
   for (const part of dir.split("/").filter(Boolean)) { at = at ? `${at}/${part}` : part; if (!app.vault.getAbstractFileByPath(at)) await app.vault.createFolder(at); }
 };
 const parseDoc = (text: string): any => { try { const d = JSON.parse(text); return { nodes: d.nodes ?? [], edges: d.edges ?? [], ...d }; } catch { return { nodes: [], edges: [] }; } };
-const removePreview = async (app: any): Promise<void> => {             // every scratch preview of an earlier session (D-0140: each view is a new canvas)
-  const dir = app.vault.getAbstractFileByPath(WB.PREVIEW_DIR);
-  for (const f of [...(dir?.children ?? [])]) if (/^Workbench Preview.*\.canvas$/.test(f.name)) await app.vault.delete(f);
-};
-
 /** Writes a NEW preview canvas (D-0140: a scratch file of its own, so earlier views stay open to compare) and shows it in the main window. Nothing is kept until the person saves. */
 async function writePreview(plugin: any, r: { doc: unknown; fileName: string; notes: number; unresolved: number; capped: boolean; groups: number; saveFolder?: string; placeholders?: number }): Promise<string> {
   const app = plugin.app;
-  await ensureFolder(app, WB.PREVIEW_DIR);
-  let path = WB.PREVIEW_PATH.replace(/\.canvas$/, ` ${++plugin.previewSeq}.canvas`);
-  while (app.vault.getAbstractFileByPath(path)) path = WB.PREVIEW_PATH.replace(/\.canvas$/, ` ${++plugin.previewSeq}.canvas`);
+  const path=WB.canvasSessionPath(plugin.previewSession,++plugin.previewSeq);
+  await plugin.assertScratchCanvas(path,true);
+  await ensureFolder(app,WB.PREVIEW_DIR);
+  if(app.vault.getAbstractFileByPath(path))throw Error("Preview destination appeared; preserve existing file");
   const file = await app.vault.create(path, JSON.stringify(r.doc, null, 2));
   plugin.preview = { path, fileName: r.fileName, edgeIds: WB.cdEdgeIds(r.doc), saveFolder: r.saveFolder };       // lines the Workbench drew; any other line on the canvas was drawn by the person
   plugin.previews.set(path, plugin.preview);
@@ -129,7 +125,17 @@ async function savePreview(plugin: any, folder: string): Promise<string> {
   catch { throw new Error("Cannot save an invalid Canvas preview."); }
   // Never publish discovery candidates: retain kept card positions and other Canvas metadata.
   const cleaned = WB.clearDiscovery(doc);
-  const saved = await plugin.coordinateWorkspace("save-canvas",async()=>{await ensureFolder(app,folder);if(app.vault.getAbstractFileByPath(path))throw Error("Canvas destination appeared; preview again");return app.vault.create(path, JSON.stringify({ ...doc, nodes: cleaned.nodes, edges: cleaned.edges }, null, 2));});
+  const saved = await plugin.coordinateWorkspace("save-canvas",async()=>{
+    const text=JSON.stringify({ ...doc,nodes:cleaned.nodes,edges:cleaned.edges },null,2);
+    if(app.vault.getAbstractFileByPath(path))throw Error("Canvas destination appeared; preview again");
+    plugin.assertSavedCanvasPath(path);
+    if(plugin.managedCanvasWorkspace()){
+      if(!plugin.author)throw Error("Register an author code before saving a shared canvas");
+      await plugin.runNoteTransaction("Save canvas "+path,[{path,before:null,after:text}]);
+      const file=app.vault.getAbstractFileByPath(path);if(!file)throw Error("Saved canvas not indexed yet; reopen after refresh");return file;
+    }
+    await ensureFolder(app,folder);return app.vault.create(path,text);
+  });
   plugin.settings.lastFolder = folder; await plugin.saveSettings();
   await openArtifact(app, saved);
   return `Saved to ${path}`;
@@ -1204,7 +1210,7 @@ class WorkbenchLocalRecoveryModal extends obsidian.Modal {
 }
 module.exports = class MdseWorkbench extends obsidian.Plugin {
   files: Map<string, string> = new Map(); ix: any = null; building: Promise<void> | null = null; apps: Set<any> = new Set(); selected = ""; rebuildTimer: any = null;
-  preview: { path: string; fileName: string; edgeIds: Set<string>; saveFolder?: string; discovery?: { workflow: "document" | "define" | "structure" | "verify"; all: boolean } } | null = null; previews: Map<string, { path: string; fileName: string; edgeIds: Set<string>; saveFolder?: string; discovery?: { workflow: "document" | "define" | "structure" | "verify"; all: boolean } }> = new Map(); previewSeq = 0; settings: { defaultFolder: string; lastFolder: string; popout: boolean; extRoots: any[]; dbOwner:string; syncRemote:string; syncBranch:string; syncSeconds:number; syncEnabled:boolean; syncRoots:string; syncExtensions:string; extCacheGb:number } = { defaultFolder: "", lastFolder: "", popout: false, extRoots: [], extCacheGb: 2,dbOwner:"",syncRemote:"origin",syncBranch:"",syncSeconds:60,syncEnabled:false,syncRoots:"",syncExtensions:"" };
+  preview: { path: string; fileName: string; edgeIds: Set<string>; saveFolder?: string; discovery?: { workflow: "document" | "define" | "structure" | "verify"; all: boolean } } | null = null; previews: Map<string, { path: string; fileName: string; edgeIds: Set<string>; saveFolder?: string; discovery?: { workflow: "document" | "define" | "structure" | "verify"; all: boolean } }> = new Map(); previewSeq = 0; previewSession=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,"0")).join(""); settings: { defaultFolder: string; lastFolder: string; popout: boolean; extRoots: any[]; dbOwner:string; syncRemote:string; syncBranch:string; syncSeconds:number; syncEnabled:boolean; syncRoots:string; syncExtensions:string; extCacheGb:number } = { defaultFolder: "", lastFolder: "", popout: false, extRoots: [], extCacheGb: 2,dbOwner:"",syncRemote:"origin",syncBranch:"",syncSeconds:60,syncEnabled:false,syncRoots:"",syncExtensions:"" };
   flowDb: any = null; flowDbTimer: any = null; rebuilding = false;
   author = ""; drawTimer: any = null; drawBusy: Set<string> = new Set(); drawQueue: Promise<void> = Promise.resolve();
 
@@ -1570,9 +1576,49 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
   /** Changes the scratch canvas file; a line that is not found leaves it as it is. */
   /** The preview the person is looking at: the open canvas when it is one of ours, else the newest. */
   targetPreview() { const t = this.canvasTarget(); return (t && this.previews.get(t.path)) || (this.preview && this.app.vault.getAbstractFileByPath(this.preview.path) ? this.preview : null); }
+  managedCanvasWorkspace():boolean{
+    const a=this.app.vault.adapter;
+    return typeof a.getBasePath==="function"&&WB.workspaceCoordination(require("fs"),require("path"),a.getBasePath()).managed();
+  }
+  assertSavedCanvasPath(rel:string){
+    if(!WB.documentSafeRelative(rel)||!rel.toLowerCase().endsWith(".canvas")||WB.canvasScratchPath(rel)||rel.normalize("NFKC").toLowerCase().startsWith("_ops/"))throw Error("Unsafe or private saved canvas destination");
+  }
+  async assertScratchCanvas(rel:string,creating=false){
+    if(!WB.documentSafeRelative(rel)||!WB.canvasScratchPath(rel)||(!creating&&!this.previews.has(rel)))throw Error("Preview belongs to another session; preserve it");
+    const prefix=WB.PREVIEW_DIR+"/Workbench Preview "+this.previewSession+"-";
+    if(!rel.startsWith(prefix)||!/^\d+\.canvas$/.test(rel.slice(prefix.length)))throw Error("Preview is not owned by this session");
+    const a=this.app.vault.adapter;
+    if(typeof a.getBasePath!=="function"){
+      if(await a.exists(".git")||await a.exists(".mdse-workspace.json")||await a.exists(".mdse/workspace-coordination.json"))throw Error("Managed scratch preview requires desktop inspection");
+      return;
+    }
+    const fs=require("fs"),p=require("path"),root=fs.realpathSync(a.getBasePath()),writer=WB.desktopEvidenceWriter(fs,p,root);
+    const coord=WB.workspaceCoordination(fs,p,root);
+    if(coord.requiresCoordination()){
+      // Scratch is not a governed write; require an existing, safe, ignored
+      // destination in the actual Git working tree, even during a journal hold.
+      const {runner}=this.makeGitRunner(),top=await runner.run(["--no-optional-locks","rev-parse","--show-toplevel"]);
+      if(top.code!==0||!WB.sameGitDirectory(fs,top.stdout.trimEnd(),root))throw Error("Scratch preview requires the actual Git working-tree root");
+      const ignored=await runner.run(["--no-optional-locks","check-ignore","--no-index","--",rel]),tracked=await runner.run(["--no-optional-locks","ls-files","--",rel]);
+      if(ignored.code!==0||tracked.code!==0||tracked.stdout.length)throw Error("Scratch preview must be ignored and untracked");
+      writer.checkDir(p.join(root,...WB.PREVIEW_DIR.split("/")));
+    }
+    // No native provider or directory flush is claimed for temporary previews.
+    let at=root;
+    for(const part of rel.split("/").slice(0,-1)){
+      writer.checkDir(at);
+      if(fs.readdirSync(at).some((n:string)=>n!==part&&n.normalize("NFKC").toLowerCase()===part.normalize("NFKC").toLowerCase()))throw Error("Scratch folder alias");
+      at=p.join(at,part);if(!fs.existsSync(at)){if(creating&&!coord.requiresCoordination())return;throw Error("Scratch folder unavailable");}
+      writer.checkDir(at);
+    }
+    const name=rel.split("/").at(-1)!,file=p.join(at,name);
+    if(fs.readdirSync(at).some((n:string)=>n!==name&&n.normalize("NFKC").toLowerCase()===name.normalize("NFKC").toLowerCase()))throw Error("Scratch file alias");
+    try{const st=fs.lstatSync(file,{bigint:true});if(creating||!st.isFile()||st.isSymbolicLink()||st.nlink!==1n||st.ino===0n)throw Error("Scratch file occupied or unsafe");}
+    catch(e:any){if(e?.code!=="ENOENT"||!creating)throw e;}
+  }
   async editPreview(fn: (text: string) => string | null, path?: string): Promise<void> {
-    const f = this.app.vault.getAbstractFileByPath(path ?? this.preview?.path ?? "");
-    if (f) await this.app.vault.process(f, (t: string) => fn(t) ?? t);
+    const rel=path??this.preview?.path??"",f=this.app.vault.getAbstractFileByPath(rel);
+    if(f){await this.assertScratchCanvas(rel);await this.app.vault.process(f,(t:string)=>fn(t)??t);}
   }
   /** The canvas file changed (Obsidian saves a moment after a line is drawn or a card is moved). Any line the Workbench did not draw is the person's. */
   previewChanged(path: string) {
@@ -2357,12 +2403,10 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
           ? JSON.stringify({ ...current, nodes: clean.nodes, edges: clean.edges }, null, 2) : null;
       });
     } else {
-      const file = this.app.vault.getAbstractFileByPath(path);
-      if (file) await this.coordinateWorkspace("canvas-edit",()=>this.app.vault.process(file, (raw: string) => {
-        const current = parseDoc(raw), clean = WB.clearDiscovery(current);
-        return clean.nodes.length !== current.nodes.length || clean.edges.length !== current.edges.length
-          ? JSON.stringify({ ...current, nodes: clean.nodes, edges: clean.edges }, null, 2) : raw;
-      }));
+      await this.editPreview((raw:string)=>{
+        const current=parseDoc(raw),clean=WB.clearDiscovery(current);
+        return clean.nodes.length!==current.nodes.length||clean.edges.length!==current.edges.length?JSON.stringify({...current,nodes:clean.nodes,edges:clean.edges},null,2):null;
+      },path);
     }
     return "Discover Related off. Temporary candidates removed; kept cards preserved.";
   }
@@ -2547,10 +2591,23 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
   }
   /** Changes a canvas file; an open canvas is saved first so a card the person just moved is not lost. */
   async editTarget(t: { path: string; leaf: any }, fn: (text: string) => string | null): Promise<void> {
-    await this.coordinateWorkspace("canvas-edit",async()=>{
-      try { await t.leaf?.view?.save?.(); } catch { /* an older canvas view without save */ }
+    if(WB.canvasScratchPath(t.path)){
+      await this.assertScratchCanvas(t.path);
+      try{await t.leaf?.view?.save?.();}catch{/* optional scratch autosave */}
+      await this.editPreview(fn,t.path);
+    }else await this.coordinateWorkspace("canvas-edit",async()=>{
+      this.assertSavedCanvasPath(t.path);
+      const managed=this.managedCanvasWorkspace();
+      if(managed&&!this.author)throw Error("Register an author code before editing a shared canvas");
+      // Obsidian's own autosave is outside MDSE's transaction. Capture its
+      // completed state as the baseline; never suppress a failed managed save.
+      try{await t.leaf?.view?.save?.();}catch(e){if(managed)throw e;}
       const f=this.app.vault.getAbstractFileByPath(t.path);
-      if(f)await this.app.vault.process(f,(x:string)=>fn(x)??x);
+      if(!f)throw Error("Canvas missing");
+      if(managed){
+        const before=await this.app.vault.read(f),after=fn(before);
+        if(after!==null&&after!==before)await this.runNoteTransaction("Edit canvas "+t.path,[{path:t.path,before,after}]);
+      }else await this.app.vault.process(f,(x:string)=>fn(x)??x);
     });
     this.apps.forEach((app: any) => app.reloadCanvasIncluded?.());
   }
@@ -2935,8 +2992,8 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     try{await WB.txExecute(adapter,{id,actor:identity?.actor??(this.author||"unknown"),context:summary,capability:target?"Guarded Obsidian edits; independent target byte/file/directory flush checks; no multi-file atomicity":"Obsidian process compare for replacement; guarded create/delete; no multi-file atomicity",at:new Date().toISOString()},writes,typeof vault.adapter.getBasePath==="function"?"hold":"guarded-compensation");}
     finally{
       // Re-read rather than assuming rollback succeeded or a failed write was untouched.
-      for(const w of writes){try{const t=await read(w.path);if(t===null)this.files.delete(w.path);else this.files.set(w.path,t);}catch{/* next rebuild reads disk */}}
-      this.laterRebuild(200);
+      for(const w of writes){if(!/\.md$/i.test(w.path))continue;try{const t=await read(w.path);if(t===null)this.files.delete(w.path);else this.files.set(w.path,t);}catch{/* next rebuild reads disk */}}
+      if(writes.some(w=>/\.md$/i.test(w.path)))this.laterRebuild(200);
     }
   }
   txQueue:Promise<unknown>=Promise.resolve();
@@ -3057,11 +3114,11 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     this.registerInterval(window.setInterval(() => { try { this.canvasSelection(); } catch { /* a canvas internal that moved must never break the plugin */ } }, 300));
     this.registerEvent(this.app.vault.on("modify", (f: any) => { if (f?.path && this.previews.has(f.path)) this.previewChanged(f.path); }));
     this.app.workspace.onLayoutReady(() => {
-      removePreview(this.app).catch(() => {});                                  // a stale preview from an earlier session
+      // Retain old scratch previews for explicit local cleanup; never sweep other sessions.
       this.app.workspace.detachLeavesOfType?.(OLD_VIEW);                          // the pre-0.6 main-window view
       for (const [ev, fn] of [["modify", (f: any) => this.track(f.path, f)], ["create", (f: any) => this.track(f.path, f)], ["delete", (f: any) => this.track(f.path, null)], ["rename", (f: any, old: string) => { this.track(old, null); this.track(f.path, f); }]] as Array<[string, (f: any, o?: any) => void]>)
         this.registerEvent(this.app.vault.on(ev, fn));
     });
   }
-  onunload() { this.indexRebuilder.close(); this.syncEpoch++;this.syncController?.stop();this.syncController=null;this.syncListeners.clear();clearTimeout(this.flowDbTimer); this.saveFlowDb().catch(() => {}); ++this.discoveryEpoch; clearTimeout(this.discoveryTimer); clearTimeout(this.rebuildTimer); clearTimeout(this.drawTimer); removePreview(this.app).catch(() => {}); }
+  onunload() { this.indexRebuilder.close(); this.syncEpoch++;this.syncController?.stop();this.syncController=null;this.syncListeners.clear();clearTimeout(this.flowDbTimer); this.saveFlowDb().catch(() => {}); ++this.discoveryEpoch; clearTimeout(this.discoveryTimer); clearTimeout(this.rebuildTimer); clearTimeout(this.drawTimer); }
 };

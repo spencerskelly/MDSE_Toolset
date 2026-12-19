@@ -1,6 +1,12 @@
 {
-  "version": "0.20.115",
+  "version": "0.20.116",
   "history": [
+    {
+      "version": "0.20.116",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Retain managed saved canvas changes and isolate scratch previews by session without automatic cleanup."
+    },
     {
       "version": "0.20.115",
       "date": "2026-12-18",
