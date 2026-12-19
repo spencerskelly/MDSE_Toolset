@@ -68,24 +68,43 @@ window.__app.vault.adapter.list = async (d) => ({ files: [...new Set([...Object.
 window.__mtimes = {};
 window.__app.vault.adapter.stat = async (p) => { const t = (window.__mtimes[p] ||= Date.now()); return { type: 'file', size: (window.__files[p] || '').length, mtime: t, ctime: t }; };
 window.__app.vault.adapter.getResourcePath = (p) => 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-// Synthetic legacy desktop filesystem reads for the shared evidence gate.
-// No production capability override and no fake durable write path.
+// Synthetic legacy desktop filesystem reads for the shared evidence gate
+// plus local-only staged DB operations. Deliberately no directory flush,
+// native provider or managed-write capability. Real filesystem tests cover
+// the local host separately; this fixture checks plugin integration.
 const root = '/synthetic-desktop-vault';
 window.__app.vault.adapter.getBasePath = () => root;
 const relative = p => { if (p === root) return ''; if (!p.startsWith(root + '/')) throw Error('outside fixture'); return p.slice(root.length+1); };
 const entries = () => [...new Set([...Object.keys(window.__dirs), ...Object.keys(window.__files), ...Object.keys(window.__notes), ...Object.keys(window.__bin || {})])];
 const value = p => window.__notes[p] ?? window.__files[p] ?? window.__bin?.[p];
 const asBytes = v => typeof v === 'string' ? new TextEncoder().encode(v) : new Uint8Array(v);
-const stat = p => {
+const failure = (code,p) => { const e=Error(code+' '+p);e.code=code;return e; };
+const identities = new Map(), fds = new Map();let nextInode=1, nextFd=10, tick=1;
+const identity = r => { if(!identities.has(r))identities.set(r,{ino:nextInode++,time:tick++});return identities.get(r); };
+const stat = (p,o) => {
  const r = relative(p), isDir = r === '' || r in window.__dirs, v = value(r);
- if (!isDir && v === undefined) { const e = Error('missing ' + r); e.code = 'ENOENT'; throw e; }
- return { isDirectory:()=>isDir, isFile:()=>!isDir, isSymbolicLink:()=>false, size:isDir?0:asBytes(v).length };
+ if (!isDir && v === undefined) throw failure('ENOENT',r);
+ const i=identity(r),num=n=>o?.bigint?BigInt(n):n;
+ return {isDirectory:()=>isDir,isFile:()=>!isDir,isSymbolicLink:()=>false,size:num(isDir?0:asBytes(v).length),nlink:num(1),dev:num(1),ino:num(i.ino),mtimeNs:num(i.time),ctimeNs:num(i.time)};
 };
+const dirname=p=>p.slice(0,p.lastIndexOf('/'))||'/';
+const localFile=r=>/^\.mdse\/(?:testbench\.db(?:\.mdse-pending-[a-f0-9-]+\.tmp)?|local-db-recovery\/testbench\/[a-f0-9]{64}\.db)$/.test(r);
+const localDir=r=>['.mdse','.mdse/local-db-recovery','.mdse/local-db-recovery/testbench'].includes(r);
+const getFd=fd=>{const f=fds.get(fd);if(!f)throw failure('EBADF',fd);return f;};
+const stored=(r,b)=>{(window.__bin ||= {})[r]=asBytes(b).slice().buffer;};
+window.__localDbOps=[];
 window.__hostModules = {
- path: {join:(...p)=>p.join('/').replace(/\/+/g,'/')},
+ path: {join:(...p)=>p.join('/').replace(/\/+/g,'/'),dirname,normalize:p=>p.replace(/\/+/g,'/'),isAbsolute:p=>p.startsWith('/'),relative:(from,to)=>{if(from!==root)throw Error('outside fixture');return relative(to);}},
  fs: {realpathSync:p=>p, lstatSync:stat,
       readdirSync:p=>{const r=relative(p),prefix=r?r+'/':'';return [...new Set(entries().filter(x=>x.startsWith(prefix)&&x!==r).map(x=>x.slice(prefix.length).split('/')[0]).filter(Boolean))];},
-      readFileSync:(p,encoding)=>{const r=relative(p),v=value(r);if(v===undefined)throw Error('missing '+r);return encoding==='utf8'?new TextDecoder().decode(asBytes(v)):asBytes(v);}}
+      readFileSync:(p,encoding)=>{const r=typeof p==='number'?getFd(p).r:relative(p),v=value(r);if(v===undefined)throw failure('ENOENT',r);return encoding==='utf8'?new TextDecoder().decode(asBytes(v)):asBytes(v).slice();},
+      mkdirSync:p=>{const r=relative(p);if(!localDir(r))throw Error('non-local mkdir refused');if(r in window.__dirs||value(r)!==undefined)throw failure('EEXIST',r);if(!stat(dirname(p)).isDirectory())throw Error('parent not directory');window.__dirs[r]=1;identity(r);},
+      openSync:(p,flag)=>{const r=relative(p);if(!localFile(r))throw Error('non-local file open refused');if(flag==='wx'){if(value(r)!==undefined||r in window.__dirs)throw failure('EEXIST',r);if(!stat(dirname(p)).isDirectory())throw Error('parent not directory');stored(r,new Uint8Array());identity(r);window.__localDbOps.push(['create',r]);}else if(flag!=='r'&&flag!=='r+')throw Error('unsupported open flag');else if(!stat(p).isFile())throw Error('not file');const fd=nextFd++;fds.set(fd,{r,flag});return fd;},
+      writeFileSync:(fd,b)=>{const f=getFd(fd);if(f.flag!=='wx')throw Error('fixture write must be exclusive');stored(f.r,b);identity(f.r).time=tick++;},
+      fstatSync:(fd,o)=>stat(root+'/'+getFd(fd).r,o),
+      fsyncSync:fd=>{const f=getFd(fd);window.__localDbOps.push(['flush',f.r]);},
+      closeSync:fd=>{getFd(fd);fds.delete(fd);},
+      renameSync:(a,b)=>{const x=relative(a),y=relative(b);if(!localFile(x)||!x.includes('.mdse-pending-')||y!=='.mdse/testbench.db'||value(x)===undefined||value(y)===undefined)throw Error('invalid local rename');stored(y,value(x));delete window.__bin[x];identities.set(y,identity(x));identities.delete(x);window.__localDbOps.push(['rename',y]);}}
 };
 const rb = window.__app.vault.adapter.readBinary;
 window.__app.vault.adapter.readBinary = async (p) => { if (p in window.__files) { const v = window.__files[p]; return typeof v === 'string' ? new TextEncoder().encode(v).buffer : v.buffer; } return rb(p); };
@@ -111,7 +130,8 @@ class TestbenchPlugin(unittest.TestCase):
             pg.evaluate(EXTRA)
             pg.evaluate("window.__files['.vault.yaml'] = 'author: skellyspencer'; window.__files['Inbox/scope-ch1.csv'] = 'Model,SYNTH\\nSample Interval,1e-06\\nTime,CH1\\n0,0.1\\n1e-06,3.3\\n'")
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
-            pg.wait_for_function("() => window.__plugin.ix && window.__plugin.db")
+            pg.wait_for_function("() => (window.__plugin.ix && window.__plugin.db) || window.__notices.some(n => n.includes('local database unavailable'))")
+            self.assertTrue(pg.evaluate("Boolean(window.__plugin.db)"), pg.evaluate("window.__notices"))
             pg.evaluate("window.__plugin.settings.inboxFolder = 'Inbox'; window.__plugin.settings.testedBy = 'Synthetic Tester'")
             pg.evaluate("window.__plugin.open()")
             pg.wait_for_selector(".mdtb >> text=Test cases (1)")
@@ -160,6 +180,8 @@ class TestbenchPlugin(unittest.TestCase):
             for k, v in notes.items():
                 self.assertEqual(pg.evaluate("p => window.__notes[p]", k), v, "Testbench never edits a model note")
             pg.wait_for_function("() => window.__bin && window.__bin['.mdse/testbench.db'] && window.__plugin.db.all(\"SELECT result FROM runs\").length === 1", timeout=15000)
+            pg.wait_for_function("() => window.__localDbOps.some(([op,p]) => op === 'rename' && p === '.mdse/testbench.db')", timeout=15000)
+            self.assertTrue(pg.evaluate("window.__localDbOps.some(([op,p]) => op === 'flush' && p.includes('.mdse-pending-'))"), "replacement staged and flushed before rename")
             self.assertEqual(pg.evaluate("window.__plugin.db.all('SELECT result, steps_pass, attachments FROM runs')"), [{"result": "Pass", "steps_pass": 2, "attachments": 2}])
             # back in Plan, the case shows its last result
             pg.get_by_role("button", name="Plan", exact=True).click()
@@ -194,7 +216,8 @@ class TestbenchPlugin(unittest.TestCase):
             pg.evaluate(FAKE); pg.evaluate(EXTRA)
             pg.evaluate("window.__files['.vault.yaml'] = 'author: skellyspencer'")
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
-            pg.wait_for_function("() => window.__plugin.ix && window.__plugin.db")
+            pg.wait_for_function("() => (window.__plugin.ix && window.__plugin.db) || window.__notices.some(n => n.includes('local database unavailable'))")
+            self.assertTrue(pg.evaluate("Boolean(window.__plugin.db)"), pg.evaluate("window.__notices"))
             # someone edits the file just before the plugin's write reaches it
             msg = pg.evaluate("""async () => {
               const v = window.__plugin.app.vault, proc = v.process.bind(v);
