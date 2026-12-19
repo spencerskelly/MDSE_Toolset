@@ -112,3 +112,28 @@ export function readPostMergeEvidence(text,expectedDigest,expected,preText,preDi
  ensure(sha(body)===expectedDigest&&canon({body,sha256:expectedDigest})===text,"Post-merge bytes or digest mismatch");
  return body;
 }
+
+// Exact endpoint-tree delta, not a claimed complete engineering area of effect.
+// Uses the same trusted read-only Git object boundary as merge reconciliation.
+export function inspectReleasedDelta(repo,base,merge,ecoPath){
+ ensure(oid(base)&&oid(merge)&&base!==merge&&typeof ecoPath==="string","Pinned released baseline and ECO path required");
+ const git=readHost(repo);
+ for(const x of [base,merge])ensure(git("cat-file","-t",x)==="commit","Expected commit");
+ git("merge-base","--is-ancestor",base,merge);
+ const raw=git("diff-tree","-r","--no-commit-id","--no-renames","--no-abbrev","--raw","-z",base,merge);
+ ensure(raw.endsWith("\0"),"Empty or incomplete release delta");
+ const rows=raw.slice(0,-1).split("\0");
+ ensure(rows.length%2===0&&rows.length<=2000,"Release delta exceeds supported inventory");
+ const changes=[];
+ for(let i=0;i<rows.length;i+=2){
+  const m=/^:([0-7]{6}) ([0-7]{6}) ([a-f0-9]{40}) ([a-f0-9]{40}) ([AMD])$/.exec(rows[i]);
+  ensure(m,"Unsupported release delta record");
+  const [,oldMode,newMode,oldOid,newOid,status]=m;
+  changes.push({path:rows[i+1],status,oldMode,newMode,oldOid,newOid});
+ }
+ const eco=changes.find(c=>c.path===ecoPath);
+ ensure(eco&&eco.newMode==="100644"&&oid(eco.newOid)&&eco.status!=="D","ECO note must be in the released delta");
+ const size=Number(git("cat-file","-s",eco.newOid));
+ ensure(Number.isSafeInteger(size)&&size>0&&size<=1024*1024&&git("cat-file","-t",eco.newOid)==="blob","Unsupported ECO note object");
+ return {changes,ecoText:git("cat-file","blob",eco.newOid)};
+}
