@@ -1,6 +1,6 @@
 # Candidate private release evidence contract
 
-Status: design for implementation; not release authority, production qualification, or a new vault schema. Traces GOV-027, GOV-038 and MDSE-PLM-004. Applies equally to GitHub and GitLab. No data from engineering vaults belongs in this public repository.
+Status: pre-merge record serialization implemented as a development candidate; remaining phases are design only; not release authority, production qualification, or a new vault schema. Traces GOV-027, GOV-038 and MDSE-PLM-004. Applies equally to GitHub and GitLab. No data from engineering vaults belongs in this public repository.
 
 ## Boundary
 
@@ -31,3 +31,7 @@ Post-merge reconciliation must hold stale review, project/host mismatch, changed
 5. Qualify both providers against real approved internal instances; negative tests for policy bypass, stale approvals, permission failure, concurrency and unavailable evidence. No production claim until these gates pass.
 
 No new policy granting approval, retention duration, storage backend, or supported merge strategy is established by this design. Those must be agreed and qualified separately. The existing publication guard continues to exclude private import receipts, transactions and synchronization records.
+
+## Implemented candidate: pre-merge record
+
+`scripts/release-evidence.mjs` builds and reads canonical, bounded schema-1 pre-merge observations from the existing normalized provider adapter results. It requires independent expected provider, host, project, observer, request, base and source-head binding; stores only allowlisted review/check or rule/pipeline observations; and validates exact retained bytes against a separately retained domain-separated digest. Duplicate keys, noncanonical encoding, invalid identities, mismatched heads, malformed provider evidence and authority flags are rejected. GitHub review commit IDs are observed, not certified; GitLab approval binding remains explicitly unattested. No API invocation, clock, storage, post-merge proof, release decision or authority is provided by this module. The host must supply the observation completion time and independently sourced binding; use a trusted archive for the expected digest. The module and synthetic tests are in the IT source package, not installed as a user-facing release action.

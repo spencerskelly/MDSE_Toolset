@@ -28,6 +28,7 @@ TOP = {
 DOCS = {
     "docs/DEVELOPMENT_WORKFLOW.md", "docs/IT_SETUP.md", "docs/PUBLIC_DATA_POLICY.md",
     "docs/RELEASE.md", "docs/VAULT_DATA_CONTRACT.md", "docs/VERSIONING.md",
+    "docs/RELEASE_EVIDENCE_CONTRACT.md",
     "docs/DOCUMENT_DISCOVERY_AND_LINKING.md", "docs/ENGINEERING_IMPORTS.md",
     "docs/GITLAB_WORKSPACE_SETUP.md", "docs/GITHUB_WORKSPACE_SETUP.md", "docs/TESTBENCH_LOCAL_RUNS.md",
     "docs/TOOLSET_DEPLOYMENT.md", "docs/TOOLSET_UPDATE.md",
@@ -58,6 +59,7 @@ REQUIRED = {
     "docs/distribution/README_IT_SOURCE.md", "docs/product-definition/03_Requirements.md",
     "governance/RULESET.md", "governance/register/rules-register.csv",
     "scripts/package-it-source.py", "scripts/check-public-data.py",
+    "scripts/release-evidence.mjs", "scripts/release-evidence.test.mjs", "docs/RELEASE_EVIDENCE_CONTRACT.md",
     "scripts/check-acceptance.mjs", "testing/acceptance/register.json",
     "testing/requirements.txt", "tools/importer/build.mjs", "tools/workbench/build.mjs",
     "tools/testbench/build.mjs", "tools/importer/dist/mdse_importer.html",
