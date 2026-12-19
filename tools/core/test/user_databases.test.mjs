@@ -74,3 +74,21 @@ test("wrong owner or empty existing shard blocks before retaining evidence",asyn
  await assert.rejects(userDbAppendTransaction(SQL,f.host,type,owner,{...meta,actor:"owner-b"},record(owner,meta.id)),/owner mismatch/);
  f.files.set(shard,new Uint8Array());await assert.rejects(f.execute(),/size limit/);assert.equal(f.events.length,0);
 });
+
+test("managed shard verifies baseline and intended bytes before terminal receipt",async()=>{
+ const f=txFixture();f.host.verifyTarget=async(p,b)=>{assert.deepEqual(f.files.get(p)??null,b);f.events.push("verify");};
+ await f.execute();
+ assert.deepEqual(f.events,["before.db","after.bin","prepared.json","verify","write","verify","verify","receipt.json"]);
+});
+test("managed shard verification failure leaves full retained images without receipt",async()=>{
+ const f=txFixture();let count=0;f.host.verifyTarget=async(p,b)=>{assert.deepEqual(f.files.get(p)??null,b);if(++count===3)throw Error("synthetic flush refusal");};
+ await assert.rejects(f.execute(),/completion receipt unavailable/);
+ assert.deepEqual(f.files.get(shard),f.files.get(journal+"/after.bin"));
+ assert.deepEqual(f.files.get(journal+"/before.db"),f.prior);
+ assert(f.records.has(journal+"/prepared.json"));assert(!f.records.has(journal+"/receipt.json"));
+});
+test("managed shard baseline verification refusal blocks primary write",async()=>{
+ const f=txFixture();f.host.verifyTarget=async()=>{throw Error("synthetic unsafe baseline");};
+ await assert.rejects(f.execute(),/held/);
+ assert.deepEqual(f.files.get(shard),f.prior);assert(!f.events.includes("write"));assert(!f.records.has(journal+"/receipt.json"));
+});

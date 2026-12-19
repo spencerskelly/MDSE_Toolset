@@ -111,6 +111,8 @@ export interface UserDbTransactionHost {
  retain(path:string,bytes:Uint8Array):Promise<void>;
  record(path:string,value:unknown):Promise<void>;
  compareWrite(path:string,before:Uint8Array|null,after:Uint8Array):Promise<void>;
+ /** Managed hosts independently verify actual on-disk target persistence. */
+ verifyTarget?(path:string,expected:Uint8Array|null):void|Promise<void>;
 }
 export const USER_DB_IMAGE_LIMIT=25*1024*1024;
 const userDbHash=(bytes:Uint8Array)=>new Sha256().update(bytes).hex();
@@ -133,13 +135,15 @@ export async function userDbAppendTransaction(SQL:SqlStatic,host:UserDbTransacti
   read:p=>host.read(p),equal:userDbEqual,
   compareWrite:async(p,e,n)=>{
    if(n===null)throw Error("Shared database deletion not permitted");
+   await host.verifyTarget?.(p,e);
    await host.compareWrite(p,e,new Uint8Array(n));
+   await host.verifyTarget?.(p,n);
   },
   prepare:async()=>{
    if(before!==null&&beforeArchive!==null&&beforeHash!==null)await retain(beforeArchive,before,beforeHash);
    await retain(afterArchive,after,afterHash);
    await host.record(journal+"/prepared.json",{meta,kind:"user-db-append-v1",path,owner,dataType:type,beforeHash,beforeArchive,beforeSize:before===null?null:before.length,afterHash,afterArchive,afterSize:after.length});
   },
-  finish:r=>host.record(journal+"/receipt.json",r)
+  finish:async r=>{if(r.state==="completed")await host.verifyTarget?.(path,after);await host.record(journal+"/receipt.json",r);}
  },meta,[{path,before,after}],"hold");
 }

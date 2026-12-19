@@ -6,6 +6,8 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ### Candidate toolset 0.20.118
 
+- Managed review-observation shards use exclusive creation or verified ignored sibling staging before replacement, independent target persistence checks before and after mutation and before receipt. Legacy readback-only paths remain unchanged.
+
 - Stage and file-flush local desktop database replacement before same-directory rename; recheck baseline, preserve failed staging and verify retained checkpoint bytes. No native directory durability claim. Legacy personal adapter and browser paths unchanged.
 - Importer 0.20.117, Workbench 0.17.76, Testbench 0.2.41; no vault schema change.
 

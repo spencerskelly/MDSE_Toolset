@@ -13,6 +13,7 @@ Review basis: source candidate ae6e1ab54e2d4ba89a228d86d04de497b4e384c6. Scope i
 | Workbench flow database / Testbench run database | Private draft or governed legacy local data | Desktop vault DB checkpoints use exclusive creation and file flush; primary replacement uses verified same-directory staging and baseline recheck. No parent directory flush claim; legacy personal/browser adapter unchanged. No change to shared gates. |
 | Workbench file cache | Rebuildable local cache | Verify scope and safe replacement; cache loss must not be treated as engineering record loss |
 | Legacy SharePoint local logs | Compatibility only | Existing local readback path does not establish shared durability. No new SharePoint enrollment |
+| Workbench publishReviewObservation | Governed per-owner shared binary | Managed exclusive creation or verified ignored sibling staging, retained full images and independent target checks before receipt. Legacy readback only. |
 | Other application / CLI / importer / external editor routes | Unreviewed here | Continue complete inventory and independent qualification; no blanket assurance |
 
 Do not bind native Windows provider based on this inventory. A filesystem flush is not proof of cross-host atomicity or power-loss behavior. Do not expand scratch operations into shared engineering records simply to reuse an existing transaction API. Saved canvas handling now excludes canvas files from the Markdown cache. Obsidian may independently autosave open canvases; standard-user desktop qualification remains required.
@@ -20,3 +21,5 @@ Do not bind native Windows provider based on this inventory. A filesystem flush 
 Candidate source tests cover generated-guide ownership; actual managed desktop integration and failure injection are still acceptance work.
 
 Local desktop database replacement preserves uncertain `.tmp` staging files for inspection; content-addressed checkpoints remain the recovery authority. No automatic reset or cleanup. Same-directory rename is not a cross-host compare-and-swap or power-loss proof.
+
+Managed observation shards remain append-only at the application layer. Existing owner checks and transaction metadata remain. Sibling staging is ignored/untracked and verified before rename; failure preserves evidence and does not authorize repair. This is not a cross-host CAS or a change to GitLab authentication.
