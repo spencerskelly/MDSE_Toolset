@@ -116,7 +116,7 @@ export function desktopEvidenceWriter(fs:WorkspaceFs,path:WorkspacePath,workspac
  // Existing target persistence is separate from evidence persistence. The
  // caller owns mutation, retained intent and workspace lease. This does not
  // load or authorize a provider, and does not assert power-loss qualification.
- function verifyTarget(relative:string,expected:string|null){
+ function verifyTarget(relative:string,expected:string|Uint8Array|null){
   if(typeof relative!=="string"||!relative||relative.includes("\\")||relative.startsWith("/"))throw Error("Unsafe desktop target path");
   const parts=relative.split("/");
   for(const name of parts){
@@ -146,7 +146,7 @@ export function desktopEvidenceWriter(fs:WorkspaceFs,path:WorkspacePath,workspac
    if(stat(file))throw Error("Desktop target appeared during verification");
    return;
   }
-  const bytes=new TextEncoder().encode(expected);
+  const bytes=typeof expected==="string"?new TextEncoder().encode(expected):new Uint8Array(expected);
   const safe=(s:import("node:fs").BigIntStats|null):s is import("node:fs").BigIntStats=>!!s&&s.isFile()&&!s.isSymbolicLink()&&s.ino!==0n&&s.nlink===1n&&s.size===BigInt(bytes.length);
   const same=(a:import("node:fs").BigIntStats,b:import("node:fs").BigIntStats|null)=>safe(a)&&safe(b)&&sameDir(a,b)&&a.size===b.size&&a.mtimeNs===b.mtimeNs&&a.ctimeNs===b.ctimeNs;
   const before=stat(file);
@@ -166,7 +166,14 @@ export function desktopEvidenceWriter(fs:WorkspaceFs,path:WorkspacePath,workspac
   }finally{fs.closeSync(fd);}
  }
  checkOne(root);
- return {root,flush,ensureChild,createExclusive,verifyTarget};
+ // A local continuity witness only: not a storage-server identity or trust
+ // attestation. Hold when a retry cannot establish the same local root.
+ function rootBinding(){
+  checkDir(root);
+  const st=seen.get(root)!;
+  return new Sha256().update(new TextEncoder().encode(JSON.stringify([root,String(st.dev),String(st.ino)]))).hex();
+ }
+ return {root,flush,ensureChild,createExclusive,verifyTarget,checkDir,rootBinding};
 }
 
 function coordinationStat(fs:WorkspaceFs,p:string){

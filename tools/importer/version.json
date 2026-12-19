@@ -1,6 +1,12 @@
 {
-  "version": "0.20.112",
+  "version": "0.20.113",
   "history": [
+    {
+      "version": "0.20.113",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Verify redline copy and export persistence using root-bound evidence infrastructure; hold changed or unbound destination retries."
+    },
     {
       "version": "0.20.112",
       "date": "2026-12-18",

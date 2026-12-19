@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.114
+
+- Verify redline working copy, export intent and destination file/directory persistence; bind retries to local destination identity and hold legacy unbound intents. No provider activation or automatic cleanup.
+- Importer 0.20.113, Workbench 0.17.72, Testbench 0.2.37; no vault schema change. Existing unbound export intents require review.
+
 ### Candidate toolset 0.20.113
 
 - Independently verify managed Workbench and Testbench text target bytes, file flush and directory flush before a completion receipt; preserve held intent on refusal. No native activation.

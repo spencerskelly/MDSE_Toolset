@@ -2097,17 +2097,19 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     const run=this.txQueue.then(guarded,guarded);this.txQueue=run.catch(()=>{});return run;
   }
   /** Bounded standalone pilot only. Shared managed workspace policy is unchanged. */
-  redlineFileHost(basePath:string){
-    const fs=require("fs"),path=require("path"),base=fs.realpathSync(basePath);
+  redlineFileHost(basePath:string,externalOutput=false){
+    const fs=require("fs"),path=require("path"),writer=WB.desktopEvidenceWriter(fs,path,basePath),base=writer.root;
+    const checkRoot=()=>{if(fs.realpathSync(basePath)!==base)throw Error("Redline root changed");writer.checkDir(base);};
+    const binding=()=>{checkRoot();return writer.rootBinding();};
     const locate=async(rel:string,parents=false):Promise<string|null>=>{
       if(!WB.documentSafeRelative(rel))throw Error("Unsafe redline path");
-      const parts=rel.split("/");let at=base;
+      checkRoot();const parts=rel.split("/");let at=base;
       for(let i=0;i<parts.length;i++){
-        const part=parts[i]!,names:string[]=await fs.promises.readdir(at);
+        writer.checkDir(at);const part=parts[i]!,names:string[]=await fs.promises.readdir(at);
         if(names.some(n=>n!==part&&n.normalize("NFKC").toLowerCase()===part.normalize("NFKC").toLowerCase()))throw Error("Case or Unicode alias: "+rel);
-        at=path.join(at,part);
-        try{const st=await fs.promises.lstat(at);if(st.isSymbolicLink()||(i<parts.length-1&&!st.isDirectory()))throw Error("Unsafe redline path: "+rel);}
-        catch(e:any){if(e?.code!=="ENOENT")throw e;if(i===parts.length-1)return at;if(!parents)return null;await fs.promises.mkdir(at,{mode:0o700});}
+        const parent=at;at=path.join(at,part);
+        try{const st=await fs.promises.lstat(at);if(st.isSymbolicLink()||(i<parts.length-1&&!st.isDirectory()))throw Error("Unsafe redline path: "+rel);if(i<parts.length-1)writer.checkDir(at);}
+        catch(e:any){if(e?.code!=="ENOENT")throw e;if(i===parts.length-1)return at;if(!parents)return null;writer.ensureChild(parent,part);}
       }
       return at;
     };
@@ -2119,16 +2121,30 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       if(!safe(st))throw Error("Unsafe or oversized redline file");
       const fd=await fs.promises.open(p,"r");
       try{const opened=await fd.stat({bigint:true});if(!same(st,opened))throw Error("File changed before read");const bytes=new Uint8Array(await fd.readFile());const after=await fd.stat({bigint:true}),live=await fs.promises.lstat(p,{bigint:true});
-        if(!same(opened,after)||!same(after,live)||BigInt(bytes.length)!==after.size)throw Error("File changed during read");return bytes;
+        checkRoot();writer.checkDir(path.dirname(p));if(!same(opened,after)||!same(after,live)||BigInt(bytes.length)!==after.size)throw Error("File changed during read");return bytes;
       }finally{await fd.close();}
     };
-    const create=async(rel:string,bytes:Uint8Array)=>{
-      if(!rel.startsWith("Redlines/")&&!/^_ops\/RedlineExports\/\d{17}[a-z-]{13}\.json$/.test(rel)&&!/^_ops\/Transactions\/TX-\d+-[a-f0-9]{16}\/(?:after\.bin|prepared\.json|receipt\.json)$/.test(rel))throw Error("Redline output outside allowed paths");
-      const p=await locate(rel,true);if(!p)throw Error("Redline destination unavailable");
-      const fd=await fs.promises.open(p,"wx",0o600);try{await fd.writeFile(bytes);await fd.sync();}finally{await fd.close();}
-      const actual=await read(rel);if(!actual||actual.length!==bytes.length||!actual.every((v,i)=>v===bytes[i]))throw Error("Redline output readback failed");
+    const verify=async(rel:string,bytes:Uint8Array)=>{
+      if(!WB.documentSafeRelative(rel)||bytes.length>WB.REDLINE_COPY_LIMIT)throw Error("Unsafe or oversized redline verification");
+      checkRoot();writer.verifyTarget(rel,bytes);
     };
-    return {locate,read,create};
+    const create=async(rel:string,bytes:Uint8Array)=>{
+      const allowed=externalOutput?rel.split("/").length===2&&/\.(pdf|png|jpe?g)$/i.test(rel):
+        rel.startsWith("Redlines/")||/^_ops\/RedlineExports\/\d{17}[a-z-]{13}\.json$/.test(rel)||/^_ops\/Transactions\/TX-\d+-[a-f0-9]{16}\/(?:after\.bin|prepared\.json|receipt\.json)$/.test(rel);
+      if(!allowed||!WB.documentSafeRelative(rel)||!bytes.length||bytes.length>WB.REDLINE_COPY_LIMIT)throw Error("Redline output outside allowed paths or size");
+      checkRoot();writer.flush(base);
+      const p=await locate(rel,true);if(!p)throw Error("Redline destination unavailable");
+      await writer.createExclusive(p,bytes);await verify(rel,bytes);
+    };
+    const list=async(rel:string):Promise<string[]>=>{
+      const dir=await locate(rel);if(!dir)return [];
+      try{writer.checkDir(dir);return await fs.promises.readdir(dir);}catch(e:any){if(e?.code==="ENOENT")return [];throw e;}
+    };
+    const stat=async(rel:string)=>{
+      const p=await locate(rel);if(!p)return null;
+      try{const st=await fs.promises.lstat(p);if(!st.isFile()||st.isSymbolicLink()||st.nlink!==1)throw Error("Unsafe redline file");checkRoot();writer.checkDir(path.dirname(p));return {size:st.size,mtime:st.mtimeMs};}catch(e:any){if(e?.code==="ENOENT")return null;throw e;}
+    };
+    return {locate,read,create,verify,list,stat,binding,preflight:()=>{checkRoot();writer.flush(base);}};
   }
   async confirmRedlineCopy(rec:any,ref:any,expectedNote:string){
     const a=this.app.vault.adapter;
@@ -2142,11 +2158,11 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       const identity={flowId:rec.flowId,guid:rec.guid,author:rec.author,at:rec.created},plan=WB.planRedlineCopy(rec.pick,expectedNote,ref,identity),files=this.redlineFileHost(root);
       const note=async(rel:string)=>{const file=this.app.vault.getAbstractFileByPath(rel);return file?.extension==="md"?await this.app.vault.read(file):null;};
       return coordination.run(this.author,"redline-copy",()=>WB.applyRedlineCopy({
-        note,readCopy:files.read,readSource:async(r:any)=>{const sourceRoot=this.extRootOf(r);if(!sourceRoot?.path)throw Error("Drawing root unavailable");return this.redlineFileHost(sourceRoot.path).read(r.file);},
+        note,readCopy:files.read,verifyCopy:files.verify,readSource:async(r:any)=>{const sourceRoot=this.extRootOf(r);if(!sourceRoot?.path)throw Error("Drawing root unavailable");return this.redlineFileHost(sourceRoot.path).read(r.file);},
         createCopy:async(rel:string,bytes:Uint8Array)=>{
           standalone();
           const id="TX-"+Date.now()+"-"+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,"0")).join("");
-          await WB.retainedBinaryCreate({read:files.read,create:files.create,retain:files.create,record:async(p:string,v:unknown)=>files.create(p,new TextEncoder().encode(JSON.stringify(v)))},{id,actor:rec.author,context:"Redline working copy "+rec.guid,capability:"Exclusive create, file flush and readback; no directory power-loss claim",at:new Date().toISOString()},rel,bytes);
+          await WB.retainedBinaryCreate({read:files.read,create:files.create,retain:files.create,record:async(p:string,v:unknown)=>files.create(p,new TextEncoder().encode(JSON.stringify(v)))},{id,actor:rec.author,context:"Redline working copy "+rec.guid,capability:"Exclusive create, exact bytes and file/directory flush checks; no power-loss qualification",at:new Date().toISOString()},rel,bytes);
         },
         link:async(p:any)=>{standalone();await this.runNoteTransaction("Link draft redline "+rec.guid,[{path:p.notePath,before:p.before,after:p.after}]);}
       },plan));
@@ -2182,15 +2198,13 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       if(/\.pdf$/i.test(wc.copyPath)){const pdfjs=await obsidian.loadPdfJs(),doc=await pdfjs.getDocument({data:copy.slice()}).promise,pages:any[]=[];
         try{for(let i=1;i<=doc.numPages;i++)pages.push({page:i,annots:await (await doc.getPage(i)).getAnnotations()});}finally{doc.destroy?.();}
         comments=WB.pdfCommentsOf(pages);}
-      const at=(rel:string)=>{const p=extAbs(dest.path,rel);if(!p)throw Error("Unsafe export path: "+rel);return p;};
+      const output=this.redlineFileHost(dest.path,true);
+      output.preflight();
       const host={
-        note:noteOf,readCopy:files.read,
-        readIntent:async(guid:string)=>{const raw=await files.read("_ops/RedlineExports/"+guid+".json");return raw===null?null:JSON.parse(new TextDecoder().decode(raw));},
+        note:noteOf,readCopy:files.read,verifyCopy:files.verify,destinationBinding:output.binding,
+        readIntent:async(guid:string)=>{const rel="_ops/RedlineExports/"+guid+".json",raw=await files.read(rel);if(raw===null)return null;await files.verify(rel,raw);return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));},
         createIntent:async(intent:any)=>{await files.create("_ops/RedlineExports/"+intent.guid+".json",new TextEncoder().encode(JSON.stringify(intent)));},
-        listDest:async(dir:string)=>{try{return await fs.promises.readdir(at(dir));}catch(e:any){if(e?.code==="ENOENT")return [];throw e;}},
-        createDest:async(file:string,bytes:Uint8Array)=>{const p=at(file);await fs.promises.mkdir(path.dirname(p),{recursive:true});const fd=await fs.promises.open(p,"wx");try{await fd.writeFile(bytes);await fd.sync();}finally{await fd.close();}},
-        readDest:async(file:string)=>{try{return new Uint8Array(await fs.promises.readFile(at(file)));}catch(e:any){if(e?.code==="ENOENT")return null;throw e;}},
-        statDest:async(file:string)=>{try{const st=await fs.promises.stat(at(file));return {size:st.size,mtime:st.mtimeMs};}catch{return null;}},
+        listDest:output.list,createDest:output.create,readDest:output.read,statDest:output.stat,verifyDest:output.verify,
         writeNote:async(p:string,b:string,af:string)=>{await this.runNoteTransaction("Export redline "+rec.guid,[{path:p,before:b,after:af}]);},
       };
       const r=await coordination.run(this.author,"redline-export",()=>WB.applyRedlineExport(host,rec.pick,before,rec.guid,{root:WB.REDLINE_EXPORT_ROOT,by:this.author,at:new Date().toISOString().slice(0,19),comments,expectedCopySha256:require("crypto").createHash("sha256").update(copy).digest("hex")}));

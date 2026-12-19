@@ -1,10 +1,10 @@
 {
   "schema": "mdse-windows-durability-inventory/1",
-  "status": "managed-text-target-verification-unbound",
+  "status": "redline-persistence-unbound",
   "sourceCommit": "93bf17197de57398b946e9c9ba1b9828c2683e38",
   "completeRouteAudit": false,
   "authorizesWrite": false,
-  "scope": "Selected source routes reviewed; 15 route groups. Not exhaustive across repository. Managed Workbench and Testbench text target verification implemented with default Node flush; native provider unbound. External redline export, binary capture, direct non-transaction writes and local draft/cache remain separate.",
+  "scope": "Selected source routes reviewed; 17 route groups. Managed text and redline persistence checks use default Node flush; native provider unbound. Binary capture, direct non-transaction writes and local draft/cache remain separate.",
   "routes": [
     {
       "id": "WD-01",
@@ -125,7 +125,23 @@
       "operation": "Managed text target pre/postimage and final persistence verification",
       "state": "shared-boundary-unbound",
       "action": "Check exact UTF-8 bytes, regular single-link file identity, flush file and ancestor directories, verify absent targets, refuse aliases and changed ancestors. No activation or power-loss qualification."
+    },
+    {
+      "id": "WD-16",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "redlineFileHost(basePath:string",
+      "operation": "Redline working copy and export intent",
+      "state": "shared-boundary-unbound",
+      "action": "Root-bound exclusive creation, binary identity/readback and file/ancestor directory flush; no deletion, no native binding."
+    },
+    {
+      "id": "WD-17",
+      "source": "tools/workbench/src/redlines.ts",
+      "anchor": "export async function applyRedlineExport",
+      "operation": "External redline destination persistence and retry",
+      "state": "shared-boundary-unbound",
+      "action": "Separate root-bound host; verify existing/new destination before note linkage; local continuity hash required on retry. Hold legacy or changed root. Actual storage/desktop qualification pending."
     }
   ],
-  "integrationBase": "2a964f4902d58de8c5a98c9ee9eddaf341581e5f"
+  "integrationBase": "9e6525bddb63bb320282dcb5ffb72ef39a17ab65"
 }

@@ -119,3 +119,16 @@ test("target flush refusal after a managed mutation leaves prepared intent witho
  assert.equal(prepared,true);assert.equal(finished,false);
  assert.equal(fs.readFileSync(file,"utf8"),"after");
 });
+
+test("binary persistence verification and root continuity refuse mismatched content and replaced root",async t=>{
+ const f=fixture(t),w=desktopEvidenceWriter(fs,path,f.root,f.provider);
+ const binding=w.rootBinding();assert.match(binding,/^[a-f0-9]{64}$/);
+ assert.equal(desktopEvidenceWriter(fs,path,f.root).rootBinding(),binding);
+ const bytes=new Uint8Array([0,255,3,128]);await w.createExclusive(path.join(f.root,"binary"),bytes);
+ w.verifyTarget("binary",bytes);
+ assert.throws(()=>w.verifyTarget("binary",new Uint8Array([0,255,3,129])),/byte mismatch/);
+ const other=fixture(t);assert.notEqual(desktopEvidenceWriter(fs,path,other.root).rootBinding(),binding);
+ const sub=w.ensureChild(f.root,"Nested");const nested=desktopEvidenceWriter(fs,path,sub);
+ fs.renameSync(sub,sub+"-old");fs.mkdirSync(sub);
+ assert.throws(()=>nested.rootBinding(),/directory identity changed/);
+});

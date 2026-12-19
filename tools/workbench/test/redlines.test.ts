@@ -13,7 +13,7 @@ const before=withExtRef(base,source);
 function fixture(){
  let note=before,copy:Uint8Array|null=null,creates=0,failLink=false,original=bytes;
  const plan=planRedlineCopy(notePath,before,source,flow);
- const host={note:async()=>note,readSource:async()=>original,readCopy:async()=>copy,createCopy:async(_p:string,b:Uint8Array)=>{assert.equal(copy,null);copy=b;creates++;},link:async(p:typeof plan)=>{if(failLink)throw Error("stale note");assert.equal(note,p.before);note=p.after;}};
+ const host={note:async()=>note,readSource:async()=>original,readCopy:async()=>copy,createCopy:async(_p:string,b:Uint8Array)=>{assert.equal(copy,null);copy=b;creates++;},verifyCopy:async(_p:string,b:Uint8Array)=>{assert.deepEqual(copy,b);},link:async(p:typeof plan)=>{if(failLink)throw Error("stale note");assert.equal(note,p.before);note=p.after;}};
  return {plan,host,get note(){return note;},get copy(){return copy;},get creates(){return creates;},editCopy:(b:Uint8Array)=>{copy=b;},changeSource:()=>{original=new TextEncoder().encode("%PDF-CHANGED");},failLink:()=>{failLink=true;}};
 }
 test("exact revision copies original bytes, embeds working copy and retains unchanged baseline",async()=>{
@@ -60,7 +60,8 @@ async function exported(o:{failReadBack?:boolean;noteChanges?:boolean}={}){
  let intent:any=null;
  const host={
   readIntent:async()=>intent,createIntent:async(v:any)=>{assert.equal(intent,null);intent=structuredClone(v);},
-  note:async()=>note,readCopy:async()=>copy,
+  note:async()=>note,readCopy:async()=>copy,verifyCopy:async(_p:string,b:Uint8Array)=>{assert.deepEqual(copy,b);},
+  destinationBinding:()=>"a".repeat(64),verifyDest:async(p:string,b:Uint8Array)=>{assert.deepEqual(dest.get(p),b);},
   listDest:async(dir:string)=>[...dest.keys()].filter(k=>k.startsWith(dir+"/")).map(k=>k.slice(dir.length+1)),
   createDest:async(file:string,b:Uint8Array)=>{if(dest.has(file))throw Error("exists");dest.set(file,b);},
   readDest:async(file:string)=>o.failReadBack&&dest.has(file)?new TextEncoder().encode("%PDF-other"):dest.get(file)??null,
@@ -127,4 +128,24 @@ test("concurrent export destination claimant is never overwritten or deleted",as
  await assert.rejects(x.run(),/claimed concurrently/);
  assert.deepEqual(x.dest.get("SYN-001/SYN-001 DWG A RL1.pdf"),claimed);
  assert.equal(x.note,x.f.note);assert.notEqual(x.copy,null);assert.equal(x.removed.length,0);
+});
+
+test("working copy persistence refusal preserves unlinked copy",async()=>{
+ const f=fixture();f.host.verifyCopy=async()=>{throw Error("flush refused");};
+ await assert.rejects(applyRedlineCopy(f.host,f.plan),/flush refused/);
+ assert.deepEqual(f.copy,bytes);assert.equal(f.note,before);
+});
+test("export persistence refusal leaves both files and retry rechecks pinned destination",async()=>{
+ const x=await exported();let checks=0;const verify=x.host.verifyDest;
+ x.host.verifyDest=async(p,b)=>{checks++;if(checks===1)throw Error("flush refused");await verify(p,b);};
+ await assert.rejects(x.run(),/flush refused/);
+ assert.equal(x.note,x.f.note);assert.equal(x.dest.size,1);assert.notEqual(x.copy,null);
+ const r=await x.run();assert.equal(r.file,"SYN-001/SYN-001 DWG A RL1.pdf");assert.equal(x.dest.size,1);assert.equal(checks,3);
+});
+test("changed or legacy unbound destination root holds a retry without new export",async()=>{
+ const x=await exported();x.host.verifyDest=async()=>{throw Error("flush refused");};
+ await assert.rejects(x.run(),/flush refused/);
+ x.host.destinationBinding=()=>"b".repeat(64);
+ await assert.rejects(x.run(),/destination root changed or unbound/);
+ assert.equal(x.dest.size,1);assert.equal(x.note,x.f.note);
 });

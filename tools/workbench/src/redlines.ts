@@ -63,6 +63,7 @@ export interface RedlineCopyHost {
  readSource(ref:ExtRef):Promise<Uint8Array|null>;
  readCopy(path:string):Promise<Uint8Array|null>;
  createCopy(path:string,bytes:Uint8Array):Promise<void>;
+ verifyCopy(path:string,bytes:Uint8Array):Promise<void>;
  link(plan:RedlineCopyPlan):Promise<void>;
 }
 export async function applyRedlineCopy(host:RedlineCopyHost,plan:RedlineCopyPlan){
@@ -72,6 +73,7 @@ export async function applyRedlineCopy(host:RedlineCopyHost,plan:RedlineCopyPlan
  if(plan.before===plan.after){
   if(!existing)throw Error("Linked redline copy is missing; preserve the association for review.");
   validateRedlineBytes(existing,plan.copyPath);
+  await host.verifyCopy(plan.copyPath,existing);
   return {path:plan.copyPath,reused:true};
  }
  if(existing!==null)throw Error("Redline destination already exists without this association; preserve it for review: "+plan.copyPath);
@@ -84,6 +86,7 @@ export async function applyRedlineCopy(host:RedlineCopyHost,plan:RedlineCopyPlan
  await host.createCopy(plan.copyPath,new Uint8Array(source));
  try{
   if(!await verifyDocumentBytes(await host.readCopy(plan.copyPath),plan.source))throw Error("Initial copy readback differs");
+  await host.verifyCopy(plan.copyPath,source);
   if(await host.note(plan.notePath)!==plan.before)throw Error("Revision note changed");
   await host.link(plan);
   if(await host.note(plan.notePath)!==plan.after)throw Error("Association readback differs");
@@ -137,12 +140,15 @@ export function redlineCompletedRef(note:string,guid:string):ExtRef|null{
  const r=records[0],refs=extRefsOf(note).map(x=>x.ref).filter(x=>x.root===r.exportRoot&&x.file===r.exportFile&&x.sha256===r.exportSha256&&x.flow===r.flowId);
  return refs.length===1?refs[0]!:null;
 }
-export interface RedlineExportIntent {schema:1;guid:string;targetUid:string;sourceSha256:string;copyPath:string;copySha256:string;root:string;file:string;size:number;by:string;at:string}
+export interface RedlineExportIntent {schema:1;destinationBinding:string;guid:string;targetUid:string;sourceSha256:string;copyPath:string;copySha256:string;root:string;file:string;size:number;by:string;at:string}
 export interface RedlineExportHost {
  readIntent(guid:string):Promise<RedlineExportIntent|null>;
  createIntent(intent:RedlineExportIntent):Promise<void>;
  note(path:string):Promise<string|null>;
  readCopy(path:string):Promise<Uint8Array|null>;
+ verifyCopy(path:string,bytes:Uint8Array):Promise<void>;
+ destinationBinding():string;
+ verifyDest(file:string,bytes:Uint8Array):Promise<void>;
  /** file names already in the destination folder for this part (relative to the redline root) */
  listDest(dir:string):Promise<string[]>;
  /** create a new file; must fail if it exists */
@@ -169,23 +175,32 @@ export async function applyRedlineExport(host:RedlineExportHost,notePath:string,
  const t=redlineTarget(before),rev=String(wc.record.sourceRevision??""),ext=wc.copyPath.slice(wc.copyPath.lastIndexOf(".")+1),dir=rlSafe(t.pn);
  const sha=redlineSha256(bytes);
  if(o.expectedCopySha256!==undefined&&sha!==o.expectedCopySha256)throw Error("Working copy changed after comment extraction; save and retry.");
+ const binding=host.destinationBinding();
+ if(!/^[a-f0-9]{64}$/.test(binding))throw Error("Invalid redline destination root identity");
+ await host.verifyCopy(wc.copyPath,bytes);
  const previous=await host.readIntent(guid);
- const intent:RedlineExportIntent=previous??{schema:1,guid,targetUid:t.uid,sourceSha256:r.sourceSha256,copyPath:wc.copyPath,copySha256:sha,root:o.root,file:redlineExportPath(t.pn,r.sourceKind??"drawing",rev,ext,await host.listDest(dir)),size:bytes.length,by:o.by,at:o.at};
+ if(previous&&previous.destinationBinding!==binding)throw Error("Prior export destination root changed or unbound; preserve for review.");
+ const intent:RedlineExportIntent=previous??{schema:1,destinationBinding:binding,guid,targetUid:t.uid,sourceSha256:r.sourceSha256,copyPath:wc.copyPath,copySha256:sha,root:o.root,file:redlineExportPath(t.pn,r.sourceKind??"drawing",rev,ext,await host.listDest(dir)),size:bytes.length,by:o.by,at:o.at};
  const file=intent.file;
  if(intent.schema!==1||intent.guid!==guid||intent.targetUid!==t.uid||intent.sourceSha256!==r.sourceSha256||intent.copyPath!==wc.copyPath||intent.copySha256!==sha||intent.size!==bytes.length||intent.root!==o.root||intent.by!==o.by||!documentSafeRelative(file)||!file.startsWith(dir+"/"))throw Error("Prior export intent conflicts with current redline; preserve both for review.");
  if(!previous)await host.createIntent(intent);
  const recorded=await host.readIntent(guid);
  if(JSON.stringify(recorded)!==JSON.stringify(intent))throw Error("Export intent readback differs; no destination write.");
+ if(host.destinationBinding()!==binding)throw Error("Export destination root changed; preserve intent.");
  const existing=await host.readDest(file);
  if(existing!==null&&!previous)throw Error("Export destination was claimed concurrently; preserve intent and files for review.");
  if(existing===null)await host.createDest(file,bytes);
  const back=await host.readDest(file);
  if(!back||back.length!==bytes.length||redlineSha256(back)!==sha)throw Error("The exported file does not read back the same; it is kept for review and the working copy stays: "+file);
- const st=await host.statDest(file);if(!st)throw Error("The exported file cannot be read: "+file);
+ await host.verifyDest(file,bytes);
+ const st=await host.statDest(file);if(!st||st.size!==bytes.length)throw Error("The exported file cannot be read: "+file);
  const plan=planRedlineExport(notePath,before,wc,{root:o.root,file,sha256:sha,size:bytes.length,mtime:Math.round(st.mtime),at:intent.at,by:intent.by,comments:o.comments});
  if(await host.note(notePath)!==before)throw Error("The note changed during export; the exported file is kept and the working copy stays: "+file);
  const latest=await host.readCopy(wc.copyPath);
  if(!latest||redlineSha256(latest)!==sha)throw Error("Working copy changed during export; both files retained for review: "+file);
+ await host.verifyCopy(wc.copyPath,bytes);
+ if(host.destinationBinding()!==binding)throw Error("Export destination root changed; preserve intent.");
+ await host.verifyDest(file,bytes); // retries must establish persistence too, not just matching bytes
  await host.writeNote(notePath,before,plan.after);
  if((await host.note(notePath))!==plan.after)throw Error("The note does not read back as written; the working copy stays: "+wc.copyPath);
  // Inkling and external writers do not participate in the workspace lease.
