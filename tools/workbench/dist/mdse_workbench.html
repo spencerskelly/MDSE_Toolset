@@ -1171,6 +1171,93 @@ function assertDirectoryDurability(fs            ,dir       ,provider           
   throw Error("Managed write blocked: directory durability unavailable ("+code+"). Read-only review remains available; no fallback write.");
  }
 }
+/** Root-bound directory and exclusive file creation for desktop evidence hosts.
+ * Callers still own authorization, operation scope, lease, and recovery records.
+ * Never install a provider from this helper. Trusted/cooperative filesystem only;
+ * path and readback checks are not a cross-process atomicity guarantee. */
+function desktopEvidenceWriter(fs            ,path              ,workspaceRoot       ,provider                         ){
+ const root=fs.realpathSync(workspaceRoot);
+ if(provider&&fs.realpathSync.native(provider.canonicalRoot)!==fs.realpathSync.native(root))throw Error("Desktop evidence provider root mismatch");
+                                          
+ const sameDir=(a            ,b            )=>a.dev===b.dev&&a.ino===b.ino;
+ const seen=new Map                    ();
+ function safeName(name       ){
+  if(!name||name==="."||name===".."||/[\\/<>:"|?*\x00-\x1f]/.test(name)||/[. ]$/.test(name))throw Error("Unsafe desktop evidence path component");
+ }
+ function exactName(parent       ,name       ){
+  safeName(name);
+  if(fs.readdirSync(parent).some(n=>n!==name&&n.normalize("NFKC").toLowerCase()===name.normalize("NFKC").toLowerCase()))throw Error("Desktop evidence path alias");
+ }
+ function checkOne(at       ){
+  const st=fs.lstatSync(at,{bigint:true});
+  if(!st.isDirectory()||st.isSymbolicLink()||st.ino===0n)throw Error("Unsafe desktop evidence directory");
+  const prior=seen.get(at);
+  if(prior&&!sameDir(prior,st))throw Error("Desktop evidence directory identity changed");
+  seen.set(at,{dev:st.dev,ino:st.ino});
+ }
+ function checkDir(dir       ){
+  if(!path.isAbsolute(dir)||path.normalize(dir)!==dir)throw Error("Desktop evidence requires canonical absolute paths");
+  const rel=path.relative(root,dir);
+  if(path.isAbsolute(rel)||rel===".."||rel.startsWith(".."+path.sep))throw Error("Desktop evidence path outside root");
+  if(provider&&fs.realpathSync.native(provider.canonicalRoot)!==fs.realpathSync.native(root))throw Error("Desktop evidence provider root mismatch");
+  checkOne(root);
+  let at=root;
+  if(rel)for(const name of rel.split(path.sep)){
+   exactName(at,name);at=path.join(at,name);checkOne(at);
+  }
+  // On case-insensitive hosts, path.relative can ignore a case change; require
+  // the actual canonical spelling used by this writer, not an alternative alias.
+  if(at!==dir)throw Error("Desktop evidence directory alias");
+ }
+ function flush(dir       ){
+  checkDir(dir);assertDirectoryDurability(fs,dir,provider);checkDir(dir);
+ }
+ function ensureChild(parent       ,name       ){
+  checkDir(parent);exactName(parent,name);
+  const child=path.join(parent,name);
+  let exists=true;
+  try{fs.lstatSync(child);}catch(e){if((e                         ).code!=="ENOENT")throw e;exists=false;}
+  if(!exists){
+   flush(parent);
+   fs.mkdirSync(child,{mode:0o700}); // competing creation is held, never adopted
+   checkOne(child);
+   flush(parent);
+   provider?.registerCreatedDirectory(child);
+  }
+  flush(child);
+  return child;
+ }
+ async function createExclusive(file       ,content                  ){
+  const bytes=typeof content==="string"?new TextEncoder().encode(content):new Uint8Array(content);
+  const parent=path.dirname(file),name=path.basename(file);
+  checkDir(parent);exactName(parent,name);
+  if(path.join(parent,name)!==file)throw Error("Noncanonical desktop evidence destination");
+  flush(parent);
+  const fd=await fs.promises.open(file,"wx+",0o600);
+  const safeFile=(s                              )=>s.isFile()&&!s.isSymbolicLink()&&s.ino!==0n&&s.nlink===1n&&s.size===BigInt(bytes.length);
+  const sameFile=(a                              ,b                              )=>safeFile(a)&&safeFile(b)&&sameDir(a,b)&&a.size===b.size&&a.mtimeNs===b.mtimeNs&&a.ctimeNs===b.ctimeNs;
+  let identity                              ;
+  try{
+   await fd.writeFile(bytes);await fd.sync();
+   identity=await fd.stat({bigint:true});
+   if(!safeFile(identity)||!sameFile(identity,await fs.promises.lstat(file,{bigint:true})))throw Error("Desktop evidence file identity changed");
+   const chunk=new Uint8Array(Math.min(bytes.length,64*1024));
+   for(let offset=0;offset<bytes.length;){
+    const {bytesRead}=await fd.read(chunk,0,Math.min(chunk.length,bytes.length-offset),offset);
+    if(!bytesRead||!chunk.subarray(0,bytesRead).every((v,i)=>v===bytes[offset+i]))throw Error("Desktop evidence byte readback failed");
+    offset+=bytesRead;
+   }
+   if(!sameFile(identity,await fd.stat({bigint:true})))throw Error("Desktop evidence changed during readback");
+  }finally{await fd.close();}
+  // Refusal here preserves the created bytes. The parent operation must record
+  // an uncertain outcome; never delete or synthesize success after a failed flush.
+  flush(parent);exactName(parent,name);
+  if(!sameFile(identity ,await fs.promises.lstat(file,{bigint:true})))throw Error("Desktop evidence changed after directory flush");
+ }
+ checkOne(root);
+ return {root,flush,ensureChild,createExclusive};
+}
+
 function coordinationStat(fs            ,p       ){
  try{return fs.lstatSync(p);}catch(e){if((e                         ).code==="ENOENT")return null;throw e;}
 }
@@ -19513,7 +19600,7 @@ function mountPanel(root             , host           , opt                     
   };
 }
 
-return { personalProfileUid, readPersonalDesktop, mountChangeResolution, loadChangeItems, planResolution, resolutionRecord, localLogsMode, localTransactionRoot, localLogCreate, readWithLocalLogs, mountWorkbench, mountPanel, WORKFLOW_ENTRY_LENS, QUICK_TEMPLATES, quickTemplatesFor, quickTemplate, planPlainNote, NUMBER_POLICY_PATH, NUMBER_REGISTER_PATH, DEFAULT_NUMBER_POLICY, parseNumberPolicy, renderNumberPolicy, parseNumberRegister, renderNumberRegister, nextPartNumberFromFiles, nextEcoNumberFromFiles, usedNumbers, newNumberIdentity, auditNumbers, withNumberRegister, voidNumbers, nextPartNumber, ecoDateNumber, nextEcoNumber, planCreateNumberedPart, planCreateUnnumberedPart, planCreateNumberedEco, planReplacePart, planPartLifecycle, contextLinkChoices, previewContextLinks, planAddElement, memberConnectionCanvas, LENSES, LENS_PROFILE, lensHasCanvas, lensHasTable, defaultSpec, STYLE, readZip, readFileList, readDirHandle, buildIndex, buildIndexAsync, createIndexRebuilder, toCanvas, pickCanvas, buildWithLimit, canvasLimitMessage, canvasLimitDefault, parseCanvasLimit, CANVAS_WARN_AT, CANVAS_LIMIT_MAX, addToCanvas, updateIncludedCanvas, cardNotePath, discoveryBoundary, discoveryOverlay, clearDiscovery, keepDiscoveryCandidates, dismissDiscoveryCandidates, isDiscoveryNode, structureCanvas, addChildren, autoLayout, refreshCanvas, toggleCard, cardAction, internalCanvas, uniqueCanvas, inheritedMembers, INHERIT_FROM, PREVIEW_DIR, PREVIEW_PATH, SAVED_DIR, PROFILES, edAuthor, edgeRefOfId, cdEdgeIds, cdDrawnLines, cdChoices, cdWhyNot, cdOtherWay, cdDropLine, cdLabelLine, planAddRelationship, edDiff, DEFAULT_CATEGORY_RULES, CATEGORY_RULES_PATH, parseCategoryRules, renderCategoryRules, bomTypeOfCategory, openWorkbenchDb, rebuildFlowIndex, saveDraft, loadDraft, removeDraft, unsavedDrafts, allFlowDrafts, inspectFlowDraft, restoreFlowDraft, currentFlow, listLocalDbCheckpoints, inspectLocalDbCheckpoint, openFlowsOn, awaitingApproval, base64Bytes, saveDbFile, localDbRecoveryRoot, localDbSnapshots, renderLocalDbRecovery, WB_DB_PATH, renderGuide, guidePath, guideNeedsWrite, isIndexedPath, isGovernedText, EXT_BLOCK, EXT_KINDS, EXT_HEADING, EXT_FILE_TYPES, DEFAULT_EXT_ROOTS, parseExtBlock, extRefsOf, findExtFiles, planAddExtRef, planAddExtRefs, planRemoveExtRef, extTargetOf, matchDocumentToPart, drawingRevisionMatches, isRedlineName, planCurrentDrawing, planRedlineCopy, applyRedlineCopy, redlineOpenPath, redlineWorkingCopies, redlineExportPath, applyRedlineExport, REDLINE_EXPORT_ROOT, REDLINE_COPY_LIMIT, prepareManagedDocument, applyManagedDocument, inspectDocumentOperations, fingerprintDocumentInventory, documentDuplicateGroups, documentSafeRelative, inspectAttachmentPayloads, createAttachmentPayloads, verifyDocumentBytes, MANAGED_DOCUMENT_ROOT, MANAGED_DOCUMENT_LIMIT, transactionEvidenceStore, assertApplicationWriteReady, inspectWorkspaceJournalHolds, assertWorkspaceJournalReady, retainedBinaryCreate, txExecute, SyncGate, SyncController, workspaceCoordination, assertDirectoryDurability, sameGitDirectory, gitReadAdapter, collaborationReview, parseCollaborationPolicy, publicationPathAllowed, compareConflict, operationRecovery, engineeringResolution, validateResolutionWorkspace, parseImportPackage, verifyImportTarget, importPackageHash, reconcileImportEvidence, importRowCounts, inspectImportHistory, reviewImportHistory, reconcileImportIntent, prepareImportRecovery, reviewImportParentRecovery, importSnapshotPath, validateImportReview, projectImportCoverage, mountImportReview, mountCollaborationPanel, mountWorkspacePanel, mountEngineeringWorkQueue, engineeringWorkQueue, mountEngineeringHandoff, buildEngineeringHandoff, publicationReader, Sha256, workspaceVaultUid, inspectWorkspaceEnrollmentJournal, USER_DB_ROOT, userDbOwner, userDbPath, userDbAppend, userDbAppendTransaction, userDbQuery, extCheck, skippedName, scanExtTree, extViewPlan, extCacheEvict, extPageLink, extLinkTarget, pdfCommentsOf, planCommentSection };
+return { personalProfileUid, readPersonalDesktop, mountChangeResolution, loadChangeItems, planResolution, resolutionRecord, localLogsMode, localTransactionRoot, localLogCreate, readWithLocalLogs, mountWorkbench, mountPanel, WORKFLOW_ENTRY_LENS, QUICK_TEMPLATES, quickTemplatesFor, quickTemplate, planPlainNote, NUMBER_POLICY_PATH, NUMBER_REGISTER_PATH, DEFAULT_NUMBER_POLICY, parseNumberPolicy, renderNumberPolicy, parseNumberRegister, renderNumberRegister, nextPartNumberFromFiles, nextEcoNumberFromFiles, usedNumbers, newNumberIdentity, auditNumbers, withNumberRegister, voidNumbers, nextPartNumber, ecoDateNumber, nextEcoNumber, planCreateNumberedPart, planCreateUnnumberedPart, planCreateNumberedEco, planReplacePart, planPartLifecycle, contextLinkChoices, previewContextLinks, planAddElement, memberConnectionCanvas, LENSES, LENS_PROFILE, lensHasCanvas, lensHasTable, defaultSpec, STYLE, readZip, readFileList, readDirHandle, buildIndex, buildIndexAsync, createIndexRebuilder, toCanvas, pickCanvas, buildWithLimit, canvasLimitMessage, canvasLimitDefault, parseCanvasLimit, CANVAS_WARN_AT, CANVAS_LIMIT_MAX, addToCanvas, updateIncludedCanvas, cardNotePath, discoveryBoundary, discoveryOverlay, clearDiscovery, keepDiscoveryCandidates, dismissDiscoveryCandidates, isDiscoveryNode, structureCanvas, addChildren, autoLayout, refreshCanvas, toggleCard, cardAction, internalCanvas, uniqueCanvas, inheritedMembers, INHERIT_FROM, PREVIEW_DIR, PREVIEW_PATH, SAVED_DIR, PROFILES, edAuthor, edgeRefOfId, cdEdgeIds, cdDrawnLines, cdChoices, cdWhyNot, cdOtherWay, cdDropLine, cdLabelLine, planAddRelationship, edDiff, DEFAULT_CATEGORY_RULES, CATEGORY_RULES_PATH, parseCategoryRules, renderCategoryRules, bomTypeOfCategory, openWorkbenchDb, rebuildFlowIndex, saveDraft, loadDraft, removeDraft, unsavedDrafts, allFlowDrafts, inspectFlowDraft, restoreFlowDraft, currentFlow, listLocalDbCheckpoints, inspectLocalDbCheckpoint, openFlowsOn, awaitingApproval, base64Bytes, saveDbFile, localDbRecoveryRoot, localDbSnapshots, renderLocalDbRecovery, WB_DB_PATH, renderGuide, guidePath, guideNeedsWrite, isIndexedPath, isGovernedText, EXT_BLOCK, EXT_KINDS, EXT_HEADING, EXT_FILE_TYPES, DEFAULT_EXT_ROOTS, parseExtBlock, extRefsOf, findExtFiles, planAddExtRef, planAddExtRefs, planRemoveExtRef, extTargetOf, matchDocumentToPart, drawingRevisionMatches, isRedlineName, planCurrentDrawing, planRedlineCopy, applyRedlineCopy, redlineOpenPath, redlineWorkingCopies, redlineExportPath, applyRedlineExport, REDLINE_EXPORT_ROOT, REDLINE_COPY_LIMIT, prepareManagedDocument, applyManagedDocument, inspectDocumentOperations, fingerprintDocumentInventory, documentDuplicateGroups, documentSafeRelative, inspectAttachmentPayloads, createAttachmentPayloads, verifyDocumentBytes, MANAGED_DOCUMENT_ROOT, MANAGED_DOCUMENT_LIMIT, transactionEvidenceStore, assertApplicationWriteReady, inspectWorkspaceJournalHolds, assertWorkspaceJournalReady, retainedBinaryCreate, txExecute, SyncGate, SyncController, workspaceCoordination, assertDirectoryDurability, desktopEvidenceWriter, sameGitDirectory, gitReadAdapter, collaborationReview, parseCollaborationPolicy, publicationPathAllowed, compareConflict, operationRecovery, engineeringResolution, validateResolutionWorkspace, parseImportPackage, verifyImportTarget, importPackageHash, reconcileImportEvidence, importRowCounts, inspectImportHistory, reviewImportHistory, reconcileImportIntent, prepareImportRecovery, reviewImportParentRecovery, importSnapshotPath, validateImportReview, projectImportCoverage, mountImportReview, mountCollaborationPanel, mountWorkspacePanel, mountEngineeringWorkQueue, engineeringWorkQueue, mountEngineeringHandoff, buildEngineeringHandoff, publicationReader, Sha256, workspaceVaultUid, inspectWorkspaceEnrollmentJournal, USER_DB_ROOT, userDbOwner, userDbPath, userDbAppend, userDbAppendTransaction, userDbQuery, extCheck, skippedName, scanExtTree, extViewPlan, extCacheEvict, extPageLink, extLinkTarget, pdfCommentsOf, planCommentSection };
 })();
 </script>
 <script>
