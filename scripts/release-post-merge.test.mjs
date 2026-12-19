@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {execFileSync} from "node:child_process";
+import {buildPreMergeEvidence} from "./release-evidence.mjs";
+import {reconcileMergeCommit,observePostMerge} from "./release-post-merge.mjs";
+
+function repoFixture(t,{alterTree=false,advance=false,changeBase=false}={}){
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),"mdse-post-merge-"));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const git=(...args)=>execFileSync("git",["-C",root,...args],{encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();
+ const write=(p,s)=>fs.writeFileSync(path.join(root,p),s);
+ git("init","-b","main");git("config","user.name","Synthetic");git("config","user.email","synthetic@example.test");git("config","commit.gpgsign","false");git("config","core.autocrlf","false");
+ write("model.md","base\n");git("add",".");git("commit","-m","base");const base=git("rev-parse","HEAD");
+ git("checkout","-b","eco/synthetic");write("model.md","reviewed\n");git("add",".");git("commit","-m","source");const source=git("rev-parse","HEAD");
+ git("checkout","main");
+ if(changeBase){write("other.md","new base\n");git("add",".");git("commit","-m","different base");}
+ git("merge","--no-ff","--no-commit",source);
+ if(alterTree){write("model.md","unreviewed\n");git("add",".");}
+ git("commit","-m","merge");const merge=git("rev-parse","HEAD");
+ if(advance){write("later.md","later\n");git("add",".");git("commit","-m","later");}
+ const tip=git("rev-parse","HEAD");
+ return {root,git,base,source,merge,tip};
+}
+function providerFixture(f,provider="github"){
+ const g=provider==="github",host=provider+".example.test",projectId=123,requestId=11,observerId=7;
+ const config=g?{schema:1,provider,host,repository:"engineering/vault",repositoryId:projectId}:{schema:1,provider,host,projectId};
+ const expected={provider,host,projectId,observerId,requestId,baseline:f.base,sourceHead:f.source};
+ const identity={schema:1,provider,host,projectId,userId:observerId,baseline:f.base,authorizesWrite:false,authorizesMerge:false};
+ const common={schema:1,provider,host,projectId,status:"observations-match",baseline:f.base,sourceHead:f.source,sourceBranch:"eco/synthetic",authorId:8,authorizesWrite:false,authorizesMerge:false};
+ const approval=g?{...common,number:requestId,reviews:[{id:12,userId:9,commit:f.source}],checks:[{name:"Synthetic",id:13,appId:14}]}:{...common,iid:requestId,pipelineId:13,approvalBoundToExactSha:false,rules:[{id:14,required:1,approvers:[9]}]};
+ const pre=buildPreMergeEvidence(expected,identity,approval,"2026-12-19T12:00:00.000Z");
+ const p=g?"repos/engineering/vault":"projects/123",url="https://"+host+"/engineering/vault",authors=[{userId:7,code:"engineera----",previousCodes:[],active:true}];
+ const endpoint=p+(g?"/pulls/":"/merge_requests/")+requestId;
+ const merged=g?{number:11,state:"closed",merged:true,head:{repo:{id:123},ref:"eco/synthetic",sha:f.source},base:{repo:{id:123},ref:"main"},user:{id:8,type:"User"},merged_by:{id:9,type:"User"},merge_commit_sha:f.merge,merged_at:"2026-12-19T12:01:00Z"}:{iid:11,state:"merged",source_project_id:123,target_project_id:123,target_branch:"main",source_branch:"eco/synthetic",sha:f.source,diff_refs:{head_sha:f.source,base_sha:f.base},author:{id:8},squash:false,squash_commit_sha:null,merge_user:{id:9,state:"active",bot:false},merge_commit_sha:f.merge,merged_at:"2026-12-19T12:01:00.000Z"};
+ const entries=g?{[p]:{id:123,full_name:"engineering/vault",html_url:url,private:true,visibility:"private",archived:false,disabled:false,default_branch:"main",permissions:{push:true}},user:{id:7,type:"User",login:"synthetic"},[p+"/branches/main"]:{name:"main",protected:true,commit:{sha:f.tip}},[p+"/contents/.mdse-github-identities.json?ref="+f.tip]:JSON.stringify({schema:1,instance:host,repositoryId:123,authors})}:{[p]:{id:123,web_url:url,path_with_namespace:"engineering/vault",visibility:"private",archived:false,default_branch:"main",permissions:{project_access:{access_level:30}}},user:{id:7,state:"active",bot:false,username:"synthetic"},[p+"/repository/branches/main"]:{name:"main",protected:true,commit:{id:f.tip}},[p+"/repository/files/.mdse-gitlab-identities.json/raw?ref="+f.tip]:JSON.stringify({schema:1,instance:host,projectId:123,authors})};
+ const api=async key=>{if(key===endpoint)return structuredClone(merged);if(!(key in entries))throw Error("Unavailable synthetic endpoint");return structuredClone(entries[key]);};
+ const args={config,api,expected,preText:pre.text,preDigest:pre.sha256,repo:f.root,strategy:"merge-commit",clock:()=>"2026-12-19T12:02:00.000Z"};
+ return {args,merged,entries,endpoint,api};
+}
+test("exact merge tree and parents verified; later protected commits allowed without reading worktree",t=>{
+ const f=repoFixture(t,{advance:true});fs.writeFileSync(path.join(f.root,"model.md"),"uncommitted");
+ const p=reconcileMergeCommit(f.root,f.base,f.source,f.merge,f.tip);
+ assert.equal(p.reviewedTree,p.mergedTree);assert.equal(p.firstParent,f.base);assert.equal(p.secondParent,f.source);
+ assert.equal(fs.readFileSync(path.join(f.root,"model.md"),"utf8"),"uncommitted");
+});
+test("altered merged tree and changed base are rejected",t=>{
+ const a=repoFixture(t,{alterTree:true}),b=repoFixture(t,{changeBase:true});
+ assert.throws(()=>reconcileMergeCommit(a.root,a.base,a.source,a.merge,a.tip),/Merged tree/);
+ assert.throws(()=>reconcileMergeCommit(b.root,b.base,b.source,b.merge,b.tip),/Merge parents/);
+ assert.throws(()=>reconcileMergeCommit(a.root,a.base,a.source,a.merge,a.source));
+});
+test("both provider adapters reconcile matching merged request without authorizing release",async t=>{
+ const f=repoFixture(t,{advance:true});
+ for(const provider of ["github","gitlab"]){
+  const {args}=providerFixture(f,provider),r=await observePostMerge(args),{body,sha256}=JSON.parse(r.text);
+  assert.equal(sha256,r.sha256);assert.equal(body.preMergeSha256,args.preDigest);assert.equal(body.binding.provider,provider);
+  assert.equal(body.mergeCommit,f.merge);assert.equal(body.protectedTip,f.tip);assert.equal(body.authorizesRelease,false);assert.equal(body.authorizesMerge,false);assert.equal(body.exactApprovedShaAttested,false);
+  assert.deepEqual(r,await observePostMerge(args));
+ }
+});
+test("unmerged, stale source, wrong project, unsupported strategies and invalid time hold",async t=>{
+ const f=repoFixture(t);
+ for(const provider of ["github","gitlab"]){
+  const g=provider==="github",q=providerFixture(f,provider);
+  await assert.rejects(observePostMerge({...q.args,strategy:"squash"}),/strategy/);
+  await assert.rejects(observePostMerge({...q.args,clock:()=>"2026-12-19T11:00:00.000Z"}),/timestamps/);
+  const old=q.merged.state;q.merged.state="open";await assert.rejects(observePostMerge(q.args));q.merged.state=old;
+  if(g)q.merged.head.sha=f.base;else q.merged.sha=f.base;
+  await assert.rejects(observePostMerge(q.args));
+ }
+});
+test("changed provider observations and tampered pre-merge evidence hold",async t=>{
+ const f=repoFixture(t),q=providerFixture(f);
+ await assert.rejects(observePostMerge({...q.args,preText:q.args.preText+"\n"}));
+ let n=0;
+ const api=async key=>{const r=await q.api(key);if(key===q.endpoint&&++n===2)r.merged_by.id=10;return r;};
+ await assert.rejects(observePostMerge({...q.args,api}),/changed during observation/);
+});
+test("protected tip must include the merge, and untrusted Git replacement refs hold",t=>{
+ const f=repoFixture(t);assert.throws(()=>reconcileMergeCommit(f.root,f.base,f.source,f.merge,f.source),/protected first-parent/);
+ f.git("replace",f.source,f.base);
+ assert.throws(()=>reconcileMergeCommit(f.root,f.base,f.source,f.merge,f.tip),/Replacement refs/);
+});
