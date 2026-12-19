@@ -104,7 +104,7 @@ class WorkbenchPlugin(unittest.TestCase):
         ISSUE = "10_Model/Issue Bad pin.md"
         notes[ISSUE] = "---\ntype: Issue\nid: ISS-1\nuid: uISS1\nstatus: Open\n---\n# Bad pin\n\n> [!flagNote] Check pin\n> Source: review.\n"
         errors = []
-        PREVIEW = "99_System/22_Views/Workbench Preview 1.canvas"
+        OLD_PREVIEW = "99_System/22_Views/Workbench Preview 1.canvas"
         with sync_playwright() as pw:
             b = pw.chromium.launch(executable_path="/opt/pw-browsers/chromium" if pathlib.Path("/opt/pw-browsers/chromium").is_file() else None)
             pg = b.new_page(viewport={"width": 1300, "height": 850})
@@ -114,9 +114,12 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.set_content("<body></body>")
             pg.evaluate("n => { window.__notes = n; }", notes)
             pg.evaluate(FAKE)
-            pg.evaluate("p => { window.__files[p] = '{}'; window.__dirs['99_System/22_Views'] = 1; }", PREVIEW)
+            pg.evaluate("p => { window.__files[p] = '{}'; window.__dirs['99_System/22_Views'] = 1; }", OLD_PREVIEW)
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
-            pg.wait_for_function("p => !(p in window.__files)", arg=PREVIEW)
+            self.assertEqual(pg.evaluate("p => window.__files[p]", OLD_PREVIEW), "{}", "startup never sweeps another session")
+            result = pg.evaluate("async p => { try { await window.__plugin.editTarget({path:p,leaf:null}, () => 'changed'); return 'unexpected success'; } catch(e) { return e.message; } }", OLD_PREVIEW)
+            self.assertIn("another session", result)
+            self.assertEqual(pg.evaluate("p => window.__files[p]", OLD_PREVIEW), "{}")
             self.assertEqual(pg.evaluate("window.__detached"), "mdse-workbench", "old main-window view retired")
             cmds = set(pg.evaluate("Object.keys(window.__cmds)"))
             self.assertTrue({"open", "refresh", "show-note", "table", "canvas", "save-canvas"} <= cmds, cmds)
@@ -161,9 +164,12 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.click("button:has-text('Canvas in main window')")
             pg.wait_for_selector("text=/not saved/")
             pg.click("button:has-text('Canvas in main window')")
-            try: pg.wait_for_function("() => Object.keys(window.__files).length === 2", timeout=3000)
-            except Exception: print("FILES", pg.evaluate("Object.keys(window.__files)"), pg.evaluate("window.__notices"))
-            self.assertEqual(sorted(pg.evaluate("Object.keys(window.__files)")), [PREVIEW, PREVIEW.replace("1.canvas", "2.canvas")])
+            pg.wait_for_function("() => window.__plugin.previews.size === 2")
+            paths = pg.evaluate("[...window.__plugin.previews.keys()]")
+            session = pg.evaluate("window.__plugin.previewSession")
+            PREVIEW = f"99_System/22_Views/Workbench Preview {session}-1.canvas"
+            self.assertEqual(paths, [PREVIEW, PREVIEW.replace("-1.canvas", "-2.canvas")])
+            self.assertEqual(sorted(pg.evaluate("Object.keys(window.__files)")), sorted([OLD_PREVIEW, *paths]))
             doc = json.loads(pg.evaluate("p => window.__files[p]", PREVIEW))
             self.assertTrue(any(n["type"] == "text" and n["text"].startswith("**[[" + PCE_PATH[:-3] + "|") for n in doc["nodes"]))
             self.assertTrue(all(w[0] == "main" for w in pg.evaluate("window.__opened")), "never opened in the sidebar")
@@ -175,7 +181,8 @@ class WorkbenchPlugin(unittest.TestCase):
             self.assertEqual(choices[0], "99_System/23_Saved_Views")
             self.assertNotIn("99_System/22_Views", choices)
             pg.evaluate("window.__modal.close(); window.__modal.onChooseItem('00 Product Definition/MHE')")
-            pg.wait_for_function("Object.keys(window.__files).length >= 2")
+            pg.wait_for_function("Object.keys(window.__files).some(p => p.startsWith('00 Product Definition/MHE/') && p.endsWith('.canvas'))")
+            pg.wait_for_function("window.__data?.lastFolder === '00 Product Definition/MHE'")
             n_files = pg.evaluate("Object.keys(window.__files).length")
             pg.evaluate("(window.__sv = window.__plugin.saveWithPicker(), 0)")
             pg.evaluate("window.__modal.close(); window.__modal.onChooseItem('00 Product Definition/MHE')")
@@ -213,7 +220,8 @@ class WorkbenchPlugin(unittest.TestCase):
             self.assertIn("Issue notes only", err)
 
             pg.evaluate("window.__plugin.onunload()")
-            pg.wait_for_function("p => !(p in window.__files)", arg=PREVIEW)
+            self.assertTrue(pg.evaluate("ps => ps.every(p => p in window.__files)", [OLD_PREVIEW, *paths]), "unload retains previews for explicit cleanup")
+            self.assertEqual(pg.evaluate("p => window.__files[p]", OLD_PREVIEW), "{}")
             b.close()
         self.assertEqual(errors, [])
 
@@ -239,7 +247,7 @@ class WorkbenchPlugin(unittest.TestCase):
             }""")
             self.assertIsNotNone(pair)
             origin, neighbor, label = pair
-            canvas = "99_System/22_Views/Membership.canvas"
+            canvas = "99_System/23_Saved_Views/Membership.canvas"
             pg.evaluate("""a => {
                 const [origin,neighbor,path] = a;
                 window.__files[path] = JSON.stringify({nodes:[
@@ -363,7 +371,7 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.wait_for_selector("text=No model note selected")
             pg.evaluate("""p => {
                 const [origin, neighbor, unrelated] = p;
-                const cp = '99_System/22_Views/Discovery test.canvas';
+                const cp = '99_System/22_Views/Workbench Preview '+window.__plugin.previewSession+'-'+(++window.__plugin.previewSeq)+'.canvas';
                 window.__files[cp] = JSON.stringify({
                     nodes: [
                         {id:'file1',type:'file',file:origin,x:0,y:0,width:280,height:120},
@@ -756,7 +764,6 @@ class WorkbenchPlugin(unittest.TestCase):
     def test_a_line_drawn_on_the_canvas_becomes_a_relationship_through_the_dropdown(self):
         notes = {f"10_Model/{p.name}": p.read_text() for p in FIX.glob("*.md") if p.name != "README.md"}
         errors = []
-        PREVIEW = "99_System/22_Views/Workbench Preview 1.canvas"
         A, B = "10_Model/Controller.md", "10_Model/Power Module.md"
         with sync_playwright() as pw:
             b = pw.chromium.launch(executable_path="/opt/pw-browsers/chromium" if pathlib.Path("/opt/pw-browsers/chromium").is_file() else None)
@@ -774,7 +781,8 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.evaluate("p => window.__ev['file-open']({ path: p, extension: 'md' })", "10_Model/Charger.md")
             pg.wait_for_selector("header >> text=Charger")
             pg.evaluate("(window.__oc = window.__plugin.openCanvas('structure', {}), 0)")
-            pg.wait_for_function("p => p in window.__files", arg=PREVIEW)
+            pg.wait_for_function("window.__plugin.preview?.path in window.__files")
+            PREVIEW = pg.evaluate("window.__plugin.preview.path")
 
             def draw(edge_id, a, b_):
                 """What Obsidian writes when the person drags a line between two cards (its own random id)."""
@@ -827,7 +835,8 @@ class WorkbenchPlugin(unittest.TestCase):
             self.assertRegex(pg.inner_text("body"), r"[1-9]\d* ticked")
             pg.click("button:has-text('New canvas')")
             pg.wait_for_selector("text=/Canvas preview opened/")
-            PREVIEW = PREVIEW.replace("1.canvas", "2.canvas")   # D-0140: a new view is a new canvas
+            pg.wait_for_function("p => window.__plugin.preview?.path !== p && window.__plugin.preview?.path in window.__files", arg=PREVIEW)
+            PREVIEW = pg.evaluate("window.__plugin.preview.path")
             picked = json.loads(pg.evaluate("p => window.__files[p]", PREVIEW))
             self.assertTrue(any(n["type"] == "text" and n["text"].startswith("**[[" + A[:-3] + "|") for n in picked["nodes"]), "the ticked note is on the canvas")
             self.assertTrue(any(n["type"] == "group" and n.get("label") for n in picked["nodes"]), "boxed by type")
@@ -836,7 +845,8 @@ class WorkbenchPlugin(unittest.TestCase):
             # a card chosen on the canvas becomes the selected note, and its related notes can be added to the canvas (D-0082)
             T, title = pg.evaluate("""() => { const ix = window.__plugin.ix, e = ix.edges.find((x) => x.to && !x.reverse && x.from !== x.to); return [e.to, ix.notes.get(e.to).title]; }""")
             pg.evaluate("p => window.__plugin.openPickCanvas([p], '', false, false, true)", T)
-            PREVIEW = PREVIEW.replace("2.canvas", "3.canvas")
+            pg.wait_for_function("p => window.__plugin.preview?.path !== p && window.__plugin.preview?.path in window.__files", arg=PREVIEW)
+            PREVIEW = pg.evaluate("window.__plugin.preview.path")
             pg.wait_for_function("p => JSON.parse(window.__files[p]).nodes.length === 1", arg=PREVIEW)
             pg.evaluate("""p => { window.__app.workspace.activeLeaf = { view: { getViewType: () => 'canvas', canvas: { selection: new Set([{ getData: () => ({ type: 'text', text: '**[[' + p.slice(0, -3) + '|x]]**' }) }]) } } }; document.dispatchEvent(new Event('pointerup')); }""", T)
             pg.wait_for_selector(f"header >> text={title}")
@@ -878,9 +888,10 @@ class WorkbenchPlugin(unittest.TestCase):
                 pg.wait_for_selector("text=/Added \\d+ note|already on the canvas/")
             # a canvas of this view (D-0088): complete BOM and direct parts
             for label in ("Canvas: complete BOM", "Canvas: direct parts"):
+                previous = pg.evaluate("window.__plugin.preview?.path")
                 pg.click(f"button:has-text('{label}')")
-                pg.wait_for_function("() => Object.keys(window.__files).some((x) => /Workbench Preview \\d+\\.canvas$/.test(x))", timeout=4000)
-                doc = pg.evaluate("() => { const k = Object.keys(window.__files).filter((x) => /Workbench Preview \\d+\\.canvas$/.test(x)).sort((a, b) => parseInt(a.match(/(\\d+)\\.canvas/)[1]) - parseInt(b.match(/(\\d+)\\.canvas/)[1])); return JSON.parse(window.__files[k[k.length - 1]]); }")
+                pg.wait_for_function("p => window.__plugin.preview?.path !== p && window.__plugin.preview?.path in window.__files", arg=previous, timeout=4000)
+                doc = pg.evaluate("JSON.parse(window.__files[window.__plugin.preview.path])")
                 self.assertTrue(all(e["fromSide"] == "bottom" and e["toSide"] == "top" for e in doc["edges"]), label)
                 pg.wait_for_selector("button:has-text('Canvas: direct parts')")
             # the canvas open in the main window is the one added to, and nothing on it moves (D-0089)

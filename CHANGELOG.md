@@ -6,6 +6,8 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ### Candidate toolset 0.20.117
 
+- Correct browser integration oracle for session-owned preview paths, explicit cleanup and saved-canvas scope; assert foreign preview edits are refused and old previews survive startup/unload.
+
 - Retain managed saved canvas creation and edits as text transactions with independent persistence verification; allow reviewed saved canvas recovery without model-index pollution. Use session-owned ignored scratch preview paths and stop automatic preview deletion. No native activation.
 - Importer 0.20.116, Workbench 0.17.75, Testbench 0.2.40; no vault schema change.
 

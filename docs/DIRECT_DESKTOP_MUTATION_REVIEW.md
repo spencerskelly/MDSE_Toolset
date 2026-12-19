@@ -18,3 +18,7 @@ Review basis: source candidate ae6e1ab54e2d4ba89a228d86d04de497b4e384c6. Scope i
 Do not bind native Windows provider based on this inventory. A filesystem flush is not proof of cross-host atomicity or power-loss behavior. Do not expand scratch operations into shared engineering records simply to reuse an existing transaction API. Saved canvas handling now excludes canvas files from the Markdown cache. Obsidian may independently autosave open canvases; standard-user desktop qualification remains required.
 
 Candidate source tests cover generated-guide ownership; actual managed desktop integration and failure injection are still acceptance work.
+
+## Browser regression correction (0.20.117)
+
+Development run 50450313354 rejected the candidate after four canvas integration failures. Existing tests assumed startup/unload swept old previews, used fixed preview names, or placed arbitrary editable canvases inside the scratch-only folder. Update the browser oracle to verify session-specific names, retention and refusal of foreign previews, use the saved-view folder for ordinary canvases, and use a current-session identity for synthetic discovery. Preserve all relationship, discovery, canvas inclusion, save and undo assertions. No relaxation of ownership or publication gates. Retest before publishing runtime; real Obsidian qualification remains separate.
