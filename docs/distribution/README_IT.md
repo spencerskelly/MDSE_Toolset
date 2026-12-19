@@ -104,3 +104,7 @@ Windows native durability limitations can block Apply. Do not bypass the guard, 
 Before allowing real engineering work: verify exact package/version; test clean and upgraded vaults; test two independent accounts/clones, renamed/inactive identity, direct-main denial, self-review denial, stale-review reset, CI enforcement and branch collisions; confirm supported offline import/export, reviewed import, drawing revision/hash, redline and Testbench recovery; validate local draft isolation, backups and restore on actual Windows desktops. Record results with source and artifact hashes. Engineering release owner must explicitly authorize deployment. Until identity integration is complete, do not claim user attribution is enforced in the desktop plugins.
 
 Record support incidents privately with package version/source commit, OS, operation, journal status and error. Never send credentials or proprietary engineering files to the public toolset repository.
+
+### Candidate server-side publication inspection
+
+The source package now includes `scripts/validate-vault-publication.mjs`, a read-only pinned-commit validator for path scope and selected identity invariants. See `docs/GITLAB_WORKSPACE_SETUP.md` in the source package. Install and pin the validator outside the untrusted merge request repository; keep the independent policy and report private. Passing these checks is not production release approval. Full receipt, lifecycle, ledger and effective server enforcement remain open.
