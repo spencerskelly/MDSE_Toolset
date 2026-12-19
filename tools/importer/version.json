@@ -1,6 +1,12 @@
 {
-  "version": "0.20.117",
+  "version": "0.20.118",
   "history": [
+    {
+      "version": "0.20.118",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Serialize and verify personal settings writes in Workbench and Testbench; hold stale or uncertain saves without changing identity or storage location."
+    },
     {
       "version": "0.20.117",
       "date": "2026-12-18",

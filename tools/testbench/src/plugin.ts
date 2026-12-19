@@ -119,15 +119,30 @@ module.exports = class MdseTestbench extends obsidian.Plugin {
     const live=await this.loadPersonalContext();
     if(!this.personal||live.uid!==this.personal.uid||live.uid&&(!live.author||live.author!==this.author))throw Error("SharePoint identity missing or changed; restart Obsidian after review");
   }
+  private settingsSession:any=null;
+  private settingsFile="";
   async readPersonalSettings(file:string){
-    if(!this.personal?.uid)return (await this.loadData())??{};
-    if(!this.personal.state)return {};
-    const a=this.personalAdapter();return await a.exists(file)?JSON.parse(await a.read(file)):{};
+    if(this.settingsSession)throw Error("Personal settings already loaded");
+    const expectedFile="testbench-settings.json";
+    if(file!==expectedFile)throw Error("Unexpected personal settings file");
+    const read=async()=>{
+      if(!this.personal?.uid)return await this.loadData();
+      if(!this.personal.state)return null;
+      const a=this.personalAdapter();return await a.exists(file)?JSON.parse(await a.read(file)):null;
+    };
+    const write=async(value:Record<string,unknown>)=>{
+      if(!this.personal?.uid){await this.saveData(value);return;}
+      await this.personalAdapter().write(file,JSON.stringify(value,null,2)+"\n");
+    };
+    this.settingsSession=await TB.personalSettingsSession({read,write,verifyContext:()=>this.verifyPersonalContext()});
+    this.settingsFile=file;
+    return this.settingsSession.initial;
   }
   async writePersonalSettings(file:string,value:any){
-    await this.verifyPersonalContext();
-    if(!this.personal?.uid){await this.saveData(value);return;}
-    await this.personalAdapter().write(file,JSON.stringify(value,null,2)+"\n");
+    try{
+      if(!this.settingsSession||file!==this.settingsFile)throw Error("Personal settings not initialized");
+      await this.settingsSession.save(value);
+    }catch(e){new obsidian.Notice("MDSE: personal settings not saved. "+(e instanceof Error?e.message:String(e)),15000);throw e;}
   }
   async onload() {
     await this.initPersonalContext();

@@ -1692,15 +1692,30 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     if(this.personal&&live.uid&&!live.author)throw Error("No registered SharePoint author is selected on this PC. Press Ctrl+P, run 'Select my registered SharePoint author', then restart Obsidian. Nothing was written.");
     if(!this.personal||live.uid!==this.personal.uid||live.uid&&live.author!==this.author)throw Error("SharePoint identity changed since Obsidian started, or could not be read. Restart Obsidian; if this repeats, review the vault's SharePoint setup. Nothing was written.");
   }
+  private settingsSession:any=null;
+  private settingsFile="";
   async readPersonalSettings(file:string){
-    if(!this.personal?.uid)return (await this.loadData())??{};
-    if(!this.personal.state)return {};
-    const a=this.personalAdapter();return await a.exists(file)?JSON.parse(await a.read(file)):{};
+    if(this.settingsSession)throw Error("Personal settings already loaded");
+    const expectedFile="workbench-settings.json";
+    if(file!==expectedFile)throw Error("Unexpected personal settings file");
+    const read=async()=>{
+      if(!this.personal?.uid)return await this.loadData();
+      if(!this.personal.state)return null;
+      const a=this.personalAdapter();return await a.exists(file)?JSON.parse(await a.read(file)):null;
+    };
+    const write=async(value:Record<string,unknown>)=>{
+      if(!this.personal?.uid){await this.saveData(value);return;}
+      await this.personalAdapter().write(file,JSON.stringify(value,null,2)+"\n");
+    };
+    this.settingsSession=await WB.personalSettingsSession({read,write,verifyContext:()=>this.verifyPersonalContext()});
+    this.settingsFile=file;
+    return this.settingsSession.initial;
   }
   async writePersonalSettings(file:string,value:any){
-    await this.verifyPersonalContext();
-    if(!this.personal?.uid){await this.saveData(value);return;}
-    await this.personalAdapter().write(file,JSON.stringify(value,null,2)+"\n");
+    try{
+      if(!this.settingsSession||file!==this.settingsFile)throw Error("Personal settings not initialized");
+      await this.settingsSession.save(value);
+    }catch(e){new obsidian.Notice("MDSE: personal settings not saved. "+(e instanceof Error?e.message:String(e)),15000);throw e;}
   }
   async saveSettings() { if(this.personal?.uid)this.settings.dbOwner=this.author;await this.writePersonalSettings("workbench-settings.json",this.settings); }
 

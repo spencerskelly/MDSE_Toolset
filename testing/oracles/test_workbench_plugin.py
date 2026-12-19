@@ -189,6 +189,13 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.wait_for_function("n => Object.keys(window.__files).length > n", arg=n_files)
             self.assertTrue(any(k.endswith("(2).canvas") for k in pg.evaluate("Object.keys(window.__files)")))
             self.assertEqual(pg.evaluate("window.__data.lastFolder"), "00 Product Definition/MHE")
+            # Personal settings remain at the existing Obsidian storage location.
+            # External edits must never be overwritten by a stale session.
+            pg.evaluate("window.__data = {...window.__data, externalMarker:'keep'}")
+            outcome = pg.evaluate("async () => { try { await window.__plugin.saveSettings(); return 'saved'; } catch(e) { return e.message; } }")
+            self.assertIn("changed since load", outcome)
+            self.assertEqual(pg.evaluate("window.__data.externalMarker"), "keep")
+
             # cancel: nothing written
             pg.evaluate("(window.__sv = window.__plugin.saveWithPicker(), 0)")
             pg.evaluate("window.__modal.close()")

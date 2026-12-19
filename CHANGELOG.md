@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.119
+
+- Serialize personal settings writes and snapshot mutable UI values before queueing; verify loaded baseline and identity before writes, compare readback, preserve unknown top-level fields and hold uncertain sessions. Keep existing Obsidian/legacy storage and JSON format. No identity or native durability claim.
+- Importer 0.20.118, Workbench 0.17.77, Testbench 0.2.42; no vault schema change.
+
 ### Candidate toolset 0.20.118
 
 - Complete Testbench synthetic path API with POSIX separator required for nested checkpoint directory identity checks; report local save errors directly during lifecycle testing.

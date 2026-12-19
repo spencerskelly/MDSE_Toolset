@@ -1,10 +1,10 @@
 {
   "schema": "mdse-windows-durability-inventory/1",
-  "status": "local-and-shared-db-staging-unqualified",
+  "status": "personal-settings-readback-unqualified",
   "sourceCommit": "93bf17197de57398b946e9c9ba1b9828c2683e38",
   "completeRouteAudit": false,
   "authorizesWrite": false,
-  "scope": "Selected source routes reviewed; 23 route groups. Managed writes remain fail-closed without directory durability capability. Local desktop DB staged replacement and file flush are not directory or power-loss qualification; managed shard writes verify target persistence; personal settings/cache and external writers remain separate.",
+  "scope": "Selected source routes reviewed; 24 route groups. Managed writes remain fail-closed without directory durability capability. Local desktop DB staged replacement and file flush are not directory or power-loss qualification; managed shard writes verify target persistence; personal settings serialized/readback only; cache and external writers remain separate.",
   "routes": [
     {
       "id": "WD-01",
@@ -189,6 +189,14 @@
       "operation": "Managed review-observation shard append",
       "state": "shared-boundary-unbound",
       "action": "Retain complete images; verify actual baseline; exclusive create or ignored/untracked sibling staging and verified rename; verify target and absence of staging before receipt. Legacy unchanged; actual desktop qualification pending."
+    },
+    {
+      "id": "WD-24",
+      "source": "tools/core/src/personal_settings.ts",
+      "anchor": "export async function personalSettingsSession(",
+      "operation": "Workbench and Testbench personal settings",
+      "state": "local-readback-only",
+      "action": "Serialize, snapshot, compare baseline, verify identity and readback; hold uncertain session. Existing storage format and host preserved; no atomic replacement or native durability claim."
     }
   ],
   "integrationBase": "7d7d9b816709087e7558453a592bdab9775ea7b2"
