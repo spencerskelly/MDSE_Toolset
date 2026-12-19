@@ -23,3 +23,5 @@ GitHub notification preferences are personal settings; this process reduces redu
 
 
 For a specific native provider investigation, use an immutable `investigation/windows-provider/<milestone>` branch. This runs only the current-source synthetic Windows/Node-API/Core/lease/private-stage and pinned Electron experiment, with a read-only token and detached temporary worktree. It does not run the known failing production Windows suite on each development push, replace native qualification, publish any provider to operational packages, or authorize installation. Historical frozen provider experiments remain in full qualification until current-source evidence is reviewed.
+
+When adding a helper referenced by the Obsidian shell, check its explicit runtime API export list as part of the same source change (Workbench build.mjs WB API, Testbench equivalent). Run the existing shell export-coverage test before a coherent push wherever a local checkout is available. A failed API check is a genuine development failure; do not waive it or publish stale generated code. Correct it within the same unreleased component version.
