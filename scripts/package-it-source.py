@@ -63,6 +63,7 @@ REQUIRED = {
     "scripts/release-post-merge.mjs", "scripts/release-post-merge.test.mjs",
     "scripts/release-archive.mjs", "scripts/release-archive.test.mjs",
     "scripts/release-disposition.mjs", "scripts/release-erp-review.mjs",
+    "scripts/release-impact-review.mjs", "scripts/release-impact-review.test.mjs",
     "scripts/check-acceptance.mjs", "testing/acceptance/register.json",
     "testing/requirements.txt", "tools/importer/build.mjs", "tools/workbench/build.mjs",
     "tools/testbench/build.mjs", "tools/importer/dist/mdse_importer.html",

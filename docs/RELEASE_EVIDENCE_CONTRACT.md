@@ -61,3 +61,7 @@ The ERP review module derives a private review inventory from the independently 
 ### Legacy ECO editor boundary
 
 The existing shipped ECO editor still contains historical Jira approval commentary and uses historical `approvedOn` for its local open-ECO warning. Neither establishes current Git approval or cross-branch exclusivity. GOV-027/GOV-030/BOM-051 govern the forward path. This documentation correction intentionally makes no shipped source change; changing the editor behavior requires a separately versioned, tested implementation.
+
+## Candidate area-of-effect review
+
+The private impact reader reuses bounded pinned Git snapshot reads and the existing Workbench SysML/YAML index, not a second parser. It examines both endpoint snapshots, traverses selected incoming dependency/containment relationships and selected outgoing trace relationships, retains paths and UIDs, and reports affected identities by snapshot. It never selects a latest part revision. Removed relationships, unresolved edges, ambiguous names/symbols, index diagnostics, skipped/non-model changes and traversal limits remain visible. Revision/CL2 mismatches require review rather than automatic reinterpretation. This is a selective review inventory, not a complete AOE or proof of a dependency being present/absent in unvisited paths; it does not certify flow continuity, ECO drives, external documents, or release. The result is private and held; no writes, archive integration, or Workbench runtime changes.

@@ -230,3 +230,17 @@ async function main(){
  console.log(JSON.stringify(result,null,2));if(result.status==="held")process.exitCode=2;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href)main().catch(()=>{console.error("MDSE publication inspection held: invalid input, incomplete history, unsupported data or Git inspection failure. Review privately.");process.exitCode=1;});
+
+// Reuse the trusted bounded tree/blob reader for private offline impact review.
+// No checkout or candidate executable; all snapshot diagnostics are preserved.
+export function readImpactSnapshots(repo,base,head){
+ requireCheck(publicationOid(base)&&publicationOid(head)&&base!==head,"Explicit distinct pinned snapshot identities required");
+ const host=readHost(repo);
+ for(const oid of [base,head])requireCheck(host.out("cat-file","-t",oid).trim()==="commit","Expected pinned commit object");
+ requireCheck(host.host!==null,"Trusted Git reader required");
+ const cache=new Map(),a=tree(host,base),b=tree(host,head),old=readNotes(host,a.files,cache),next=readNotes(host,b.files,cache);
+ const before=identities(old.notes,new Set()),after=identities(next.notes,new Set());
+ const problems=[...a.problems,...old.problems,...before.problems].map(p=>({...p,snapshot:"base"})).concat([...b.problems,...next.problems,...after.problems].map(p=>({...p,snapshot:"head"})));
+ const paths=[...new Set([...a.files.keys(),...b.files.keys()])].filter(p=>a.files.get(p)?.blob!==b.files.get(p)?.blob||a.files.get(p)?.mode!==b.files.get(p)?.mode).sort();
+ return {base,head,before:new Map(old.notes),after:new Map(next.notes),changedPaths:paths,problems};
+}
