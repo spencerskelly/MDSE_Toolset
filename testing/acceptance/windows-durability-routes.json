@@ -1,10 +1,10 @@
 {
   "schema": "mdse-windows-durability-inventory/1",
-  "status": "shared-desktop-evidence-writer-unbound",
+  "status": "managed-text-target-verification-unbound",
   "sourceCommit": "93bf17197de57398b946e9c9ba1b9828c2683e38",
   "completeRouteAudit": false,
   "authorizesWrite": false,
-  "scope": "Selected source routes reviewed; 14 route groups. Not exhaustive across repository; separate qualification required. External redline export, local draft/cache and ordinary target note writes are not qualified by this change.",
+  "scope": "Selected source routes reviewed; 15 route groups. Not exhaustive across repository. Managed Workbench and Testbench text target verification implemented with default Node flush; native provider unbound. External redline export, binary capture, direct non-transaction writes and local draft/cache remain separate.",
   "routes": [
     {
       "id": "WD-01",
@@ -76,7 +76,7 @@
       "anchor": "WB.assertApplicationWriteReady",
       "operation": "Shared desktop engineering mutation gate",
       "state": "shared-boundary",
-      "action": "Retain coordination and pending evidence check; do not claim Obsidian adapter readback provides target durability."
+      "action": "Retain coordination and pending evidence check; managed runNoteTransaction additionally verifies on-disk pre/postimages, file and directory flush and final target persistence before receipt. Native/actual desktop qualification pending."
     },
     {
       "id": "WD-10",
@@ -84,7 +84,7 @@
       "anchor": "TB.assertApplicationWriteReady",
       "operation": "Testbench governed writes and local-draft coordination",
       "state": "shared-boundary",
-      "action": "Keep local drafts separate; verify target persistence independently of journal durability."
+      "action": "Managed report text transaction uses same independent target check; binary evidence and local drafts remain separate. Native/actual desktop qualification pending."
     },
     {
       "id": "WD-11",
@@ -117,7 +117,15 @@
       "operation": "Shared desktop evidence directory and exclusive file write",
       "state": "explicit-port-unbound",
       "action": "Root/ancestor identity, exact path, creation/registration and flush, exact readback; no provider loading or authorization. Actual native and desktop qualification pending."
+    },
+    {
+      "id": "WD-15",
+      "source": "tools/core/src/workspace_coordination.ts",
+      "anchor": "function verifyTarget(",
+      "operation": "Managed text target pre/postimage and final persistence verification",
+      "state": "shared-boundary-unbound",
+      "action": "Check exact UTF-8 bytes, regular single-link file identity, flush file and ancestor directories, verify absent targets, refuse aliases and changed ancestors. No activation or power-loss qualification."
     }
   ],
-  "integrationBase": "f86f74fc50cea22553ec46cf79ea15e7cc7b7abe"
+  "integrationBase": "2a964f4902d58de8c5a98c9ee9eddaf341581e5f"
 }

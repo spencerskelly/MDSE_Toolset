@@ -2881,6 +2881,8 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
   async runNoteTransaction(summary:string, writes:Array<{path:string;before:string|null;after:string|null}>,identity?:{id:string;actor:string}):Promise<void>{
     const id=identity?.id??"TX-"+Date.now()+"-"+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,"0")).join("");
     const root="_ops/Transactions/"+id, vault=this.app.vault, evidence=await this.managedTransactionEvidence();
+    const disk=vault.adapter,fs=typeof disk.getBasePath==="function"?require("fs"):null,nodePath=fs?require("path"):null;
+    const target=fs&&WB.workspaceCoordination(fs,nodePath,disk.getBasePath()).managed()?WB.desktopEvidenceWriter(fs,nodePath,disk.getBasePath()):null;
     const read=async(path:string):Promise<string|null>=>{const file=vault.getAbstractFileByPath(path);return file?await vault.read(file):null;};
     const createVerified=async(path:string,text:string)=>{
       if(evidence){evidence.create(path,new TextEncoder().encode(text));return;}
@@ -2892,6 +2894,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       read,equal:(a:string,b:string)=>a===b,
       compareWrite:async(path:string,expected:string|null,next:string|null)=>{
         if(await read(path)!==expected)throw Error("Target changed: "+path);
+        target?.verifyTarget(path,expected);
         const file=vault.getAbstractFileByPath(path);
         if(expected===null){
           if(next===null)return;
@@ -2905,11 +2908,12 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
           if(!file)throw Error("Target missing: "+path);
           await vault.process(file,(cur:string)=>{if(cur!==expected)throw Error("Target changed: "+path);return next;});
         }
+        target?.verifyTarget(path,next);
       },
       prepare:async(meta:any,operations:any[])=>createVerified(root+"/prepared.json",JSON.stringify({meta,operations},null,2)),
-      finish:async(receipt:any)=>createVerified(root+"/receipt.json",JSON.stringify(receipt,null,2))
+      finish:async(receipt:any)=>{if(target&&receipt.state==="completed")for(const write of writes)if(write.before!==write.after)target.verifyTarget(write.path,write.after);await createVerified(root+"/receipt.json",JSON.stringify(receipt,null,2));}
     };
-    try{await WB.txExecute(adapter,{id,actor:identity?.actor??(this.author||"unknown"),context:summary,capability:"Obsidian process compare for replacement; guarded create/delete; no multi-file atomicity",at:new Date().toISOString()},writes,typeof vault.adapter.getBasePath==="function"?"hold":"guarded-compensation");}
+    try{await WB.txExecute(adapter,{id,actor:identity?.actor??(this.author||"unknown"),context:summary,capability:target?"Guarded Obsidian edits; independent target byte/file/directory flush checks; no multi-file atomicity":"Obsidian process compare for replacement; guarded create/delete; no multi-file atomicity",at:new Date().toISOString()},writes,typeof vault.adapter.getBasePath==="function"?"hold":"guarded-compensation");}
     finally{
       // Re-read rather than assuming rollback succeeded or a failed write was untouched.
       for(const w of writes){try{const t=await read(w.path);if(t===null)this.files.delete(w.path);else this.files.set(w.path,t);}catch{/* next rebuild reads disk */}}

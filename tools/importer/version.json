@@ -1,6 +1,12 @@
 {
-  "version": "0.20.111",
+  "version": "0.20.112",
   "history": [
+    {
+      "version": "0.20.112",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Verify managed Workbench and Testbench text target bytes and file/directory flushes independently of transaction evidence."
+    },
     {
       "version": "0.20.111",
       "date": "2026-12-18",

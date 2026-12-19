@@ -309,6 +309,7 @@ module.exports = class MdseTestbench extends obsidian.Plugin {
   }
   async runReportTransaction(summary:string,writes:Array<{path:string;before:string|null;after:string|null}>){
     const {managed,local,evidence,actor,id,journal}=await this.reportEvidenceContext(),vault=this.app.vault;
+    const target=managed?TB.desktopEvidenceWriter(require("fs"),require("path"),vault.adapter.getBasePath()):null;
     const read=async(p:string):Promise<string|null>=>{const f=vault.getAbstractFileByPath(p);return f?await vault.read(f):null;};
     const create=async(p:string,value:unknown)=>{
       const text=JSON.stringify(value,null,2);
@@ -321,15 +322,17 @@ module.exports = class MdseTestbench extends obsidian.Plugin {
     const adapter={read,equal:(x:string,y:string)=>x===y,
       compareWrite:async(p:string,expected:string|null,next:string|null)=>{
         if(await read(p)!==expected)throw Error("Target changed: "+p);
+        target?.verifyTarget(p,expected);
         const f=vault.getAbstractFileByPath(p);
         if(expected===null){if(next===null)return;await ensureFolder(this.app,p.slice(0,p.lastIndexOf("/")));if(vault.getAbstractFileByPath(p))throw Error("Target appeared: "+p);await vault.create(p,next);}
         else if(next===null){if(!f||await vault.read(f)!==expected)throw Error("Delete baseline changed: "+p);await vault.delete(f);}
         else{if(!f)throw Error("Target missing: "+p);await vault.process(f,(cur:string)=>{if(cur!==expected)throw Error(p+" changed since it was read. Try again.");return next;});}
+        target?.verifyTarget(p,next);
       },
       prepare:(meta:unknown,operations:unknown)=>create(journal+"/prepared.json",{meta,operations}),
-      finish:(receipt:unknown)=>create(journal+"/receipt.json",receipt)
+      finish:async(receipt:{state:string})=>{if(target&&receipt.state==="completed")for(const write of writes)if(write.before!==write.after)target.verifyTarget(write.path,write.after);await create(journal+"/receipt.json",receipt);}
     };
-    try{await TB.tbExecuteTextTransaction(adapter,{id,actor,context:summary,capability:managed?"Managed file evidence; guarded Obsidian writes; no cross-host CAS":"Legacy readback evidence only; no durability guarantee",at:new Date().toISOString()},writes);}
+    try{await TB.tbExecuteTextTransaction(adapter,{id,actor,context:summary,capability:managed?"Managed evidence; guarded Obsidian edits and independent target byte/file/directory flush checks; no cross-host CAS":"Legacy readback evidence only; no durability guarantee",at:new Date().toISOString()},writes);}
     finally{
       for(const w of writes){try{const text=await read(w.path);if(text===null)this.files.delete(w.path);else this.files.set(w.path,text);}catch{/* subsequent rebuild reads disk */}}
       this.rebuild();

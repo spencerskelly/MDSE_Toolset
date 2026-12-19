@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.113
+
+- Independently verify managed Workbench and Testbench text target bytes, file flush and directory flush before a completion receipt; preserve held intent on refusal. No native activation.
+- Importer 0.20.112, Workbench 0.17.71, Testbench 0.2.36; no schema change.
+
 ### Candidate toolset 0.20.112
 
 - Consolidate Workbench Git journal, import receipts and managed document creation behind the shared root-bound desktop evidence writer.

@@ -4,6 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import {tmpdir} from "node:os";
 import {desktopEvidenceWriter} from "../src/workspace_coordination.ts";
+import {txExecute} from "../src/transaction.ts";
 
 function fixture(t){
  const temp=fs.mkdtempSync(path.join(tmpdir(),"mdse-evidence-writer-"));
@@ -63,4 +64,58 @@ test("desktop evidence refuses replaced directory identity",async t=>{
  const old=folder+"-retained";fs.renameSync(folder,old);fs.mkdirSync(folder);
  await assert.rejects(w.createExclusive(path.join(folder,"new.json"),"not written"),/directory identity changed/);
  assert.deepEqual(fs.readdirSync(folder),[]);assert.deepEqual(fs.readdirSync(old),[]);
+});
+
+test("target verification checks actual UTF-8 bytes, creation and deletion",t=>{
+ const f=fixture(t),w=desktopEvidenceWriter(fs,path,f.root,f.provider);
+ w.verifyTarget("New/Deep/note.md",null);
+ // The test provider models directory capability on every runner, including Windows.
+ const parent=w.ensureChild(f.root,"New");w.ensureChild(parent,"Deep");
+ const file=path.join(f.root,"New","Deep","note.md");
+ fs.writeFileSync(file,"α\n");
+ w.verifyTarget("New/Deep/note.md","α\n");
+ assert.throws(()=>w.verifyTarget("New/Deep/note.md","β\n"),/byte mismatch/);
+ assert.throws(()=>w.verifyTarget("New/Deep/note.md",null),/expected absent/);
+ fs.unlinkSync(file);
+ w.verifyTarget("New/Deep/note.md",null);
+ assert.throws(()=>w.verifyTarget("New/Deep/note.md","α\n"),/missing/);
+});
+test("target verification holds on path aliases, hardlinks, replaced ancestors and flush refusal",t=>{
+ const f=fixture(t),w=desktopEvidenceWriter(fs,path,f.root,f.provider);
+ const folder=w.ensureChild(f.root,"Notes"),file=path.join(folder,"note.md");
+ fs.writeFileSync(file,"data");
+ w.verifyTarget("Notes/note.md","data");
+ assert.throws(()=>w.verifyTarget("Notes/NOTE.md","data"),/alias/);
+ assert.throws(()=>w.verifyTarget("../note.md",null),/Unsafe/);
+ assert.throws(()=>w.verifyTarget("Notes/CON.md",null),/Unsafe/);
+ const linked=path.join(folder,"other.md");fs.linkSync(file,linked);
+ assert.throws(()=>w.verifyTarget("Notes/note.md","data"),/unsafe/);
+ fs.unlinkSync(linked);
+ f.setRefusal(p=>p===folder);
+ assert.throws(()=>w.verifyTarget("Notes/note.md","data"),/MDSE_TEST_FLUSH/);
+ assert.equal(fs.readFileSync(file,"utf8"),"data");
+ f.setRefusal(()=>false);
+ fs.renameSync(folder,folder+"-old");fs.mkdirSync(folder);
+ assert.throws(()=>w.verifyTarget("Notes/note.md",null),/directory identity changed/);
+});
+
+test("target flush refusal after a managed mutation leaves prepared intent without completion",async t=>{
+ const f=fixture(t),w=desktopEvidenceWriter(fs,path,f.root,f.provider),file=path.join(f.root,"note.md");
+ fs.writeFileSync(file,"before");
+ let prepared=false,finished=false;
+ const adapter={
+  read:async()=>fs.readFileSync(file,"utf8"),
+  equal:(a,b)=>a===b,
+  prepare:async()=>{prepared=true;},
+  compareWrite:async(rel,before,after)=>{
+   w.verifyTarget(rel,before);
+   fs.writeFileSync(file,after);
+   f.setRefusal(()=>true);
+   w.verifyTarget(rel,after);
+  },
+  finish:async()=>{finished=true;}
+ };
+ await assert.rejects(txExecute(adapter,{id:"synthetic",actor:"test",context:"target persistence",capability:"synthetic",at:"2026-12-18"},[{path:"note.md",before:"before",after:"after"}],"hold"),/preserve prepared evidence/);
+ assert.equal(prepared,true);assert.equal(finished,false);
+ assert.equal(fs.readFileSync(file,"utf8"),"after");
 });
