@@ -1,6 +1,6 @@
 # MDSE operational package — Start here
 
-**Development candidate / evaluation only.** This package is not approval to deploy a production engineering vault. GitLab connection details are not yet available, and the desktop plugins do not yet enforce GitLab identity. Do not publish engineering changes or create a shared production baseline with this candidate.
+**Development candidate / evaluation only.** This package is not approval to deploy a production engineering vault. Approved Git hosting connection details are not yet available, and the desktop plugins do not yet enforce authenticated GitHub or GitLab identity. Do not publish engineering changes or create a shared production baseline with this candidate.
 
 | Audience | Start here |
 | --- | --- |
@@ -14,7 +14,7 @@
 - `offline/mdse_importer.html`: self-contained Importer, also used for new offline vault creation.
 - `offline/mdse_workbench.html`: standalone Workbench for read-only model exploration.
 - `base-vault/`: complete generated blank-vault template, including hidden .obsidian files, pinned plugins, schemas, templates, AI instructions and reference notes. Do not use this template to overwrite an existing vault.
-- `scripts/`: read-only GitLab inspection, package verification, and guarded administrative enrollment and deployment commands.
+- `scripts/`: read-only GitHub and GitLab inspection, package verification, and guarded administrative enrollment and deployment commands.
 - `tools/`: only the source modules required by the administrative commands; no development build system is required on the user's computer.
 - `package-manifest.json`: source commit, component versions, candidate status and SHA-256 inventory.
 
@@ -24,6 +24,6 @@ On a computer with the IT-approved Node.js runtime, verify the extracted package
 
     node scripts/package-integrity.mjs
 
-The Importer and offline Workbench need no Node.js installation, internet connection or development repository. Desktop operation also requires IT-approved Obsidian; GitLab use requires separately installed Git and GitLab CLI. The package intentionally does not include corporate credentials, a real model, Git history, decision logs, tests, development roadmaps or source BOMs. The operational schemas, AI instructions and SysML reference notes remain because they are part of the deployed model contract.
+The Importer and offline Workbench need no Node.js installation, internet connection or development repository. Desktop operation also requires IT-approved Obsidian; Git hosting use requires separately installed Git and the selected provider CLI (gh or glab). The package intentionally does not include corporate credentials, a real model, Git history, decision logs, tests, development roadmaps or source BOMs. The operational schemas, AI instructions and SysML reference notes remain because they are part of the deployed model contract.
 
 If any file fails verification or the release is not authorized, stop and contact IT. Keep existing vaults and prior verified packages intact.

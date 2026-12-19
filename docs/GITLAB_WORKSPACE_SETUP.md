@@ -1,6 +1,6 @@
 # Internal GitLab — workstation and vault setup (candidate)
 
-Owner selected GitLab on 2026-12-16/17. D-0213 is the collaboration direction. This is a standalone source candidate; it is not an installed Workbench integration, an internal-server configuration, or a release approval.
+Owner selected GitLab on 2026-12-16/17 and subsequently confirmed GitHub must remain a fully supported alternative. This guide is the GitLab adapter; see GITHUB_WORKSPACE_SETUP.md for GitHub. D-0213 is the collaboration direction. This is a standalone source candidate; it is not an installed Workbench integration, an internal-server configuration, or a release approval.
 
 ## IT / project owner (one time)
 

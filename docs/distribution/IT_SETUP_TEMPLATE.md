@@ -7,13 +7,14 @@ Copy this file outside the immutable distribution before completing it. Distribu
 | Package version / source commit / SHA-256 | Pending |
 | Authorized scope (evaluation / approved production) | Evaluation only |
 | Engineering release authorization reference | Pending |
-| Internal GitLab hostname (HTTPS) | Pending |
-| GitLab version / subscription tier | Pending |
-| Private vault numeric project ID | Pending |
+| Git provider (GitHub or GitLab) | Pending |
+| Approved hostname (HTTPS) | Pending |
+| Provider version / subscription tier | Pending |
+| Private vault numeric repository/project ID (GitHub owner/repo also) | Pending |
 | Approved clone URL | Pending |
 | Protected default branch | Pending |
 | Authentication method / MFA / certificate instructions | Pending |
-| Approved Obsidian / Git / glab / Node installers | Pending |
+| Approved Obsidian / Git / gh or glab / Node installers | Pending |
 | Local package path (not synced) | Pending |
 | Local vault path (not synced) | Pending |
 | Change branch convention | Pending |
@@ -26,12 +27,12 @@ Copy this file outside the immutable distribution before completing it. Distribu
 
 | Item | Value |
 | --- | --- |
-| GitLab numeric user ID | Pending |
+| Selected provider numeric user ID | Pending |
 | Assigned stable MDSE author code | Pending |
 | Project role | Pending |
 | Workspace enrollment approval reference | Pending |
 
-The code is an identifier, not a password. Verify binding using the GitLab helper; do not invent a code or use another engineer's account.
+The code is an identifier, not a password. Verify binding using the selected provider helper; do not invent a code or use another engineer's account.
 
 ## External supporting file roots
 

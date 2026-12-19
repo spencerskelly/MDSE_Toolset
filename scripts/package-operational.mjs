@@ -51,7 +51,7 @@ function module(rel){
   module(dep);
  }
 }
-for(const rel of ["scripts/gitlab-workspace.mjs","scripts/workspace-enrollment.mjs","scripts/toolset-deploy.mjs","scripts/package-integrity.mjs"])module(rel);
+for(const rel of ["scripts/gitlab-workspace.mjs","scripts/github-workspace.mjs","scripts/workspace-enrollment.mjs","scripts/toolset-deploy.mjs","scripts/package-integrity.mjs"])module(rel);
 write("package.json",JSON.stringify({name:"mdse-operational-candidate",private:true,version:release,engines:{node:">=22"}},null,2)+"\n");
 const manifest={schema:1,kind:"mdse-operational-candidate",release,sourceCommit:git("rev-parse","HEAD"),
  importerVersion:JSON.parse(read("tools/importer/version.json")).version,

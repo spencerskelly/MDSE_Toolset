@@ -11,7 +11,7 @@ Initial rebaseline requirements; detailed semantic constraints and existing IDs 
 | MDSE-PLM-001 | Part definitions and specified CL1 revision usages shall retain identity; CL2 shall not silently change fit/form/function semantics. | BOM/revision fixtures |
 | MDSE-PLM-002 | Redlines shall preserve original drawings and trace to verified source revision and evidence. | Redline and interrupted export tests |
 | MDSE-VER-001 | Verification shall preserve test evidence and trace applicable test cases to requirements. | Testbench workflow and persistence tests |
-| MDSE-COL-001 | Managed collaboration shall bind actor identity to authorized GitLab account and require independent approval of exact changes. | Two-user negative/positive tests and protected project policy |
+| MDSE-COL-001 | Managed collaboration shall bind actor identity to authorized account on the selected GitHub or GitLab provider and require independent approval of exact changes. | Two-user negative/positive tests and protected project policy |
 | MDSE-OPS-001 | Operational, IT source and qualification deliverables shall identify the same source/version and be independently verifiable. | Package integrity, build provenance and clean-room build |
 | MDSE-OPS-002 | Local private state and external supporting documents shall be separated from controlled shared model content. | Ignore/receipt policy, path tests and restore exercise |
 | MDSE-SEC-001 | No credentials or real engineering records shall be committed to the development repository. | Secret/data scanning and review |

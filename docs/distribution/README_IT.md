@@ -1,6 +1,6 @@
 # IT setup, deployment and support
 
-**Candidate status:** production use is not approved. The GitLab identity/review helper is available, but desktop authentication integration, server-side validation, real Windows acceptance and migration remain open. Use a private test project and synthetic vault until the engineering release owner authorizes further scope.
+**Candidate status:** production use is not approved. GitHub and GitLab identity/review helpers are available, but desktop authentication integration, server-side validation, real Windows acceptance and migration remain open. Use a private test project and synthetic vault until the engineering release owner authorizes further scope.
 
 ## 1. Information required from IT
 
@@ -8,19 +8,19 @@ Complete the following before deploying to a team. Copy [IT_SETUP_TEMPLATE.md](I
 
 | Required input | IT value |
 | --- | --- |
-| GitLab HTTPS hostname (standard DNS/HTTPS port) | Pending |
-| GitLab version and subscription tier | Pending |
-| Private engineering vault project ID and clone URL | Pending |
+| Selected provider and HTTPS hostname (standard DNS/HTTPS port) | Pending |
+| Provider version and subscription tier | Pending |
+| Private vault repository/project ID, clone URL (GitHub owner/repo also) | Pending |
 | Corporate authentication, MFA/SSO and approved credential storage | Pending |
 | Network access, proxy and corporate certificate requirements | Pending |
 | Admin, Developer, reviewer and release-authority groups | Pending |
-| Approved Obsidian, Git, glab and Node.js 22+ installers | Pending |
+| Approved Obsidian, Git, selected gh/glab CLI and Node.js 22+ installers | Pending |
 | Local non-synced vault and package paths | Pending |
 | SharePoint library names, logical roots and access permissions | Pending |
 | Backup/restore, retention, support and change-approval contacts | Pending |
 | Trusted CI runner and protected pipeline enforcement | Pending |
 
-Obsidian minimum version is in base-vault/.obsidian/plugin-lock.yaml (1.13.0 in the current build). Verify actual supported desktop versions and extensions. The offline HTML does not need a web server or npm. Administrative commands use Node.js 22+ and included dependency modules, not a development checkout. GitLab helper also requires Git and glab, with approved TLS trust and credential configuration. Do not disable TLS or use shared human accounts.
+Obsidian minimum version is in base-vault/.obsidian/plugin-lock.yaml (1.13.0 in the current build). Verify actual supported desktop versions and extensions. The offline HTML does not need a web server or npm. Administrative commands use Node.js 22+ and included dependency modules, not a development checkout. Provider helpers require Git and the selected gh/glab CLI, with approved TLS trust and credential configuration. Do not disable TLS or use shared human accounts.
 
 ## 2. Package verification and distribution
 
@@ -32,7 +32,9 @@ This checks the complete manifest inventory, including hidden files, byte counts
 
 Retain previous packages and approval records. The manifest sourceCommit pins the toolset source; this is not the engineering vault commit. Do not put the deployment package itself in the engineering vault or its Git history. Review third-party plugin notice/source and license obligations before redistribution; base-vault contains the pinned plugin notices and bundled runtime.
 
-## 3. GitLab project and access
+## 3. Git hosting and access
+
+Select GitHub or GitLab; both use the same independent publication validator. Do not require an account on both. The following GitLab configuration is retained; GitHub-specific configuration follows.
 
 Create a private engineering vault project independent of the public toolset repository. Use corporate identities and least privilege; engineers normally have Developer, designated release authorities have Maintainer. Confirm the actual tier supports mandatory approvals (Premium/Ultimate recommended); do not assume GitLab Free can enforce independent approvals.
 
@@ -108,3 +110,7 @@ Record support incidents privately with package version/source commit, OS, opera
 ### Candidate server-side publication inspection
 
 The source package now includes `scripts/validate-vault-publication.mjs`, a read-only pinned-commit validator for path scope and selected identity invariants. See `docs/GITLAB_WORKSPACE_SETUP.md` in the source package. Install and pin the validator outside the untrusted merge request repository; keep the independent policy and report private. Passing these checks is not production release approval. Full receipt, lifecycle, ledger and effective server enforcement remain open.
+
+### GitHub alternative (candidate)
+
+Use a private engineering repository on GitHub or a qualified GitHub Enterprise host, distinct from the public toolset. Pin the numeric repository ID and exact owner/repository. Require protected main, PR reviews, dismissal of stale approvals, last-push independent approval, conversation resolution, no admin/PR bypass, no force pushes/deletion, strict required checks from explicitly trusted GitHub Apps. Verify effective rulesets and inherited settings; the helper initially observes classic protection and holds ruleset-only or unavailable policy. Private repository plan/version must support enforcement. In the admin-reviewed main baseline create `.mdse-github-identities.json` with `{"schema":1,"instance":"github.example.test","repositoryId":123,"authors":[{"userId":101,"code":"engineera----","previousCodes":[],"active":true}]}` (synthetic values only). Preserve existing MDSE codes if switching hosts; never reuse historical codes. Run `gh auth login --hostname GITHUB_HOST` then `node scripts/github-workspace.mjs identity GITHUB_HOST OWNER/REPO REPOSITORY_ID`, `policy` with the same arguments, or `approval GITHUB_HOST OWNER/REPO REPOSITORY_ID PR_NUMBER REVIEWED_SHA`. These are read-only observations, not write or merge authorization. Trusted pipeline/app, rulesets, review eligibility and actual two-user negative tests remain required. See the source package's GitHub setup guide.
