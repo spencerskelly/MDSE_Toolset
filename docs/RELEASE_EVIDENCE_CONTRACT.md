@@ -1,6 +1,6 @@
 # Candidate private release evidence contract
 
-Status: pre-merge and two-parent post-merge observations and a local POSIX archive implemented as development candidates; release disposition remains design only; not release authority, production qualification, or a new vault schema. Traces GOV-027, GOV-038 and MDSE-PLM-004. Applies equally to GitHub and GitLab. No data from engineering vaults belongs in this public repository.
+Status: pre-merge and two-parent post-merge observations and a local POSIX archive implemented as development candidates; release disposition preparation implemented as a held candidate; not release authority, production qualification, or a new vault schema. Traces GOV-027, GOV-038 and MDSE-PLM-004. Applies equally to GitHub and GitLab. No data from engineering vaults belongs in this public repository.
 
 ## Boundary
 

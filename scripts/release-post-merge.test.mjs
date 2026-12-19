@@ -6,15 +6,18 @@ import path from "node:path";
 import {execFileSync} from "node:child_process";
 import {buildPreMergeEvidence} from "./release-evidence.mjs";
 import {openReleaseArchive} from "./release-archive.mjs";
+import {prepareReleaseDisposition,readReleaseDisposition} from "./release-disposition.mjs";
 import {reconcileMergeCommit,observePostMerge,readPostMergeEvidence} from "./release-post-merge.mjs";
 
-function repoFixture(t,{alterTree=false,advance=false,changeBase=false}={}){
+function repoFixture(t,{alterTree=false,advance=false,changeBase=false,eco=false}={}){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),"mdse-post-merge-"));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const git=(...args)=>execFileSync("git",["-C",root,...args],{encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();
  const write=(p,s)=>fs.writeFileSync(path.join(root,p),s);
  git("init","-b","main");git("config","user.name","Synthetic");git("config","user.email","synthetic@example.test");git("config","commit.gpgsign","false");git("config","core.autocrlf","false");
  write("model.md","base\n");git("add",".");git("commit","-m","base");const base=git("rev-parse","HEAD");
- git("checkout","-b","eco/synthetic");write("model.md","reviewed\n");git("add",".");git("commit","-m","source");const source=git("rev-parse","HEAD");
+ git("checkout","-b","eco/synthetic");write("model.md","reviewed\n");
+ if(eco){fs.mkdirSync(path.join(root,"ECO"));write("ECO/ECO-261219.md",["---","type: Info","subtype: change","id: ECO-99001","uid: 20261219120000000engineera----","status: Draft","tags: []","ecoNumber: ECO-261219","branch: eco/synthetic","---","# Synthetic ECO",""].join("\n"));}
+ git("add",".");git("commit","-m","source");const source=git("rev-parse","HEAD");
  git("checkout","main");
  if(changeBase){write("other.md","new base\n");git("add",".");git("commit","-m","different base");}
  git("merge","--no-ff","--no-commit",source);
@@ -114,4 +117,35 @@ test("private archive retains and verifies complete evidence pairs for both prov
   assert.throws(()=>archive.read({...postRef,expected:{...args.expected,requestId:12}}));
  }
  assert.equal(fs.readdirSync(root).length,4);
+});
+
+function dispositionFixture(f,q,r){
+ const ecoPath="ECO/ECO-261219.md",zero="0".repeat(40);
+ const scope={schema:1,ecoNumber:"ECO-261219",ecoUid:"20261219120000000engineera----",ecoPath,changes:[
+  {path:"model.md",status:"M",oldMode:"100644",newMode:"100644",oldOid:f.git("rev-parse",f.base+":model.md"),newOid:f.git("rev-parse",f.source+":model.md")},
+  {path:ecoPath,status:"A",oldMode:"000000",newMode:"100644",oldOid:zero,newOid:f.git("rev-parse",f.source+":"+ecoPath)}
+ ]};
+ return {...q.args,scope,policy:{id:"synthetic-policy",version:"1",sha256:"d".repeat(64)},postText:r.text,postDigest:r.sha256,preparedAt:"2026-12-19T12:03:00.000Z"};
+}
+test("candidate disposition binds both providers to exact reviewed ECO delta and remains held",async t=>{
+ const f=repoFixture(t,{eco:true,advance:true});
+ for(const provider of ["github","gitlab"]){
+  const q=providerFixture(f,provider),r=await observePostMerge(q.args),input=dispositionFixture(f,q,r);
+  const out=prepareReleaseDisposition(input),body=readReleaseDisposition(out.text,out.sha256,input);
+  assert.equal(body.binding.provider,provider);assert.equal(body.releasedCommit,f.merge);assert.equal(body.ecoNumber,"ECO-261219");assert.equal(body.changeCount,2);
+  assert.equal(body.disposition,"held-for-authority");assert.equal(body.erpHandoff,"not-assessed");
+  for(const k of ["authorizesWrite","authorizesMerge","authorizesRelease","authorizesEcoClosure","authorizesErpHandoff"])assert.equal(body[k],false);
+  assert.deepEqual(prepareReleaseDisposition({...input,scope:{...input.scope,changes:[...input.scope.changes].reverse()}}),out);
+  assert.throws(()=>readReleaseDisposition(out.text.replace('"authorizesEcoClosure": false','"authorizesEcoClosure": true'),out.sha256,input));
+  assert.throws(()=>readReleaseDisposition(out.text+"\n",out.sha256,input));
+  assert.throws(()=>readReleaseDisposition(out.text,out.sha256,{...input,policy:{...input.policy,version:"2"}}));
+ }
+});
+test("candidate disposition holds omitted, wrong, extra or aliased scope and ECO identity mismatches",async t=>{
+ const f=repoFixture(t,{eco:true}),q=providerFixture(f),r=await observePostMerge(q.args),input=dispositionFixture(f,q,r),s=input.scope;
+ const change=s.changes[0];
+ for(const changes of [[s.changes[1]],[{...change,newOid:"e".repeat(40)},s.changes[1]],[...s.changes,{...change,path:"extra.md"}],[...s.changes,{...change,path:"MODEL.md"}],[...s.changes,{...change,path:"../escape"}]])assert.throws(()=>prepareReleaseDisposition({...input,scope:{...s,changes}}));
+ assert.throws(()=>prepareReleaseDisposition({...input,scope:{...s,ecoUid:"20261219120000001engineera----"}}),/ECO identity/);
+ assert.throws(()=>prepareReleaseDisposition({...input,postText:r.text+"\n"}));
+ assert.throws(()=>prepareReleaseDisposition({...input,preparedAt:"2026-12-19T12:00:00.000Z"}));
 });
