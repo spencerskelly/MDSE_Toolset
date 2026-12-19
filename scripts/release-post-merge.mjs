@@ -137,3 +137,21 @@ export function inspectReleasedDelta(repo,base,merge,ecoPath){
  ensure(Number.isSafeInteger(size)&&size>0&&size<=1024*1024&&git("cat-file","-t",eco.newOid)==="blob","Unsupported ECO note object");
  return {changes,ecoText:git("cat-file","blob",eco.newOid)};
 }
+
+// Bounded read of regular Markdown blobs already identified by a reconciled
+// endpoint delta. No checkout, filters, external document access or execution.
+export function inspectReleasedMarkdown(repo,changes){
+ ensure(Array.isArray(changes)&&changes.length<=1000,"Invalid released Markdown inventory");
+ const git=readHost(repo),cache=new Map();let total=0;
+ function read(mode,blob){
+  if(mode==="000000"&&blob==="0".repeat(40))return null;
+  ensure(mode==="100644"&&oid(blob),"Unsupported released Markdown object");
+  if(cache.has(blob))return cache.get(blob);
+  ensure(git("cat-file","-t",blob)==="blob","Expected released Markdown blob");
+  const n=Number(git("cat-file","-s",blob));
+  ensure(Number.isSafeInteger(n)&&n>=0&&n<=1024*1024,"Released Markdown exceeds inspection limit");
+  total+=n;ensure(total<=16*1024*1024,"Released Markdown inventory exceeds byte limit");
+  const text=git("cat-file","blob",blob);cache.set(blob,text);return text;
+ }
+ return changes.map(c=>({change:c,before:/\.md$/i.test(c.path)?read(c.oldMode,c.oldOid):null,after:/\.md$/i.test(c.path)?read(c.newMode,c.newOid):null}));
+}

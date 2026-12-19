@@ -7,15 +7,17 @@ import {execFileSync} from "node:child_process";
 import {buildPreMergeEvidence} from "./release-evidence.mjs";
 import {openReleaseArchive} from "./release-archive.mjs";
 import {prepareReleaseDisposition,readReleaseDisposition} from "./release-disposition.mjs";
+import {prepareErpHandoffReview,verifyErpHandoffReview} from "./release-erp-review.mjs";
 import {reconcileMergeCommit,observePostMerge,readPostMergeEvidence} from "./release-post-merge.mjs";
 
-function repoFixture(t,{alterTree=false,advance=false,changeBase=false,eco=false}={}){
+function repoFixture(t,{alterTree=false,advance=false,changeBase=false,eco=false,part=false,identityConflict=false}={}){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),"mdse-post-merge-"));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const git=(...args)=>execFileSync("git",["-C",root,...args],{encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();
  const write=(p,s)=>fs.writeFileSync(path.join(root,p),s);
  git("init","-b","main");git("config","user.name","Synthetic");git("config","user.email","synthetic@example.test");git("config","commit.gpgsign","false");git("config","core.autocrlf","false");
- write("model.md","base\n");git("add",".");git("commit","-m","base");const base=git("rev-parse","HEAD");
- git("checkout","-b","eco/synthetic");write("model.md","reviewed\n");
+ const partNote=(rev,body)=>["---","type: Object","subtype: part","id: PRT-99001","uid: 20261219120000001engineera----","status: Draft","tags: []","partNumber: SYNTHETIC-PART","revision: "+rev,"---","# Synthetic part",body,""].join("\n");
+ write("model.md",part?partNote("A","base"):"base\n");git("add",".");git("commit","-m","base");const base=git("rev-parse","HEAD");
+ git("checkout","-b","eco/synthetic");write("model.md",part?partNote(identityConflict?"B":"A","reviewed"):"reviewed\n");
  if(eco){fs.mkdirSync(path.join(root,"ECO"));write("ECO/ECO-261219.md",["---","type: Info","subtype: change","id: ECO-99001","uid: 20261219120000000engineera----","status: Draft","tags: []","ecoNumber: ECO-261219","branch: eco/synthetic","---","# Synthetic ECO",""].join("\n"));}
  git("add",".");git("commit","-m","source");const source=git("rev-parse","HEAD");
  git("checkout","main");
@@ -199,4 +201,26 @@ test("interrupted disposition recovery requires the same retained evidence and i
  assert(fs.existsSync(pending));
  assert.equal(archive.recover(ref).state,"retained");
  assert.equal(archive.read(ref).text,record.text);
+});
+
+test("ERP inventory binds the released ECO and pinned revision, never authorizes a handoff",async t=>{
+ const f=repoFixture(t,{eco:true,part:true,advance:true});
+ for(const provider of ["github","gitlab"]){
+  const q=providerFixture(f,provider),post=await observePostMerge(q.args),input=dispositionFixture(f,q,post),d=prepareReleaseDisposition(input);
+  const r=prepareErpHandoffReview(input,d.text,d.sha256),body=verifyErpHandoffReview(r.text,r.sha256,input,d.text,d.sha256);
+  assert.equal(body.rows.length,2);assert.equal(body.counts["eco-tracking-review"],1);assert.equal(body.counts["erp-part-review"],1);
+  const row=body.rows.find(x=>x.path==="model.md");assert.equal(row.before.partNumber,"SYNTHETIC-PART");assert.equal(row.after.revision,"A");
+  assert.equal(body.releasedCommit,f.merge);assert.equal(body.erpApplicability,"not-assessed");assert.equal(body.authorizesErpWrite,false);assert.equal(body.authorizesErpHandoff,false);
+  assert.throws(()=>verifyErpHandoffReview(r.text+"\n",r.sha256,input,d.text,d.sha256));
+  assert.throws(()=>verifyErpHandoffReview(r.text,r.sha256,input,d.text,"0".repeat(64)));
+  assert.throws(()=>verifyErpHandoffReview(r.text.replace('"authorizesErpWrite": false','"authorizesErpWrite": true'),r.sha256,input,d.text,d.sha256));
+ }
+});
+test("ERP inventory exposes unresolved note identities and in-place revision changes",async t=>{
+ for(const [options,review] of [[{},"unresolved-identity"],[{part:true,identityConflict:true},"part-identity-conflict"]]){
+  const f=repoFixture(t,{eco:true,...options}),q=providerFixture(f),post=await observePostMerge(q.args),input=dispositionFixture(f,q,post),d=prepareReleaseDisposition(input);
+  const body=JSON.parse(prepareErpHandoffReview(input,d.text,d.sha256).text).body;
+  assert.equal(body.rows.find(x=>x.path==="model.md").review,review);
+  assert.equal(body.status,"held-for-authority-and-mapping");
+ }
 });
