@@ -157,6 +157,7 @@ def verify(archive):
             item=json.loads(z.read(name))
             require(item["sourceCommit"]==m["sourceCommit"] and item["release"]==m["release"] and item["productionApproved"] is False,"distribution source mismatch")
         require(evidence.get("operationalManifestSha256")==digest(z.read("operational-package-manifest.json")),"operational manifest digest mismatch")
+        require(re.fullmatch(r"[a-f0-9]{64}",evidence.get("itSourceZipSha256","")),"missing IT source archive digest")
         ac=json.loads(z.read("acceptance-status.json"))
         require(ac["sourceCommit"]==m["sourceCommit"] and ac["gateCount"]==26 and len(ac["rows"])==26 and ac["candidatePassed"]==0
                 and {r.get("id") for r in ac["rows"]}=={"AC-%03d"%i for i in range(1,27)}
@@ -167,6 +168,27 @@ def verify(archive):
         bom=json.loads(z.read("sbom.cdx.json"))
         require(inventory["sourceCommit"]==m["sourceCommit"] and bom["bomFormat"]=="CycloneDX" and len(bom["components"])==len(inventory["components"]),"dependency inventory mismatch")
         return m
+
+def verify_pair(archive, operational, it_zip):
+    """Verify both separately supplied deliverables using trusted source tools."""
+    m=verify(archive)
+    with zipfile.ZipFile(archive) as z:
+        evidence=json.loads(z.read("development-evidence.json"))
+        op_expected=z.read("operational-package-manifest.json")
+        it_expected=z.read("it-source-package-manifest.json")
+    # Never execute a verifier from the supplied operational package.
+    op_root=Path(operational).absolute()
+    require(not op_root.is_symlink() and op_root.is_dir(),"operational package must be an extracted directory")
+    subprocess.run(["node","--input-type=module","-e",
+                    'import {verifyOperationalPackage} from "./scripts/package-integrity.mjs"; verifyOperationalPackage(process.argv[1]);',
+                    str(op_root)],cwd=ROOT,check=True,timeout=120,capture_output=True)
+    require((op_root/"package-manifest.json").read_bytes()==op_expected,"operational companion manifest mismatch")
+    require(filehash(it_zip)==evidence["itSourceZipSha256"],"IT source companion archive hash mismatch")
+    it=source_package.verify_archive(it_zip)
+    require(it["sourceCommit"]==m["sourceCommit"] and it["release"]==m["release"],"IT source companion pin mismatch")
+    with zipfile.ZipFile(it_zip) as z:
+        require(z.read(source_package.MANIFEST)==it_expected,"IT source companion manifest mismatch")
+    return m
 
 def build(out,operational,it_zip):
     require(os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_WORKFLOW")=="Development validation"
@@ -216,7 +238,7 @@ def build(out,operational,it_zip):
             for n,b in sorted(files.items()):
                 z.writestr(source_package.entry(n),b)
             z.writestr(source_package.entry(MANIFEST),data(manifest))
-        verify(out)
+        verify_pair(out,operational,it_zip)
         return manifest
     except Exception:
         if created:
@@ -227,11 +249,13 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="command",required=True)
     b=sub.add_parser("build");b.add_argument("archive");b.add_argument("--operational",required=True);b.add_argument("--it-source",required=True)
-    v=sub.add_parser("verify");v.add_argument("archive")
+    v=sub.add_parser("verify");v.add_argument("archive");v.add_argument("--operational");v.add_argument("--it-source")
     args=p.parse_args()
     try:
-        m=build(args.archive,args.operational,args.it_source) if args.command=="build" else verify(args.archive)
-        print(json.dumps({"sourceCommit":m["sourceCommit"],"release":m["release"],"archiveSha256":filehash(args.archive),
+        require(bool(args.operational)==bool(args.it_source),"supply both companion packages or neither")
+        paired=bool(args.operational)
+        m=build(args.archive,args.operational,args.it_source) if args.command=="build" else (verify_pair(args.archive,args.operational,args.it_source) if paired else verify(args.archive))
+        print(json.dumps({"sourceCommit":m["sourceCommit"],"release":m["release"],"archiveSha256":filehash(args.archive),"companionPackagesVerified":paired,
                           "files":len(m["files"]),"qualificationComplete":False,"productionApproved":False}))
         return 0
     except Exception as e:
