@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "toolset": "0.20.30",
+  "workbench": "0.17.24",
+  "testbench": "0.2.5",
+  "sourceCommit": "0a41e6f4723bc6ee0ccef6697118cd369971344c",
+  "artifactCommit": "4160d49ae3ef5bec5a566b4e6598d947f60dc905",
+  "candidateRun": 47898529257,
+  "qualification": "synthetic disposable desktop testing only; no production approval",
+  "artifacts": [
+    {
+      "path": "tools/importer/dist/mdse_importer.html",
+      "blob": "e55d03accd535256cde042073569ef0b54a2f940"
+    },
+    {
+      "path": "tools/workbench/dist/mdse_workbench.html",
+      "blob": "371e205a0b303c33ba38fc964d8b13116d4e89b8"
+    },
+    {
+      "path": "tools/workbench/dist/plugin/main.js",
+      "blob": "7c6f41f4a58de3875d6dcf84f4d70de8f5b48e83"
+    },
+    {
+      "path": "tools/workbench/dist/plugin/manifest.json",
+      "blob": "ff68bacb539166b2f1e11d20f4777b092dc93a6e"
+    },
+    {
+      "path": "tools/workbench/dist/plugin/styles.css",
+      "blob": "fad3961dcc3730303a5394393cd2637c967245a7"
+    },
+    {
+      "path": "tools/testbench/dist/plugin/main.js",
+      "blob": "9c4120050b66747dae1ef5e066b0c951dbb01888"
+    },
+    {
+      "path": "tools/testbench/dist/plugin/manifest.json",
+      "blob": "71252bb52b0c13fe241ca7b2ef289d8f4a14d7e8"
+    },
+    {
+      "path": "tools/testbench/dist/plugin/styles.css",
+      "blob": "fad3961dcc3730303a5394393cd2637c967245a7"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "name": "mdse",
+  "private": true,
+  "version": "0.20.119",
+  "description": "Markdown Systems Engineering: rules, schemas and tools for an Obsidian vault backed by SysML v2 text.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "npm run test:versions && npm run check:types && npm run check:rules && npm run check:language && npm run check:relationships && npm run check:ea-paths && npm run test:core && npm run test:workbench && npm run test:bootstrap && npm run check:workbench && npm run test:testbench && npm run check:testbench && npm run test:importer && npm run check:importer && npm run test:oracles && npm run test:fixtures",
+    "check:rules": "node scripts/check-rules.mjs",
+    "check:language": "node --no-warnings scripts/build-language.mjs",
+    "language:write": "node --no-warnings scripts/build-language.mjs --write",
+    "rules:write": "node scripts/check-rules.mjs --write",
+    "test:core": "node --no-warnings --test tools/core/test/*.test.mjs",
+    "test:importer": "node --no-warnings --test tools/importer/test/*.test.ts",
+    "toolset:deploy": "node scripts/toolset-deploy.mjs",
+    "workspace:enroll": "node scripts/workspace-enrollment.mjs",
+    "build:importer": "node tools/importer/build.mjs",
+    "check:importer": "node tools/importer/build.mjs --check",
+    "test:oracles": "python3 -m pytest -q testing/oracles",
+    "test:fixtures": "python3 testing/fixtures/golden-charger/extract_sysml.py --check && python3 testing/fixtures/golden-charger/validate_fixture.py && python3 testing/fixtures/golden-charger/test_fixture_pipeline.py",
+    "test:bootstrap": "node --no-warnings --test tools/bootstrap/test/*.test.mjs",
+    "test:workbench": "node --no-warnings --test tools/workbench/test/*.test.ts",
+    "build:workbench": "node tools/workbench/build.mjs",
+    "check:workbench": "node tools/workbench/build.mjs --check",
+    "build": "npm run build:workbench && npm run build:testbench && npm run build:importer",
+    "check:ea-paths": "node scripts/build-ea-paths.mjs",
+    "ea-paths:write": "node scripts/build-ea-paths.mjs --write",
+    "check:versions": "node scripts/check-versions.mjs",
+    "test:versions": "node --test scripts/*.test.mjs",
+    "test:testbench": "node --no-warnings --test tools/testbench/test/*.test.ts",
+    "build:testbench": "node tools/testbench/build.mjs",
+    "check:testbench": "node tools/testbench/build.mjs --check",
+    "check:types": "tsc -p tsconfig.check.json && tsc -p tsconfig.check-workbench-shell.json && tsc -p tsconfig.check-testbench-shell.json",
+    "bump": "node scripts/bump.mjs",
+    "benchmark:index": "node --no-warnings scripts/benchmark-index.mjs",
+    "check:relationships": "node scripts/build-relationship-reference.mjs",
+    "relationships:write": "node scripts/build-relationship-reference.mjs --write"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "typescript": "5.9.3"
+  }
+}

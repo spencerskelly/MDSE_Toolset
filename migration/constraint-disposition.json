@@ -1,0 +1,2337 @@
+{
+  "schema": 1,
+  "sourceSnapshot": "7428563311d4078d33fb79f0e8aabe0e2faac7da",
+  "inventorySha256": "5b1146d666e15adce9cdb2c90899c2c87b672349b957bbde1c683bc7dd9788da",
+  "scope": "Temporary migration evidence; not requirements authority or implementation/qualification evidence.",
+  "rows": [
+    {
+      "id": "AIP-001",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "AI-assisted preparation"
+    },
+    {
+      "id": "AIP-002",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "AI-assisted preparation"
+    },
+    {
+      "id": "AIP-003",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "AI-assisted preparation"
+    },
+    {
+      "id": "AIP-004",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "AI-assisted preparation"
+    },
+    {
+      "id": "BAS-001",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Managed base and dependency policy"
+    },
+    {
+      "id": "BAS-002",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Managed base and dependency policy"
+    },
+    {
+      "id": "BAS-003",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Managed base and dependency policy"
+    },
+    {
+      "id": "BAS-004",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Managed base and dependency policy"
+    },
+    {
+      "id": "BAS-012",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Managed base and dependency policy"
+    },
+    {
+      "id": "BAS-013",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Vault layout and external evidence"
+    },
+    {
+      "id": "BAS-014",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Vault layout and external evidence"
+    },
+    {
+      "id": "BOM-001",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-003",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM rows, quantities and alternates"
+    },
+    {
+      "id": "BOM-006",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-007",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-008",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-009",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-010",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-012",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-014",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM rows, quantities and alternates"
+    },
+    {
+      "id": "BOM-015",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM rows, quantities and alternates"
+    },
+    {
+      "id": "BOM-016",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-017",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-018",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM revision ordering and effectivity"
+    },
+    {
+      "id": "BOM-019",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM rows, quantities and alternates"
+    },
+    {
+      "id": "BOM-020",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM revision ordering and effectivity"
+    },
+    {
+      "id": "BOM-021",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM revision ordering and effectivity",
+      "note": "Legacy instruction ignored lifecycle values; reconcile authoritative BOM status, independent lifecycle metadata, latest-observed vs released/current and status inheritance with current imports. Do not discard or infer release status."
+    },
+    {
+      "id": "BOM-022",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-023",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation",
+      "note": "Reconcile explicit replacement/supersedes semantics, old-pin flags and native SysML versus approved MDSE-only document relationships/derived YAML; no automatic new semantic edges or false conflict for valid pins."
+    },
+    {
+      "id": "BOM-024",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM rows, quantities and alternates"
+    },
+    {
+      "id": "BOM-025",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation",
+      "note": "Reconcile explicit replacement/supersedes semantics, old-pin flags and native SysML versus approved MDSE-only document relationships/derived YAML; no automatic new semantic edges or false conflict for valid pins."
+    },
+    {
+      "id": "BOM-026",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-027",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "BOM completeness and acceptance"
+    },
+    {
+      "id": "BOM-028",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM rows, quantities and alternates"
+    },
+    {
+      "id": "BOM-029",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation",
+      "note": "Retain checked source sequencing and idempotence; remove historical file-specific instructions from active guidance. Qualify explicit scope/sheet choice and avoid assuming newest-first is universal source authority."
+    },
+    {
+      "id": "BOM-030",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-031",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-032",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-033",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-034",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-035",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-036",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-037",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-038",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-039",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-040",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "BOM completeness and acceptance"
+    },
+    {
+      "id": "BOM-041",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization",
+      "note": "Reconcile legacy BOM/Parts folder scheme and product family rules with Concepts/Structures target, explicit classification inputs, reviewed placement and existing path stability. No automatic relocation."
+    },
+    {
+      "id": "BOM-042",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-043",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM revision ordering and effectivity"
+    },
+    {
+      "id": "BOM-044",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-045",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM revision ordering and effectivity"
+    },
+    {
+      "id": "BOM-046",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-047",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-048",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins",
+      "note": "Confirm current master/revision ownership, older-revision storage and pin behavior across full/update/legacy imports; reconcile old latest-only and Check wording, changes-from section and explicit revision-control/specification exceptions. Retain all prior definitions and source history; no latest substitution."
+    },
+    {
+      "id": "BOM-049",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-051",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM document and change evidence",
+      "note": "Reconcile historical drives/list direction and latestChange/latestEco vs source bomEco, author role, release history and exact GitLab approval; no editable-field authorization."
+    },
+    {
+      "id": "BOM-054",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-056",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-057",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-058",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM document and change evidence"
+    },
+    {
+      "id": "BOM-059",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM rows, quantities and alternates"
+    },
+    {
+      "id": "BOM-060",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM document and change evidence"
+    },
+    {
+      "id": "BOM-061",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-062",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-063",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-064",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM revision ordering and effectivity"
+    },
+    {
+      "id": "BOM-065",
+      "status": "review",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "BOM completeness and acceptance",
+      "note": "Verify or implement read-only stale Changes from previous revision check using actual defined predecessor, without changing notes; retain until regression demonstrated."
+    },
+    {
+      "id": "BOM-066",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-067",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization",
+      "note": "Validate optional sales-ledger mapping, account configuration, PN joins, USD net price, annualized units and salesRole semantics on authorized private data. Never expose customer records or deployment-specific account/product identifiers; do not infer classification from sales alone or silently replace reviewed values."
+    },
+    {
+      "id": "BOM-068",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM document and change evidence",
+      "note": "Reconcile historical drives/list direction and latestChange/latestEco vs source bomEco, author role, release history and exact GitLab approval; no editable-field authorization."
+    },
+    {
+      "id": "BOM-069",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM document and change evidence",
+      "note": "Validate governed document-type word/suffix recognition in bom_docs.ts, ambiguous suffix diagnostics, document identity and reference quantities. Suffix alone is not sufficient; software/firmware remain parts. Review data-informed rules for nonproprietary generalization."
+    },
+    {
+      "id": "BOM-070",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-071",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM document and change evidence"
+    },
+    {
+      "id": "BOM-072",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM document and change evidence"
+    },
+    {
+      "id": "BOM-073",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-074",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM classification and source normalization"
+    },
+    {
+      "id": "BOM-075",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-076",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM identity and revision pins"
+    },
+    {
+      "id": "BOM-077",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "BOM completeness and acceptance"
+    },
+    {
+      "id": "BOM-078",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "BOM completeness and acceptance"
+    },
+    {
+      "id": "BOM-079",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-080",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOM-081",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "BOM ownership and reconciliation"
+    },
+    {
+      "id": "BOO-001",
+      "status": "review",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Managed base and dependency policy",
+      "note": "Historical provisional Fileclass/Breadcrumbs and Dataview references do not authorize adding plugins. Current pinned stack retained; reconcile any residual dependency references and verify license/security disposition."
+    },
+    {
+      "id": "BOO-007",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Managed base and dependency policy"
+    },
+    {
+      "id": "BOO-008",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Collaboration identity and publication"
+    },
+    {
+      "id": "DAT-001",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Development data boundary"
+    },
+    {
+      "id": "DAT-002",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Development data boundary"
+    },
+    {
+      "id": "GOV-002",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Maintainer and runtime boundaries"
+    },
+    {
+      "id": "GOV-008",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Maintainer and runtime boundaries"
+    },
+    {
+      "id": "GOV-009",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Maintainer and runtime boundaries"
+    },
+    {
+      "id": "GOV-010",
+      "status": "superseded",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Release authority and change control",
+      "note": "The old Current State note, mdse-release.yaml and check-release.py are not in the selected runtime. Product Definition and actual version/build metadata replace them."
+    },
+    {
+      "id": "GOV-012",
+      "status": "mapped",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Maintainer and runtime boundaries"
+    },
+    {
+      "id": "GOV-017",
+      "status": "mapped",
+      "document": "docs/product-definition/01_Product.md",
+      "heading": "Model authority and scope"
+    },
+    {
+      "id": "GOV-019",
+      "status": "mapped",
+      "document": "docs/product-definition/01_Product.md",
+      "heading": "Model authority and scope"
+    },
+    {
+      "id": "GOV-020",
+      "status": "mapped",
+      "document": "docs/product-definition/01_Product.md",
+      "heading": "Model authority and scope"
+    },
+    {
+      "id": "GOV-021",
+      "status": "mapped",
+      "document": "docs/product-definition/01_Product.md",
+      "heading": "Model authority and scope"
+    },
+    {
+      "id": "GOV-022",
+      "status": "mapped",
+      "document": "docs/product-definition/01_Product.md",
+      "heading": "Model authority and scope"
+    },
+    {
+      "id": "GOV-023",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Maintainer verification expectations"
+    },
+    {
+      "id": "GOV-024",
+      "status": "superseded",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Maintainer verification expectations",
+      "note": "Replace the historical self-model dependency with representative synthetic fixtures under the agreed independent rebaseline; same semantic and verification expectations."
+    },
+    {
+      "id": "GOV-027",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Collaboration identity and publication"
+    },
+    {
+      "id": "GOV-030",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Collaboration identity and publication"
+    },
+    {
+      "id": "GOV-032",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Collaboration identity and publication"
+    },
+    {
+      "id": "GOV-033",
+      "status": "superseded",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Release authority and change control",
+      "note": "User-approved product-led rebaseline replaces historical decision precedence; no change to owner approval for scope, semantics or security."
+    },
+    {
+      "id": "GOV-034",
+      "status": "review",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Maintainer verification expectations",
+      "note": "No arbitrary test-only caps. Audit historical 25-row panel, canvas warning, 150-character part filename and vault reader bounds against current source and explicit safety limits; preserve behavior until reviewed."
+    },
+    {
+      "id": "GOV-035",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Guarded transaction and property invariants"
+    },
+    {
+      "id": "GOV-036",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Local databases, shared shards and run reports"
+    },
+    {
+      "id": "GOV-037",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Guarded transaction and property invariants"
+    },
+    {
+      "id": "GOV-038",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Collaboration identity and publication"
+    },
+    {
+      "id": "IMP-015",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Importer merge and review"
+    },
+    {
+      "id": "IMP-074",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Importer merge and review"
+    },
+    {
+      "id": "IMP-075",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Import paths, recovery and receipts",
+      "note": "Verify changelog/report reduction: one receipt link and summary, no redundant full field-value logs; preserve source evidence and existing histories."
+    },
+    {
+      "id": "IMP-076",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Importer merge and review"
+    },
+    {
+      "id": "IMP-078",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Importer merge and review"
+    },
+    {
+      "id": "IMP-079",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Importer merge and review"
+    },
+    {
+      "id": "IMP-080",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Importer merge and review"
+    },
+    {
+      "id": "IMP-081",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Importer merge and review"
+    },
+    {
+      "id": "IMP-083",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Importer merge and review"
+    },
+    {
+      "id": "IMP-084",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Importer merge and review"
+    },
+    {
+      "id": "IMP-085",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Importer merge and review"
+    },
+    {
+      "id": "IMP-086",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Importer merge and review",
+      "note": "Resolve latest-BOM structure replacement against confirmed complete same-revision scope, existing redlines and historical observations before authorizing any removal."
+    },
+    {
+      "id": "IMP-087",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Importer merge and review"
+    },
+    {
+      "id": "IMP-093",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-094",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Reconcile EA-only provenance section/GUID, original names and eaType policy against current source contract and approved removal of obsolete generic labels. Preserve source identity without exposing private source data."
+    },
+    {
+      "id": "IMP-095",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Later source-evidence rules supersede some earlier flag/name defaults. Verify usage naming fallback, unresolved port diagnostics, element versus connector flags and Unplaced Review Items coverage; never hide deferred records."
+    },
+    {
+      "id": "IMP-096",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Reconcile EA-only provenance section/GUID, original names and eaType policy against current source contract and approved removal of obsolete generic labels. Preserve source identity without exposing private source data."
+    },
+    {
+      "id": "IMP-097",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Resolve requirement doc/body mirror and derived YAML projections versus native single semantic authority; preserve readable text and do not let stale projection override SysML."
+    },
+    {
+      "id": "IMP-098",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-099",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Historical name/login resolution remains import provenance only. Authenticated GitLab binding replaces human registration authority; verify legacy mapping and avoid public source-specific identities."
+    },
+    {
+      "id": "IMP-100",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Importer interaction and preflight"
+    },
+    {
+      "id": "IMP-101",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-102",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Import paths, recovery and receipts"
+    },
+    {
+      "id": "IMP-103",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Import paths, recovery and receipts"
+    },
+    {
+      "id": "IMP-104",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-105",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-106",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-107",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-108",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Validate exact current typed endpoint and ownership mapping, composition versus shared reference, usage versus definition relation scope, MDSE-only allowed links and dependency conventions against native SysML and approved tables. Retain every connector disposition; no implicit semantic changes."
+    },
+    {
+      "id": "IMP-109",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-111",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-112",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-113",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Validate exact current typed endpoint and ownership mapping, composition versus shared reference, usage versus definition relation scope, MDSE-only allowed links and dependency conventions against native SysML and approved tables. Retain every connector disposition; no implicit semantic changes."
+    },
+    {
+      "id": "IMP-114",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Validate exact current typed endpoint and ownership mapping, composition versus shared reference, usage versus definition relation scope, MDSE-only allowed links and dependency conventions against native SysML and approved tables. Retain every connector disposition; no implicit semantic changes."
+    },
+    {
+      "id": "IMP-115",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Validate exact current typed endpoint and ownership mapping, composition versus shared reference, usage versus definition relation scope, MDSE-only allowed links and dependency conventions against native SysML and approved tables. Retain every connector disposition; no implicit semantic changes."
+    },
+    {
+      "id": "IMP-116",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-117",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-118",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Validate exact current typed endpoint and ownership mapping, composition versus shared reference, usage versus definition relation scope, MDSE-only allowed links and dependency conventions against native SysML and approved tables. Retain every connector disposition; no implicit semantic changes."
+    },
+    {
+      "id": "IMP-119",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-120",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-121",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-122",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Validate exact current typed endpoint and ownership mapping, composition versus shared reference, usage versus definition relation scope, MDSE-only allowed links and dependency conventions against native SysML and approved tables. Retain every connector disposition; no implicit semantic changes."
+    },
+    {
+      "id": "IMP-123",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Later source-evidence rules supersede some earlier flag/name defaults. Verify usage naming fallback, unresolved port diagnostics, element versus connector flags and Unplaced Review Items coverage; never hide deferred records."
+    },
+    {
+      "id": "IMP-124",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-125",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Importer interaction and preflight"
+    },
+    {
+      "id": "IMP-126",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Importer interaction and preflight"
+    },
+    {
+      "id": "IMP-127",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-128",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Validate exact current typed endpoint and ownership mapping, composition versus shared reference, usage versus definition relation scope, MDSE-only allowed links and dependency conventions against native SysML and approved tables. Retain every connector disposition; no implicit semantic changes."
+    },
+    {
+      "id": "IMP-129",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Importer-specific regression"
+    },
+    {
+      "id": "IMP-130",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Importer interaction and preflight"
+    },
+    {
+      "id": "IMP-131",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Importer interaction and preflight"
+    },
+    {
+      "id": "IMP-133",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-134",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Later source-evidence rules supersede some earlier flag/name defaults. Verify usage naming fallback, unresolved port diagnostics, element versus connector flags and Unplaced Review Items coverage; never hide deferred records."
+    },
+    {
+      "id": "IMP-135",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Historical name/login resolution remains import provenance only. Authenticated GitLab binding replaces human registration authority; verify legacy mapping and avoid public source-specific identities."
+    },
+    {
+      "id": "IMP-136",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Resolve requirement doc/body mirror and derived YAML projections versus native single semantic authority; preserve readable text and do not let stale projection override SysML."
+    },
+    {
+      "id": "IMP-137",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Enhancement intake and source evidence"
+    },
+    {
+      "id": "IMP-138",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules",
+      "note": "Deferred state entry/do/exit, xref, discussion and connector-note handling require explicit mapping and compatibility tests. Do not replace existing vaults to clean old source sections."
+    },
+    {
+      "id": "IMP-139",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "EA translation rules"
+    },
+    {
+      "id": "IMP-140",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Import paths, recovery and receipts"
+    },
+    {
+      "id": "IMP-141",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Import paths, recovery and receipts"
+    },
+    {
+      "id": "IMP-142",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Import paths, recovery and receipts",
+      "note": "Qualify actual direct/staged resume, changed-target replanning, per-target holds, private recovery and managed Git/desktop guard equivalence. Do not claim automatic replan or Windows durability until tested."
+    },
+    {
+      "id": "IMP-143",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Import paths, recovery and receipts",
+      "note": "Qualify actual direct/staged resume, changed-target replanning, per-target holds, private recovery and managed Git/desktop guard equivalence. Do not claim automatic replan or Windows durability until tested."
+    },
+    {
+      "id": "IMP-144",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Enhancement intake and source evidence"
+    },
+    {
+      "id": "IMP-145",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Enhancement intake and source evidence"
+    },
+    {
+      "id": "MOD-001",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Templates and legacy local-model token allocation need collision-safe authenticated allocation. Preserve global identity uniqueness and legacy tokens; verify retirement of obsolete local-model behavior and the existing duplicate-review process."
+    },
+    {
+      "id": "MOD-002",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-003",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-004",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-005",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-006",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-007",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Templates and legacy local-model token allocation need collision-safe authenticated allocation. Preserve global identity uniqueness and legacy tokens; verify retirement of obsolete local-model behavior and the existing duplicate-review process."
+    },
+    {
+      "id": "MOD-008",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-009",
+      "status": "mapped",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition"
+    },
+    {
+      "id": "MOD-010",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-011",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-012",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Templates and legacy local-model token allocation need collision-safe authenticated allocation. Preserve global identity uniqueness and legacy tokens; verify retirement of obsolete local-model behavior and the existing duplicate-review process."
+    },
+    {
+      "id": "MOD-013",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-014",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-015",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-016",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming",
+      "note": "Verify per-source provenance field/section rules, link-safe filenames, case-insensitive uniqueness, BOM/master/revision/prototype vs model-note naming and PN property/attribute authority against current importer and dictionary. Do not propagate deprecated Source: EA labels to other sources."
+    },
+    {
+      "id": "MOD-017",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-018",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-019",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-020",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model identifiers and lifecycle"
+    },
+    {
+      "id": "MOD-021",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-022",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-023",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-024",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape",
+      "note": "Reconcile historic system-note identity exemptions, ordered fields and eaType with current generated support, property registry and class schema; do not rewrite existing notes or silently remove fields."
+    },
+    {
+      "id": "MOD-025",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-026",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming",
+      "note": "Verify per-source provenance field/section rules, link-safe filenames, case-insensitive uniqueness, BOM/master/revision/prototype vs model-note naming and PN property/attribute authority against current importer and dictionary. Do not propagate deprecated Source: EA labels to other sources."
+    },
+    {
+      "id": "MOD-027",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape",
+      "note": "Reconcile historic system-note identity exemptions, ordered fields and eaType with current generated support, property registry and class schema; do not rewrite existing notes or silently remove fields."
+    },
+    {
+      "id": "MOD-028",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-029",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape",
+      "note": "Reconcile historic system-note identity exemptions, ordered fields and eaType with current generated support, property registry and class schema; do not rewrite existing notes or silently remove fields."
+    },
+    {
+      "id": "MOD-030",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape",
+      "note": "Reconcile historic system-note identity exemptions, ordered fields and eaType with current generated support, property registry and class schema; do not rewrite existing notes or silently remove fields."
+    },
+    {
+      "id": "MOD-031",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-032",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-033",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-034",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming",
+      "note": "Verify per-source provenance field/section rules, link-safe filenames, case-insensitive uniqueness, BOM/master/revision/prototype vs model-note naming and PN property/attribute authority against current importer and dictionary. Do not propagate deprecated Source: EA labels to other sources."
+    },
+    {
+      "id": "MOD-036",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape",
+      "note": "Reconcile historic system-note identity exemptions, ordered fields and eaType with current generated support, property registry and class schema; do not rewrite existing notes or silently remove fields."
+    },
+    {
+      "id": "MOD-047",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-048",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-052",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming",
+      "note": "Verify per-source provenance field/section rules, link-safe filenames, case-insensitive uniqueness, BOM/master/revision/prototype vs model-note naming and PN property/attribute authority against current importer and dictionary. Do not propagate deprecated Source: EA labels to other sources."
+    },
+    {
+      "id": "MOD-055",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-073",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-074",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-075",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-076",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-095",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Folder navigation",
+      "note": "Reconcile old recommended 5–6 levels and one-child collapse with later full-depth preservation and new base-vault structure. No new default cap."
+    },
+    {
+      "id": "MOD-107",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming"
+    },
+    {
+      "id": "MOD-117",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-118",
+      "status": "superseded",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Independent release architecture",
+      "note": "New independent repository and source baseline replace the numbered V1/V2 methodology-workspace folders."
+    },
+    {
+      "id": "MOD-119",
+      "status": "superseded",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Independent release architecture",
+      "note": "Historic EA-read-only-first phase sequence no longer describes the candidate; managed configuration, personal preferences, preview, migration, rollback and cross-vault deferral remain."
+    },
+    {
+      "id": "MOD-120",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-139",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Language reference and parser evidence"
+    },
+    {
+      "id": "MOD-141",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-146",
+      "status": "superseded",
+      "document": "docs/product-definition/04_Architecture.md",
+      "heading": "Independent release architecture",
+      "note": "Explicit reviewed source, schema and component pins replace ambiguous latest-version guidance; no requirement to hide exact version from technical reference."
+    },
+    {
+      "id": "MOD-147",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Classifications and note shape"
+    },
+    {
+      "id": "MOD-148",
+      "status": "review",
+      "document": "docs/product-definition/06_Security.md",
+      "heading": "Legacy author and template allocation transition",
+      "note": "Reconcile legacy name-derived registration, EA lineage/fallback mappings and AI-directed attribution with authenticated actor binding. Preserve prior identity/provenance; do not publish company-specific mappings or silently change fallback behavior."
+    },
+    {
+      "id": "MOD-163",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-164",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-165",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Language reference and parser evidence"
+    },
+    {
+      "id": "MOD-166",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Language reference and parser evidence"
+    },
+    {
+      "id": "MOD-167",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-168",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-169",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-170",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming",
+      "note": "Verify per-source provenance field/section rules, link-safe filenames, case-insensitive uniqueness, BOM/master/revision/prototype vs model-note naming and PN property/attribute authority against current importer and dictionary. Do not propagate deprecated Source: EA labels to other sources."
+    },
+    {
+      "id": "MOD-171",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming"
+    },
+    {
+      "id": "MOD-172",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming"
+    },
+    {
+      "id": "MOD-173",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Source provenance and naming",
+      "note": "Verify per-source provenance field/section rules, link-safe filenames, case-insensitive uniqueness, BOM/master/revision/prototype vs model-note naming and PN property/attribute authority against current importer and dictionary. Do not propagate deprecated Source: EA labels to other sources."
+    },
+    {
+      "id": "MOD-174",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Folder navigation"
+    },
+    {
+      "id": "MOD-175",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Engineering change record review",
+      "note": "Review existing ECO schema, IDs vs business change numbers, template, example and release-history fields with current GitLab approval authority and BOM revision contract; no automatic migration."
+    },
+    {
+      "id": "MOD-176",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Legacy Part/PRT class and technology fields differ from present Object/part schema and target physical/logical separation; PDM numbering authority conflicts with current MDSE allocation. Preserve existing identities; resolve through schema/numbering review."
+    },
+    {
+      "id": "MOD-177",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Legacy Part/PRT class and technology fields differ from present Object/part schema and target physical/logical separation; PDM numbering authority conflicts with current MDSE allocation. Preserve existing identities; resolve through schema/numbering review."
+    },
+    {
+      "id": "MOD-178",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Legacy Part/PRT class and technology fields differ from present Object/part schema and target physical/logical separation; PDM numbering authority conflicts with current MDSE allocation. Preserve existing identities; resolve through schema/numbering review."
+    },
+    {
+      "id": "MOD-179",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Reconcile document codes/subtypes, applicability/waivers, table-drawing variant semantics, source/archive ownership, and redline cleanup with current schema and document runtime. No destructive migration or automatic deletion."
+    },
+    {
+      "id": "MOD-180",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Reconcile document codes/subtypes, applicability/waivers, table-drawing variant semantics, source/archive ownership, and redline cleanup with current schema and document runtime. No destructive migration or automatic deletion."
+    },
+    {
+      "id": "MOD-181",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Reconcile document codes/subtypes, applicability/waivers, table-drawing variant semantics, source/archive ownership, and redline cleanup with current schema and document runtime. No destructive migration or automatic deletion."
+    },
+    {
+      "id": "MOD-182",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Reconcile document codes/subtypes, applicability/waivers, table-drawing variant semantics, source/archive ownership, and redline cleanup with current schema and document runtime. No destructive migration or automatic deletion."
+    },
+    {
+      "id": "MOD-183",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Reconcile document codes/subtypes, applicability/waivers, table-drawing variant semantics, source/archive ownership, and redline cleanup with current schema and document runtime. No destructive migration or automatic deletion."
+    },
+    {
+      "id": "MOD-184",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Resolve explicit MDSE-only link fields, usage-versus-definition association, source endpoints, inverse generation and release-time review, zero-quantity document references and configured business-line semantics against current model and collaboration contracts."
+    },
+    {
+      "id": "MOD-185",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Resolve explicit MDSE-only link fields, usage-versus-definition association, source endpoints, inverse generation and release-time review, zero-quantity document references and configured business-line semantics against current model and collaboration contracts."
+    },
+    {
+      "id": "MOD-186",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Resolve explicit MDSE-only link fields, usage-versus-definition association, source endpoints, inverse generation and release-time review, zero-quantity document references and configured business-line semantics against current model and collaboration contracts."
+    },
+    {
+      "id": "MOD-187",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Resolve explicit MDSE-only link fields, usage-versus-definition association, source endpoints, inverse generation and release-time review, zero-quantity document references and configured business-line semantics against current model and collaboration contracts."
+    },
+    {
+      "id": "MOD-188",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Physical part and document contract review",
+      "note": "Resolve explicit MDSE-only link fields, usage-versus-definition association, source endpoints, inverse generation and release-time review, zero-quantity document references and configured business-line semantics against current model and collaboration contracts."
+    },
+    {
+      "id": "MOD-189",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Engineering change record review",
+      "note": "Review existing ECO schema, IDs vs business change numbers, template, example and release-history fields with current GitLab approval authority and BOM revision contract; no automatic migration."
+    },
+    {
+      "id": "MOD-190",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Engineering change record review",
+      "note": "Review existing ECO schema, IDs vs business change numbers, template, example and release-history fields with current GitLab approval authority and BOM revision contract; no automatic migration."
+    },
+    {
+      "id": "MOD-191",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Engineering change record review",
+      "note": "Review existing ECO schema, IDs vs business change numbers, template, example and release-history fields with current GitLab approval authority and BOM revision contract; no automatic migration."
+    },
+    {
+      "id": "MOD-192",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Engineering change record review",
+      "note": "Review existing ECO schema, IDs vs business change numbers, template, example and release-history fields with current GitLab approval authority and BOM revision contract; no automatic migration."
+    },
+    {
+      "id": "MOD-193",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Exchange compatibility",
+      "note": "Update the shipped detailed contract to remove historical authority, unsafe replacement wording and mandatory decision-log references while preserving exact format, schema and migration behavior. Regenerate paired runtime and verify compatibility."
+    },
+    {
+      "id": "MOD-194",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Exchange compatibility",
+      "note": "Update the shipped detailed contract to remove historical authority, unsafe replacement wording and mandatory decision-log references while preserving exact format, schema and migration behavior. Regenerate paired runtime and verify compatibility."
+    },
+    {
+      "id": "MOD-195",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Exchange compatibility"
+    },
+    {
+      "id": "MOD-196",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Exchange compatibility"
+    },
+    {
+      "id": "MOD-197",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Exchange compatibility"
+    },
+    {
+      "id": "MOD-198",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Exchange compatibility"
+    },
+    {
+      "id": "MOD-199",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Exchange compatibility"
+    },
+    {
+      "id": "MOD-200",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "MOD-201",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Semantic relationships and review flags"
+    },
+    {
+      "id": "PLM-001",
+      "status": "review",
+      "document": "docs/product-definition/01_Product.md",
+      "heading": "External engineering systems",
+      "note": "Retain the source authority requirement; reconcile PDM-issued identifiers versus MDSE allocation adapters and present workflows before changing behavior."
+    },
+    {
+      "id": "PLM-002",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Deferred document intake and delivery"
+    },
+    {
+      "id": "PLM-003",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Deferred document intake and delivery"
+    },
+    {
+      "id": "PLM-004",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Deferred document intake and delivery"
+    },
+    {
+      "id": "PLM-005",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Deferred stakeholder publishing"
+    },
+    {
+      "id": "PLM-006",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Deferred stakeholder publishing"
+    },
+    {
+      "id": "PLM-007",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Deferred stakeholder publishing"
+    },
+    {
+      "id": "PLM-008",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Deferred stakeholder publishing"
+    },
+    {
+      "id": "PLM-009",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Validation planning and execution"
+    },
+    {
+      "id": "TBN-001",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Validation planning and execution"
+    },
+    {
+      "id": "TBN-002",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Validation planning and execution"
+    },
+    {
+      "id": "TBN-003",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Local databases, shared shards and run reports"
+    },
+    {
+      "id": "TBN-004",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Validation planning and execution"
+    },
+    {
+      "id": "TBN-005",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Local databases, shared shards and run reports"
+    },
+    {
+      "id": "TBN-006",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Validation planning and execution"
+    },
+    {
+      "id": "TST-001",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Maintainer verification expectations"
+    },
+    {
+      "id": "TST-002",
+      "status": "mapped",
+      "document": "docs/product-definition/07_Verification.md",
+      "heading": "Maintainer verification expectations"
+    },
+    {
+      "id": "TST-003",
+      "status": "mapped",
+      "document": "docs/product-definition/01_Product.md",
+      "heading": "Model authority and scope"
+    },
+    {
+      "id": "TST-010",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Local databases, shared shards and run reports"
+    },
+    {
+      "id": "WKB-008",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-009",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing",
+      "note": "Retain preview, stale-baseline refusal and guarded undo. Historical all-files-or-none claim conflicts with actual transaction/recovery capability; do not claim multi-file atomicity. Verify failure and recovery paths."
+    },
+    {
+      "id": "WKB-010",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing",
+      "note": "Preserve ID/UID format, no reuse, citation and title rules; legacy shared .vault.yaml author is not authentication. Reconcile allocation with GitLab binding and server collision protection."
+    },
+    {
+      "id": "WKB-011",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-012",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-013",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-014",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-015",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-016",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-017",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-018",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-019",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-020",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-021",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-022",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-023",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context"
+    },
+    {
+      "id": "WKB-024",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-025",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Guarded modeling and relationship editing"
+    },
+    {
+      "id": "WKB-026",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-027",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-028",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context",
+      "note": "Reconcile name-first versus description-first display, truncation and fallback across note, search, canvas and table views; preserve distinct citation identity and source labels."
+    },
+    {
+      "id": "WKB-029",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation",
+      "note": "Reconcile earlier scratch-only/add-to-preview behavior with independent previews and explicit add-to-selected canvas. Validate no movement of existing cards, selected context, duplicate prevention and shared-parent layout without freezing old algorithms."
+    },
+    {
+      "id": "WKB-030",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-031",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-032",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation",
+      "note": "Reconcile earlier scratch-only/add-to-preview behavior with independent previews and explicit add-to-selected canvas. Validate no movement of existing cards, selected context, duplicate prevention and shared-parent layout without freezing old algorithms."
+    },
+    {
+      "id": "WKB-033",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context",
+      "note": "Retain accessible grouped functions and selection-driven common-related behavior; reconcile old exact selector labels and polling interval against current panel/context handling, without fixing implementation timing as a requirement."
+    },
+    {
+      "id": "WKB-034",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-035",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-036",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-037",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-038",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation",
+      "note": "Reconcile earlier scratch-only/add-to-preview behavior with independent previews and explicit add-to-selected canvas. Validate no movement of existing cards, selected context, duplicate prevention and shared-parent layout without freezing old algorithms."
+    },
+    {
+      "id": "WKB-039",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-040",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Reconcile old alias-first and direct merge workflows, seven-area ownership, retired stubs versus deletion, source ownership, alias/reference rewrites and conflicting BOM/EA merge permissions. Preserve same-concept merge evidence; prohibit unapproved physical/logical merging and qualify recovery."
+    },
+    {
+      "id": "WKB-041",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-042",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration",
+      "note": "Confirm comparison matching by note, PN and name does not align incompatible CL1/configurations or obscure quantities; retain recursive diff and non-mutating behavior."
+    },
+    {
+      "id": "WKB-043",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-044",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation",
+      "note": "Reconcile 200/212-card and >50 confirmation limits with no arbitrary test-only bounds, explicit user-selected limit and honest truncation. Preserve existing safe guard until benchmark/UX review."
+    },
+    {
+      "id": "WKB-045",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Internal structure and inherited views",
+      "note": "Qualify contextual/inherited traversal semantics, cycle safety, owner/route resolution, placeholder and visual wire behavior; reconcile historical 60/400 member display caps with performance guidance. No semantic inheritance from physical containment."
+    },
+    {
+      "id": "WKB-046",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Internal structure and inherited views"
+    },
+    {
+      "id": "WKB-047",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Internal structure and inherited views",
+      "note": "Qualify contextual/inherited traversal semantics, cycle safety, owner/route resolution, placeholder and visual wire behavior; reconcile historical 60/400 member display caps with performance guidance. No semantic inheritance from physical containment."
+    },
+    {
+      "id": "WKB-048",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Internal structure and inherited views",
+      "note": "Qualify contextual/inherited traversal semantics, cycle safety, owner/route resolution, placeholder and visual wire behavior; reconcile historical 60/400 member display caps with performance guidance. No semantic inheritance from physical containment."
+    },
+    {
+      "id": "WKB-049",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-050",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-051",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-052",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context"
+    },
+    {
+      "id": "WKB-053",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Verify definition/usage association semantics, explicit YAML-only links, derived inverse direction, approval-protected publication, candidate/bulk workflow and combined/change/missing-document views. Do not add legacy direct-main inverse commits."
+    },
+    {
+      "id": "WKB-054",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Verify definition/usage association semantics, explicit YAML-only links, derived inverse direction, approval-protected publication, candidate/bulk workflow and combined/change/missing-document views. Do not add legacy direct-main inverse commits."
+    },
+    {
+      "id": "WKB-055",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Verify definition/usage association semantics, explicit YAML-only links, derived inverse direction, approval-protected publication, candidate/bulk workflow and combined/change/missing-document views. Do not add legacy direct-main inverse commits."
+    },
+    {
+      "id": "WKB-056",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Verify definition/usage association semantics, explicit YAML-only links, derived inverse direction, approval-protected publication, candidate/bulk workflow and combined/change/missing-document views. Do not add legacy direct-main inverse commits."
+    },
+    {
+      "id": "WKB-057",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Model merge and candidate association",
+      "note": "Verify definition/usage association semantics, explicit YAML-only links, derived inverse direction, approval-protected publication, candidate/bulk workflow and combined/change/missing-document views. Do not add legacy direct-main inverse commits."
+    },
+    {
+      "id": "WKB-058",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-059",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Classification review and ECO planning",
+      "note": "Reconcile old note-only ECO creation, editable approval fields, open-change detection and generated scope with authenticated branches, impact review and exact-commit approval. Define per-item review evidence before qualification."
+    },
+    {
+      "id": "WKB-060",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context",
+      "note": "Reconcile name-first versus description-first display, truncation and fallback across note, search, canvas and table views; preserve distinct citation identity and source labels."
+    },
+    {
+      "id": "WKB-061",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-062",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-063",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation"
+    },
+    {
+      "id": "WKB-064",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-065",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context"
+    },
+    {
+      "id": "WKB-066",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Classification review and ECO planning"
+    },
+    {
+      "id": "WKB-067",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Classification review and ECO planning",
+      "note": "Check category edits against source-supplied versus inferred classification, current dictionary and ownership. Preserve explicit source hints and reviewed placement; qualify multi-file undo/recovery."
+    },
+    {
+      "id": "WKB-068",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration",
+      "note": "Qualify report fields, revision-specific expansion, missing/cycle handling and Excel roundtrip; legacy =quoted-value formula output needs CSV injection review rather than unqualified reuse."
+    },
+    {
+      "id": "WKB-069",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-070",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Read-only model and BOM exploration"
+    },
+    {
+      "id": "WKB-071",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context"
+    },
+    {
+      "id": "WKB-072",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context"
+    },
+    {
+      "id": "WKB-073",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context"
+    },
+    {
+      "id": "WKB-074",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Canvas workspaces and presentation",
+      "note": "Reconcile 200/212-card and >50 confirmation limits with no arbitrary test-only bounds, explicit user-selected limit and honest truncation. Preserve existing safe guard until benchmark/UX review."
+    },
+    {
+      "id": "WKB-075",
+      "status": "review",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Classification review and ECO planning",
+      "note": "Reconcile old note-only ECO creation, editable approval fields, open-change detection and generated scope with authenticated branches, impact review and exact-commit approval. Define per-item review evidence before qualification."
+    },
+    {
+      "id": "WKB-076",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Flow records and shared review"
+    },
+    {
+      "id": "WKB-078",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Flow records and shared review"
+    },
+    {
+      "id": "WKB-079",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Flow records and shared review"
+    },
+    {
+      "id": "WKB-080",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "External files and redline evidence"
+    },
+    {
+      "id": "WKB-081",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Flow records and shared review",
+      "note": "Reconcile flow cancellation/deletion, unfinished flow continuity across branches and exact GitLab review/merge lifecycle. Preserve existing record/evidence; no uncontrolled deletion or locally inferred approval."
+    },
+    {
+      "id": "WKB-082",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "External files and redline evidence"
+    },
+    {
+      "id": "WKB-083",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Workbench navigation and context"
+    },
+    {
+      "id": "WKB-084",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Flow records and shared review"
+    },
+    {
+      "id": "WKB-085",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "External files and redline evidence"
+    },
+    {
+      "id": "WKB-086",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "External files and redline evidence"
+    },
+    {
+      "id": "WKB-087",
+      "status": "review",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "External files and redline evidence",
+      "note": "Current 0.20.105 deliberately retains editable source after export; old auto-delete requirement superseded for safety. Qualify actual desktop editor, reviewed cleanup, ECO association and superseded revision linking before completion."
+    },
+    {
+      "id": "WKB-088",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "External files and redline evidence"
+    },
+    {
+      "id": "WKB-089",
+      "status": "mapped",
+      "document": "docs/product-definition/05_Data_Contract.md",
+      "heading": "Manufacturer sourcing evidence"
+    },
+    {
+      "id": "WKB-090",
+      "status": "mapped",
+      "document": "docs/product-definition/02_Use_Cases.md",
+      "heading": "Internal structure and inherited views"
+    }
+  ]
+}

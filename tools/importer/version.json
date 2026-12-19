@@ -1,0 +1,809 @@
+{
+  "version": "0.20.118",
+  "history": [
+    {
+      "version": "0.20.118",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Serialize and verify personal settings writes in Workbench and Testbench; hold stale or uncertain saves without changing identity or storage location."
+    },
+    {
+      "version": "0.20.117",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Stage and verify local desktop database replacement without truncating the existing primary; preserve checkpoints and failed staging. Managed observation shards also use verified staging and pre-receipt persistence checks."
+    },
+    {
+      "version": "0.20.116",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Retain managed saved canvas changes and isolate scratch previews by session without automatic cleanup."
+    },
+    {
+      "version": "0.20.115",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Route managed flow guide generation through retained text transactions and require exact generated ownership markers."
+    },
+    {
+      "version": "0.20.114",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Use exclusive managed Testbench binary capture and verify target persistence before completion."
+    },
+    {
+      "version": "0.20.113",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Verify redline copy and export persistence using root-bound evidence infrastructure; hold changed or unbound destination retries."
+    },
+    {
+      "version": "0.20.112",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Verify managed Workbench and Testbench text target bytes and file/directory flushes independently of transaction evidence."
+    },
+    {
+      "version": "0.20.111",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Consolidate Workbench Git journal, import receipts and managed document creation behind the shared root-bound desktop evidence writer."
+    },
+    {
+      "version": "0.20.110",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Integrate explicit directory durability ports into cooperative workspace leases and private Git staging; no native activation."
+    },
+    {
+      "version": "0.20.109",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Integrate explicit Core directory durability port without binding a native provider or enabling Windows writes."
+    },
+    {
+      "version": "0.20.108",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Generate exact, read-only quantity edit previews; hold ambiguous members and non-quantity changes."
+    },
+    {
+      "version": "0.20.107",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Export exact private BOM revision scope evidence without authorizing writes; align browser regression tests with guarded import."
+    },
+    {
+      "version": "0.20.106",
+      "date": "2026-12-17",
+      "status": "candidate",
+      "summary": "Enforce BOM ownership in revision imports and hold automatic Workbench structure resolution."
+    },
+    {
+      "version": "0.20.105",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Hold unconfirmed BOM structure changes for review; correct vault compatibility contract."
+    },
+    {
+      "version": "0.20.104",
+      "date": "2026-12-17",
+      "status": "candidate",
+      "summary": "Reconcile redline export provenance and retry; retain editable source; block implicit vault schema migration."
+    },
+    {
+      "version": "0.20.103",
+      "date": "2026-12-17",
+      "status": "candidate",
+      "summary": "GitLab identity preflight and retire new SharePoint vault creation"
+    },
+    {
+      "version": "0.20.102",
+      "date": "2026-12-14",
+      "status": "candidate",
+      "summary": "Vault update accepts Obsidian's object-form core-plugins.json and names the file it holds on"
+    },
+    {
+      "version": "0.20.101",
+      "date": "2026-12-14",
+      "status": "candidate",
+      "summary": "Legacy reconciliation: strict Markdown reads, separate reconciliation outcomes, staged-run safety and full-row regression"
+    },
+    {
+      "version": "0.20.100",
+      "date": "2026-12-14",
+      "status": "candidate",
+      "summary": "Engineering intake candidate preflight and workspace contract"
+    },
+    {
+      "version": "0.20.99",
+      "date": "2026-12-13",
+      "status": "candidate",
+      "summary": "Workbench 0.17.64: Search results: row layout fixed, add result shown beside the buttons, Canvas zooms to added cards, open Canvas found without clicking into it, clearer SharePoint author message"
+    },
+    {
+      "version": "0.20.98",
+      "date": "2026-12-11",
+      "status": "candidate",
+      "summary": "Standalone redline flow: pull any linked file, mark up in Obsidian, export to the redlines folder (D-0210 stage 3)"
+    },
+    {
+      "version": "0.20.97",
+      "date": "2026-12-11",
+      "status": "candidate",
+      "summary": "Full view and page and comment links for external PDFs (D-0210 stage 2)"
+    },
+    {
+      "version": "0.20.96",
+      "date": "2026-12-11",
+      "status": "candidate",
+      "summary": "External file search, kept folder listing and file cache (D-0210 stage 1)"
+    },
+    {
+      "version": "0.20.95",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "Vault data contract, exchange package export and bring-in (D-0209)"
+    },
+    {
+      "version": "0.20.94",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "Parts and assemblies filed by type (BOM/Parts/<Part|Assembly>/<Type>); keyword table is the all-BOMs taxonomy with first-word rules and the older names as also names; Powerstation product line; ASSY before a product line (D-0208)"
+    },
+    {
+      "version": "0.20.93",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "Products are the product lines and top non-product assemblies sit in Assembly (D-0206); reference designators split over rows are one line; the latest BOM import replaces a revision's structure lines, keeping the old ones in the note (D-0207)"
+    },
+    {
+      "version": "0.20.92",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "Toolset review: BOM folders follow the file's Subtype column (D-0204); import check accounts for kept history rows and lists everything; redline dates kept in revision notes; line differences offered with a new CL2 (D-0205); Windows-safe category names, scan read retry, writable released on failure"
+    },
+    {
+      "version": "0.20.91",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "SharePoint vaults (D-0203, GOV-038): only registered people import or edit; each PC keeps the person's identity, Workbench/Testbench drafts, settings and databases outside the synced folder; Users panel in the Importer and Manage SharePoint users in Bootstrap register people; no separate profile activation"
+    },
+    {
+      "version": "0.20.90",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "Importer guarded retries on the D-0200 pipeline: a transient sync/antivirus error is retried only after a fresh read shows the target unchanged; existing targets never recreated; new files created once and only their own empty placeholder retried; reads retried; planned file/folder name collisions and ambiguous folders held; BOM Apply rechecks source fingerprints"
+    },
+    {
+      "version": "0.20.89",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "Importer output integrity: ZIP32 path/collision hardening and explicit directories; every ZIP verified entry by entry before download; failed EA/BOM generation writes nothing; recovery ZIP if a new-vault write fails; write-phase progress"
+    },
+    {
+      "version": "0.20.88",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "Base vault: SysML v2 relationship reference notes in 99_System/04_Language/Relationships (generated, not model authority); review-only endpoint matrix and EA crosswalk in governance/language"
+    },
+    {
+      "version": "0.20.87",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "EA conflicts: one review callout per import (IMP-083)"
+    },
+    {
+      "version": "0.20.86",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "Import check counts review items; copies kept until complete (D-0202)"
+    },
+    {
+      "version": "0.20.85",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "Cache work-folder runs (D-0200)"
+    },
+    {
+      "version": "0.20.84",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "Automatic BOM rescan after changed notes (D-0200)"
+    },
+    {
+      "version": "0.20.83",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "Previous-value source from import records (D-0199)"
+    },
+    {
+      "version": "0.20.82",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "Vault records its collaboration mode (D-0196)"
+    },
+    {
+      "version": "0.20.81",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "Work folder runs belong to their vault; staged runs promote oldest first; work-folder access asked at click; run ids avoid work-folder runs; a changed run note is held"
+    },
+    {
+      "version": "0.20.80",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "Import pipeline and guard find BOM parents by note id (linear index); iterative children-first order"
+    },
+    {
+      "version": "0.20.79",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "IMP-142 import pipeline: local work folder, children first, failed files pause the run with Resume, changed notes not overwritten, Stage only and Promote, about 30 s write retries"
+    },
+    {
+      "version": "0.20.78",
+      "date": "2026-12-10",
+      "status": "candidate",
+      "summary": "WKB-084 change resolution: note-by-note and change-type views over import records, filters by import and status, Keep existing / Accept imported / Enter value with comment, bulk Accept for earlier-import values, resolver recorded"
+    },
+    {
+      "version": "0.20.77",
+      "date": "2026-12-09",
+      "status": "candidate",
+      "summary": "GOV-035/D-0201: in a SharePoint vault, Workbench and Testbench crash-recovery logs are written on this PC (local app data), checked there, and read there for import history; a Workbench import with decision and reconciliation records is finished for the import guard"
+    },
+    {
+      "version": "0.20.76",
+      "date": "2026-12-09",
+      "status": "candidate",
+      "summary": "Fix: Workbench and Testbench bundles include import_receipt, so schema-3 import records read as finished (0.20.73-0.20.75 read them as unfinished); bundle name check added"
+    },
+    {
+      "version": "0.20.75",
+      "date": "2026-12-09",
+      "status": "candidate",
+      "summary": "Fix: BOM decision lookups tolerate a scan without the item index (smoke test regression in 0.20.74)"
+    },
+    {
+      "version": "0.20.74",
+      "date": "2026-12-09",
+      "status": "candidate",
+      "summary": "D-0199 BOM updates: additions applied; changes and removals flagged on the note and recorded as review items, never applied; unstamped notes compared, not skipped; EA receipt entries carry values"
+    },
+    {
+      "version": "0.20.73",
+      "date": "2026-12-09",
+      "status": "candidate",
+      "summary": "IMP-141 import record: schema-3 JSON receipt written last, hash in the changelog; Workbench reads schema-3 receipts; Git vaults commit receipts (D-0198)"
+    },
+    {
+      "version": "0.20.72",
+      "date": "2026-12-09",
+      "status": "candidate",
+      "summary": "IMP-143 import write guard: finished logs and receipts never block; unfinished operations hold only their notes (D-0201)"
+    },
+    {
+      "version": "0.20.69",
+      "date": "2026-12-09",
+      "status": "candidate",
+      "summary": "Create a revision-bound vault redline working copy from a fingerprinted linked drawing; embed on the revision note and open for editing in the existing desktop editor. Standalone pilot only."
+    },
+    {
+      "version": "0.20.68",
+      "date": "2026-12-08",
+      "status": "candidate",
+      "summary": "Record-only description observation export retaining pending and denied before/observed values, source identity and related source cells without engineering writes."
+    },
+    {
+      "version": "0.20.67",
+      "date": "2026-12-08",
+      "status": "candidate",
+      "summary": "Separate commercial Product classification from source BOM position; preserve existing paths and flag disagreements for review."
+    },
+    {
+      "version": "0.20.65",
+      "date": "2026-12-08",
+      "status": "candidate",
+      "summary": "Vault-first session context, separate import and maintenance tasks, explicit ZIP/read-only modes and stale-preview invalidation; retain selected vault across repeated imports."
+    },
+    {
+      "version": "0.20.64",
+      "date": "2026-12-08",
+      "status": "candidate",
+      "summary": "Fix HTML script termination by embedded Testbench plugin; verify script syntax, exact plugin bytes and real browser startup/BOM selection."
+    },
+    {
+      "version": "0.20.63",
+      "date": "2026-12-08",
+      "status": "candidate",
+      "summary": "Bounded cancellable search, isolated search rendering, yielding graph resolution and reduced flow menu scans."
+    },
+    {
+      "version": "0.20.62",
+      "date": "2026-12-08",
+      "status": "candidate",
+      "summary": "Contextual navigation and UID-backed recent read-only contexts."
+    },
+    {
+      "version": "0.20.61",
+      "date": "2026-12-08",
+      "status": "candidate",
+      "summary": "Unified import workspace, source-byte verification, decision category review, prospective reconciliation, and embedded drawing scans."
+    },
+    {
+      "version": "0.20.60",
+      "date": "2026-12-08",
+      "status": "candidate",
+      "summary": "Offline toolset update and activation previews, full locked Testbench payload, Bootstrap installed versions and activation status."
+    },
+    {
+      "version": "0.20.59",
+      "date": "2026-12-08",
+      "status": "candidate",
+      "summary": "Reviewable engineering handoff manifest with explicit flow/ECO scope, documents/test reports, Git scope and source fingerprints."
+    },
+    {
+      "version": "0.20.58",
+      "date": "2026-12-08",
+      "status": "candidate",
+      "summary": "Engineering work queue with assignments, overlap, handoff and corrected panel navigation."
+    },
+    {
+      "version": "0.20.57",
+      "date": "2026-12-08",
+      "status": "candidate",
+      "summary": "Testbench unfinished-run workspace, baseline-aware resumption, selective checkpoint recovery and evidence readback."
+    },
+    {
+      "version": "0.20.56",
+      "date": "2026-12-08",
+      "status": "candidate",
+      "summary": "Workbench personal draft inventory, resume, explicit save and selective verified checkpoint recovery; pinned shared flow baseline."
+    },
+    {
+      "version": "0.20.55",
+      "date": "2026-12-08",
+      "status": "candidate",
+      "summary": "Unified Workbench workspace management panel with readiness, enrollment, leases, findings and contextual review navigation."
+    },
+    {
+      "version": "0.20.54",
+      "date": "2026-12-08",
+      "status": "candidate",
+      "summary": "Administrative enrollment preview, local provisioning/migration, retained intent and reviewed completion; shared integrity gate recognizes enrollment holds."
+    },
+    {
+      "version": "0.20.53",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Git-backed workspace enrollment required; shared policy binds vault UID to local marker; separate draft-only path and read-only investigation."
+    },
+    {
+      "version": "0.20.52",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Legacy browser import journals participate in shared desktop and browser preflight; native evidence requires desktop handoff."
+    },
+    {
+      "version": "0.20.51",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Shared desktop integrity gate includes private Git staging history; no index installation or production authority."
+    },
+    {
+      "version": "0.20.50",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Bootstrap ships shared deployment reader instead of duplicate validator; reviewed deployment evidence remains separate from repair/activation authority."
+    },
+    {
+      "version": "0.20.49",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Correct document parent digest/format predicate name collision; targeted regression, no new recovery capability."
+    },
+    {
+      "version": "0.20.48",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "IG-01 release-wide deployment witnesses and reviewed intended-state recovery contract; fix document bundle namespace collision."
+    },
+    {
+      "version": "0.20.47",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "IG-01 reviewed managed document parent terminal disposition for explicitly bound create-and-link children; no production writer."
+    },
+    {
+      "version": "0.20.46",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "IG-01 append-only import parent disposition contract, current reconciliation and historical child validation; no production writer."
+    },
+    {
+      "version": "0.20.45",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "IG-01 parent import/document recovery diagnosis with validated completed child witnesses and explicit new document child bindings; correct synthetic Git ignore invocation."
+    },
+    {
+      "version": "0.20.44",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "IG-01 read-only Workbench recovery eligibility and overlapping intent diagnosis; no terminal execution."
+    },
+    {
+      "version": "0.20.43",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "IG-01 exact-state missing-receipt terminal disposition contract with immutable source-bound witnesses; no UI activation."
+    },
+    {
+      "version": "0.20.42",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Require common workspace journal preflight at controlled Git mutation boundaries and real isolated staging host."
+    },
+    {
+      "version": "0.20.41",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Bootstrap full release preflight, deployment hold recognition and guarded legacy settings/author repair."
+    },
+    {
+      "version": "0.20.40",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Guarded legacy browser deployment with retained before/after intent, full bundled configuration verification and no automatic rollback."
+    },
+    {
+      "version": "0.20.39",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Unify desktop write readiness across transaction, import, managed document and Git journals."
+    },
+    {
+      "version": "0.20.38",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Retain and verify complete shared per-owner database pre/postimages before append; common evidence gate validates both."
+    },
+    {
+      "version": "0.20.37",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Correct checkpoint hash portability and add verified read-only draft recovery inspection/export."
+    },
+    {
+      "version": "0.20.36",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Protect draft-bearing local database opens and verify retained checkpoints before primary writes."
+    },
+    {
+      "version": "0.20.35",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Managed drawings/documents and EA attachments use shared retained binary creation; verify bytes after association."
+    },
+    {
+      "version": "0.20.34",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Retained Testbench binary evidence through shared hold transactions; fix browser desktop test fixture and run smoke tests against rebuilt candidate."
+    },
+    {
+      "version": "0.20.33",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Desktop Workbench/Testbench shared evidence hold gate and Workbench hold-on-failure transaction alignment."
+    },
+    {
+      "version": "0.20.32",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Shared transaction hold policy; Testbench report and undo transactions retain intent and use existing managed evidence safeguards."
+    },
+    {
+      "version": "0.20.31",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Native filesystem identity for Git roots; explicit directory durability preflight before managed journal and evidence writes; unsupported managed Windows writes remain blocked."
+    },
+    {
+      "version": "0.20.30",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Correct Web Crypto byte typing, append-only transaction recovery observations, cooperative workspace lease diagnostics and targeted evidence inspection"
+    },
+    {
+      "version": "0.20.29",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Read-only transaction recovery, early unresolved-intent blocking, correct undo status, Git mutation preflight and acceptance fixture checks"
+    },
+    {
+      "version": "0.20.28",
+      "date": "2026-12-07",
+      "status": "candidate",
+      "summary": "Integrated browser regression corrections, final transaction readback, durable desktop journal guard, synthetic desktop fixture and local privacy audit"
+    },
+    {
+      "version": "0.20.27",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Exact-content incremental parsing, coalesced desktop index rebuilds, shared import validation cache, batched snapshot hashing and reproducible index benchmark"
+    },
+    {
+      "version": "0.20.26",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Bulk document fingerprint inventory and duplicates, EA attachment payloads with guarded creation, document recovery inspection and Testbench evidence readback"
+    },
+    {
+      "version": "0.20.25",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Managed content-addressed document copies and existing revision-aware associations, exclusive creation and durable review evidence"
+    },
+    {
+      "version": "0.20.24",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "EA note handoff and ledger checks, governed BOM document notes, attachment inventory guard, selected scalar facts and explicit reconciliation recovery"
+    },
+    {
+      "version": "0.20.23",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Structured BOM source-row witnesses, proposal decisions, post-transaction reconciliation and import history/recovery inspection"
+    },
+    {
+      "version": "0.20.22",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Fingerprint-bound BOM change packages and contextual Workbench coordinated group review, approval/denial, transaction and receipt"
+    },
+    {
+      "version": "0.20.21",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Shared managed-workspace lease for Workbench, Testbench and private staging; browser importer write guard"
+    },
+    {
+      "version": "0.20.20",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Cooperative workspace lease, private Git index preparation, durable staging intent/outcome and restart inspection; no desktop mutation"
+    },
+    {
+      "version": "0.20.19",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Explicit engineering conflict decisions, workspace validation and immutable local resolution proposal archives"
+    },
+    {
+      "version": "0.20.18",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Engineering-aware conflict review for YAML properties, SysML projections and append-only database records"
+    },
+    {
+      "version": "0.20.17",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Immutable three-version conflict comparison and explicit exact-state operation recovery in Workbench"
+    },
+    {
+      "version": "0.20.16",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Inline Workbench collaboration review, explicit remote inspection, publication scope, and local Git journal visibility"
+    },
+    {
+      "version": "0.20.15",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Controlled staged-tree commit creation, attributable actor identity, complete introduced-history publication scope, and durable Git operation journal contract; desktop mutation remains disabled"
+    },
+    {
+      "version": "0.20.14",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Guarded synchronization operations on committed history; not yet exposed in desktop UI"
+    },
+    {
+      "version": "0.20.13",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Desktop read-only Git collaboration monitor and guarded Workbench transactions"
+    },
+    {
+      "version": "0.20.12",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Model-guided verification reuse and submitted report preservation"
+    },
+    {
+      "version": "0.20.11",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Unified Workbench context and review queue (D-0189)"
+    },
+    {
+      "version": "0.20.10",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Common property validation and review gates (D-0188)"
+    },
+    {
+      "version": "0.20.9",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Per-user/type shared review-observation database infrastructure (D-0187)"
+    },
+    {
+      "version": "0.20.8",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Shared guarded transaction and conflict-preserving recovery (D-0186)"
+    },
+    {
+      "version": "0.20.7",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Progressive BOM source relationship reconciliation (D-0185)"
+    },
+    {
+      "version": "0.20.6",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Physical BOM row accounting and findings ledger (D-0184)"
+    },
+    {
+      "version": "0.20.4",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "CL1-only revision metadata, explicit normalization, body history and historical report protection (D-0182)"
+    },
+    {
+      "version": "0.20.3",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Explicit control method transitions and specification import protection (D-0181)"
+    },
+    {
+      "version": "0.20.2",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Part master classification and control method foundation; no revision or identity migration (D-0180)"
+    },
+    {
+      "version": "0.20.1",
+      "date": "2026-12-06",
+      "status": "candidate",
+      "summary": "Explicit BOM reconciliation decisions, bulk approval and denial, denied dependency protection, and unapplied proposal reporting (D-0179)"
+    },
+    {
+      "version": "0.20.0",
+      "date": "2026-11-30",
+      "status": "candidate",
+      "summary": "Draft-gated configurable part-number policy, append-only ECO/PN allocation history, void-on-undo, reconciliation and unnumbered Review part option"
+    },
+    {
+      "version": "0.19.0",
+      "date": "2026-11-30",
+      "status": "candidate",
+      "summary": "Contextual table restored with BOM and where-used parent views; newly created ECOs allocated ECO-YYMMDD with same-day suffix; new part masters allocated sequential numbers beginning 42000000"
+    },
+    {
+      "version": "0.18.0",
+      "date": "2026-11-30",
+      "status": "candidate",
+      "summary": "Workbench document linking: vault-wide, one-part, and ECO-scoped scans; revision-only note links; part master and manufacturer part number coverage; preserves multiple drawings"
+    },
+    {
+      "version": "0.17.0",
+      "date": "2026-11-29",
+      "status": "candidate",
+      "summary": "Import check: after every import the vault is read again and every record of the source is looked for in it; Check import runs it without writing (D-0175, IMP-140)"
+    },
+    {
+      "version": "0.16.0",
+      "date": "2026-11-29",
+      "status": "candidate",
+      "summary": "Company terms: the repository uses made-up company data; the company's EA profile and stereotype names and product family words are read from 99_System/06_Config/Company Terms.md in the vault (D-0174, IMP-139)"
+    },
+    {
+      "version": "0.15.0",
+      "date": "2026-11-29",
+      "status": "candidate",
+      "summary": "External files: drawings and datasheets stay in their folders and are shown in notes from an mdse-file block; separate drawing and datasheet folders per computer; Find and add commands and the Change flow's Pull the drawing section (D-0173, WKB-080)"
+    },
+    {
+      "version": "0.14.1",
+      "date": "2026-11-29",
+      "status": "candidate",
+      "summary": "Write safety: BOM update Apply uses the guarded import write, recovery copies are not read as notes, local databases count as saved only after the write, failed rebuilds retry, Testbench compares inside the write (ADP-002, ADP-004, ADP-006, ADP-009)"
+    },
+    {
+      "version": "0.14.0",
+      "date": "2026-11-26",
+      "status": "candidate",
+      "summary": "BOM import data handling (D-0172): dates imported and the revision in effect pinned; document lines by name, suffix and ZST; struck text never current; standard values; make/buy only from a source value; revision marks listed for review; ECO numbers per part; prototypes as CL1 #; -0 not a revision; Z revisions checked"
+    },
+    {
+      "version": "0.13.4",
+      "date": "2026-11-26",
+      "status": "candidate",
+      "summary": "Speed and stability: plain-note changes no longer rebuild the model index; flow and run records are parsed once and their databases rebuilt only when a record changes; prepared statements reused; Testbench no longer redraws (and drops typing) on every inbox poll, reads the inbox asynchronously, and the phone server drops stalled uploads."
+    },
+    {
+      "version": "0.13.3",
+      "date": "2026-11-26",
+      "status": "candidate",
+      "summary": "Type check in CI (GOV-002) with the errors it found fixed, including two display bugs (Keywords examples column, ECO add button) and a duplicate importer message; one-command version bump; Raised by and Tested by filled from the person note; handover refreshed."
+    },
+    {
+      "version": "0.13.2",
+      "date": "2026-11-26",
+      "status": "candidate",
+      "summary": "Flow guide wording: placeholders read as plain text, conditional required fields are marked (for example Material, mechanical only) (Workbench 0.12.2, Testbench 0.1.2)."
+    },
+    {
+      "version": "0.13.1",
+      "date": "2026-11-26",
+      "status": "candidate",
+      "summary": "Flow guides: one Markdown guide per flow in 99_System/07_Guides/Flows, generated from the flow definitions and opened from the ? button on an open flow (Workbench 0.12.1, Testbench 0.1.1, D-0171)."
+    },
+    {
+      "version": "0.13.0",
+      "date": "2026-11-26",
+      "status": "candidate",
+      "summary": "Workbench 0.12.0 keeps flow tracking and drafts in a local SQLite database (.mdse/workbench.db, sql.js); the base vault ignores .mdse/. New separate Testbench 0.1.0 plugin for test plans, runs and evidence capture (not bundled in the base vault yet) (D-0170)."
+    },
+    {
+      "version": "0.12.0",
+      "date": "2026-11-26",
+      "status": "candidate",
+      "summary": "Workbench 0.11.0 adds the Flow drop-down beside the work areas: eleven PLM flows (Change, New part, Redline, Issue, Review and approve, Options and alternates, Specify, Firmware, Document, Test plan, Test report) with Submitted sections, saved as records in _ops/Flows (D-0169, WKB-076, WKB-077)."
+    },
+    {
+      "version": "0.11.4",
+      "date": "2026-11-24",
+      "status": "candidate",
+      "summary": "Base vault adds Inkling 1.0.1 for drawing redlines (D-0167); Workbench 0.10.4 orders top canvas cards with the vendored d3-dag 2.0.0 when that gives fewer crossing lines (D-0168)."
+    },
+    {
+      "version": "0.11.3",
+      "date": "2026-11-24",
+      "status": "candidate",
+      "summary": "Paired toolset/Workbench update: canvas rows keep shared parts between their parents and unique parts toward their own parent (D-0166)."
+    },
+    {
+      "version": "0.11.2",
+      "date": "2026-11-22",
+      "status": "candidate",
+      "summary": "Context-only workflow projections; unrelated elements are introduced explicitly through vault Search and Canvas addition."
+    },
+    {
+      "version": "0.11.1",
+      "date": "2026-11-21",
+      "status": "candidate",
+      "summary": "Paired toolset/Workbench source update for global search-to-active-Canvas addition."
+    },
+    {
+      "version": "0.11.0",
+      "date": "2026-11-21",
+      "status": "candidate",
+      "summary": "Independent Importer version, visible toolset version, content fingerprint and CI version-bump enforcement."
+    },
+    {
+      "version": "0.10.0",
+      "date": "before 2026-11-21",
+      "status": "legacy inherited",
+      "summary": "Importer inherited the 0.10.0 toolset release and displayed a build hash; there was no separately maintained Importer version."
+    }
+  ]
+}
