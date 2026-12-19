@@ -21,3 +21,5 @@ Identity resolves the active human account from protected main; review requires 
 ## Shared provider interface
 
 `workspaceProvider(config, api)` in `scripts/git-workspace-provider.mjs` is the provider-neutral host integration entrypoint. It requires explicit schema 1 configuration (`provider: github`, host, repository and numeric repositoryId), and a separately supplied authenticated API transport for that exact host. It normalizes identity observations while preserving provider/host scope, rechecks them before and after policy/review/approval inspection, and never grants write or merge authority. It is not wired to the desktop yet.
+
+The shared publication validator includes candidate number allocation history and master checks; see the number allocation publication checks in GITLAB_WORKSPACE_SETUP.md. GitHub uses exactly the same validator and approved publication scope as GitLab.

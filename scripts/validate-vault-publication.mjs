@@ -8,13 +8,14 @@ import {pathToFileURL} from "node:url";
 import MDSE from "../tools/core/src/mdse_core.js";
 import {publicationReader,publicationPathProblems,publicationOid} from "../tools/core/src/publication_scope.ts";
 import {parseCollaborationPolicy} from "../tools/core/src/collaboration_review.ts";
-import {newNumberIdentity} from "../tools/workbench/src/numbering.ts";
+import {newNumberIdentity,NUMBER_POLICY_PATH,NUMBER_REGISTER_PATH} from "../tools/workbench/src/numbering.ts";
+import {validateNumberPublication} from "./validate-vault-numbering.mjs";
 const classes=JSON.parse(readFileSync(new URL("../tools/core/src/classes.json",import.meta.url),"utf8"));
 const maxTree=100000,maxNotes=50000,maxNote=1024*1024,maxTotal=256*1024*1024;
 const utf=b=>new TextDecoder("utf-8",{fatal:true}).decode(b);
 const requireCheck=(ok,code)=>{if(!ok)throw Error(code);};
 const key=s=>s.normalize("NFKC").toUpperCase();
-const noteKeys=["uid","id","type","subtype","primarySymbol","partNumber","revision","cl1","ecoNumber"];
+const noteKeys=["uid","id","type","subtype","primarySymbol","partNumber","revision","cl1","ecoNumber","numberingStatus"];
 function policyFrom(value){
  requireCheck(value&&value.schema===1&&Array.isArray(value.roots)&&Array.isArray(value.extensions)&&Object.keys(value).sort().join(",")==="extensions,roots,schema","Invalid independent publication policy");
  requireCheck(value.roots.length>0&&value.roots.length<=100&&value.extensions.length>0&&value.extensions.length<=30&&value.roots.every(x=>typeof x==="string"&&x.length<=200&&!x.includes(";"))&&value.extensions.every(x=>typeof x==="string"&&/^\.[a-z0-9]+$/.test(x)),"Invalid independent publication scope");
@@ -117,7 +118,7 @@ function identities(rows,changed){
   const rev=m.revision||m.cl1||"";
   if(m.type==="Object"&&m.subtype==="part"&&m.partNumber&&rev)collision("PART_REVISION",JSON.stringify([key(m.partNumber),key(rev)]),p);
   if(m.revision&&m.cl1&&key(m.revision)!==key(m.cl1))problems.push({code:"CONFLICTING_REVISION_FIELDS",path:p});
-  byUid.set(m.uid,{path:p,id:m.id,part:m.partNumber??"",rev,eco:m.ecoNumber??""});
+  byUid.set(m.uid,{path:p,id:m.id,type:m.type,subtype:m.subtype,part:m.partNumber??"",rev,eco:m.ecoNumber??"",numberingStatus:m.numberingStatus??""});
  }
  return {byUid,problems};
 }
@@ -139,10 +140,32 @@ export async function validateVaultPublication(repo,base,head,policyValue){
   if(!current)problems.push({code:"GOVERNED_UID_REMOVED",path:old.path});
   else if(old.id!==current.id||old.part!==current.part||old.rev!==current.rev||old.eco!==current.eco)problems.push({code:"ESTABLISHED_IDENTITY_CHANGED",path:current.path,other:old.path});
  }
+ // Inspect numbering changes in every introduced commit, not just the final
+ // ledger. Read only exact pinned blobs for the two known numbering paths.
+ const baseFiles=new Map(a.notes),headFiles=new Map(b.notes);
+ let register=baseFiles.get(NUMBER_REGISTER_PATH),numberPolicy=baseFiles.get(NUMBER_POLICY_PATH);
+ const numberHistory=[];
+ for(const c of history.commits){
+  for(const change of c.changes){
+   if(![NUMBER_REGISTER_PATH,NUMBER_POLICY_PATH].includes(change.path))continue;
+   let text;
+   if(change.status!=="D"){
+    requireCheck(change.newMode==="100644"&&publicationOid(change.newOid),"Unsafe numbering record object");
+    const size=Number(host.out("cat-file","-s",change.newOid).trim());
+    requireCheck(Number.isSafeInteger(size)&&size>=0&&size<=maxNote&&host.out("cat-file","-t",change.newOid).trim()==="blob","Unsupported numbering record");
+    text=utf(host.git(["cat-file","blob",change.newOid],undefined,maxNote+1024));
+   }
+   if(change.path===NUMBER_REGISTER_PATH)register=text;else numberPolicy=text;
+  }
+  numberHistory.push({commit:c.oid,register,policy:numberPolicy});
+ }
+ requireCheck(register===headFiles.get(NUMBER_REGISTER_PATH)&&numberPolicy===headFiles.get(NUMBER_POLICY_PATH),"Numbering history differs from pinned head");
+ const numberReview=validateNumberPublication(baseFiles,headFiles,ai.byUid,bi.byUid,numberHistory);
+ problems.push(...numberReview.problems);
  // No candidate-supplied executable, policy, credentials or approval is used.
  // Results are private review records: paths may contain engineering data.
- return {schema:1,status:problems.length?"held":"checks-pass",base,head,commits:history.commits.length,baseNotes:ai.byUid.size,headNotes:bi.byUid.size,problemCount:problems.length,problems:problems.slice(0,2000),authorizesMerge:false,productionQualified:false,
-  limitations:["Checks every introduced commit for path/mode scope; identity and collision checks cover base/head snapshots only.","No full YAML or SysML conformance, lifecycle transition, receipt, allocation ledger, approval, secret or artifact validation.","No baseline exceptions; existing invalid identities hold. Separate reviewed migration needed for identity changes or deletion."]};
+ return {schema:1,status:problems.length?"held":"checks-pass",base,head,commits:history.commits.length,baseNotes:ai.byUid.size,headNotes:bi.byUid.size,legacyUnregisteredNumbers:numberReview.legacyUnregistered,problemCount:problems.length,problems:problems.slice(0,2000),authorizesMerge:false,productionQualified:false,
+  limitations:["Checks every introduced commit for path/mode scope; identity and collision checks cover base/head snapshots only.","Number allocation ledger history is checked per commit; master/ledger consistency at final head. Unregistered imported or established legacy numbers are reported, not automatically registered. No full YAML or SysML conformance, lifecycle transition, receipt, approval, secret or artifact validation.","No baseline exceptions; existing invalid identities hold. Separate reviewed migration needed for identity changes or deletion."]};
 }
 async function main(){
  const [repo,base,head,policyFile,...extra]=process.argv.slice(2);
