@@ -8,6 +8,7 @@ import {buildPreMergeEvidence} from "./release-evidence.mjs";
 import {openReleaseArchive} from "./release-archive.mjs";
 import {prepareReleaseDisposition,readReleaseDisposition} from "./release-disposition.mjs";
 import {prepareErpHandoffReview,verifyErpHandoffReview} from "./release-erp-review.mjs";
+import {inspectEcoReleaseScope} from "./release-eco-scope.mjs";
 import {reconcileMergeCommit,observePostMerge,readPostMergeEvidence} from "./release-post-merge.mjs";
 
 function repoFixture(t,{alterTree=false,advance=false,changeBase=false,eco=false,part=false,identityConflict=false}={}){
@@ -18,7 +19,7 @@ function repoFixture(t,{alterTree=false,advance=false,changeBase=false,eco=false
  const partNote=(rev,body)=>["---","type: Object","subtype: part","id: PRT-99001","uid: 20261219120000001engineera----","status: Draft","tags: []","partNumber: SYNTHETIC-PART","revision: "+rev,"---","# Synthetic part",body,""].join("\n");
  write("model.md",part?partNote("A","base"):"base\n");git("add",".");git("commit","-m","base");const base=git("rev-parse","HEAD");
  git("checkout","-b","eco/synthetic");write("model.md",part?partNote(identityConflict?"B":"A","reviewed"):"reviewed\n");
- if(eco){fs.mkdirSync(path.join(root,"ECO"));write("ECO/ECO-261219.md",["---","type: Info","subtype: change","id: ECO-99001","uid: 20261219120000000engineera----","status: Draft","tags: []","ecoNumber: ECO-261219","branch: eco/synthetic","---","# Synthetic ECO",""].join("\n"));}
+ if(eco){fs.mkdirSync(path.join(root,"ECO"));write("ECO/ECO-261219.md",["---","type: Info","subtype: change","id: ECO-99001","uid: 20261219120000000engineera----","status: Draft","tags: []","ecoNumber: ECO-261219","branch: eco/synthetic",...(part?['drives: ["[[model]]"]']:[]),"---","# Synthetic ECO",""].join("\n"));}
  git("add",".");git("commit","-m","source");const source=git("rev-parse","HEAD");
  git("checkout","main");
  if(changeBase){write("other.md","new base\n");git("add",".");git("commit","-m","different base");}
@@ -222,5 +223,18 @@ test("ERP inventory exposes unresolved note identities and in-place revision cha
   const body=JSON.parse(prepareErpHandoffReview(input,d.text,d.sha256).text).body;
   assert.equal(body.rows.find(x=>x.path==="model.md").review,review);
   assert.equal(body.status,"held-for-authority-and-mapping");
+ }
+});
+
+test("ECO scope review binds exact retained disposition and released Git objects",async t=>{
+ const f=repoFixture(t,{eco:true,part:true,advance:true});
+ for(const provider of ["github","gitlab"]){
+  const q=providerFixture(f,provider),post=await observePostMerge(q.args),input=dispositionFixture(f,q,post),d=prepareReleaseDisposition(input);
+  fs.writeFileSync(path.join(f.root,"model.md"),"Uncommitted nonmodel edit");
+  const result=inspectEcoReleaseScope(input,d.text,d.sha256);
+  assert.equal(result.dispositionSha256,d.sha256);assert.equal(result.head,f.merge);
+  assert.equal(result.changed.length,1);assert.equal(result.changed[0].review,"driven");assert.equal(result.changed[0].after.revision,"A");
+  assert.equal(result.authorizesEcoClosure,false);
+  assert.throws(()=>inspectEcoReleaseScope(input,d.text+"\n",d.sha256));
  }
 });
