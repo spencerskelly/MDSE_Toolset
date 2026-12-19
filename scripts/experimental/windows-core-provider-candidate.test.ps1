@@ -30,6 +30,10 @@ try {
             Invoke-Checked node @('scripts/experimental/windows-node-api/private-stage-candidate.mjs',$Binary,$Sha256,'--current-source')
             Invoke-Checked node @('scripts/experimental/windows-node-api/lease-candidate.mjs',$Binary,$Sha256,'--current-source')
             Invoke-Checked npm.cmd @('ci','--no-audit','--no-fund')
+            # Exercise the exact committed local draft host and shared shard
+            # transaction tests on Windows in addition to native directory tests.
+            # No native provider is supplied to these local-only test fixtures.
+            Invoke-Checked node @('--no-warnings','--test','tools/core/test/local_db_snapshots.test.mjs','tools/core/test/user_databases.test.mjs','scripts/standalone-evaluation.test.mjs')
             Invoke-Checked npm.cmd @('run','check:types')
             Invoke-Checked npm.cmd @('run','build')
             Invoke-Checked npm.cmd @('run','check:workbench')

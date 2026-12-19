@@ -61,6 +61,34 @@ try{
  refuse=()=>false;
  await assert.rejects(writer.createExclusive(interrupted,"overwrite"),e=>e.code==="EEXIST");
  cases.push("post-create flush refusal retains bytes");
+ // Exercise the exact managed-target persistence primitive on real files,
+ // with the genuine native directory port. This is not a vault or application
+ // transaction; the staging destination is inside the synthetic allowlist.
+ const rel=".mdse/target.bin",stageRel=".mdse/target.bin.mdse-pending-fixture.tmp";
+ const target=path.join(root,...rel.split("/")),stage=path.join(root,...stageRel.split("/"));
+ const prior=Buffer.from("synthetic prior"),next=Buffer.from("synthetic next");
+ writer.verifyTarget(rel,null);
+ await writer.createExclusive(target,prior);writer.verifyTarget(rel,prior);
+ assert.throws(()=>writer.verifyTarget(rel,next),/byte mismatch/);
+ assert.throws(()=>writer.verifyTarget(rel,null),/expected absent/);
+ assert.deepEqual(fs.readFileSync(target),prior);
+ writer.verifyTarget(stageRel,null);
+ await writer.createExclusive(stage,next);
+ writer.verifyTarget(stageRel,next);
+ writer.verifyTarget(rel,prior);
+ fs.renameSync(stage,target);
+ writer.verifyTarget(rel,next);writer.verifyTarget(stageRel,null);
+ assert.deepEqual(fs.readFileSync(target),next);
+ assert(!fs.existsSync(stage));
+ cases.push("native target pre/postimage and sibling replacement persistence");
+ // A post-replacement directory refusal must never be considered completion.
+ // Existing bytes survive the refusal. No source restoration or receipt here.
+ refuse=rel=>rel===".mdse";
+ assert.throws(()=>writer.verifyTarget(rel,next),/MDSE_INJECTED/);
+ assert.deepEqual(fs.readFileSync(target),next);
+ refuse=()=>false;
+ writer.verifyTarget(rel,next);
+ cases.push("post-replacement persistence refusal retains target");
  const retained=folder+"-retained";
  fs.renameSync(folder,retained);fs.mkdirSync(folder);
  try{
@@ -72,7 +100,7 @@ try{
  cases.push("replaced registered directory refused by writer and native port");
  writer.flush(folder);
  assert(flushes.includes(".")&&flushes.includes(".mdse"));
- assert.equal(cases.length,4);
+ assert.equal(cases.length,6);
  console.log(JSON.stringify({schema:"mdse-native-desktop-evidence-writer/1",sourceCommit:process.env.GITHUB_SHA,binarySha256:hash,cases,nativeFlushes:flushes,syntheticOnly:true,authorizesWrite:false,productionQualified:false,powerLossQualified:false}));
  passed=true;
 }finally{if(passed)fs.rmSync(root,{recursive:true,force:true});else console.error("Failed synthetic desktop writer fixture retained: "+root);}
