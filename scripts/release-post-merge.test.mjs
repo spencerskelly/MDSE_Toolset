@@ -149,3 +149,54 @@ test("candidate disposition holds omitted, wrong, extra or aliased scope and ECO
  assert.throws(()=>prepareReleaseDisposition({...input,postText:r.text+"\n"}));
  assert.throws(()=>prepareReleaseDisposition({...input,preparedAt:"2026-12-19T12:00:00.000Z"}));
 });
+
+test("archive prepares and retains complete held release chains for both providers", {skip:!["linux","darwin"].includes(process.platform)},async t=>{
+ const f=repoFixture(t,{eco:true,advance:true});
+ const raw=fs.mkdtempSync(path.join(os.tmpdir(),"mdse-release-chain-"));t.after(()=>fs.rmSync(raw,{recursive:true,force:true}));
+ const root=fs.realpathSync(raw),archive=openReleaseArchive({root,repository:fs.realpathSync(f.root)});
+ for(const provider of ["github","gitlab"]){
+  const q=providerFixture(f,provider),post=await observePostMerge(q.args),input=dispositionFixture(f,q,post),direct=prepareReleaseDisposition(input);
+  const base={expected:input.expected,preDigest:input.preDigest,postDigest:input.postDigest,scope:input.scope,policy:input.policy,preparedAt:input.preparedAt};
+  const ref={kind:"disposition",sha256:direct.sha256,...base};
+  const preRef={kind:"pre",sha256:input.preDigest,expected:input.expected};
+  const postRef={kind:"post",sha256:input.postDigest,expected:input.expected,preDigest:input.preDigest};
+  assert.throws(()=>archive.prepareDisposition(base));
+  assert.throws(()=>archive.retain(ref,direct.text));
+  archive.retain(preRef,input.preText);
+  assert.throws(()=>archive.prepareDisposition(base));
+  archive.retain(postRef,input.postText);
+  assert.deepEqual(archive.prepareDisposition(base),direct);
+  assert.equal(archive.inspect(ref).state,"absent");
+  assert.equal(archive.retain(ref,direct.text).state,"retained");
+  const body=archive.read(ref).body;
+  assert.equal(body.disposition,"held-for-authority");
+  assert.equal(body.authorizesRelease,false);assert.equal(body.authorizesEcoClosure,false);assert.equal(body.authorizesErpHandoff,false);
+  assert.equal(body.postMergeSha256,input.postDigest);
+  assert.equal(archive.retain(ref,direct.text).state,"already-retained");
+  assert.throws(()=>archive.read({...ref,policy:{...ref.policy,version:"2"}}));
+  assert.throws(()=>archive.prepareDisposition({...base,scope:{...base.scope,changes:base.scope.changes.slice(1)}}));
+  // Missing or corrupted supporting records invalidate the entire chain.
+  const prePath=path.join(root,"pre-"+input.preDigest+".json");
+  fs.chmodSync(prePath,0o600);fs.writeFileSync(prePath,"invalid");fs.chmodSync(prePath,0o400);
+  assert.throws(()=>archive.read(ref));
+  assert.throws(()=>archive.recover(ref));
+  assert(fs.existsSync(path.join(root,"disposition-"+direct.sha256+".json")));
+ }
+ assert.equal(fs.readdirSync(root).length,6);
+});
+test("interrupted disposition recovery requires the same retained evidence and independently reviewed scope",{skip:!["linux","darwin"].includes(process.platform)},async t=>{
+ const f=repoFixture(t,{eco:true}),q=providerFixture(f),post=await observePostMerge(q.args),input=dispositionFixture(f,q,post);
+ const raw=fs.mkdtempSync(path.join(os.tmpdir(),"mdse-release-recovery-"));t.after(()=>fs.rmSync(raw,{recursive:true,force:true}));
+ const root=fs.realpathSync(raw),archive=openReleaseArchive({root,repository:fs.realpathSync(f.root)});
+ archive.retain({kind:"pre",sha256:input.preDigest,expected:input.expected},input.preText);
+ archive.retain({kind:"post",sha256:input.postDigest,expected:input.expected,preDigest:input.preDigest},input.postText);
+ const base={expected:input.expected,preDigest:input.preDigest,postDigest:input.postDigest,scope:input.scope,policy:input.policy,preparedAt:input.preparedAt};
+ const record=archive.prepareDisposition(base),ref={kind:"disposition",sha256:record.sha256,...base};
+ const pending=path.join(root,".pending-disposition-"+record.sha256+".json");
+ fs.writeFileSync(pending,record.text,{mode:0o600,flag:"wx"});
+ assert.equal(archive.inspect(ref).state,"pending-valid");
+ assert.throws(()=>archive.recover({...ref,policy:{...ref.policy,version:"2"}}));
+ assert(fs.existsSync(pending));
+ assert.equal(archive.recover(ref).state,"retained");
+ assert.equal(archive.read(ref).text,record.text);
+});
