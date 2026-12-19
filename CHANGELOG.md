@@ -6,6 +6,8 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ### Candidate toolset 0.20.118
 
+- Complete Testbench synthetic path API with POSIX separator required for nested checkpoint directory identity checks; report local save errors directly during lifecycle testing.
+
 - Extend Testbench browser fixture to exercise local-only filesystem staging, exact file identity and file flush calls; no directory-flush or managed-write emulation. Assert staging and rename are reached and surface initialization failures directly.
 
 - Correct the standalone draft adapter contract: preserve the original two-argument write and expose compare-write separately. Run standalone save/reopen/stale-writer tests against both legacy and actual staged desktop hosts.

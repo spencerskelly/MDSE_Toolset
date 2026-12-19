@@ -94,7 +94,7 @@ const getFd=fd=>{const f=fds.get(fd);if(!f)throw failure('EBADF',fd);return f;};
 const stored=(r,b)=>{(window.__bin ||= {})[r]=asBytes(b).slice().buffer;};
 window.__localDbOps=[];
 window.__hostModules = {
- path: {join:(...p)=>p.join('/').replace(/\/+/g,'/'),dirname,normalize:p=>p.replace(/\/+/g,'/'),isAbsolute:p=>p.startsWith('/'),relative:(from,to)=>{if(from!==root)throw Error('outside fixture');return relative(to);}},
+ path: {sep:'/',join:(...p)=>p.join('/').replace(/\/+/g,'/'),dirname,normalize:p=>p.replace(/\/+/g,'/'),isAbsolute:p=>p.startsWith('/'),relative:(from,to)=>{if(from!==root)throw Error('outside fixture');return relative(to);}},
  fs: {realpathSync:p=>p, lstatSync:stat,
       readdirSync:p=>{const r=relative(p),prefix=r?r+'/':'';return [...new Set(entries().filter(x=>x.startsWith(prefix)&&x!==r).map(x=>x.slice(prefix.length).split('/')[0]).filter(Boolean))];},
       readFileSync:(p,encoding)=>{const r=typeof p==='number'?getFd(p).r:relative(p),v=value(r);if(v===undefined)throw failure('ENOENT',r);return encoding==='utf8'?new TextDecoder().decode(asBytes(v)):asBytes(v).slice();},
@@ -179,8 +179,12 @@ class TestbenchPlugin(unittest.TestCase):
             self.assertNotIn("\nuid:", report.split("\n---")[0])
             for k, v in notes.items():
                 self.assertEqual(pg.evaluate("p => window.__notes[p]", k), v, "Testbench never edits a model note")
-            pg.wait_for_function("() => window.__bin && window.__bin['.mdse/testbench.db'] && window.__plugin.db.all(\"SELECT result FROM runs\").length === 1", timeout=15000)
-            pg.wait_for_function("() => window.__localDbOps.some(([op,p]) => op === 'rename' && p === '.mdse/testbench.db')", timeout=15000)
+            # Surface persistence failures directly instead of waiting for an unrelated timeout.
+            pg.wait_for_function("() => (window.__bin?.['.mdse/testbench.db'] && window.__plugin.db.all('SELECT result FROM runs').length === 1) || window.__plugin.localDbSaveError", timeout=15000)
+            self.assertEqual(pg.evaluate("window.__plugin.localDbSaveError"), "", pg.evaluate("({notices:window.__notices, ops:window.__localDbOps.slice(-20)})"))
+            self.assertTrue(pg.evaluate("Boolean(window.__bin?.['.mdse/testbench.db'])"))
+            pg.wait_for_function("() => window.__localDbOps.some(([op,p]) => op === 'rename' && p === '.mdse/testbench.db') || window.__plugin.localDbSaveError", timeout=15000)
+            self.assertEqual(pg.evaluate("window.__plugin.localDbSaveError"), "", pg.evaluate("({notices:window.__notices, ops:window.__localDbOps.slice(-20)})"))
             self.assertTrue(pg.evaluate("window.__localDbOps.some(([op,p]) => op === 'flush' && p.includes('.mdse-pending-'))"), "replacement staged and flushed before rename")
             self.assertEqual(pg.evaluate("window.__plugin.db.all('SELECT result, steps_pass, attachments FROM runs')"), [{"result": "Pass", "steps_pass": 2, "attachments": 2}])
             # back in Plan, the case shows its last result
