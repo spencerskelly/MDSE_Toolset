@@ -54,7 +54,7 @@ REQUIRED = {
     ".nvmrc", "package.json", "package-lock.json", "tsconfig.check.json",
     "docs/IT_SETUP.md", "docs/VAULT_DATA_CONTRACT.md",
     "docs/GITHUB_WORKSPACE_SETUP.md", "docs/GITLAB_WORKSPACE_SETUP.md",
-    "scripts/github-workspace.mjs", "scripts/gitlab-workspace.mjs", "scripts/git-workspace-provider.mjs", "scripts/git-workspace-binding.mjs",
+    "scripts/github-workspace.mjs", "scripts/gitlab-workspace.mjs", "scripts/git-workspace-provider.mjs", "scripts/git-workspace-binding.mjs", "scripts/git-workspace-binding-trust.mjs",
     "docs/distribution/README_IT_SOURCE.md", "docs/product-definition/03_Requirements.md",
     "governance/RULESET.md", "governance/register/rules-register.csv",
     "scripts/package-it-source.py", "scripts/check-public-data.py",
