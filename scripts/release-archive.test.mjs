@@ -75,3 +75,11 @@ test("archive directory replacement is detected before further writes",opts,t=>{
  assert.deepEqual(fs.readdirSync(f.root),[]);
  assert.deepEqual(fs.readdirSync(moved),[]);
 });
+
+test("retained UTF-8 BOM is not silently stripped from canonical evidence",opts,t=>{
+ const f=fixture(t);fs.writeFileSync(f.final,"\uFEFF"+f.record.text,{mode:0o400,flag:"wx"});
+ assert.equal(f.archive.inspect(f.ref).state,"held");
+ assert.throws(()=>f.archive.read(f.ref));
+ assert.throws(()=>f.archive.retain(f.ref,f.record.text));
+ assert.equal(fs.readFileSync(f.final,"utf8"),"\uFEFF"+f.record.text);
+});
