@@ -41,3 +41,13 @@ test("the tool writes a guide when it is missing or an out-of-date generated cop
   assert.equal(G.guideNeedsWrite("# Our own redline guide\n", wanted), false);
   assert.equal(G.allGuides().size, 11);
 });
+
+test("guide regeneration requires an exact matching frontmatter owner and flow ID",()=>{
+ const wanted=G.renderGuide(F.flowDef("RDL")!),changed=wanted+"\nold generated content\n";
+ assert.notEqual(changed,wanted);
+ assert.equal(G.guideNeedsWrite(changed,wanted),true);
+ assert.equal(G.guideNeedsWrite("# Hand kept guide\n\ngeneratedBy: "+G.GUIDE_MARK,wanted),false);
+ assert.equal(G.guideNeedsWrite(changed.replace("mdseGuide: RDL","mdseGuide: CHG"),wanted),false);
+ assert.equal(G.guideNeedsWrite(changed.replace("generatedBy: "+G.GUIDE_MARK,"generatedBy: "+G.GUIDE_MARK+"\ngeneratedBy: other"),wanted),false);
+ assert.equal(G.guideNeedsWrite(changed.replace("generatedBy: "+G.GUIDE_MARK+"\n","")+"\ngeneratedBy: "+G.GUIDE_MARK,wanted),false);
+});

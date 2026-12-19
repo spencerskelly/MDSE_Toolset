@@ -236,5 +236,12 @@ export function allGuides(): Map<string, string> { return new Map(F.flowDefs().m
 export function guideNeedsWrite(current: string | undefined, wanted: string): boolean {
   if (current === undefined) return true;
   if (current === wanted) return false;
-  return current.includes(`generatedBy: ${GUIDE_MARK}`);
+  // A mention of the marker in the body (or a different generated guide)
+  // is not permission to overwrite a user-maintained note.
+  const header=(text:string)=>/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)?.[1]?.split(/\r?\n/)??[];
+  const old=header(current),next=header(wanted);
+  const marks=(lines:string[])=>lines.filter(l=>/^\s*(?:generatedBy|["\']generatedBy["\'])\s*:/.test(l));
+  const ids=(lines:string[])=>lines.filter(l=>/^\s*(?:mdseGuide|["\']mdseGuide["\'])\s*:/.test(l));
+  const m=marks(old),n=marks(next),a=ids(old),b=ids(next);
+  return m.length===1&&n.length===1&&m[0]===`generatedBy: ${GUIDE_MARK}`&&n[0]===m[0]&&a.length===1&&b.length===1&&a[0]===b[0];
 }

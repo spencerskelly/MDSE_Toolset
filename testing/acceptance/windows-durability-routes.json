@@ -1,10 +1,10 @@
 {
   "schema": "mdse-windows-durability-inventory/1",
-  "status": "managed-binary-capture-unbound",
+  "status": "managed-guide-transactions-unbound",
   "sourceCommit": "93bf17197de57398b946e9c9ba1b9828c2683e38",
   "completeRouteAudit": false,
   "authorizesWrite": false,
-  "scope": "Selected source routes reviewed; 18 route groups. Managed text, redline and Testbench binary persistence checks use default Node flush; native provider unbound. Direct non-transaction writes and local draft/cache remain separate.",
+  "scope": "Selected source routes reviewed; 19 route groups. Managed text, redline, Testbench binary and generated-guide persistence checks use default Node flush; native provider unbound. Saved canvas creation/edit, scratch preview, local drafts/settings/cache and other direct routes remain separate.",
   "routes": [
     {
       "id": "WD-01",
@@ -149,7 +149,15 @@
       "operation": "Managed Testbench binary capture and retained receipt",
       "state": "shared-boundary-unbound",
       "action": "Exclusive root-bound file creation; verify absence and exact bytes/file/ancestor flush after creation and before completion receipt. Legacy readback behavior remains; actual desktop qualification pending."
+    },
+    {
+      "id": "WD-19",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async openFlowGuide(",
+      "operation": "Managed generated flow guides (Workbench and Testbench)",
+      "state": "shared-boundary-unbound",
+      "action": "Both managed guide writers use existing retained text transaction, compare baseline and verify target persistence. Exact generated frontmatter ownership required. Legacy behavior remains; actual desktop qualification pending."
     }
   ],
-  "integrationBase": "04dde7d0cea03ba88494757c39559dd36241f04d"
+  "integrationBase": "ae6e1ab54e2d4ba89a228d86d04de497b4e384c6"
 }

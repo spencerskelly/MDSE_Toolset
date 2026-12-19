@@ -1,6 +1,12 @@
 {
-  "version": "0.20.114",
+  "version": "0.20.115",
   "history": [
+    {
+      "version": "0.20.115",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Route managed flow guide generation through retained text transactions and require exact generated ownership markers."
+    },
     {
       "version": "0.20.114",
       "date": "2026-12-18",
