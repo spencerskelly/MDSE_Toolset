@@ -428,7 +428,7 @@ module.exports = class MdseTestbench extends obsidian.Plugin {
       selected: () => p.selected,
       openGuide: async (def: any, heading?: string) => {
         const path = TB.guidePath(def), wanted = TB.renderGuide(def), f = p.app.vault.getAbstractFileByPath(path), cur = f ? await p.app.vault.read(f) : undefined;
-        if (TB.guideNeedsWrite(cur, wanted)) await p.coordinateWorkspace("test-guide-write",async()=>{const latest=p.app.vault.getAbstractFileByPath(path),now=latest?await p.app.vault.read(latest):undefined;if(!TB.guideNeedsWrite(now,wanted))return;if(latest)await p.app.vault.process(latest,(text:string)=>{if(text!==now)throw Error("Guide changed during review");return wanted;});else {await ensureFolder(p.app,path.slice(0,path.lastIndexOf("/")));await p.app.vault.create(path,wanted);} });
+        if (TB.guideNeedsWrite(cur, wanted)) await p.coordinateWorkspace("test-guide-write",async()=>{const latest=p.app.vault.getAbstractFileByPath(path),now=latest?await p.app.vault.read(latest):undefined;if(!TB.guideNeedsWrite(now,wanted))return;const a=p.app.vault.adapter;if(typeof a.getBasePath==="function"&&TB.workspaceCoordination(require("fs"),require("path"),a.getBasePath()).managed()){await p.runReportTransaction("Generate flow guide "+def.id,[{path,before:now??null,after:wanted}]);return;}if(latest)await p.app.vault.process(latest,(text:string)=>{if(text!==now)throw Error("Guide changed during review");return wanted;});else {await ensureFolder(p.app,path.slice(0,path.lastIndexOf("/")));await p.app.vault.create(path,wanted);} });
         await p.app.workspace.openLinkText(path + (heading ? "#" + heading : ""), "", "tab");
       },
     };

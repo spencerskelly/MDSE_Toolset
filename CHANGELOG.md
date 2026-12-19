@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.116
+
+- Route managed Workbench and Testbench generated guides through retained text transactions. Require exact matching frontmatter generation markers and flow identity; preserve hand-kept guides. No native activation.
+- Importer 0.20.115, Workbench 0.17.74, Testbench 0.2.39; no vault schema change.
+
 ### Candidate toolset 0.20.115
 
 - Use exclusive managed Testbench binary capture and explicit retained-binary target verification before completion. Redline creation rechecks retained target before receipt. No native activation.

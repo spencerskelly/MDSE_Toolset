@@ -1789,6 +1789,11 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     if (WB.guideNeedsWrite(cur, wanted)) await this.coordinateWorkspace("guide-write",async()=>{
       const latest=this.app.vault.getAbstractFileByPath(path),now=latest?await this.app.vault.read(latest):undefined;
       if(!WB.guideNeedsWrite(now,wanted))return;
+      const a=this.app.vault.adapter;
+      if(typeof a.getBasePath==="function"&&WB.workspaceCoordination(require("fs"),require("path"),a.getBasePath()).managed()){
+        if(!this.author)throw Error("Register an author code before generating a shared guide");
+        await this.runNoteTransaction("Generate flow guide "+def.id,[{path,before:now??null,after:wanted}]);return;
+      }
       if(latest)await this.app.vault.process(latest,(text:string)=>{if(text!==now)throw Error("Guide changed during review");return wanted;});
       else { await ensureFolder(this.app,path.slice(0,path.lastIndexOf("/"))); await this.app.vault.create(path,wanted); }
     });
