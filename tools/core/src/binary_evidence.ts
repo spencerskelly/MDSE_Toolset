@@ -7,6 +7,9 @@ export const BINARY_EVIDENCE_LIMIT=25*1024*1024;
 export interface BinaryCreateHost {
  read(path:string):Promise<Uint8Array|null>;
  create(path:string,bytes:Uint8Array):Promise<void>;
+ /** Managed hosts provide independent on-disk absence/persistence checks.
+  * Legacy readback-only hosts remain explicitly weaker. */
+ verifyTarget?(path:string,expected:Uint8Array|null):void|Promise<void>;
  retain(path:string,bytes:Uint8Array):Promise<void>;
  record(path:string,value:unknown):Promise<void>;
 }
@@ -18,13 +21,15 @@ export async function retainedBinaryCreate(host:BinaryCreateHost,meta:TxMeta,pat
   read:p=>host.read(p),equal:same,
   compareWrite:async(p,before,after)=>{
    if(before!==null||after===null||await host.read(p)!==null)throw Error("Evidence destination appeared; preserve existing file");
+   await host.verifyTarget?.(p,null);
    await host.create(p,new Uint8Array(after));
+   await host.verifyTarget?.(p,after);
   },
   prepare:async()=>{
    await host.retain(afterArchive,new Uint8Array(bytes));
    if(!await verifyDocumentBytes(await host.read(afterArchive),{sha256:afterHash,size:bytes.length}))throw Error("Retained binary image readback failed");
    await host.record(journal+"/prepared.json",{meta,kind:"binary-create-v1",path,beforeHash:null,afterHash,afterSize:bytes.length,afterArchive});
   },
-  finish:r=>host.record(journal+"/receipt.json",r)
+  finish:async r=>{if(r.state==="completed")await host.verifyTarget?.(path,bytes);await host.record(journal+"/receipt.json",r);}
  },meta,[{path,before:null,after:bytes}],"hold");
 }

@@ -29,3 +29,21 @@ test("protected, unsafe and empty payloads refuse writes",async()=>{
  const f=fixture();for(const p of ["../x.png","_ops/Transactions/x.bin","Reports/CON.png"])await assert.rejects(retainedBinaryCreate(f.host,meta,p,bytes),/Unsafe/);
  await assert.rejects(retainedBinaryCreate(f.host,meta,target,new Uint8Array()),/Unsafe/);assert.equal(f.events.length,0);
 });
+
+test("managed binary verification occurs before create, after create, and before receipt",async()=>{
+ const f=fixture();
+ f.host.verifyTarget=async(p,b)=>{f.events.push(b===null?"absent":"verify");assert.deepEqual(f.files.get(p)??null,b);};
+ assert.equal((await retainedBinaryCreate(f.host,meta,target,bytes)).state,"completed");
+ assert.deepEqual(f.events,["retain","prepare","absent","create","verify","verify","finish"]);
+});
+test("managed preflight refusal leaves prepared evidence but no published target",async()=>{
+ const f=fixture();f.host.verifyTarget=async()=>{throw Error("flush refused");};
+ await assert.rejects(retainedBinaryCreate(f.host,meta,target,bytes),/held/);
+ assert.equal(f.files.has(target),false);assert.equal(f.records.has(base+"/prepared.json"),true);assert.equal(f.records.has(base+"/receipt.json"),false);
+});
+test("managed final persistence refusal preserves target and intent without receipt",async()=>{
+ const f=fixture();let checks=0;
+ f.host.verifyTarget=async(p,b)=>{assert.deepEqual(f.files.get(p)??null,b);if(++checks===3)throw Error("flush refused");};
+ await assert.rejects(retainedBinaryCreate(f.host,meta,target,bytes),/completion receipt unavailable/);
+ assert.deepEqual(f.files.get(target),bytes);assert.equal(f.records.has(base+"/prepared.json"),true);assert.equal(f.records.has(base+"/receipt.json"),false);
+});

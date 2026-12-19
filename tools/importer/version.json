@@ -1,6 +1,12 @@
 {
-  "version": "0.20.113",
+  "version": "0.20.114",
   "history": [
+    {
+      "version": "0.20.114",
+      "date": "2026-12-18",
+      "status": "candidate",
+      "summary": "Use exclusive managed Testbench binary capture and verify target persistence before completion."
+    },
     {
       "version": "0.20.113",
       "date": "2026-12-18",
