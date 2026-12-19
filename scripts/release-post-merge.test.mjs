@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
 import {buildPreMergeEvidence} from "./release-evidence.mjs";
-import {reconcileMergeCommit,observePostMerge} from "./release-post-merge.mjs";
+import {reconcileMergeCommit,observePostMerge,readPostMergeEvidence} from "./release-post-merge.mjs";
 
 function repoFixture(t,{alterTree=false,advance=false,changeBase=false}={}){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),"mdse-post-merge-"));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
@@ -67,7 +67,9 @@ test("unmerged, stale source, wrong project, unsupported strategies and invalid 
   await assert.rejects(observePostMerge({...q.args,strategy:"squash"}),/strategy/);
   await assert.rejects(observePostMerge({...q.args,clock:()=>"2026-12-19T11:00:00.000Z"}),/timestamps/);
   const old=q.merged.state;q.merged.state="open";await assert.rejects(observePostMerge(q.args));q.merged.state=old;
-  if(g)q.merged.head.sha=f.base;else q.merged.sha=f.base;
+  if(g)q.merged.head.repo.id=124;else q.merged.source_project_id=124;
+  await assert.rejects(observePostMerge(q.args));
+  if(g){q.merged.head.repo.id=123;q.merged.head.sha=f.base;}else{q.merged.source_project_id=123;q.merged.sha=f.base;}
   await assert.rejects(observePostMerge(q.args));
  }
 });
@@ -82,4 +84,16 @@ test("protected tip must include the merge, and untrusted Git replacement refs h
  const f=repoFixture(t);assert.throws(()=>reconcileMergeCommit(f.root,f.base,f.source,f.merge,f.source),/protected first-parent/);
  f.git("replace",f.source,f.base);
  assert.throws(()=>reconcileMergeCommit(f.root,f.base,f.source,f.merge,f.tip),/Replacement refs/);
+});
+
+test("retained post-merge record verifies both evidence references; changed bytes and bindings hold",async t=>{
+ const f=repoFixture(t),q=providerFixture(f),r=await observePostMerge(q.args);
+ const read=(text,digest=r.sha256,expected=q.args.expected,preText=q.args.preText,preDigest=q.args.preDigest)=>readPostMergeEvidence(text,digest,expected,preText,preDigest);
+ assert.equal(read(r.text).mergeCommit,f.merge);
+ assert.throws(()=>read(r.text+"\n"));
+ assert.throws(()=>read(r.text.replace('"schema": 1','"schema": 1, "schema": 1')));
+ assert.throws(()=>read(r.text.replace('"authorizesRelease": false','"authorizesRelease": true')));
+ assert.throws(()=>read(r.text,"0".repeat(64)));
+ assert.throws(()=>read(r.text,r.sha256,{...q.args.expected,requestId:12}));
+ assert.throws(()=>read(r.text,r.sha256,q.args.expected,q.args.preText+"\n"));
 });

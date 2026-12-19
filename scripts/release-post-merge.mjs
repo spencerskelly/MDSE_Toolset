@@ -93,3 +93,22 @@ export async function observePostMerge({config,api,expected,preText,preDigest,re
  const sha256=sha(body);
  return {text:canon({body,sha256}),sha256};
 }
+
+/** Verify exact retained bytes against independent references to both records.
+ * This validates record integrity and consistency, not the truth of observations
+ * or a fresh inspection of the protected Git history. */
+export function readPostMergeEvidence(text,expectedDigest,expected,preText,preDigest){
+ ensure(typeof text==="string"&&Buffer.byteLength(text)<=256*1024&&typeof expectedDigest==="string"&&/^[a-f0-9]{64}$/.test(expectedDigest),"Missing or invalid post-merge evidence or digest");
+ const pre=readPreMergeEvidence(preText,preDigest,expected),b=pre.binding;
+ let raw;try{raw=JSON.parse(text);}catch{throw Error("Invalid post-merge JSON");}
+ ensure(raw?.sha256===expectedDigest,"Post-merge digest differs from retained reference");
+ const x=raw.body;
+ ensure(x?.schema===1&&x.kind==="post-merge-observation"&&x.preMergeSha256===preDigest&&same(x.binding,b)&&x.targetBranch==="main"&&x.strategy==="merge-commit"&&x.sourceBranch===pre.sourceBranch&&x.authorId===pre.authorId,"Post-merge record does not bind retained pre-merge evidence");
+ ensure(oid(x.mergeCommit)&&![b.baseline,b.sourceHead].includes(x.mergeCommit)&&oid(x.protectedTip)&&![b.baseline,b.sourceHead].includes(x.protectedTip)&&id(x.mergedBy)&&timestamp(x.mergedAt)&&timestamp(x.observedAt)&&Date.parse(pre.observedAt)<Date.parse(x.mergedAt)&&Date.parse(x.mergedAt)<=Date.parse(x.observedAt),"Invalid merge identity or observation times");
+ const p=x.proof;
+ ensure(p&&oid(p.reviewedTree)&&p.reviewedTree===p.mergedTree&&p.firstParent===b.baseline&&p.secondParent===b.sourceHead,"Inconsistent retained merge proof");
+ ensure(x.exactApprovedShaAttested===false&&x.authorizesWrite===false&&x.authorizesMerge===false&&x.authorizesRelease===false,"Post-merge record cannot grant authority");
+ const body={schema:1,kind:"post-merge-observation",preMergeSha256:preDigest,binding:b,targetBranch:"main",strategy:"merge-commit",sourceBranch:pre.sourceBranch,authorId:pre.authorId,mergeCommit:x.mergeCommit,mergedBy:x.mergedBy,mergedAt:x.mergedAt,protectedTip:x.protectedTip,observedAt:x.observedAt,proof:{reviewedTree:p.reviewedTree,mergedTree:p.mergedTree,firstParent:p.firstParent,secondParent:p.secondParent},exactApprovedShaAttested:false,authorizesWrite:false,authorizesMerge:false,authorizesRelease:false};
+ ensure(sha(body)===expectedDigest&&canon({body,sha256:expectedDigest})===text,"Post-merge bytes or digest mismatch");
+ return body;
+}
