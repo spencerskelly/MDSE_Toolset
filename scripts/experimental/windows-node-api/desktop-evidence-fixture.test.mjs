@@ -69,7 +69,11 @@ try{
  const prior=Buffer.from("synthetic prior"),next=Buffer.from("synthetic next");
  writer.verifyTarget(rel,null);
  await writer.createExclusive(target,prior);writer.verifyTarget(rel,prior);
- assert.throws(()=>writer.verifyTarget(rel,next),/byte mismatch/);
+ assert.notEqual(prior.length,next.length);
+ assert.throws(()=>writer.verifyTarget(rel,next),/incorrect size/);
+ const wrongBytes=Buffer.from(prior);wrongBytes[0]^=1;
+ assert.equal(wrongBytes.length,prior.length);
+ assert.throws(()=>writer.verifyTarget(rel,wrongBytes),/byte mismatch/);
  assert.throws(()=>writer.verifyTarget(rel,null),/expected absent/);
  assert.deepEqual(fs.readFileSync(target),prior);
  writer.verifyTarget(stageRel,null);
