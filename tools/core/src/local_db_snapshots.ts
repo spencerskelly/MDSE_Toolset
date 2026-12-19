@@ -9,7 +9,10 @@ const localDbHash=(bytes:Uint8Array)=>new Sha256().update(bytes).hex();
 export interface LocalDbSnapshotHost {
  read(path:string):Promise<Uint8Array|null>;
  retain(path:string,bytes:Uint8Array):Promise<void>;
- write(path:string,bytes:Uint8Array,expected:Uint8Array|null):Promise<void>;
+ /** Original two-argument adapter contract; never pass baseline as a third argument. */
+ write?(path:string,bytes:Uint8Array):Promise<void>;
+ /** Explicit opt-in for guarded replacement; not inferred from function arity. */
+ compareWrite?(path:string,expected:Uint8Array|null,bytes:Uint8Array):Promise<void>;
  verifyCheckpoint?(path:string,bytes:Uint8Array):Promise<void>;
 }
 const localDbLimit=64*1024*1024;
@@ -20,6 +23,7 @@ export function localDbRecoveryRoot(path:string):string{
 }
 export function localDbSnapshots(host:LocalDbSnapshotHost,path:string,loaded:Uint8Array|null,keptState:string){
  const root=localDbRecoveryRoot(path);
+ if(typeof host.compareWrite!=="function"&&typeof host.write!=="function")throw Error("Local database write capability unavailable");
  let expected=loaded===null?null:new Uint8Array(loaded),kept=keptState,first=true,busy=false;
  async function archive(bytes:Uint8Array){
   if(!bytes.length||bytes.length>localDbLimit)throw Error("Local database checkpoint size outside supported range");
@@ -41,7 +45,11 @@ export function localDbSnapshots(host:LocalDbSnapshotHost,path:string,loaded:Uin
     await archive(next);
    }
    if(!localDbSame(await host.read(path),expected))throw Error("Local database changed during checkpoint; preserve files and review");
-   if(!localDbSame(next,expected))await host.write(path,new Uint8Array(next),expected===null?null:new Uint8Array(expected));
+   if(!localDbSame(next,expected)){
+    if(host.compareWrite)await host.compareWrite(path,expected===null?null:new Uint8Array(expected),new Uint8Array(next));
+    else if(host.write)await host.write(path,new Uint8Array(next));
+    else throw Error("Local database write capability unavailable");
+   }
    if(!localDbSame(await host.read(path),next))throw Error("Local database readback failed; retained checkpoints preserved");
    expected=next;kept=nextKept;first=false;
   }finally{busy=false;}
@@ -53,7 +61,8 @@ export function localDbSnapshots(host:LocalDbSnapshotHost,path:string,loaded:Uin
  * shared transaction authority or a Windows directory/power-loss guarantee.
  * Caller owns workspace coordination. Never delete an uncertain staging file. */
 export function localDbDesktopHost(fs:typeof import("node:fs"),path:typeof import("node:path"),vaultRoot:string,primary:string):LocalDbSnapshotHost {
- const recovery=localDbRecoveryRoot(primary),guard=desktopEvidenceWriter(fs,path,vaultRoot),root=guard.root;
+ localDbRecoveryRoot(primary);
+ const guard=desktopEvidenceWriter(fs,path,vaultRoot),root=guard.root;
  const stat=(p:string)=>{try{return fs.lstatSync(p,{bigint:true});}catch(e){if((e as NodeJS.ErrnoException).code==="ENOENT")return null;throw e;}};
  const checkRoot=()=>{if(fs.realpathSync(vaultRoot)!==root)throw Error("Local DB root changed");guard.checkDir(root);};
  function locate(rel:string,parents=false){
@@ -97,7 +106,7 @@ export function localDbDesktopHost(fs:typeof import("node:fs"),path:typeof impor
   read,
   retain:async(rel,bytes)=>{localDbCheckpointHash(primary,rel);const file=locate(rel,true)!;create(file,bytes);},
   verifyCheckpoint:async(rel,bytes)=>{localDbCheckpointHash(primary,rel);const file=locate(rel);if(!file||!localDbSame(readAt(file,true),bytes))throw Error("Local DB checkpoint file verification failed");},
-  write:async(rel,bytes,expected)=>{
+  compareWrite:async(rel,expected,bytes)=>{
    if(rel!==primary)throw Error("Local DB primary path required");
    const file=locate(rel,true)!;
    if(!localDbSame(readAt(file),expected))throw Error("Local DB changed before staged replacement");

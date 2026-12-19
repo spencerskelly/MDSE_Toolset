@@ -8,7 +8,7 @@ import {tmpdir} from "node:os";
 import {workspaceCoordination,WORKSPACE_COORDINATION_MARKER} from "../tools/core/src/workspace_coordination.ts";
 import {assertApplicationWriteReady} from "../tools/core/src/transaction_evidence.ts";
 import {assertWorkspaceJournalReady} from "../tools/core/src/workspace_journal_holds.ts";
-import {localDbSnapshots,localDbRecoveryRoot,inspectLocalDbCheckpoint} from "../tools/core/src/local_db_snapshots.ts";
+import {localDbSnapshots,localDbDesktopHost,localDbRecoveryRoot,inspectLocalDbCheckpoint} from "../tools/core/src/local_db_snapshots.ts";
 import {loadSqlJsNode} from "../tools/core/src/sqljs_node.ts";
 import {buildIndex} from "../tools/workbench/src/index.ts";
 import {classes} from "../tools/workbench/test/harness.ts";
@@ -47,16 +47,17 @@ for(const spec of [
   change:(r,v)=>{assert(r.steps.length>=2);r.steps[0].measured=v;},save:T.saveRunDraft,load:(db,id)=>T.loadRunDraft(db,id)?.run,
   value:r=>r.steps[0].measured}
 ]){
- test(spec.name+" standalone draft survives save, close, reopen and stale writer",async t=>{
+ for(const mode of ["legacy adapter","desktop staged adapter"])test(spec.name+" standalone draft survives save, close, reopen and stale writer ("+mode+")",async t=>{
   const f=fixture(t),db=spec.open(SQL),rec=spec.make(),guid=rec.guid;
+  const host=mode==="desktop staged adapter"?localDbDesktopHost(fs,path,f.root,spec.dbPath):f.host;
   spec.change(rec,"first observation");spec.save(db,rec,now);
-  const checkpoints=localDbSnapshots(f.host,spec.dbPath,null,"empty");
+  const checkpoints=localDbSnapshots(host,spec.dbPath,null,"empty");
   await f.coordination().runLocalDraft(actor,spec.operation,()=>checkpoints.save(db.export(),db.keptState()));
   const original=await f.read(spec.dbPath);assert(original?.length);db.close();
   const reopened=spec.open(SQL,original);assert.equal(reopened.opened,"opened");
   const resumed=spec.load(reopened,guid);assert.equal(spec.value(resumed),"first observation");assert.equal(resumed.guid,guid);
-  const fresh=localDbSnapshots(f.host,spec.dbPath,original,reopened.keptState());
-  const stale=localDbSnapshots(f.host,spec.dbPath,original,reopened.keptState());
+  const fresh=localDbSnapshots(host,spec.dbPath,original,reopened.keptState());
+  const stale=localDbSnapshots(host,spec.dbPath,original,reopened.keptState());
   spec.change(resumed,"second observation");spec.save(reopened,resumed,now);
   await f.coordination().runLocalDraft(actor,spec.operation,()=>fresh.save(reopened.export(),reopened.keptState()));
   const current=await f.read(spec.dbPath);assert(current?.length);assert.notDeepEqual(current,original);
@@ -65,7 +66,7 @@ for(const spec of [
   const final=spec.open(SQL,current);assert.equal(spec.value(spec.load(final,guid)),"second observation");final.close();
   const root=localDbRecoveryRoot(spec.dbPath),files=fs.readdirSync(f.locate(root));
   assert(files.length>=2);
-  for(const name of files){const report=await inspectLocalDbCheckpoint(f.host,spec.dbPath,root+"/"+name,b=>spec.open(SQL,b));assert.equal(report.authorizesWrite,false);assert.equal(report.drafts,1);}
+  for(const name of files){const report=await inspectLocalDbCheckpoint(host,spec.dbPath,root+"/"+name,b=>spec.open(SQL,b));assert.equal(report.authorizesWrite,false);assert.equal(report.drafts,1);}
   for(const [rel,text] of notes)assert.equal(fs.readFileSync(f.locate(rel),"utf8"),text);
   assert(!fs.existsSync(f.locate(".git")));assert(!fs.existsSync(f.locate(WORKSPACE_COORDINATION_MARKER)));
   assert(!fs.existsSync(f.locate("_ops")));

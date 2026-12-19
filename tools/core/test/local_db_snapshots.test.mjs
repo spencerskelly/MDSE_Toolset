@@ -97,3 +97,13 @@ test("desktop local DB rejects aliased primary and out-of-scope paths",async t=>
  diskFs.renameSync(f.file,f.file+".old");diskFs.writeFileSync(diskPath.join(diskPath.dirname(f.file),"WORKBENCH.DB"),"foreign");
  await assert.rejects(host.read(path),/alias/);
 });
+
+test("legacy local DB write receives exactly two arguments; optional flags stay unchanged",async()=>{
+ const f=fixture();f.host.write=async function(p,v,exclusive=false){assert.equal(arguments.length,2);assert.equal(exclusive,false);f.files.set(p,v);};
+ await f.s.save(b("next"),"draft-2");assert.equal(decode(f.files.get(path)),"next");
+});
+test("explicit compare-write capability takes precedence and receives independent baseline bytes",async()=>{
+ const f=fixture();f.host.write=async()=>{throw Error("legacy write must not run");};
+ f.host.compareWrite=async(p,e,n)=>{assert.deepEqual(e,b("original"));assert.deepEqual(n,b("next"));e.fill(0);f.files.set(p,n);};
+ await f.s.save(b("next"),"draft-2");assert.equal(decode(f.files.get(path)),"next");
+});

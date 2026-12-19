@@ -27,3 +27,7 @@ Managed observation shards remain append-only at the application layer. Existing
 ## Browser regression correction (0.20.117)
 
 Development run 50450313354 rejected the candidate after four canvas integration failures. Existing tests assumed startup/unload swept old previews, used fixed preview names, or placed arbitrary editable canvases inside the scratch-only folder. Update the browser oracle to verify session-specific names, retention and refusal of foreign previews, use the saved-view folder for ordinary canvases, and use a current-session identity for synthetic discovery. Preserve all relationship, discovery, canvas inclusion, save and undo assertions. No relaxation of ownership or publication gates. Retest before publishing runtime; real Obsidian qualification remains separate.
+
+## Database regression correction (0.20.118)
+
+Run 50451285642 failed the Workbench and Testbench standalone draft lifecycle tests: the third positional baseline argument was interpreted as an existing optional exclusive-create flag. Preserve the two-argument write contract; guarded desktop replacement is a distinct optional `compareWrite(path, expected, bytes)` capability. No relaxation of baseline/readback checks. Extend standalone real-filesystem draft lifecycle tests to run against both legacy and staged desktop hosts, and check adapter argument count and capability precedence. Candidate remains unpaired until retest passes.
