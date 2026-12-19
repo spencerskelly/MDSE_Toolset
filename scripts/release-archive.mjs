@@ -114,7 +114,7 @@ export function openReleaseArchive({root,repository}){
   }
   ensure(inspect(ref).state==="linked-pending","Published evidence identity or bytes could not be verified");
   syncDir(); // final name is durable before removing the staging name
-  assertRoot();fs.unlinkSync(p.pending);syncDir();
+  assertRoot();ensure(inspect(ref).state==="linked-pending","Staging changed before cleanup");fs.unlinkSync(p.pending);syncDir();
   read(ref);
   return {state:"retained",sha256:ref.sha256};
  }

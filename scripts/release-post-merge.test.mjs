@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
 import {buildPreMergeEvidence} from "./release-evidence.mjs";
+import {openReleaseArchive} from "./release-archive.mjs";
 import {reconcileMergeCommit,observePostMerge,readPostMergeEvidence} from "./release-post-merge.mjs";
 
 function repoFixture(t,{alterTree=false,advance=false,changeBase=false}={}){
@@ -96,4 +97,21 @@ test("retained post-merge record verifies both evidence references; changed byte
  assert.throws(()=>read(r.text,"0".repeat(64)));
  assert.throws(()=>read(r.text,r.sha256,{...q.args.expected,requestId:12}));
  assert.throws(()=>read(r.text,r.sha256,q.args.expected,q.args.preText+"\n"));
+});
+
+test("private archive retains and verifies complete evidence pairs for both providers",{skip:!["linux","darwin"].includes(process.platform)},async t=>{
+ const f=repoFixture(t);
+ const raw=fs.mkdtempSync(path.join(os.tmpdir(),"mdse-evidence-pair-"));t.after(()=>fs.rmSync(raw,{recursive:true,force:true}));
+ const root=fs.realpathSync(raw),archive=openReleaseArchive({root,repository:fs.realpathSync(f.root)});
+ for(const provider of ["github","gitlab"]){
+  const {args}=providerFixture(f,provider),post=await observePostMerge(args);
+  const preRef={kind:"pre",sha256:args.preDigest,expected:args.expected},postRef={kind:"post",sha256:post.sha256,expected:args.expected,preDigest:args.preDigest};
+  assert.throws(()=>archive.retain(postRef,post.text));
+  assert.equal(archive.retain(preRef,args.preText).state,"retained");
+  assert.equal(archive.retain(postRef,post.text).state,"retained");
+  assert.equal(archive.read(postRef).body.mergeCommit,f.merge);
+  assert.equal(archive.retain(postRef,post.text).state,"already-retained");
+  assert.throws(()=>archive.read({...postRef,expected:{...args.expected,requestId:12}}));
+ }
+ assert.equal(fs.readdirSync(root).length,4);
 });

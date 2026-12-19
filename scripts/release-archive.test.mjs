@@ -68,3 +68,10 @@ test("post-merge records require the independently retained pre-merge record",op
 test("unsupported platform refuses the candidate archive",{skip:supported},()=>{
  assert.throws(()=>openReleaseArchive({root:"unused",repository:"unused"}),/unavailable/);
 });
+
+test("archive directory replacement is detected before further writes",opts,t=>{
+ const f=fixture(t),moved=f.root+"-original";fs.renameSync(f.root,moved);fs.mkdirSync(f.root,{mode:0o700});
+ assert.throws(()=>f.archive.retain(f.ref,f.record.text),/root changed/);
+ assert.deepEqual(fs.readdirSync(f.root),[]);
+ assert.deepEqual(fs.readdirSync(moved),[]);
+});
