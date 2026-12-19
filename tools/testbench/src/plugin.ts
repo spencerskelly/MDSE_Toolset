@@ -207,12 +207,13 @@ module.exports = class MdseTestbench extends obsidian.Plugin {
   async loadDb() {
     try {
       const SQL=await initSqlJs({wasmBinary:TB.base64Bytes(SQLJS_WASM_B64)}),a=this.personalAdapter(),p=TB.TB_DB_PATH,recovery=TB.localDbRecoveryRoot(p);
-      const read=async(rel:string):Promise<Uint8Array|null>=>(await a.exists(rel))?new Uint8Array(await a.readBinary(rel)):null;
+      const disk=!this.personal?.uid&&typeof a.getBasePath==="function"?TB.localDbDesktopHost(require("fs"),require("path"),a.getBasePath(),p):null;
+      const read=async(rel:string):Promise<Uint8Array|null>=>disk?disk.read(rel):(await a.exists(rel))?new Uint8Array(await a.readBinary(rel)):null;
       const bytes=await read(p);
       if(bytes===null&&await a.exists(recovery))throw Error("Primary database missing with retained checkpoints; explicit recovery required");
       this.db=TB.openTestbenchDb(SQL,bytes);
       const write=async(rel:string,b:Uint8Array)=>{const dir=rel.slice(0,rel.lastIndexOf("/"));let current="";for(const part of dir.split("/")){current=current?current+"/"+part:part;if(!await a.exists(current))await a.mkdir(current);}await a.writeBinary(rel,new Uint8Array(b).buffer);};
-      this.localDbCheckpoint=TB.localDbSnapshots({read,write,retain:async(rel:string,b:Uint8Array)=>{if(await a.exists(rel))throw Error("Local checkpoint appeared; review");await write(rel,b);}},p,bytes,this.db.keptState());
+      this.localDbCheckpoint= TB.localDbSnapshots(disk??{read,write,retain:async(rel:string,b:Uint8Array)=>{if(await a.exists(rel))throw Error("Local checkpoint appeared; review");await write(rel,b);}},p,bytes,this.db.keptState());
       this.reindexRuns();
       this.views.forEach((v) => v.ui?.refresh());
     } catch(e) {

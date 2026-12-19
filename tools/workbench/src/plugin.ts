@@ -1771,6 +1771,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       const read=async(p:string):Promise<Uint8Array|null>=>WB.readWithLocalLogs(require("fs"),require("path"),local,p,async(rel:string)=>(await a.exists(rel))?new Uint8Array(await a.readBinary(rel)):null,(b:Uint8Array)=>b);
       const equal=(x:Uint8Array,y:Uint8Array)=>x.length===y.length&&x.every((v,i)=>v===y[i]);
       const evidence=await this.managedTransactionEvidence();
+      const target=evidence&&!(evidence as any).localOnly?WB.desktopEvidenceWriter(require("fs"),require("path"),a.getBasePath()):null;
       const retain=async(p:string,b:Uint8Array)=>{
         if(evidence){evidence.create(p,b);return;}
         await ensureFolder(this.app,p.slice(0,p.lastIndexOf("/")));
@@ -1779,13 +1780,34 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
         const got=await read(p);if(!got||!equal(got,b))throw Error("Recovery readback failed: "+p);
       };
       const compareWrite=async(p:string,e:Uint8Array|null,n:Uint8Array)=>{
+        if(target){
+          if(p!==WB.userDbPath("review-observation",owner))throw Error("Shared database destination differs from owner shard");
+          const fs=require("fs"),nodePath=require("path"),parts=p.split("/"),name=parts.pop()!;let parent=target.root;
+          target.verifyTarget(p,e);
+          for(const part of parts)parent=target.ensureChild(parent,part);
+          const dest=nodePath.join(parent,name);
+          if(e===null){await target.createExclusive(dest,n);return;}
+          // Existing primary stays intact until a sibling replacement is
+          // independently verified; uncertain staging is never deleted.
+          const tmp=p+".mdse-pending-"+id+".tmp",tmpFile=nodePath.join(target.root,...tmp.split("/"));
+          const {runner,root}=this.makeGitRunner();
+          const top=await runner.run(["--no-optional-locks","rev-parse","--show-toplevel"]);
+          const ignored=await runner.run(["--no-optional-locks","check-ignore","--no-index","--",tmp]),tracked=await runner.run(["--no-optional-locks","ls-files","--",tmp]);
+          if(top.code!==0||!WB.sameGitDirectory(fs,top.stdout.trimEnd(),root)||root!==target.root||ignored.code!==0||tracked.code!==0||tracked.stdout.length)throw Error("Shard staging must be ignored and untracked in the actual vault root");
+          await target.createExclusive(tmpFile,n);target.verifyTarget(tmp,n);
+          target.verifyTarget(p,e);
+          fs.renameSync(tmpFile,dest);
+          target.verifyTarget(p,n);
+          target.verifyTarget(tmp,null);
+          return;
+        }
         await ensureFolder(this.app,p.slice(0,p.lastIndexOf("/")));
         const got=await read(p);
         if(e===null?got!==null:got===null||!equal(got,e))throw Error("Database changed since read: "+p);
         await a.writeBinary(p,new Uint8Array(n).buffer);
       };
       const at=new Date().toISOString();
-      await WB.userDbAppendTransaction(SQL,{read,retain,record:async(p:string,value:unknown)=>retain(p,new TextEncoder().encode(JSON.stringify(value,null,2))),compareWrite},"review-observation",owner,{id,actor:owner,context:"Publish review observation",capability:evidence?"Managed retained shard images; guarded binary write; no cross-host CAS":"Legacy readback-only evidence; no durability guarantee",at},{id,targetUid:uid,notePath:path,text,at,author:owner});
+      await WB.userDbAppendTransaction(SQL,{read,retain,record:async(p:string,value:unknown)=>retain(p,new TextEncoder().encode(JSON.stringify(value,null,2))),compareWrite,verifyTarget:target?(p:string,b:Uint8Array|null)=>target.verifyTarget(p,b):undefined},"review-observation",owner,{id,actor:owner,context:"Publish review observation",capability:target?"Managed retained shard images; verified staging and independent target file/directory flush; no cross-host CAS":"Legacy readback-only evidence; no durability guarantee",at},{id,targetUid:uid,notePath:path,text,at,author:owner});
     };
     const guarded=()=>this.withEngineeringMutation(execute);const run=this.txQueue.then(guarded,guarded);this.txQueue=run.catch(()=>{});await run;
   }
@@ -1795,12 +1817,13 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
   async loadFlowDb() {
     try {
       const SQL=await initSqlJs({wasmBinary:WB.base64Bytes(SQLJS_WASM_B64)}),a=this.personalAdapter(),p=WB.WB_DB_PATH,recovery=WB.localDbRecoveryRoot(p);
-      const read=async(rel:string):Promise<Uint8Array|null>=>(await a.exists(rel))?new Uint8Array(await a.readBinary(rel)):null;
+      const disk=!this.personal?.uid&&typeof a.getBasePath==="function"?WB.localDbDesktopHost(require("fs"),require("path"),a.getBasePath(),p):null;
+      const read=async(rel:string):Promise<Uint8Array|null>=>disk?disk.read(rel):(await a.exists(rel))?new Uint8Array(await a.readBinary(rel)):null;
       const bytes=await read(p);
       if(bytes===null&&await a.exists(recovery))throw Error("Primary database missing with retained checkpoints; explicit recovery required");
       this.flowDb=WB.openWorkbenchDb(SQL,bytes);
       const write=async(rel:string,b:Uint8Array)=>{const dir=rel.slice(0,rel.lastIndexOf("/"));let current="";for(const part of dir.split("/")){current=current?current+"/"+part:part;if(!await a.exists(current))await a.mkdir(current);}await a.writeBinary(rel,new Uint8Array(b).buffer);};
-      this.localDbCheckpoint=WB.localDbSnapshots({read,write,retain:async(rel:string,b:Uint8Array)=>{if(await a.exists(rel))throw Error("Local checkpoint appeared; review");await write(rel,b);}},p,bytes,this.flowDb.keptState());
+      this.localDbCheckpoint= WB.localDbSnapshots(disk??{read,write,retain:async(rel:string,b:Uint8Array)=>{if(await a.exists(rel))throw Error("Local checkpoint appeared; review");await write(rel,b);}},p,bytes,this.flowDb.keptState());
       this.reindexFlows();
     } catch(e) {
       this.flowDb=null;this.localDbCheckpoint=null;

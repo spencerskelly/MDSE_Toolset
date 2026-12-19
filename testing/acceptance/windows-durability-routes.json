@@ -1,10 +1,10 @@
 {
   "schema": "mdse-windows-durability-inventory/1",
-  "status": "canvas-persistence-and-scratch-isolation-unbound",
+  "status": "local-and-shared-db-staging-unqualified",
   "sourceCommit": "93bf17197de57398b946e9c9ba1b9828c2683e38",
   "completeRouteAudit": false,
   "authorizesWrite": false,
-  "scope": "Selected source routes reviewed; 21 route groups. Managed text, redline, Testbench binary, generated-guide and saved canvas persistence checks use default Node flush. Native provider unbound. Scratch is isolated but not durability-qualified; local drafts/settings/cache and external writers remain separate.",
+  "scope": "Selected source routes reviewed; 23 route groups. Managed writes remain fail-closed without directory durability capability. Local desktop DB staged replacement and file flush are not directory or power-loss qualification; managed shard writes verify target persistence; personal settings/cache and external writers remain separate.",
   "routes": [
     {
       "id": "WD-01",
@@ -173,7 +173,23 @@
       "operation": "Temporary canvas creation and edits",
       "state": "local-only-unqualified",
       "action": "Session-specific names and owned-path checks, Git ignore/untracked check and safe existing scratch directory for coordinated workspaces. No auto deletion or journal authority; no power-loss guarantee."
+    },
+    {
+      "id": "WD-22",
+      "source": "tools/core/src/local_db_snapshots.ts",
+      "anchor": "export function localDbDesktopHost(",
+      "operation": "Local desktop Workbench and Testbench database checkpoint and primary replacement",
+      "state": "local-only-unqualified",
+      "action": "Bounded root/ancestor identity and alias checks; exclusive checkpoint creation, file flush, preverified same-directory staging and baseline compare before rename. Preserve uncertain staging, no auto restore. Legacy personal/browser adapters unchanged; native directory and actual desktop qualification pending."
+    },
+    {
+      "id": "WD-23",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async publishReviewObservation(",
+      "operation": "Managed review-observation shard append",
+      "state": "shared-boundary-unbound",
+      "action": "Retain complete images; verify actual baseline; exclusive create or ignored/untracked sibling staging and verified rename; verify target and absence of staging before receipt. Legacy unchanged; actual desktop qualification pending."
     }
   ],
-  "integrationBase": "d168b3232a118bc726cb05768c092e92a123031b"
+  "integrationBase": "7d7d9b816709087e7558453a592bdab9775ea7b2"
 }
