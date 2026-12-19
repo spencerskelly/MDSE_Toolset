@@ -1,10 +1,10 @@
 {
   "schema": "mdse-windows-durability-inventory/1",
-  "status": "redline-persistence-unbound",
+  "status": "managed-binary-capture-unbound",
   "sourceCommit": "93bf17197de57398b946e9c9ba1b9828c2683e38",
   "completeRouteAudit": false,
   "authorizesWrite": false,
-  "scope": "Selected source routes reviewed; 17 route groups. Managed text and redline persistence checks use default Node flush; native provider unbound. Binary capture, direct non-transaction writes and local draft/cache remain separate.",
+  "scope": "Selected source routes reviewed; 18 route groups. Managed text, redline and Testbench binary persistence checks use default Node flush; native provider unbound. Direct non-transaction writes and local draft/cache remain separate.",
   "routes": [
     {
       "id": "WD-01",
@@ -141,7 +141,15 @@
       "operation": "External redline destination persistence and retry",
       "state": "shared-boundary-unbound",
       "action": "Separate root-bound host; verify existing/new destination before note linkage; local continuity hash required on retry. Hold legacy or changed root. Actual storage/desktop qualification pending."
+    },
+    {
+      "id": "WD-18",
+      "source": "tools/testbench/src/plugin.ts",
+      "anchor": "async writeEvidenceUnlocked",
+      "operation": "Managed Testbench binary capture and retained receipt",
+      "state": "shared-boundary-unbound",
+      "action": "Exclusive root-bound file creation; verify absence and exact bytes/file/ancestor flush after creation and before completion receipt. Legacy readback behavior remains; actual desktop qualification pending."
     }
   ],
-  "integrationBase": "9e6525bddb63bb320282dcb5ffb72ef39a17ab65"
+  "integrationBase": "04dde7d0cea03ba88494757c39559dd36241f04d"
 }

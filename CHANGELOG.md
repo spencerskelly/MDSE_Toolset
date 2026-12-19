@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.115
+
+- Use exclusive managed Testbench binary capture and explicit retained-binary target verification before completion. Redline creation rechecks retained target before receipt. No native activation.
+- Importer 0.20.114, Workbench 0.17.73, Testbench 0.2.38; no vault schema change.
+
 ### Candidate toolset 0.20.114
 
 - Verify redline working copy, export intent and destination file/directory persistence; bind retries to local destination identity and hold legacy unbound intents. No provider activation or automatic cleanup.

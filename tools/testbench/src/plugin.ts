@@ -344,10 +344,19 @@ module.exports = class MdseTestbench extends obsidian.Plugin {
   async writeEvidenceUnlocked(path: string, bytes: Uint8Array): Promise<string> {
     if(!TB.documentSafeRelative(path)||!bytes.length)throw Error("Unsafe or empty evidence file");
     const {managed,local,evidence,actor,id}=await this.reportEvidenceContext(),a=this.app.vault.adapter,vault=this.app.vault;
+    const fs=require("fs"),nodePath=require("path"),target=managed?TB.desktopEvidenceWriter(fs,nodePath,a.getBasePath()):null;
     const dot=path.lastIndexOf("."),stem=dot>path.lastIndexOf("/")?path.slice(0,dot):path,ext=dot>path.lastIndexOf("/")?path.slice(dot):"";
     let p=path,i=2;while(await a.exists(p)){if(i>10000)throw Error("Evidence name limit exceeded");p=stem+"-"+(i++)+ext;}
     const read=async(rel:string):Promise<Uint8Array|null>=>TB.readWithLocalLogs(require("fs"),require("path"),local,rel,async(r:string)=>(await a.exists(r))?new Uint8Array(await a.readBinary(r)):null,(b:Uint8Array)=>b);
     const create=async(rel:string,b:Uint8Array)=>{
+      if(target){
+        if(!TB.documentSafeRelative(rel))throw Error("Unsafe evidence destination");
+        target.verifyTarget(rel,null);
+        const parts=rel.split("/"),name=parts.pop()!;let parent=target.root;
+        for(const part of parts)parent=target.ensureChild(parent,part);
+        await target.createExclusive(nodePath.join(parent,name),b);
+        return;
+      }
       await ensureFolder(this.app,rel.slice(0,rel.lastIndexOf("/")));
       if(await a.exists(rel))throw Error("Evidence destination appeared; preserve existing file");
       await vault.createBinary(rel,new Uint8Array(b).buffer);
@@ -359,7 +368,7 @@ module.exports = class MdseTestbench extends obsidian.Plugin {
       await ensureFolder(this.app,rel.slice(0,rel.lastIndexOf("/")));if(await a.exists(rel))throw Error("Evidence record exists");
       const file=await vault.create(rel,text);if(await vault.read(file)!==text)throw Error("Evidence record readback failed");
     };
-    await TB.retainedBinaryCreate({read,create,retain,record},{id,actor,context:"Capture test evidence",capability:managed?"Managed file evidence; guarded binary create; no cross-host CAS":"Legacy readback evidence only; no durability guarantee",at:new Date().toISOString()},p,bytes);
+    await TB.retainedBinaryCreate({read,create,retain,record,verifyTarget:target?(rel:string,expected:Uint8Array|null)=>target.verifyTarget(rel,expected):undefined},{id,actor,context:"Capture test evidence",capability:managed?"Managed evidence; exclusive binary create and independent file/directory flush checks; no cross-host CAS":"Legacy readback evidence only; no durability guarantee",at:new Date().toISOString()},p,bytes);
     return p;
   }
 

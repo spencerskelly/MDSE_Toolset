@@ -2162,7 +2162,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
         createCopy:async(rel:string,bytes:Uint8Array)=>{
           standalone();
           const id="TX-"+Date.now()+"-"+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,"0")).join("");
-          await WB.retainedBinaryCreate({read:files.read,create:files.create,retain:files.create,record:async(p:string,v:unknown)=>files.create(p,new TextEncoder().encode(JSON.stringify(v)))},{id,actor:rec.author,context:"Redline working copy "+rec.guid,capability:"Exclusive create, exact bytes and file/directory flush checks; no power-loss qualification",at:new Date().toISOString()},rel,bytes);
+          await WB.retainedBinaryCreate({read:files.read,create:files.create,retain:files.create,record:async(p:string,v:unknown)=>files.create(p,new TextEncoder().encode(JSON.stringify(v))),verifyTarget:async(p:string,b:Uint8Array|null)=>{if(b!==null)await files.verify(p,b);else if(await files.read(p)!==null)throw Error("Redline destination appeared");}},{id,actor:rec.author,context:"Redline working copy "+rec.guid,capability:"Exclusive create, exact bytes and file/directory flush checks; no power-loss qualification",at:new Date().toISOString()},rel,bytes);
         },
         link:async(p:any)=>{standalone();await this.runNoteTransaction("Link draft redline "+rec.guid,[{path:p.notePath,before:p.before,after:p.after}]);}
       },plan));
