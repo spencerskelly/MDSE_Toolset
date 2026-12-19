@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.117
+
+- Retain managed saved canvas creation and edits as text transactions with independent persistence verification; allow reviewed saved canvas recovery without model-index pollution. Use session-owned ignored scratch preview paths and stop automatic preview deletion. No native activation.
+- Importer 0.20.116, Workbench 0.17.75, Testbench 0.2.40; no vault schema change.
+
 ### Candidate toolset 0.20.116
 
 - Route managed Workbench and Testbench generated guides through retained text transactions. Require exact matching frontmatter generation markers and flow identity; preserve hand-kept guides. No native activation.

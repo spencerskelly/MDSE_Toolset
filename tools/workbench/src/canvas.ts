@@ -21,9 +21,14 @@ export interface CanvasEdge { id: string; fromNode: string; toNode: string; from
 export interface CanvasDoc { nodes: CanvasNode[]; edges: CanvasEdge[] }
 export interface CanvasResult { doc: CanvasDoc; notes: number; unresolved: number; capped: boolean; fileName: string; groups: number; hidden: number; /** the folder a Save offers first: the folder of the note the canvas is about (D-0097) */ saveFolder?: string | undefined; /** ports drawn only because the definition has none (D-0097) */ placeholders?: number }
 
-/** Temporary views: one scratch file, overwritten by every preview and deleted when the plugin loads or unloads. Git-ignored. */
+/** Temporary views: unique session-owned files, Git-ignored, never automatically swept across sessions. */
 export const PREVIEW_DIR = "99_System/22_Views";
 export const PREVIEW_PATH = `${PREVIEW_DIR}/Workbench Preview.canvas`;
+export function canvasScratchPath(path:string):boolean{return path.normalize("NFKC").toLowerCase().startsWith(PREVIEW_DIR.toLowerCase()+"/");}
+export function canvasSessionPath(session:string,seq:number):string{
+ if(!/^[a-f0-9]{32}$/.test(session)||!Number.isSafeInteger(seq)||seq<1)throw Error("Invalid canvas session or sequence");
+ return `${PREVIEW_DIR}/Workbench Preview ${session}-${seq}.canvas`;
+}
 /** Saved views: where Save canvas offers to put a canvas first (the person can pick any folder). Committed like any other file. */
 export const SAVED_DIR = "99_System/23_Saved_Views";
 /** Card size and the space between cards: three times the card width across and three times the card height down (D-0079). */

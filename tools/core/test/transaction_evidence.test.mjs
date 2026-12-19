@@ -321,3 +321,13 @@ test("explicit directory port preserves flush and exclusive evidence ordering; f
  assert.throws(()=>store.assertClear(),/Unresolved/);
  assert.equal(fs.existsSync(path.join(root,base,"receipt.json")),false);
 });
+
+test("saved canvas retained text can be reviewed without rewriting it; scratch stays held",async t=>{
+ const pathName="Parts/View.canvas",before='{"nodes":[],"edges":[]}',after='{"nodes":[{"id":"a"}],"edges":[]}';
+ const f=terminalFixture(t,[after],[{path:pathName,before,after}]);
+ const review=await f.store.review(id);assert.equal(review.targets[0].state,"after");
+ const preview=await f.store.previewTerminal(id);assert.equal(preview.disposition,"accept-after");
+ fs.writeFileSync(path.join(f.dir,"prepared.json"),encode({meta:terminalMeta,operations:[{path:"99_System/22_Views/Workbench Preview.canvas",before:null,after}]}));
+ await assert.rejects(f.store.previewTerminal(id));
+ assert.equal((await f.store.review(id)).targets[0].state,"held");
+});

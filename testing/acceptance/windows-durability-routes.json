@@ -1,10 +1,10 @@
 {
   "schema": "mdse-windows-durability-inventory/1",
-  "status": "managed-guide-transactions-unbound",
+  "status": "canvas-persistence-and-scratch-isolation-unbound",
   "sourceCommit": "93bf17197de57398b946e9c9ba1b9828c2683e38",
   "completeRouteAudit": false,
   "authorizesWrite": false,
-  "scope": "Selected source routes reviewed; 19 route groups. Managed text, redline, Testbench binary and generated-guide persistence checks use default Node flush; native provider unbound. Saved canvas creation/edit, scratch preview, local drafts/settings/cache and other direct routes remain separate.",
+  "scope": "Selected source routes reviewed; 21 route groups. Managed text, redline, Testbench binary, generated-guide and saved canvas persistence checks use default Node flush. Native provider unbound. Scratch is isolated but not durability-qualified; local drafts/settings/cache and external writers remain separate.",
   "routes": [
     {
       "id": "WD-01",
@@ -157,7 +157,23 @@
       "operation": "Managed generated flow guides (Workbench and Testbench)",
       "state": "shared-boundary-unbound",
       "action": "Both managed guide writers use existing retained text transaction, compare baseline and verify target persistence. Exact generated frontmatter ownership required. Legacy behavior remains; actual desktop qualification pending."
+    },
+    {
+      "id": "WD-20",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async editTarget(",
+      "operation": "Managed saved canvas creation and edits",
+      "state": "shared-boundary-unbound",
+      "action": "Use retained text transaction with independent persistence checks and exclude canvas from Markdown cache. Reviewed terminal evidence accepts saved canvas; Obsidian autosave remains external."
+    },
+    {
+      "id": "WD-21",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async assertScratchCanvas(",
+      "operation": "Temporary canvas creation and edits",
+      "state": "local-only-unqualified",
+      "action": "Session-specific names and owned-path checks, Git ignore/untracked check and safe existing scratch directory for coordinated workspaces. No auto deletion or journal authority; no power-loss guarantee."
     }
   ],
-  "integrationBase": "ae6e1ab54e2d4ba89a228d86d04de497b4e384c6"
+  "integrationBase": "d168b3232a118bc726cb05768c092e92a123031b"
 }
