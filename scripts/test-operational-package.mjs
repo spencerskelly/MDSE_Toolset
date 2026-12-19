@@ -22,7 +22,7 @@ for(const [id,version] of Object.entries(manifest.plugins)){
  assert(fs.statSync(path.join(dir,"main.js")).size>0,"Empty plugin: "+id);
 }
 const exec=(script,args)=>execFileSync(process.execPath,[path.join(packageRoot,"scripts",script),...args],{cwd:packageRoot,encoding:"utf8",timeout:120000});
-for(const script of ["gitlab-workspace.mjs","github-workspace.mjs","workspace-enrollment.mjs","toolset-deploy.mjs"]){
+for(const script of ["gitlab-workspace.mjs","github-workspace.mjs","git-workspace-binding.mjs","workspace-enrollment.mjs","toolset-deploy.mjs"]){
  const r=spawnSync(process.execPath,[path.join(packageRoot,"scripts",script)],{cwd:packageRoot,encoding:"utf8",timeout:30000});
  assert.equal(r.status,1,script+" usage exit");assert.match(r.stderr,/Usage:/,script+" modules must load outside checkout");
 }

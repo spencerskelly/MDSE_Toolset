@@ -1,8 +1,8 @@
 // Explicit provider selector for a future desktop host. API transport must be
 // independently supplied by that host; no CLI discovery or credentials here.
 // Observations cannot be converted into engineering write/merge authority.
-import {githubTarget,githubIdentity,githubPolicy,githubReview,githubApprovalObservation} from "./github-workspace.mjs";
-import {gitlabTarget,gitlabIdentity,gitlabPolicy,gitlabReview,gitlabApprovalObservation} from "./gitlab-workspace.mjs";
+import {githubTarget,githubIdentity,githubPolicy,githubReview,githubApprovalObservation,githubApi} from "./github-workspace.mjs";
+import {gitlabTarget,gitlabIdentity,gitlabPolicy,gitlabReview,gitlabApprovalObservation,gitlabApi} from "./gitlab-workspace.mjs";
 const ensure=(ok,message)=>{if(!ok)throw Error(message);};
 const oid=s=>typeof s==="string"&&/^[a-f0-9]{40}$/.test(s);
 const positive=n=>Number.isSafeInteger(n)&&n>0;
@@ -29,11 +29,11 @@ export function workspaceProvider(config,api){
  function normalize(a){
   const projectId=s.provider==="github"?a.repositoryId:a.projectId;
   ensure(projectId===s.projectId&&a.host===s.target.host&&positive(a.userId)&&oid(a.baseline)&&typeof a.authorCode==="string","Provider identity observation differs from selected target");
-  return {schema:1,provider:s.provider,host:a.host,projectId,userId:a.userId,username:a.username,authorCode:a.authorCode,previousCodes:[...a.previousCodes],baseline:a.baseline,projectUrl:a.projectUrl,observedAt:a.observedAt,authorizesWrite:false,authorizesMerge:false};
+  return {schema:1,provider:s.provider,host:a.host,projectId,userId:a.userId,username:a.username,authorCode:a.authorCode,previousCodes:[...a.previousCodes],remoteUrls:[...new Set(a.remoteUrls??[])].sort(),baseline:a.baseline,projectUrl:a.projectUrl,observedAt:a.observedAt,authorizesWrite:false,authorizesMerge:false};
  }
  const read=async()=>normalize(await observe());
  function same(a,b){
-  return a?.schema===1&&["provider","host","projectId","userId","authorCode","baseline","projectUrl"].every(k=>a[k]===b[k])&&JSON.stringify(a.previousCodes)===JSON.stringify(b.previousCodes);
+  return a?.schema===1&&["provider","host","projectId","userId","authorCode","baseline","projectUrl"].every(k=>a[k]===b[k])&&JSON.stringify(a.previousCodes)===JSON.stringify(b.previousCodes)&&JSON.stringify(a.remoteUrls)===JSON.stringify(b.remoteUrls);
  }
  async function inspect(kind,expected,args){
   const raw=await observe(),current=normalize(raw);
@@ -47,3 +47,6 @@ export function workspaceProvider(config,api){
   review:(expected,local)=>inspect("review",expected,[local]),
   approval:(expected,number,sha)=>inspect("approval",expected,[number,sha])});
 }
+
+// Explicit transport for the standalone administrative host; not vault configuration.
+export function cliWorkspaceProvider(config){const s=select(config);return workspaceProvider(config,s.provider==="github"?githubApi(s.target):gitlabApi(s.target));}

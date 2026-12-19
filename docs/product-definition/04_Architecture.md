@@ -35,3 +35,5 @@ The new repository builds independently of retired V1/V2 development workspaces.
 The shared transaction evidence store exposes an optional host-owned root-bound directory durability port. Host binding is distinct from authorization, target persistence and lease durability. No browser or current desktop caller supplies this port. Failed or unavailable flush does not fall back to weaker writes; current Windows managed mutations remain held. See [Windows current provider evaluation](../WINDOWS_PROVIDER_CURRENT.md).
 
 The administrative collaboration interface selects one provider explicitly and returns provider/host-scoped identity observations. Numeric account IDs must never be equated across hosts. The shared selector uses the existing provider adapters; it does not create credentials or authorize desktop writes. Desktop host binding remains a separate qualification step.
+
+The standalone workstation binding diagnostic compares the selected provider's live account and protected baseline with the local schema-2 enrollment, vault UID, committed policy and actual Git origin. Read-only host integration candidate; existing desktop mutation gates unchanged.

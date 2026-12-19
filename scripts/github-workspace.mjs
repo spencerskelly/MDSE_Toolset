@@ -50,7 +50,7 @@ export async function githubIdentity(api,t){
  const baseline=await mainHead(api,t),a=(await registry(api,t,baseline)).find(x=>x.userId===u.id);
  ensure(a?.active===true,"Current GitHub account has no active approved author binding");
  ensure(await mainHead(api,t)===baseline,"Protected baseline changed; repeat identity check");
- return {schema:1,provider:"github",host:t.host,repositoryId:t.repositoryId,repository:t.repo,projectUrl:t.url,userId:u.id,username:u.login,authorCode:a.code,previousCodes:[...a.previousCodes],baseline,observedAt:new Date().toISOString(),authorizesWrite:false};
+ return {schema:1,provider:"github",host:t.host,repositoryId:t.repositoryId,repository:t.repo,projectUrl:t.url,userId:u.id,username:u.login,authorCode:a.code,previousCodes:[...a.previousCodes],remoteUrls:[p.clone_url,p.ssh_url].filter(x=>typeof x==="string"&&x.length),baseline,observedAt:new Date().toISOString(),authorizesWrite:false};
 }
 export async function githubPolicy(api,t,identity){
  await project(api,t);ensure(identity.repositoryId===t.repositoryId&&identity.projectUrl===t.url,"Repository identity changed");
@@ -138,7 +138,7 @@ export async function githubApprovalObservation(api,t,identity,number,sha){
  ensure(await mainHead(api,t)===identity.baseline,"Protected baseline changed");
  return {schema:1,provider:"github",status:"observations-match",baseline:identity.baseline,...second,authorizesWrite:false,authorizesMerge:false,limitation:"Review commit IDs and checks are observations, not merge authorization. Effective rulesets, review eligibility, last pusher/committer independence, conversations, merge-result checks and app trust require live provider enforcement and IT qualification."};
 }
-function githubApi(t){
+export function githubApi(t){
  const env={...process.env};
  for(const k of Object.keys(env))if(/^(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN|GH_CONFIG_DIR|GH_REPO|GH_HOST|GH_DEBUG|GH_PROMPT_DISABLED|GH_FORCE_TTY|GH_NO_UPDATE_NOTIFIER)$/i.test(k))delete env[k];
  Object.assign(env,{GH_HOST:t.host,GH_PROMPT_DISABLED:"1",GH_NO_UPDATE_NOTIFIER:"1"});

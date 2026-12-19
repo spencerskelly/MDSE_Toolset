@@ -74,7 +74,7 @@ export async function gitlabIdentity(api, target) {
   ensure(check?.protected === true && check.commit?.id === head, "Protected baseline changed; repeat identity check");
   return { schema: 1, host: target.host, projectId: target.projectId, projectUrl: url,
     userId: user.id, username: user.username, authorCode: a.code, previousCodes: [...a.previousCodes],
-    accessLevel: access, baseline: head, observedAt: new Date().toISOString() };
+    accessLevel: access, remoteUrls:[p.http_url_to_repo,p.ssh_url_to_repo].filter(x=>typeof x==="string"&&x.length), baseline: head, observedAt: new Date().toISOString() };
 }
 
 // Exact-rule observations only, not a proof of effective group/wildcard rules or merge authorization.
@@ -211,7 +211,7 @@ export async function gitlabApprovalObservation(api,target,identity,iid,expected
     limitation:"Point-in-time observations only; the approval API does not independently attest approved SHA. Verify actual approved diff, committers, effective policy, pipeline trust and live enforcement. Merged-result pipelines with different SHA are intentionally held."};
 }
 
-function gitlabApi(target) {
+export function gitlabApi(target) {
   // Do not run glab from the vault (it may contain a local glab configuration).
   // Require IT-managed, TLS-verified glab installation/configuration; no tokens on command lines.
   const env = { ...process.env };
