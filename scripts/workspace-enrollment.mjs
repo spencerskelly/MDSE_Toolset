@@ -33,7 +33,7 @@ export function workspaceEnrollmentHost(vault,{desktopHost}={}){
  }
  const env={...process.env,GIT_TERMINAL_PROMPT:"0",GCM_INTERACTIVE:"Never"};
  for(const k of Object.keys(env))if(k.startsWith("GIT_")&&k!=="GIT_TERMINAL_PROMPT")delete env[k];
- const git=(...args)=>execFileSync("git",["--no-optional-locks","--literal-pathspecs","-c","core.fsmonitor=false","-c","protocol.ext.allow=never","-c","protocol.file.allow=never","-C",root,...args],{encoding:"utf8",env,timeout:15000,maxBuffer:4*1024*1024,stdio:["ignore","pipe","pipe"]});
+ const git=(...args)=>execFileSync("git",["--no-optional-locks",...(args[0]==="check-ignore"?[]:["--literal-pathspecs"]),"-c","core.fsmonitor=false","-c","protocol.ext.allow=never","-c","protocol.file.allow=never","-C",root,...args],{encoding:"utf8",env,timeout:15000,maxBuffer:4*1024*1024,stdio:["ignore","pipe","pipe"]});
  function alias(parent,name){if(fs.readdirSync(parent).some(n=>n!==name&&n.normalize("NFKC").toLowerCase()===name.toLowerCase()))throw Error("Enrollment path alias: "+name);}
  function verifyRoot(){
   const r=fs.lstatSync(root,{bigint:true});

@@ -51,3 +51,7 @@ Native existing-root candidate and scoped host/lease integration passed Windows 
 ## Evaluation delivery and administrative increment
 
 0.20.123 evaluation and private activation passed development 50594261519 (including Windows extracted package smoke) and native run 50594264674. Operational artifact 17352804212, IT source artifact 17353520337, exact local paired commit 173b23a233976248a9f6205ef68bb44aa8f966a0. These are evaluation artifacts only. Administrative enrollment and offline deployment now accept the explicit vault host; actual Git private stage, Obsidian integration, IT trust and production qualification remain outstanding. No runtime plugin/schema change in this administrative-script increment.
+
+## Administrative compatibility and staging increment
+
+The administrative regression and native administrative run failed on Git check-ignore pathspec incompatibility, not native compilation. Fix narrowly omits the global literal option for check-ignore. Deployment's standalone bound-host test passed. Private staging adds the explicit vault host and ordinary .git loose-object/index flush route; no publication authority or live index installation. Validate before promotion. Last usable evaluation remains 0.20.123 (run 50594261519).

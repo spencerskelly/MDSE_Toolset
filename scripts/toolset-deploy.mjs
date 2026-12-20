@@ -57,7 +57,7 @@ function localDeployment(vault,payload,{desktopHost,assertClosed}={}){
  if(!rootStat.isDirectory()||rootStat.isSymbolicLink()||rootStat.ino===0n)throw Error("Unsafe vault root");
  const identity=rootStat.dev.toString()+":"+rootStat.ino.toString();
  const env={...process.env,GIT_TERMINAL_PROMPT:"0"};for(const k of Object.keys(env))if(k.startsWith("GIT_")&&k!=="GIT_TERMINAL_PROMPT")delete env[k];
- const git=(...args)=>execFileSync("git",["--no-optional-locks","--literal-pathspecs","-c","core.fsmonitor=false","-C",root,...args],{env,encoding:"utf8",timeout:15000,maxBuffer:8*1024*1024,stdio:["ignore","pipe","pipe"]});
+ const git=(...args)=>execFileSync("git",["--no-optional-locks",...(args[0]==="check-ignore"?[]:["--literal-pathspecs"]),"-c","core.fsmonitor=false","-C",root,...args],{env,encoding:"utf8",timeout:15000,maxBuffer:8*1024*1024,stdio:["ignore","pipe","pipe"]});
  const gitBacked=!!stat(path.join(root,".git"));
  const safe=(rel,create=false)=>{
   if(typeof rel!=="string"||!rel||rel.startsWith("/")||rel.includes("\\")||rel.split("/").some(p=>!p||p==="."||p===".."||/[<>:"|?*\x00-\x1f]/.test(p)||/[. ]$/.test(p)))throw Error("Unsafe deployment path");

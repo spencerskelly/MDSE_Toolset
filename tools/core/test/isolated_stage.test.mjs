@@ -9,12 +9,13 @@ import {prepareIsolatedStage,verifyPreparedIndex} from "../src/isolated_stage.ts
 import {gitScopeFingerprint} from "../src/git_operation_journal.ts";
 import {engineeringNoteReview} from "../src/engineering_conflict.ts";
 import {withWorkspaceLease} from "../src/workspace_lease.ts";
+import {createDesktopDirectoryHost} from "../src/workspace_coordination.ts";
 import * as fs from "node:fs";
 import * as nodePath from "node:path";
 import {inspectWorkspaceJournalHolds,assertWorkspaceJournalReady} from "../src/workspace_journal_holds.ts";
 const policy={roots:["Engineering"],extensions:[".md"]},path="Engineering/Controller.md";
 const ancestor="---\ntype: Object\nid: OBJ-00001\nuid: 20261206120000000abcdefghijklm\nstatus: Draft\ntags: []\ndescription: Original controller\nbusinessLine: MHE\n---\n# Controller\n";
-async function fixture(t){
+async function fixture(t,{bound=false}={}){
  const root=mkdtempSync(join(tmpdir(),"mdse-private-stage-"));t.after(()=>rmSync(root,{recursive:true,force:true}));
  const git=(...args)=>execFileSync("git",["-C",root,...args],{encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trimEnd();
  git("init","--initial-branch=shared");git("config","user.name","Fixture");git("config","user.email","fixture@example.invalid");git("config","commit.gpgsign","false");git("config","core.autocrlf","false");
@@ -28,9 +29,11 @@ async function fixture(t){
  const data={schema:1,path,actor:"engineer-a",reason:"Reviewed conflict",choices,expectedOids:versions.map(v=>v.oid),versions,candidate,validationFingerprint:await validate()};
  const plan={...data,fingerprint:await gitScopeFingerprint(data)},planPath=join(root,".git","plan.json");writeFileSync(planPath,JSON.stringify(plan));
  fs.mkdirSync(join(root,".mdse"),{recursive:true});fs.writeFileSync(join(root,".mdse","workspace-coordination.json"),JSON.stringify({schema:1,mode:"managed"}));
- const host=isolatedStageHost(root,{planPath,validate});
+ const events=[],canonical=fs.realpathSync.native(root);
+ const desktopHost=bound?createDesktopDirectoryHost(fs,nodePath,[{scope:"vault",port:{canonicalRoot:canonical,flushDirectory(dir){events.push(["flush",dir]);},registerCreatedDirectory(dir){events.push(["register",dir]);}}}]):undefined;
+ const host=bound?isolatedStageHost(canonical,{planPath,validate,desktopHost}):isolatedStageHost(root,{planPath,validate});
  let serial=0;const lease=()=>({schema:1,id:"private-stage-"+String(++serial).padStart(6,"0"),actor:plan.actor,operation:"prepare-stage",at:"2026-12-06T00:00:00Z"});
- return {root,git,plan,host,lease,base};
+ return {root,git,plan,host,lease,base,events};
 }
 test("real Git private index replaces exactly three conflict stages and preserves live index and file bytes",async t=>{
  const f=await fixture(t),idx=readFileSync(join(f.root,".git","index")),working=readFileSync(join(f.root,path)),id=f.lease();
@@ -135,4 +138,17 @@ test("ordinary and reviewed private staging history participate in the common de
  const index=join(f.root,".git","mdse-private-stage",id.id,"index");
  fs.appendFileSync(index,Buffer.from([1]));
  assert.equal((await inspect()).holds[0].kind,"private-stage");
+});
+
+test("bound desktop stage verifies loose object, private index and shared lease without publishing", async t=>{
+ const f=await fixture(t,{bound:true}),id=f.lease(),idx=readFileSync(join(f.root,".git","index")),working=readFileSync(join(f.root,path));
+ const result=await prepareIsolatedStage(f.host,f.plan,policy,id);
+ assert.equal(result.state,"prepared-index");
+ assert.deepEqual(readFileSync(join(f.root,".git","index")),idx);assert.deepEqual(readFileSync(join(f.root,path)),working);
+ assert(!existsSync(join(f.root,".mdse","workspace-lease.json")));
+ const root=fs.realpathSync.native(f.root),oid=f.git("hash-object","--no-filters",path); // live conflict differs from the selected candidate
+ const candidate=await f.host.hashBlob(f.plan.candidate);
+ assert(existsSync(join(root,".git","objects",candidate.slice(0,2),candidate.slice(2))));
+ for(const dir of [join(root,".mdse"),join(root,".git","objects"),join(root,".git","objects",candidate.slice(0,2)),join(root,".git","mdse-private-stage",id.id)])
+  assert(f.events.some(([op,p])=>op==="flush"&&p===dir),"Missing scoped flush: "+dir);
 });

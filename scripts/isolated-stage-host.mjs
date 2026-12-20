@@ -7,7 +7,7 @@ import {closeSync,existsSync,fsyncSync,lstatSync,mkdirSync,openSync,readFileSync
 import {join,dirname} from "node:path";
 import * as fs from "node:fs";
 import * as pathModule from "node:path";
-import {workspaceCoordination,assertDirectoryDurability} from "../tools/core/src/workspace_coordination.ts";
+import {workspaceCoordination,assertDirectoryDurability,resolveDesktopDirectoryPort} from "../tools/core/src/workspace_coordination.ts";
 import {sameGitDirectory} from "../tools/core/src/git_read_adapter.ts";
 import {verifyPreparedIndex,parseStageEntries} from "../tools/core/src/isolated_stage.ts";
 import {engineeringNoteReview} from "../tools/core/src/engineering_conflict.ts";
@@ -47,18 +47,30 @@ function readJson(p){
  const st=lstatSync(p);if(!st.isFile()||st.isSymbolicLink()||st.size>32*1024*1024)throw Error("Unsafe or oversized local record");
  return JSON.parse(readFileSync(p,"utf8"));
 }
-export function isolatedStageHost(root,{planPath,validate,directoryProvider}){
- root=realpathSync(root);
+export function isolatedStageHost(root,{planPath,validate,directoryProvider,desktopHost}){
+ const requestedRoot=root;
+ root=fs.realpathSync.native(root);
+ if(desktopHost&&(directoryProvider||requestedRoot!==root))throw Error("Explicit canonical vault host required; do not combine staging providers");
  const env={...process.env,GIT_TERMINAL_PROMPT:"0",GCM_INTERACTIVE:"Never"};
  for(const k of Object.keys(env))if(k.startsWith("GIT_")&&!["GIT_TERMINAL_PROMPT"].includes(k))delete env[k];
- const git=(args,{index,input}={})=>execFileSync("git",["--no-optional-locks","--literal-pathspecs","-c","core.fsmonitor=false","-c","core.splitIndex=false","-c","core.sparseCheckout=false","-c","protocol.ext.allow=never","-c","protocol.file.allow=never","-C",root,...args],{encoding:"utf8",env:index?{...env,GIT_INDEX_FILE:index}:env,input,timeout:15000,maxBuffer:32*1024*1024,stdio:["pipe","pipe","pipe"]});
+ const git=(args,{index,input}={})=>execFileSync("git",["--no-optional-locks","--literal-pathspecs","-c","core.fsmonitor=false","-c","core.splitIndex=false","-c","core.sparseCheckout=false",...(desktopHost?["-c","core.fsync=loose-object,index","-c","core.fsyncMethod=fsync"]:[]),"-c","protocol.ext.allow=never","-c","protocol.file.allow=never","-C",root,...args],{encoding:"utf8",env:index?{...env,GIT_INDEX_FILE:index}:env,input,timeout:15000,maxBuffer:32*1024*1024,stdio:["pipe","pipe","pipe"]});
  if(!sameGitDirectory(fs,git(["rev-parse","--show-toplevel"]).trim(),root))throw Error("Workspace must be Git root");
  // Store under the actual per-worktree Git directory, never a publishable vault path.
  const gitDir=fs.realpathSync.native(git(["rev-parse","--absolute-git-dir"]).trim()),base=join(gitDir,"mdse-private-stage");
+ const vaultPort=desktopHost?resolveDesktopDirectoryPort(fs,pathModule,root,"vault",process.platform,desktopHost):undefined;
  if(directoryProvider&&!sameGitDirectory(fs,directoryProvider.canonicalRoot,gitDir))throw Error("Private stage provider root mismatch");
- const syncDir=p=>{if(directoryProvider&&!sameGitDirectory(fs,directoryProvider.canonicalRoot,gitDir))throw Error("Private stage provider root mismatch");assertDirectoryDurability(fs,p,directoryProvider);};
+ // First pilot supports an ordinary local .git directory only. Linked
+ // worktrees, external object stores and alternate repositories need distinct
+ // enrollment; do not silently extend a vault capability to them.
+ const objects=join(gitDir,"objects");
+ if(vaultPort){
+  const common=fs.realpathSync.native(git(["rev-parse","--path-format=absolute","--git-common-dir"]).trim());
+  if(gitDir!==join(root,".git")||common!==gitDir||fs.realpathSync.native(objects)!==objects||stageStat(join(objects,"info","alternates"))||stageStat(join(objects,"info","http-alternates")))throw Error("Private stage requires a self-contained enrolled Git object store");
+ }
+ const provider=vaultPort??directoryProvider??resolveDesktopDirectoryPort(fs,pathModule,gitDir,"vault",process.platform);
+ const syncDir=p=>{if(directoryProvider&&!sameGitDirectory(fs,directoryProvider.canonicalRoot,gitDir))throw Error("Private stage provider root mismatch");assertDirectoryDurability(fs,p,provider);};
  syncDir(gitDir); // private preparation needs durable intent
- safeDir(base,syncDir,directoryProvider);if(existsSync(join(base,"workspace-lease.json")))throw Error("Legacy staging lease exists; inspect before migration");
+ safeDir(base,syncDir,provider);if(existsSync(join(base,"workspace-lease.json")))throw Error("Legacy staging lease exists; inspect before migration");
  const opDir=id=>{
   if(!validId(id))throw Error("Invalid operation ID");
   const parent=lstatSync(base);if(!parent.isDirectory()||parent.isSymbolicLink())throw Error("Unsafe private staging root");
@@ -87,7 +99,7 @@ export function isolatedStageHost(root,{planPath,validate,directoryProvider}){
   const workspaceFingerprint=await validate(archived);
   return {head,branch,mergeHeads,index,worktreeText,workspaceFingerprint};
  };
- const coordination=workspaceCoordination(fs,pathModule,root),lease=coordination.store;
+ const coordination=workspaceCoordination(fs,pathModule,root,vaultPort),lease=coordination.store;
  // Private-stage reconciliation is NOT installation, Git approval, or live
  // workspace recovery. Only an intact candidate with an unchanged reviewed
  // live snapshot can be accepted; incomplete/missing indexes remain held.
@@ -165,13 +177,33 @@ export function isolatedStageHost(root,{planPath,validate,directoryProvider}){
   lease,assertWorkspaceReady:async()=>{if(!coordination.managed())throw Error("Managed workspace enrollment required for private staging");await assertWorkspaceJournalReady(fs,pathModule,root,()=>({execFileSync}));},snapshot,validate:async plan=>validate(plan),readPlan:async()=>readJson(planPath),
   hashBlob:async text=>git(["hash-object","--no-filters","--stdin"],{input:text}).trim(),
   prepare:async intent=>{for(const id of stageInventory()){try{if(!await stageHistory(id))throw Error("Missing terminal evidence");}catch(e){throw Error("Unresolved private staging operation: "+id+" — "+e.message);}}
-   syncDir(base);const dir=opDir(intent.id);mkdirSync(dir,{mode:0o700});syncDir(base);directoryProvider?.registerCreatedDirectory(dir);syncDir(dir);exclusive(record(intent.id,"intent"),JSON.stringify(intent),syncDir);},
+   syncDir(base);const dir=opDir(intent.id);mkdirSync(dir,{mode:0o700});syncDir(base);provider?.registerCreatedDirectory(dir);syncDir(dir);exclusive(record(intent.id,"intent"),JSON.stringify(intent),syncDir);},
   readIntent:async id=>readJson(record(id,"intent")),
   buildPrivateIndex:async(id,before,path,oid,text)=>{
    const privateIndex=join(opDir(id),"index");
    syncDir(opDir(id));const bytes=readIndex();exclusive(privateIndex,bytes,syncDir);
    if(git(["ls-files","--stage","-z"],{index:privateIndex})!==before.index)throw Error("Copied index differs from reviewed index");
+   // On the explicit host route, register the fanout before Git can
+   // create a loose object. An existing packed-only candidate is held unless
+   // Git supplies a verifiable loose copy. No repack or live-index change.
+   let loose=null;
+   if(vaultPort){
+    if(!stageOid(oid))throw Error("Invalid candidate object identity");
+    syncDir(gitDir);syncDir(objects);
+    const fanout=join(objects,oid.slice(0,2));
+    safeDir(fanout,syncDir,provider);loose=join(fanout,oid.slice(2));
+   }
    if(git(["hash-object","-w","--no-filters","--stdin"],{input:text}).trim()!==oid)throw Error("Candidate object mismatch");
+   if(loose){
+    const prior=stageRead(loose),identity=prior===null?null:lstatSync(loose,{bigint:true});
+    if(!identity||!identity.isFile()||identity.isSymbolicLink()||identity.nlink!==1n||identity.ino===0n)throw Error("Candidate loose object unavailable for durability verification");
+    const same=s=>s.isFile()&&!s.isSymbolicLink()&&s.nlink===1n&&s.dev===identity.dev&&s.ino===identity.ino&&s.size===identity.size&&s.mtimeNs===identity.mtimeNs&&s.ctimeNs===identity.ctimeNs;
+    const fd=openSync(loose,"r+");
+    try{if(!same(fs.fstatSync(fd,{bigint:true})))throw Error("Candidate object changed before flush");fsyncSync(fd);if(!same(fs.fstatSync(fd,{bigint:true})))throw Error("Candidate object changed during flush");}finally{closeSync(fd);}
+    syncDir(dirname(loose));syncDir(objects);syncDir(gitDir);
+    const after=stageRead(loose);
+    if(after===null||!after.equals(prior)||!same(lstatSync(loose,{bigint:true}))||git(["cat-file","blob",oid])!==text)throw Error("Candidate object persistence verification failed");
+   }
    const zero="0".repeat(oid.length);
    syncDir(opDir(id));git(["update-index","-z","--index-info"],{index:privateIndex,input:"0 "+zero+"\t"+path+"\0"+"100644 "+oid+"\t"+path+"\0"});
    syncDir(opDir(id));

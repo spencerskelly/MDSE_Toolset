@@ -43,8 +43,8 @@
       "source": "scripts/isolated-stage-host.mjs",
       "anchor": "const syncDir=p=>",
       "operation": "Private Git stage journal and index evidence",
-      "state": "explicit-port-unbound",
-      "action": "Private index host now uses shared root-bound directory port and identity-checked file flush. No production binding or live index installation."
+      "state": "desktop-host-injected-unqualified",
+      "action": "Vault host scopes lease and nested normal .git directory; explicit Git fsync, loose object exact readback and ancestor flush, private index persistence. Linked worktrees/alternate stores held. Native and production qualification pending."
     },
     {
       "id": "WD-06",
