@@ -1,6 +1,12 @@
 {
-  "version": "0.20.118",
+  "version": "0.20.119",
   "history": [
+    {
+      "version": "0.20.119",
+      "date": "2026-12-19",
+      "status": "candidate",
+      "summary": "Add read-only private release-summary viewer to Workbench Collaboration Review; no authority or historical path navigation."
+    },
     {
       "version": "0.20.118",
       "date": "2026-12-18",

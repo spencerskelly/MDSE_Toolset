@@ -25,6 +25,8 @@ export function mountCollaborationPanel(root:HTMLElement,host:CollaborationPanel
   const heading=make("h3","Collaboration review");
   heading.style.margin="0 0 8px";
   make("p","Review local changes, committed history and recovery records. This view cannot commit, publish, merge or approve a release.");
+  const releaseReview=make("details");make("summary","Release review (private summary)",releaseReview);
+  const releaseViewer=mountReleaseSummaryViewer(make("div","",releaseReview));
   const controls=make("div");controls.style.display="flex";controls.style.gap="8px";controls.style.flexWrap="wrap";
   const local=make("button","Refresh local",controls) as HTMLButtonElement;
   const remote=make("button","Review shared branch",controls) as HTMLButtonElement;
@@ -196,5 +198,94 @@ export function mountCollaborationPanel(root:HTMLElement,host:CollaborationPanel
   }
   local.onclick=()=>void refresh(false);remote.onclick=()=>void refresh(true);filter.oninput=()=>{limit=200;draw();};
   void refresh(false);
-  return {destroy(){disposed=true;++serial;++detailSerial;root.replaceChildren();}};
+  return {destroy(){disposed=true;++serial;++detailSerial;releaseViewer.destroy();root.replaceChildren();}};
+}
+
+
+/** Presentation only. A file selected by the engineer is NOT a verified
+ * assessment or a trusted current-vault binding. No filesystem paths from
+ * the summary are opened, copied into the vault or used for authority. */
+export interface ReleaseSummaryView {
+  ecoNumber:string; ecoUid:string; releasedCommit:string; assessedAt:string; assessmentSha256:string;
+  provider:"github"|"gitlab"; host:string; projectId:number; requestId:number;
+  checks:Array<{name:string;state:string;findings:number|null;summary:string}>;
+  findings:Array<{check:string;code:string;path:string;uid:string|null}>;
+  projectedFindingCount:number; findingsTruncated:boolean;
+}
+const RELEASE_SUMMARY_MAX=2*1024*1024;
+export function parseReleaseSummaryView(raw:string):ReleaseSummaryView {
+  const requireSummary=(ok:unknown):void=>{if(!ok)throw Error("Unsupported or inconsistent release summary");};
+  const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==="object"&&!Array.isArray(v);
+  const str=(v:unknown,max:number):v is string=>typeof v==="string"&&v.length<=max&&!/[\x00-\x1f\x7f]/.test(v);
+  const oid=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{40}$/.test(v);
+  const digest=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
+  const count=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
+  requireSummary(typeof raw==="string"&&raw.length<=RELEASE_SUMMARY_MAX&&new TextEncoder().encode(raw).length<=RELEASE_SUMMARY_MAX);
+  const r=JSON.parse(raw);
+  requireSummary(object(r)&&r.schema===1&&r.kind==="release-review-summary"&&r.status==="held-for-release-authority"&&r.complete===false&&r.findingsExhaustive===false);
+  for(const k of ["authorizesWrite","authorizesMerge","authorizesRelease","authorizesEcoClosure","authorizesErpHandoff"])requireSummary(r[k]===false);
+  requireSummary(!Object.keys(r).some(k=>k.startsWith("authorizes")&&r[k]!==false));
+  const b=r.binding;
+  requireSummary(object(b)&&["github","gitlab"].includes(b.provider)&&str(b.host,253)&&b.host.length>0&&count(b.projectId)&&b.projectId>0&&count(b.requestId)&&b.requestId>0&&count(b.observerId)&&b.observerId>0&&oid(b.baseline)&&oid(b.sourceHead));
+  requireSummary(typeof r.ecoNumber==="string"&&/^ECO-\d{6}(?:-\d{2,4})?$/.test(r.ecoNumber)&&typeof r.ecoUid==="string"&&/^\d{17}[a-z-]{13}$/.test(r.ecoUid)&&oid(r.releasedCommit)&&digest(r.assessmentSha256)&&typeof r.assessedAt==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(r.assessedAt)&&Number.isFinite(Date.parse(r.assessedAt))&&new Date(r.assessedAt).toISOString()===r.assessedAt);
+  requireSummary(Array.isArray(r.checks)&&r.checks.length>0&&r.checks.length<=100&&Array.isArray(r.findings)&&r.findings.length<=250);
+  const checkNames=new Set<string>();
+  const checks=r.checks.map((x:any)=>{
+    requireSummary(object(x)&&typeof x.name==="string"&&/^[a-z][a-z0-9-]{0,79}$/.test(x.name)&&!checkNames.has(x.name)&&str(x.summary,1000)&&["findings","no-findings-in-scope","unable-to-assess","not-assessed"].includes(x.state as string)&&
+      (x.state==="findings"?count(x.findings)&&x.findings>0:x.state==="no-findings-in-scope"?x.findings===0:x.findings===null));
+    checkNames.add(x.name);return {name:x.name,state:x.state,findings:x.findings,summary:x.summary};
+  });
+  const findings=r.findings.map((x:any)=>{
+    requireSummary(object(x)&&typeof x.check==="string"&&checkNames.has(x.check)&&str(x.code,200)&&x.code.length>0&&str(x.path,1024)&&(x.uid===null||str(x.uid,128)));
+    return {check:x.check,code:x.code,path:x.path,uid:x.uid};
+  });
+  requireSummary(count(r.projectedFindingCount)&&r.projectedFindingCount>=findings.length&&r.findingsTruncated===(r.projectedFindingCount>findings.length));
+  return {ecoNumber:r.ecoNumber,ecoUid:r.ecoUid,releasedCommit:r.releasedCommit,assessedAt:r.assessedAt,assessmentSha256:r.assessmentSha256,provider:b.provider,host:b.host,projectId:b.projectId,requestId:b.requestId,checks,findings,projectedFindingCount:r.projectedFindingCount,findingsTruncated:r.findingsTruncated};
+}
+export function mountReleaseSummaryViewer(root:HTMLElement){
+  const doc=root.ownerDocument;
+  const make=(tag:string,text="",parent:HTMLElement=root)=>{const e=doc.createElement(tag);e.textContent=text;parent.appendChild(e);return e;};
+  root.replaceChildren();
+  make("p","Select a private summary exported by the administrative release-review host. Display only: the file is unverified, may be stale or belong to another vault, and never authorizes release.");
+  const input=make("input") as HTMLInputElement;input.type="file";input.accept=".json,application/json";input.setAttribute("aria-label","Select private release summary");
+  const clear=make("button","Clear release summary") as HTMLButtonElement;
+  const status=make("p","No release summary selected.");status.setAttribute("role","status");
+  const filter=make("input") as HTMLInputElement;filter.type="search";filter.placeholder="Filter check, finding, path or UID";filter.setAttribute("aria-label","Filter release summary");
+  const content=make("div");
+  let data:ReleaseSummaryView|null=null,disposed=false,serial=0;
+  function draw(){
+    content.replaceChildren();if(!data)return;
+    make("h4",data.ecoNumber+" — held for release authority",content);
+    make("p","Unverified historical summary · "+data.provider+" · "+data.host+" · project "+data.projectId+" · request "+data.requestId,content);
+    make("p","Assessed "+data.assessedAt+" · released commit "+data.releasedCommit,content);
+    make("p","Assessment digest (reported, not verified): "+data.assessmentSha256,content);
+    const states:Record<string,string>={"findings":"Review required","no-findings-in-scope":"Reported no findings in scope","unable-to-assess":"Unable to assess","not-assessed":"Not assessed"};
+    const query=filter.value.trim().toLowerCase(),matching=(...xs:string[])=>xs.join(" ").toLowerCase().includes(query);
+    make("h4","Checks ("+data.checks.length+")",content);
+    for(const c of data.checks.filter(c=>matching(c.name,c.state,c.summary))){
+      const e=make("div","",content);e.style.overflowWrap="anywhere";
+      make("strong",c.name+" · "+states[c.state]+(c.findings===null?"":" ("+c.findings+")"),e);make("p",c.summary,e);
+    }
+    const matches=data.findings.filter(f=>matching(f.check,f.code,f.path,f.uid??""));
+    make("h4","Finding references ("+matches.length+" of "+data.findings.length+" displayed)",content);
+    make("p","The exported finding list is not exhaustive."+ (data.findingsTruncated?" Export display limit reached.":"")+" Paths and UIDs are historical references only; independently locate the current note in Engineering.",content);
+    for(const f of matches){
+      const e=make("div","",content);e.style.overflowWrap="anywhere";e.style.borderBottom="1px solid var(--background-modifier-border)";
+      make("strong",f.check+" · "+f.code,e);if(f.path)make("div",f.path,e);if(f.uid)make("div","UID: "+f.uid,e);
+    }
+    if(!matches.length)make("p","No matching displayed finding references. This is not a clearance.",content);
+  }
+  async function load(file:File){
+    const request=++serial;data=null;draw();status.textContent="Reading selected private summary…";
+    try{
+      if(file.size>RELEASE_SUMMARY_MAX)throw Error("Summary too large");
+      const parsed=parseReleaseSummaryView(await file.text());
+      if(disposed||request!==serial)return;
+      data=parsed;status.textContent="Unverified summary loaded. No release authority.";draw();
+    }catch{if(!disposed&&request===serial){status.textContent="Summary unavailable or unsupported. No release authority.";data=null;draw();}}
+  }
+  input.onchange=()=>{const file=input.files?.[0];if(file)void load(file);};
+  clear.onclick=()=>{++serial;data=null;input.value="";filter.value="";status.textContent="No release summary selected.";draw();};
+  filter.oninput=draw;
+  return {destroy(){disposed=true;++serial;data=null;root.replaceChildren();}};
 }

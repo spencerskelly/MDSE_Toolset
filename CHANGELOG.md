@@ -4,6 +4,12 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.120 — Private release review viewer (2026-12-19)
+
+- Add read-only private release-summary viewer to Workbench Collaboration Review; no authority or historical path navigation.
+- Importer 0.20.119, Workbench 0.17.78, Testbench 0.2.43; no vault schema change.
+- Internal candidate; not deployed.
+
 ### Candidate toolset 0.20.119
 
 - Serialize personal settings writes and snapshot mutable UI values before queueing; verify loaded baseline and identity before writes, compare readback, preserve unknown top-level fields and hold uncertain sessions. Keep existing Obsidian/legacy storage and JSON format. No identity or native durability claim.
