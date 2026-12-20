@@ -157,3 +157,17 @@ export function inspectReleasedMarkdown(repo,changes){
  }
  return changes.map(c=>({change:c,before:/\.md$/i.test(c.path)?read(c.oldMode,c.oldOid):null,after:/\.md$/i.test(c.path)?read(c.newMode,c.newOid):null}));
 }
+
+// Identity registry must come from the reviewed protected base, never the
+// proposed ECO branch or working tree. Only the two existing registry paths.
+export function readReleaseIdentityRegistry(repo,base,provider){
+ ensure(oid(base)&&["github","gitlab"].includes(provider),"Invalid registry binding");
+ const git=readHost(repo),name=".mdse-"+provider+"-identities.json";
+ ensure(git("cat-file","-t",base)==="commit","Expected pinned base commit");
+ const row=git("ls-tree",base,"--",name);
+ const m=/^100644 blob ([a-f0-9]{40})\t(.+)$/.exec(row);
+ ensure(m&&m[2]===name,"Protected-base identity registry unavailable or unsafe");
+ const blob=m[1],size=Number(git("cat-file","-s",blob));
+ ensure(Number.isSafeInteger(size)&&size>0&&size<=1024*1024&&git("cat-file","-t",blob)==="blob","Unsupported registry blob");
+ return {blob,text:git.rawText("cat-file","blob",blob)};
+}

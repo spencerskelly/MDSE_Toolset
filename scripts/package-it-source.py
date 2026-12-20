@@ -65,6 +65,7 @@ REQUIRED = {
     "scripts/release-disposition.mjs", "scripts/release-erp-review.mjs",
     "scripts/release-impact-review.mjs", "scripts/release-impact-review.test.mjs",
     "scripts/release-eco-scope.mjs", "scripts/release-eco-scope.test.mjs",
+    "scripts/release-eco-accountability.mjs", "scripts/release-eco-accountability.test.mjs",
     "scripts/check-acceptance.mjs", "testing/acceptance/register.json",
     "testing/requirements.txt", "tools/importer/build.mjs", "tools/workbench/build.mjs",
     "tools/testbench/build.mjs", "tools/importer/dist/mdse_importer.html",
