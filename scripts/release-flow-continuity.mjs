@@ -9,6 +9,9 @@ import {readReleaseDisposition,prepareReleaseDisposition} from "./release-dispos
 const ensure=(ok,msg)=>{if(!ok)throw Error(msg);};
 const cmp=(a,b)=>a<b?-1:a>b?1:0;
 const canonical=x=>JSON.stringify(x);
+// Independent exact semantic comparison; the existing FNV checksum is only
+// an edit detector and must never stand in for authenticated evidence.
+const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==="object"?Object.fromEntries(Object.keys(x).sort(cmp).map(k=>[k,stable(x[k])])):x;
 const token=x=>typeof x==="string"&&/^\d{17}[a-zA-Z-]{13}$/.test(x);
 const plain=x=>x&&typeof x==="object"&&!Array.isArray(x)&&Object.keys(x).every(k=>!["__proto__","constructor","prototype"].includes(k));
 const strings=x=>plain(x)&&Object.values(x).every(v=>typeof v==="string");
@@ -26,7 +29,7 @@ function parse(text,path){
  ensure(blocks[0][1].replace(/\r\n/g,"\n")===JSON.stringify(r,null,1),"Noncanonical flow state");
  ensure(plain(r)&&r.schema===1&&F.flowDef(r.flow)&&token(r.guid)&&typeof r.flowId==="string"&&r.flowId.startsWith(r.flow+"-")&&F.flowPath(r.flowId)===path&&typeof r.author==="string"&&r.author.length>0&&date(r.created)&&validPick(r.pick)&&typeof r.pickTitle==="string"&&strings(r.vals)&&strings(r.base)&&plain(r.rows)&&Object.values(r.rows).every(v=>Array.isArray(v)&&v.every(strings))&&plain(r.sub)&&Array.isArray(r.events)&&r.events.length>0&&r.events.length<=10000&&["open","complete"].includes(r.status),"Invalid flow state or identity");
  const def=F.flowDef(r.flow),sections=F.flowSections(def).filter(F.submittable),keys=new Set(sections.map(s=>s.key));
- ensure(Object.entries(r.sub).every(([k,v])=>keys.has(k)&&plain(v)&&date(v.at)&&typeof v.by==="string"&&v.by.length>0&&typeof v.hash==="string"&&/^[a-f0-9]{64}$/.test(v.hash)),"Unsupported submitted section");
+ ensure(Object.entries(r.sub).every(([k,v])=>keys.has(k)&&plain(v)&&date(v.at)&&typeof v.by==="string"&&v.by.length>0&&typeof v.hash==="string"&&/^[a-f0-9]{8}$/.test(v.hash)),"Unsupported submitted section");
  ensure(r.review===undefined||plain(r.review)&&Object.values(r.review).every(v=>v===true),"Invalid review markers");
  ensure(r.events[0].ev==="created"&&r.events[0].at===r.created&&r.events[0].by===r.author&&r.events.every((e,i)=>plain(e)&&date(e.at)&&typeof e.by==="string"&&e.by.length>0&&["created","section_submitted","reopened","completed"].includes(e.ev)&&(i===0||e.ev!=="created"&&Date.parse(e.at)>=Date.parse(r.events[i-1].at))&&(["section_submitted","reopened"].includes(e.ev)?keys.has(e.section):e.section===undefined)),"Invalid flow event history");
  ensure(r.events.some(e=>e.ev==="section_submitted"),"No saved section submission");
@@ -48,7 +51,7 @@ function inventory(files,snapshot,findings){
  for(const [p,text] of files){
   if(!flowArea(p))continue;
   ensure(++count<=10000,"Flow inventory exceeds evaluation limit");
-  let f;try{f=parse(text,p);}catch{findings.push({snapshot,path:p,code:"INVALID_FLOW_RECORD"});continue;}
+  let f;try{f=parse(text,p);}catch(e){findings.push({snapshot,path:p,code:"INVALID_FLOW_RECORD",detail:e instanceof Error&&e.name!=="SyntaxError"&&e.name!=="TypeError"?e.message:"Malformed flow state"});continue;}
   const k=f.r.guid.toLowerCase(),id=f.r.flowId;
   if(byGuid.has(k)){findings.push({snapshot,path:p,code:"DUPLICATE_FLOW_GUID",other:byGuid.get(k).path});continue;}
   if(byId.has(id))findings.push({snapshot,path:p,code:"DUPLICATE_FLOW_ID",other:byId.get(id)});
@@ -75,6 +78,11 @@ export function reviewFlowContinuitySnapshots(snapshots,{limit=5000}={}){
    for(const [section,sub] of Object.entries(b.r.sub)){
     const current=h.r.sub[section];
     if(!current||canonical(current)!==canonical(sub)&&!appended.some(e=>e.ev==="section_submitted"&&e.section===section&&e.at===current.at&&e.by===current.by))issues.push("FLOW_SUBMISSION_HISTORY_CHANGED:"+section);
+   }
+   const def=F.flowDef(b.r.flow);
+   for(const section of F.flowSections(def).filter(F.submittable)){
+    const previous=b.r.sub[section.key],current=h.r.sub[section.key];
+    if(previous&&current&&canonical(previous)===canonical(current)&&canonical(stable(F.sectionContent(def,b.r,section)))!==canonical(stable(F.sectionContent(def,h.r,section))))issues.push("FLOW_SECTION_CONTENT_CHANGED_WITHOUT_RESUBMIT:"+section.key);
    }
    if(b.text!==h.text&&!appended.length)issues.push("FLOW_RECORD_CHANGED_WITHOUT_EVENT");
    if(oldPick&&(!newPick||oldPick.uid!==newPick.uid))issues.push("FLOW_PICK_IDENTITY_CHANGED");

@@ -18,7 +18,7 @@ function run(before,after,changedPaths){
 test("unchanged unfinished saved flow survives a changed selected part",()=>{
  const r=saved(),path=F.flowPath(r.flowId),text=F.renderFlowNote(def,r);
  const result=run([[p,model],[path,text]],[[p,model+"Changed."],[path,text]],[p]);
- assert.equal(result.rows.length,1);assert.equal(result.rows[0].afterStatus,"open");assert(result.rows[0].issues.includes("AFFECTED_UNFINISHED_FLOW"));
+ assert.equal(result.rows.length,1,JSON.stringify(result.findings));assert.equal(result.rows[0].afterStatus,"open");assert(result.rows[0].issues.includes("AFFECTED_UNFINISHED_FLOW"));
  assert.equal(result.rows[0].recordChanged,false);assert.equal(result.privateDraftsInspected,false);
 });
 test("removed flow, rewritten history, changed pick and inconsistent completion hold",()=>{
@@ -36,4 +36,15 @@ test("unsupported and duplicate state block records remain explicit",()=>{
  const result=run([[p,model]],[[p,model],[path,text+text]],[path]);
  assert(result.findings.some(f=>f.code==="INVALID_FLOW_RECORD"));
  assert.equal(result.authorizesRelease,false);
+});
+
+test("existing eight-character section checksum is supported and actual edits without resubmission are flagged",()=>{
+ const r=saved(),path=F.flowPath(r.flowId),text=F.renderFlowNote(def,r),section=F.flowSections(def).filter(F.submittable)[0];
+ assert.match(r.sub[section.key].hash,/^[a-f0-9]{8}$/);
+ const edited=structuredClone(r),field=section.blocks.flatMap(b=>b.fields??[]).find(f=>f.kind!=="read"&&Object.hasOwn(r.vals,f.id));
+ assert(field);edited.vals[field.id]+=" synthetic edit";
+ const result=run([[p,model],[path,text]],[[p,model],[path,F.renderFlowNote(def,edited)]],[path]);
+ assert.equal(result.rows.length,1,JSON.stringify(result.findings));
+ assert(result.rows[0].issues.includes("FLOW_SECTION_CONTENT_CHANGED_WITHOUT_RESUBMIT:"+section.key));
+ assert(result.rows[0].issues.includes("STALE_SUBMITTED_SECTION"));
 });
