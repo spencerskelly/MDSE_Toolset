@@ -4,6 +4,12 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.124 — Durable private-stage source witness (2026-12-19)
+
+- Bound staging retains exact candidate source in the schema-2 intent before Git writes. Git synchronizes new objects; immutable existing objects are verified without changing permissions. Historical checks hold on missing or altered source/object; no automatic repair or live-index installation.
+- Importer 0.20.123, Workbench 0.17.82, Testbench 0.2.47. No vault model schema change; older applications conservatively hold new private-stage intent schema.
+- Internal candidate; not deployed.
+
 ### Candidate toolset 0.20.123 — Scoped desktop durability host (2026-12-19)
 
 - Workbench and Testbench managed leases, evidence, note/report target verification and redline output use an explicit scoped desktop host. Windows unbound writes hold before lease creation; read-only inspection remains available. Native candidate and host tests remain fixture-only. No loader or activation authority.

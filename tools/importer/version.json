@@ -1,6 +1,12 @@
 {
-  "version": "0.20.122",
+  "version": "0.20.123",
   "history": [
+    {
+      "version": "0.20.123",
+      "date": "2026-12-19",
+      "status": "candidate",
+      "summary": "Retain verified candidate source before private Git staging; preserve immutable loose objects and validate source/object during historical inspection."
+    },
     {
       "version": "0.20.122",
       "date": "2026-12-19",

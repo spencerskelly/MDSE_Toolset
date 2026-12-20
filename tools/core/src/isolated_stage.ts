@@ -9,10 +9,12 @@ import {engineeringNoteReview} from "./engineering_conflict.ts";
 import {withWorkspaceLease} from "./workspace_lease.ts";
 import type {WorkspaceLeaseRecord,WorkspaceLeaseStore} from "./workspace_lease.ts";
 export interface StageSnapshot {head:string;branch:string;mergeHeads:string[];index:string;worktreeText:string;workspaceFingerprint:string}
-export interface PreparedStage {schema:1;id:string;actor:string;at:string;path:string;planFingerprint:string;before:StageSnapshot;candidateOid:string}
+export interface PreparedStage {schema:1|2;id:string;actor:string;at:string;path:string;planFingerprint:string;before:StageSnapshot;candidateOid:string;candidateText?:string}
 export interface StageOutcome {schema:1;id:string;state:"prepared-index"|"uncertain";detail:string;indexFingerprint:string|null}
 export interface IsolatedStageHost {
  lease:WorkspaceLeaseStore;
+ /** Bound desktop staging retains exact candidate source before Git writes. */
+ retainCandidateSource?:boolean;
  /** Check all workspace journals while the staging lease is held. */
  assertWorkspaceReady():Promise<void>;
  snapshot(path:string):Promise<StageSnapshot>;
@@ -52,7 +54,8 @@ export async function prepareIsolatedStage(host:IsolatedStageHost,plan:Resolutio
   if(!publicationOid(oid))throw Error("Invalid candidate blob identity");
   const original=parseStageEntries(before.index).filter(e=>e.path===plan.path).sort((a,b)=>a.stage-b.stage);
   if(original.length!==3||original.some((e,i)=>e.stage!==i+1||e.mode!=="100644"||e.oid!==plan.expectedOids[i]))throw Error("Reviewed index stages changed");
-  const intent:PreparedStage={schema:1,id:lease.id,actor:lease.actor,at:lease.at,path:plan.path,planFingerprint:plan.fingerprint,before,candidateOid:oid};
+  if(host.retainCandidateSource&&new TextEncoder().encode(plan.candidate).length>1024*1024)throw Error("Candidate source exceeds retained staging limit");
+  const intent:PreparedStage={schema:host.retainCandidateSource?2:1,id:lease.id,actor:lease.actor,at:lease.at,path:plan.path,planFingerprint:plan.fingerprint,before,candidateOid:oid,...(host.retainCandidateSource?{candidateText:plan.candidate}:{})};
   await assertOwned();
   await host.assertWorkspaceReady();
   await host.prepare(intent);

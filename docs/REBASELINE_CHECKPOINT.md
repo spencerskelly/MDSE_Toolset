@@ -55,3 +55,7 @@ Native existing-root candidate and scoped host/lease integration passed Windows 
 ## Administrative compatibility and staging increment
 
 The administrative regression and native administrative run failed on Git check-ignore pathspec incompatibility, not native compilation. Fix narrowly omits the global literal option for check-ignore. Deployment's standalone bound-host test passed. Private staging adds the explicit vault host and ordinary .git loose-object/index flush route; no publication authority or live index installation. Validate before promotion. Last usable evaluation remains 0.20.123 (run 50594261519).
+
+## 0.20.124 staging compatibility correction
+
+0.20.123 source 8033a74ebf22e0d4f631f85d0bc9bce93e2dc98d passed development and extracted Windows evaluation 50595816990, artifact 17353847374, paired commit 3d9ed1ec453d57aca9c217e6faa23c968856d19d. Native 50595820424 completed enrollment but failed writable open of an immutable Git object during staging. New schema-2 bound-stage source witness preserves exact candidate data independently and holds on missing/mismatched object; no permission change. Validate, then promote the candidate and stop expanding standalone verification work. Actual private IT setup and Obsidian pilot remain required.

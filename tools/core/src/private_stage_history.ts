@@ -44,7 +44,7 @@ export async function inspectPrivateStageHistory(fs:PrivateStageFs,path:PrivateS
  if(!native)throw Error("Private staging inspection requires native Git access");
  const cp=native(),env={...process.env,GIT_TERMINAL_PROMPT:"0",GCM_INTERACTIVE:"Never"};
  for(const k of Object.keys(env))if(k.startsWith("GIT_")&&k!=="GIT_TERMINAL_PROMPT")delete (env as Record<string,unknown>)[k];
- const run=(args:string[],index?:string)=>cp.execFileSync("git",["--no-optional-locks","--literal-pathspecs","-c","core.fsmonitor=false","-c","core.splitIndex=false","-c","core.sparseCheckout=false","-c","protocol.ext.allow=never","-c","protocol.file.allow=never","-C",root,...args],{encoding:"utf8",env:index?{...env,GIT_INDEX_FILE:index}:env,timeout:15000,maxBuffer:32*1024*1024,windowsHide:true,stdio:["ignore","pipe","pipe"]});
+ const run=(args:string[],index?:string,input?:string)=>cp.execFileSync("git",["--no-optional-locks","--literal-pathspecs","-c","core.fsmonitor=false","-c","core.splitIndex=false","-c","core.sparseCheckout=false","-c","protocol.ext.allow=never","-c","protocol.file.allow=never","-C",root,...args],{encoding:"utf8",env:index?{...env,GIT_INDEX_FILE:index}:env,input,timeout:15000,maxBuffer:32*1024*1024,windowsHide:true,stdio:[input===undefined?"ignore":"pipe","pipe","pipe"]});
  if(!sameGitDirectory(fs,run(["rev-parse","--show-toplevel"]).trim(),root))throw Error("Vault must be Git working-tree root");
  const gitDir=fs.realpathSync(run(["rev-parse","--absolute-git-dir"]).trim()),base=path.join(gitDir,"mdse-private-stage");
  if(marker.isDirectory()&&!sameGitDirectory(fs,gitDir,dot))throw Error("Git metadata location changed");
@@ -63,9 +63,12 @@ export async function inspectPrivateStageHistory(fs:PrivateStageFs,path:PrivateS
    if(names.some(n=>!["intent.json","outcome.json","resolution.json","index"].includes(n)))throw Error("Unexpected private staging record or index lock");
    const get=(name:string)=>psRecord(fs,path.join(dir,name+".json"));
    const ir=get("intent"),or=get("outcome"),rr=get("resolution"),i=ir.value,o=or.value,r=rr.value;
-   if(!i||i.schema!==1||i.id!==id||!psActor(i.actor)||!psDate(i.at)||typeof i.path!=="string"||!documentSafeRelative(i.path)||!i.path.toLowerCase().endsWith(".md")||!psDigest(i.planFingerprint)||!psOid(i.candidateOid)||!i.before||!psOid(i.before.head)||typeof i.before.branch!=="string"||!i.before.branch||/^(main|master|trunk|release|production)(\/|$)/i.test(i.before.branch)||!Array.isArray(i.before.mergeHeads)||i.before.mergeHeads.length!==1||!i.before.mergeHeads.every(psOid)||typeof i.before.index!=="string"||typeof i.before.worktreeText!=="string"||!psDigest(i.before.workspaceFingerprint))throw Error("Invalid retained private staging intent");
+   if(!i||![1,2].includes(i.schema)||i.id!==id||!psActor(i.actor)||!psDate(i.at)||typeof i.path!=="string"||!documentSafeRelative(i.path)||!i.path.toLowerCase().endsWith(".md")||!psDigest(i.planFingerprint)||!psOid(i.candidateOid)||!i.before||!psOid(i.before.head)||typeof i.before.branch!=="string"||!i.before.branch||/^(main|master|trunk|release|production)(\/|$)/i.test(i.before.branch)||!Array.isArray(i.before.mergeHeads)||i.before.mergeHeads.length!==1||!i.before.mergeHeads.every(psOid)||typeof i.before.index!=="string"||typeof i.before.worktreeText!=="string"||!psDigest(i.before.workspaceFingerprint))throw Error("Invalid retained private staging intent");
    if(o!==null&&(o.schema!==1||o.id!==id||!["prepared-index","uncertain"].includes(o.state)||typeof o.detail!=="string"||!o.detail.trim()||(o.state==="prepared-index"?!psDigest(o.indexFingerprint):o.indexFingerprint!==null)))throw Error("Invalid retained private staging outcome");
    if(r===null&&o?.state!=="prepared-index")throw Error("Missing terminal evidence");
+   if(i.schema===2){
+    if(typeof i.candidateText!=="string"||new TextEncoder().encode(i.candidateText).length>1024*1024||run(["hash-object","--no-filters","--stdin"],undefined,i.candidateText).trim()!==i.candidateOid||run(["cat-file","blob",i.candidateOid])!==i.candidateText)throw Error("Retained candidate source or Git object differs");
+   }else if(Object.hasOwn(i,"candidateText"))throw Error("Unexpected legacy candidate source");
    const stages=parseStageEntries(i.before.index).filter(e=>e.path===i.path).sort((a,b)=>a.stage-b.stage);
    const index=path.join(dir,"index"),bytes=psRead(fs,index);
    if(bytes===null)throw Error("Private index missing");

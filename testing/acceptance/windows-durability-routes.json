@@ -44,7 +44,7 @@
       "anchor": "const syncDir=p=>",
       "operation": "Private Git stage journal and index evidence",
       "state": "desktop-host-injected-unqualified",
-      "action": "Vault host scopes lease and nested normal .git directory; explicit Git fsync, loose object exact readback and ancestor flush, private index persistence. Linked worktrees/alternate stores held. Native and production qualification pending."
+      "action": "Bound normal .git route retains candidate source in schema-2 durable intent; Git explicit fsync for new objects, exact immutable-object readback, ancestor and index flush; existing object historical persistence not independently proven. Missing object holds; no auto repair or publication."
     },
     {
       "id": "WD-06",

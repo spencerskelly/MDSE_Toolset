@@ -149,6 +149,12 @@ test("bound desktop stage verifies loose object, private index and shared lease 
  const root=fs.realpathSync.native(f.root);
  const candidate=await f.host.hashBlob(f.plan.candidate);
  assert(existsSync(join(root,".git","objects",candidate.slice(0,2),candidate.slice(2))));
+ const record=join(root,".git","mdse-private-stage",id.id,"intent.json"),intent=JSON.parse(readFileSync(record,"utf8"));
+ assert.equal(intent.schema,2);assert.equal(intent.candidateText,f.plan.candidate);assert.equal(intent.candidateOid,candidate);
+ assert.equal((await inspectWorkspaceJournalHolds(fs,nodePath,root,()=>({execFileSync}))).state,"clear");
+ writeFileSync(record,JSON.stringify({...intent,candidateText:"tampered"}));
+ assert.equal((await inspectWorkspaceJournalHolds(fs,nodePath,root,()=>({execFileSync}))).state,"held");
+ writeFileSync(record,JSON.stringify(intent));
  for(const dir of [join(root,".mdse"),join(root,".git","objects"),join(root,".git","objects",candidate.slice(0,2)),join(root,".git","mdse-private-stage",id.id)])
   assert(f.events.some(([op,p])=>op==="flush"&&p===dir),"Missing scoped flush: "+dir);
 });

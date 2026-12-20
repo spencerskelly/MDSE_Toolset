@@ -114,8 +114,11 @@ export function isolatedStageHost(root,{planPath,validate,directoryProvider,desk
   if(names.some(n=>!["intent.json","outcome.json","resolution.json","index"].includes(n)))throw Error("Unexpected private staging record or index lock");
   const intentRecord=stageRecord(record(id,"intent")),outcomeRecord=stageRecord(record(id,"outcome")),resolutionRecord=stageRecord(record(id,"resolution"));
   const i=intentRecord.value,o=outcomeRecord.value;
-  if(!i||i.schema!==1||i.id!==id||!stageActor(i.actor)||typeof i.at!=="string"||!Number.isFinite(Date.parse(i.at))||typeof i.path!=="string"||!documentSafeRelative(i.path)||!i.path.toLowerCase().endsWith(".md")||!stageDigest(i.planFingerprint)||!stageOid(i.candidateOid)||!i.before||!stageOid(i.before.head)||typeof i.before.branch!=="string"||!i.before.branch||/^(main|master|trunk|release|production)(\/|$)/i.test(i.before.branch)||!Array.isArray(i.before.mergeHeads)||i.before.mergeHeads.length!==1||!i.before.mergeHeads.every(stageOid)||typeof i.before.index!=="string"||typeof i.before.worktreeText!=="string"||!stageDigest(i.before.workspaceFingerprint))throw Error("Invalid retained private staging intent");
+  if(!i||![1,2].includes(i.schema)||i.id!==id||!stageActor(i.actor)||typeof i.at!=="string"||!Number.isFinite(Date.parse(i.at))||typeof i.path!=="string"||!documentSafeRelative(i.path)||!i.path.toLowerCase().endsWith(".md")||!stageDigest(i.planFingerprint)||!stageOid(i.candidateOid)||!i.before||!stageOid(i.before.head)||typeof i.before.branch!=="string"||!i.before.branch||/^(main|master|trunk|release|production)(\/|$)/i.test(i.before.branch)||!Array.isArray(i.before.mergeHeads)||i.before.mergeHeads.length!==1||!i.before.mergeHeads.every(stageOid)||typeof i.before.index!=="string"||typeof i.before.worktreeText!=="string"||!stageDigest(i.before.workspaceFingerprint))throw Error("Invalid retained private staging intent");
   if(o!==null&&(!o||o.schema!==1||o.id!==id||!["prepared-index","uncertain"].includes(o.state)||typeof o.detail!=="string"||!o.detail.trim()||(o.state==="prepared-index"?!stageDigest(o.indexFingerprint):o.indexFingerprint!==null)))throw Error("Invalid retained private staging outcome");
+  if(i.schema===2){
+   if(typeof i.candidateText!=="string"||Buffer.byteLength(i.candidateText)>1024*1024||git(["hash-object","--no-filters","--stdin"],{input:i.candidateText}).trim()!==i.candidateOid||git(["cat-file","blob",i.candidateOid])!==i.candidateText)throw Error("Retained candidate source or Git object differs");
+  }else if(Object.hasOwn(i,"candidateText"))throw Error("Unexpected legacy candidate source");
   const stages=parseStageEntries(i.before.index).filter(e=>e.path===i.path).sort((a,b)=>a.stage-b.stage);
   if(stages.length!==3||stages.some((e,n)=>e.stage!==n+1||e.mode!=="100644"))throw Error("Invalid retained conflict stages");
   const privateIndex=join(dir,"index"),bytes=stageRead(privateIndex);
@@ -174,7 +177,7 @@ export function isolatedStageHost(root,{planPath,validate,directoryProvider,desk
   });
  }
  return {
-  lease,assertWorkspaceReady:async()=>{if(!coordination.managed())throw Error("Managed workspace enrollment required for private staging");await assertWorkspaceJournalReady(fs,pathModule,root,()=>({execFileSync}));},snapshot,validate:async plan=>validate(plan),readPlan:async()=>readJson(planPath),
+  lease,retainCandidateSource:!!vaultPort,assertWorkspaceReady:async()=>{if(!coordination.managed())throw Error("Managed workspace enrollment required for private staging");await assertWorkspaceJournalReady(fs,pathModule,root,()=>({execFileSync}));},snapshot,validate:async plan=>validate(plan),readPlan:async()=>readJson(planPath),
   hashBlob:async text=>git(["hash-object","--no-filters","--stdin"],{input:text}).trim(),
   prepare:async intent=>{for(const id of stageInventory()){try{if(!await stageHistory(id))throw Error("Missing terminal evidence");}catch(e){throw Error("Unresolved private staging operation: "+id+" — "+e.message);}}
    syncDir(base);const dir=opDir(intent.id);mkdirSync(dir,{mode:0o700});syncDir(base);provider?.registerCreatedDirectory(dir);syncDir(dir);exclusive(record(intent.id,"intent"),JSON.stringify(intent),syncDir);},
@@ -195,16 +198,27 @@ export function isolatedStageHost(root,{planPath,validate,directoryProvider,desk
    }
    if(git(["hash-object","-w","--no-filters","--stdin"],{input:text}).trim()!==oid)throw Error("Candidate object mismatch");
    if(loose){
+    // Source bytes were independently synchronized in the schema-2 intent
+    // before Git writes. Git synchronizes new loose objects itself; an
+    // existing object is immutable and may be read-only on Windows.
+    const intent=stageRecord(record(id,"intent")).value;
+    if(intent?.schema!==2||intent.candidateOid!==oid||intent.candidateText!==text)throw Error("Durable candidate source missing or changed");
     const prior=stageRead(loose),identity=prior===null?null:lstatSync(loose,{bigint:true});
     if(!identity||!identity.isFile()||identity.isSymbolicLink()||identity.nlink!==1n||identity.ino===0n)throw Error("Candidate loose object unavailable for durability verification");
     const same=s=>s.isFile()&&!s.isSymbolicLink()&&s.nlink===1n&&s.dev===identity.dev&&s.ino===identity.ino&&s.size===identity.size&&s.mtimeNs===identity.mtimeNs&&s.ctimeNs===identity.ctimeNs;
-    // Git loose objects are normally mode 0444 on POSIX. Read-only fsync
-    // works there; Windows requires writable handles and must hold if denied.
-    const fd=openSync(loose,process.platform==="win32"?"r+":"r");
-    try{if(!same(fs.fstatSync(fd,{bigint:true})))throw Error("Candidate object changed before flush");fsyncSync(fd);if(!same(fs.fstatSync(fd,{bigint:true})))throw Error("Candidate object changed during flush");}finally{closeSync(fd);}
+    // Do not reopen immutable Git objects for write access or change their
+    // permissions. On Windows rely on Git's configured loose-object fsync for
+    // new objects, exact content checks, and independently retained source.
+    // No claim that an already-existing object's historical flush is proven.
+    const fd=openSync(loose,"r");
+    try{
+     if(!same(fs.fstatSync(fd,{bigint:true})))throw Error("Candidate object changed on open");
+     if(process.platform!=="win32")fsyncSync(fd);
+     if(!same(fs.fstatSync(fd,{bigint:true})))throw Error("Candidate object changed during verification");
+    }finally{closeSync(fd);}
     syncDir(dirname(loose));syncDir(objects);syncDir(gitDir);
     const after=stageRead(loose);
-    if(after===null||!after.equals(prior)||!same(lstatSync(loose,{bigint:true}))||git(["cat-file","blob",oid])!==text)throw Error("Candidate object persistence verification failed");
+    if(after===null||!after.equals(prior)||!same(lstatSync(loose,{bigint:true}))||git(["cat-file","blob",oid])!==text||stageRecord(record(id,"intent")).value?.candidateText!==text)throw Error("Candidate object/source verification failed");
    }
    const zero="0".repeat(oid.length);
    syncDir(opDir(id));git(["update-index","-z","--index-info"],{index:privateIndex,input:"0 "+zero+"\t"+path+"\0"+"100644 "+oid+"\t"+path+"\0"});

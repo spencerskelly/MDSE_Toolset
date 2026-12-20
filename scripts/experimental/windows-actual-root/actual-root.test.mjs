@@ -82,6 +82,8 @@ try{
  const stage=isolatedStageHost(root,{planPath,validate,desktopHost:activated});
  const stageResult=await prepareIsolatedStage(stage,stagePlan,{roots:["Engineering"],extensions:[".md"]},{schema:1,id:"private-stage-000001",actor:"fixture",operation:"prepare-stage",at:new Date().toISOString()});
  assert.equal(stageResult.state,"prepared-index");assert.deepEqual(fs.readFileSync(path.join(root,".git","index")),idx);assert.deepEqual(fs.readFileSync(stageFile),working);
+ const retainedStage=JSON.parse(fs.readFileSync(path.join(root,".git","mdse-private-stage","private-stage-000001","intent.json"),"utf8"));
+ assert.equal(retainedStage.schema,2);assert.equal(retainedStage.candidateText,candidate);
  assert(!fs.existsSync(path.join(root,WORKSPACE_LEASE_PATH)));
 
  const coord=workspaceCoordination(fs,path,root,port);
