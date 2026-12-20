@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {createHash} from "node:crypto";
 import {createRequire} from "node:module";
+import {checkWorkbookContext} from "./vault-context.mjs";
 import {boundedWorkbook} from "./review-workbook.mjs";
 import MDSE from "../../tools/core/src/mdse_core.js";
 import {enhancementIdentity,preflightEnhancement} from "../../tools/importer/src/enhancement_contract.ts";
@@ -54,7 +55,7 @@ export function readLocalVault(root){
    const content=new TextDecoder("utf-8",{fatal:true}).decode(bytes);files.set(p,content);hashes.push([p,sha(bytes)]);
   }
  }
- walk(dir);return {files,allPaths,noteHashes:new Map(hashes),fingerprint:sha(json([hashes.sort((a,b)=>a[0].localeCompare(b[0])),[...allPaths].sort()])),hasVault:true};
+ walk(dir);return {root:dir,files,allPaths,noteHashes:new Map(hashes),fingerprint:sha(json([hashes.sort((a,b)=>a[0].localeCompare(b[0])),[...allPaths].sort()])),hasVault:true};
 }
 function inventory(vault,namespace){
  const existing=[],abstracts=new Map(),uidCounts=new Map(),issues=[],ambiguousPns=new Set();
@@ -77,8 +78,9 @@ function indexMapping(values,allowed,fields){
  for(const v of values){check(obj(v)&&Object.keys(v).every(k=>fields.includes(k))&&allowed.has(v.rowId)&&!m.has(v.rowId),"Unknown or duplicate mapping row");m.set(v.rowId,v);}
  return m;
 }
-export function previewEnhancement(handoff,mapping,vault,at){
+export function previewEnhancement(handoff,mapping,vault,at,contextSession=null){
  const b=bound(handoff);
+ if(b.contextBinding){check(vault.root,"Context-bound preview requires local vault identity");checkWorkbookContext(contextSession,b.contextBinding,vault.root);}else check(!contextSession,"Legacy handoff has no checked context");
  check(typeof at==="string"&&Number.isFinite(Date.parse(at))&&new Date(at).toISOString()===at,"UTC preview timestamp required");
  check(mapping?.schema==="mdse-intake-mapping-request/0.1"&&mapping.handoffSha256===handoff.handoffSha256&&str(mapping.companyNamespace)&&str(mapping.dictionaryVersion)&&str(mapping.taxonomyVersion),"Explicit namespace, dictionary and taxonomy versions required");
  const ix=inventory(vault,mapping.companyNamespace),pm=indexMapping(mapping.parts,new Set(b.proposals.filter(p=>p.row.table==="Parts").map(p=>p.row.id)),["rowId","canonicalName","objectType","abstractUid","bomType","bomCategory","controlMethod"]),qm=indexMapping(mapping.properties,new Set(b.proposals.filter(p=>p.row.table==="Properties").map(p=>p.row.id)),["rowId","partRowId","fieldKey","valueType","unit","value"]);
@@ -126,8 +128,9 @@ export function previewEnhancement(handoff,mapping,vault,at){
  return {schema:"mdse-intake-import-preview/0.1",handoffSha256:handoff.handoffSha256,vaultFingerprint:vault.fingerprint,namespaceAssumption:"operator-selected single namespace",vaultIdentityFindings:ix.issues,outcomes,rowBindings,enhancementDraft:pkg,preflight,authorizesVaultWrite:false,authorizesFileAction:false,authorizesRelease:false};
 }
 // Only the original, exact byte-matched delimited BOM is passed to the existing revision-aware scanner.
-export async function previewOriginalBom(handoff,sourceId,bytes,vault,authorCode,at,sheetName=null){
+export async function previewOriginalBom(handoff,sourceId,bytes,vault,authorCode,at,sheetName=null,contextSession=null){
  const b=bound(handoff);
+ if(b.contextBinding){check(vault.root,"Context-bound preview requires local vault identity");checkWorkbookContext(contextSession,b.contextBinding,vault.root);}else check(!contextSession,"Legacy handoff has no checked context");
  check(Buffer.isBuffer(bytes)&&bytes.length>0&&bytes.length<=32*1024*1024,"Invalid BOM bytes");
  check(/^[a-z-]{13}$/.test(authorCode)&&typeof at==="string"&&Number.isFinite(Date.parse(at))&&new Date(at).toISOString()===at,"Preview author code and date required");
  const claims=b.proposals.filter(p=>p.row.table==="BOM Relationships").flatMap(p=>p.sourceAssertions.filter(e=>e.id===sourceId));

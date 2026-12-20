@@ -51,3 +51,20 @@ export function captureVaultContext(config){
  return {schema:"mdse-intake-vault-context/0.1",selection:{partNumbers:config.partNumbers,uids:config.uids},scopeSha256:hash(bytes([config.approvedRoots,config.partNumbers,config.uids])),unmatchedPartNumbers:config.partNumbers.filter(x=>!matchedPn.has(x)),unmatchedUids:config.uids.filter(x=>!matchedUid.has(x)),notes,scope:"selected local notes only; no claim of global absence, current release, or authority",authorizesVaultWrite:false};
 }
 export function contextDigest(context){return hash(bytes(context));}
+
+// Bind the external workbook workflow to the same scoped export, not a second reader.
+// The digest is integrity evidence, not a signature or proof of the AI's behavior.
+export function checkWorkbookContext(session,expectedBinding=null,expectedVault=null){
+ check(session&&typeof session.exported==="string"&&typeof session.returnedSha256==="string","Context-bound workbook requires original private request, export and returned digest");
+ const file=path.resolve(session.exported),parent=fs.realpathSync.native(path.dirname(file));
+ check(fs.realpathSync.native(file)===file&&fs.lstatSync(file).isFile()&&fs.lstatSync(file).size<=64*1024*1024,"Invalid private context export");
+ const config=validateContextConfig(session.request,parent,null);
+ if(expectedVault!==null)check(fs.realpathSync.native(expectedVault)===config.vaultRoot,"Context belongs to a different vault");
+ const stored=JSON.parse(fs.readFileSync(file,"utf8"));
+ check(stored.schema==="mdse-intake-context-envelope/0.1"&&stored.contextSha256===contextDigest(stored.context)&&stored.contextSha256===session.returnedSha256,"Returned context digest does not bind saved export");
+ const current=captureVaultContext(config),currentSha256=contextDigest(current);
+ check(currentSha256===stored.contextSha256,"Selected vault context changed; regenerate export and review workbook");
+ const binding={schema:"mdse-workbook-context-binding/0.1",contextSha256:stored.contextSha256,requestSha256:hash(bytes(config)),scopeSha256:current.scopeSha256};
+ if(expectedBinding)check(bytes(binding)===bytes(expectedBinding),"Workbook context binding mismatch");
+ return {binding,notes:current.notes};
+}

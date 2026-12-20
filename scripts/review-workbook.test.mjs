@@ -19,13 +19,14 @@ const tables={
  "Missing Information":[["Item ID","Family","Missing / unclear information","Suggested next step"],["M1","family","source unread","retrieve"]]
 };
 const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;");
-function workbook(t,{formula=false,duplicates=false,badHeader=false}={}){
- const root=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),"mdse-review-")));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+function workbook(t,{formula=false,duplicates=false,badHeader=false,contextRows=null,baseRoot=null}={}){
+ const root=baseRoot??fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),"mdse-review-")));if(!baseRoot)t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const entries={"[Content_Types].xml":"<Types/>"},names=Object.keys(tables);
  entries["xl/workbook.xml"]="<workbook><sheets>"+names.map((n,i)=>'<sheet name="'+n+'" r:id="r'+i+'"/>').join("")+"</sheets></workbook>";
  entries["xl/_rels/workbook.xml.rels"]="<Relationships>"+names.map((_,i)=>'<Relationship Id="r'+i+'" Target="worksheets/sheet'+i+'.xml"/>').join("")+"</Relationships>";
  for(const [i,name] of names.entries()){
   let data=tables[name].map(x=>[...x]);if(duplicates&&name==="Source Documents")data.push([...data[1]]);if(badHeader&&name==="Parts")data[0][0]="wrong";
+  if(contextRows&&["Parts","Properties","BOM Relationships","Validation","Document Associations"].includes(name)){data[0].push("Context Comparison","Context Note UID","Context Note SHA-256");for(const r of data.slice(1))r.push(...(contextRows[r[0]]??["","",""]));}
   entries["xl/worksheets/sheet"+i+".xml"]="<worksheet><sheetData>"+data.map((row,j)=>'<row r="'+(j+1)+'">'+row.map((v,k)=>{
    if(v===null)return "";const cell=String.fromCharCode(65+k)+(j+1);
    if(formula&&name==="Properties"&&j===1&&k===4)return '<c r="'+cell+'"><f>1+1</f><v>2</v></c>';
@@ -139,4 +140,35 @@ test("manual mapping reuses enhancement preflight and original revision BOM scan
  assert.ok(xscan.rowAudit.some(r=>r.child==="0001"&&r.childRevision==="A01"));assert.equal(xscan.sheetName,"Original");
  assert.deepEqual(fs.readdirSync(emptyRoot),[".vault.yaml"]);
  assert.equal(readLocalVault(root).fingerprint,v.fingerprint);
+});
+
+test("context-bound workbook separates confirmed matches from proposals and holds stale review, collection and preview",async t=>{
+ const {exportContext}=await import("./experimental/intake-queue.mjs");
+ const {assignmentTemplate,assignFamilies,rowDraft,recordRows,collectRows}=await import("./experimental/row-review.mjs");
+ const {mappingTemplate,previewEnhancement,readLocalVault}=await import("./experimental/import-preview.mjs");
+ const root=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),"mdse-context-workbook-")));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const vault=path.join(root,"vault"),output=path.join(root,"task");fs.mkdirSync(vault);fs.mkdirSync(output);fs.mkdirSync(path.join(vault,"Engineering"));fs.writeFileSync(path.join(vault,".vault.yaml"),"name: example\n");
+ const uid="20260101000000000"+"reviewer-----",note=path.join(vault,"Engineering","part.md");
+ fs.writeFileSync(note,"---\ntype: Object\nuid: "+uid+"\npartNumber: '0001'\nrevision: A\n---\nCurrent manual content\n");
+ const request={schema:"mdse-intake-context-request/0.1",vaultRoot:vault,approvedRoots:["Engineering"],partNumbers:["0001"],uids:[]},exported=path.join(output,"export.json"),ex=exportContext(request,exported),n=JSON.parse(fs.readFileSync(exported)).context.notes[0],session={request,exported,returnedSha256:ex.contextSha256};
+ const {file}=workbook(t,{baseRoot:output,contextRows:{P1:["already-present",uid,n.noteSha256],P2:["not-found-in-scope","",""],Q1:["differs",uid,n.noteSha256],R1:["not-found-in-scope","",""],V1:["already-present",uid,"bad"]}});
+ await assert.rejects(()=>readReviewWorkbook(file,{...opts,contextSession:{...session,returnedSha256:"bad"}}),/digest/);
+ const plan=await readReviewWorkbook(file,{...opts,contextSession:session});
+ const p1=plan.rows.find(r=>r.sourceId==="P1"),q1=plan.rows.find(r=>r.sourceId==="Q1"),v1=plan.rows.find(r=>r.sourceId==="V1");
+ assert.equal(p1.status,"match");assert.equal(q1.status,"candidate");assert.ok(v1.issues.includes("context-note-reference-invalid"));
+ const req=assignmentTemplate(plan);req.families[0].reviewer="engineer";const a=assignFamilies(plan,req,"coordinator",at),draft=rowDraft(plan,a,"engineer");
+ draft.decisions=[{rowId:p1.id,action:"accept-proposal",comment:""}];assert.throws(()=>recordRows(plan,a,draft,at,session),/match/);
+ draft.decisions=[{rowId:p1.id,action:"confirm-match",comment:"Compared original value and current note"},{rowId:q1.id,action:"accept-proposal",comment:""}];
+ assert.throws(()=>recordRows(plan,a,draft,at),/requires original/);
+ const receipt=recordRows(plan,a,draft,at,session);assert.throws(()=>collectRows(plan,a,[receipt]),/requires original/);
+ const h=collectRows(plan,a,[receipt],session);assert.equal(h.counts.confirmedMatches,1);assert.equal(h.proposals.length,1);assert.equal(h.proposals[0].row.id,q1.id);
+ assert.equal(h.contextBinding.contextSha256,ex.contextSha256);
+ const map=mappingTemplate(h);map.companyNamespace="DEMO";map.dictionaryVersion="demo";map.taxonomyVersion="demo";
+ assert.throws(()=>previewEnhancement(h,map,readLocalVault(vault),at),/requires original/);
+ const preview=previewEnhancement(h,map,readLocalVault(vault),at,session);assert.equal(preview.authorizesVaultWrite,false);
+ fs.appendFileSync(note,"later manual update\n");
+ assert.throws(()=>recordRows(plan,a,draft,at,session),/context changed/);
+ assert.throws(()=>collectRows(plan,a,[receipt],session),/context changed/);
+ assert.throws(()=>previewEnhancement(h,map,readLocalVault(vault),at,session),/context changed/);
+ await assert.rejects(()=>readReviewWorkbook(file,{...opts,contextSession:session}),/context changed/);
 });

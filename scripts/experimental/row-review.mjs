@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {createHash} from "node:crypto";
 import {pathToFileURL} from "node:url";
-import {validatePlan} from "./review-workbook.mjs";
+import {validatePlan,requireFreshReviewContext} from "./review-workbook.mjs";
 const json=x=>JSON.stringify(x,null,2)+"\n";
 const hash=x=>createHash("sha256").update(json(x)).digest("hex");
 const requireThat=(ok,message)=>{if(!ok)throw Error(message);};
@@ -59,7 +59,7 @@ export function rowDraft(plan,assignment,reviewer){
  requireThat(ids.length>0,"No rows assigned to reviewer");
  return {schema:"mdse-row-review-draft/0.1",planSha256:plan.planSha256,assignmentSha256:assignment.assignmentSha256,reviewer,decisions:[]};
 }
-const actions=["accept-proposal","reject","revise","hold"];
+const actions=["accept-proposal","confirm-match","reject","revise","hold"];
 function decisionsFor(ix,reviewer,decisions){
  requireThat(token(reviewer)&&Array.isArray(decisions),"Invalid row decisions");
  requireThat([...ix.owners.values()].includes(reviewer),"Reviewer has no assigned rows");
@@ -67,12 +67,14 @@ function decisionsFor(ix,reviewer,decisions){
  for(const d of decisions){
   requireThat(keys(d,["rowId","action","comment"])&&ix.owners.get(d.rowId)===reviewer&&!seen.has(d.rowId)&&actions.includes(d.action)&&typeof d.comment==="string"&&d.comment.length<=10000,"Invalid, duplicate or unassigned row decision");
   seen.add(d.rowId);
-  requireThat(d.action!=="accept-proposal"||ix.rows.get(d.rowId).status==="candidate","Held row cannot be accepted");
+  requireThat(d.action!=="accept-proposal"||ix.rows.get(d.rowId).status==="candidate","Held row or match cannot be accepted as proposal");
+  requireThat(d.action!=="confirm-match"||ix.rows.get(d.rowId).status==="match","Only reported matches may be confirmed");
   requireThat(d.action==="accept-proposal"||d.comment.trim(),"Non-accept decision requires comment");
  }
  return decisions.map(d=>({rowId:d.rowId,action:d.action,comment:d.comment}));
 }
-export function recordRows(plan,assignment,draft,at){
+export function recordRows(plan,assignment,draft,at,contextSession=null){
+ requireFreshReviewContext(plan,contextSession);
  const ix=assignmentIndex(plan,assignment);
  requireThat(keys(draft,["schema","planSha256","assignmentSha256","reviewer","decisions"])&&draft.schema==="mdse-row-review-draft/0.1"&&draft.planSha256===plan.planSha256&&draft.assignmentSha256===assignment.assignmentSha256&&time(at),"Draft is stale or invalid");
  const decisions=decisionsFor(ix,draft.reviewer,draft.decisions);
@@ -85,7 +87,8 @@ function route(row){
  if(row.table==="Document Associations")return "document-identity-association-review";
  return "unmapped-hold";
 }
-export function collectRows(plan,assignment,receipts){
+export function collectRows(plan,assignment,receipts,contextSession=null){
+ requireFreshReviewContext(plan,contextSession);
  const ix=assignmentIndex(plan,assignment),reviewers=new Set(),decisions=new Map();
  requireThat(Array.isArray(receipts),"Receipts required");
  for(const r of receipts){
@@ -94,16 +97,17 @@ export function collectRows(plan,assignment,receipts){
   reviewers.add(b.reviewer);
   for(const d of decisionsFor(ix,b.reviewer,b.decisions))decisions.set(d.rowId,{...d,reviewer:b.reviewer,receiptSha256:r.receiptSha256});
  }
- const counts={unassigned:0,pending:0,acceptedProposals:0,rejected:0,held:0,revise:0},proposals=[],outcomes=[];
+ const counts={unassigned:0,pending:0,acceptedProposals:0,confirmedMatches:0,rejected:0,held:0,revise:0},proposals=[],outcomes=[];
  for(const [rowId,reviewer] of ix.owners){
   const d=decisions.get(rowId),row=ix.rows.get(rowId);
-  const status=d?({"accept-proposal":"acceptedProposals",reject:"rejected",hold:"held",revise:"revise"})[d.action]:reviewer?"pending":"unassigned";
+  const status=d?({"accept-proposal":"acceptedProposals","confirm-match":"confirmedMatches",reject:"rejected",hold:"held",revise:"revise"})[d.action]:reviewer?"pending":"unassigned";
   counts[status]++;outcomes.push({rowId,reviewer,status,decision:d??null});
   if(d?.action==="accept-proposal")proposals.push({row,reviewer,receiptSha256:d.receiptSha256,route:route(row),sourceAssertions:ix.body.inventoryEvents.filter(e=>row.sourceReferences.includes(e.id)),requiresCurrentVaultComparison:true,requiresManagedApproval:true});
  }
- return seal({schema:"mdse-row-proposal-handoff/0.1",planSha256:plan.planSha256,assignmentSha256:assignment.assignmentSha256,counts,outcomes,proposals,authorizesVaultWrite:false,authorizesRelease:false,authorizesFileAction:false},"handoffSha256");
+ return seal({schema:"mdse-row-proposal-handoff/0.1",planSha256:plan.planSha256,assignmentSha256:assignment.assignmentSha256,counts,outcomes,proposals,...(ix.body.contextBinding?{contextBinding:ix.body.contextBinding}:{}),authorizesVaultWrite:false,authorizesRelease:false,authorizesFileAction:false},"handoffSha256");
 }
 const load=f=>JSON.parse(fs.readFileSync(f,"utf8"));
+const contextArgs=(a,i)=>({request:load(a[i]),exported:a[i+1],returnedSha256:a[i+2]});
 function save(dest,value){
  const abs=path.resolve(dest),real=path.join(fs.realpathSync(path.dirname(abs)),path.basename(abs)),repo=fs.realpathSync(path.resolve(import.meta.dirname,"../..")),rel=path.relative(repo,real);
  requireThat(path.isAbsolute(rel)||rel===".."||rel.startsWith(".."+path.sep),"Output must be outside repository");
@@ -115,10 +119,10 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1]
  if(cmd==="assignment-template"&&a.length===2)save(a[1],assignmentTemplate(load(a[0])));
  else if(cmd==="assign"&&a.length===5)save(a[4],assignFamilies(load(a[0]),load(a[1]),a[2],a[3]));
  else if(cmd==="draft"&&a.length===4)save(a[3],rowDraft(load(a[0]),load(a[1]),a[2]));
- else if(cmd==="review"&&a.length===5)save(a[4],recordRows(load(a[0]),load(a[1]),load(a[2]),a[3]));
- else if(cmd==="collect"&&a.length>=3){const out=collectRows(load(a[0]),load(a[1]),a.slice(3).map(load));save(a[2],out);console.log(json(out.counts));}
+ else if((cmd==="review"&&a.length===5)||(cmd==="review-context"&&a.length===8))save(a[4],recordRows(load(a[0]),load(a[1]),load(a[2]),a[3],cmd==="review-context"?contextArgs(a,5):null));
+ else if((cmd==="collect"&&a.length>=3)||(cmd==="collect-context"&&a.length>=6)){const out=collectRows(load(a[0]),load(a[1]),a.slice(cmd==="collect-context"?6:3).map(load),cmd==="collect-context"?contextArgs(a,3):null);save(a[2],out);console.log(json(out.counts));}
  else if(cmd==="mapping-template"&&a.length===2){const {mappingTemplate}=await import("./import-preview.mjs");save(a[1],mappingTemplate(load(a[0])));}
- else if(cmd==="preview-enhancement"&&a.length===5){const {previewEnhancement,readLocalVault}=await import("./import-preview.mjs");outsideVault(a[4],a[2]);const out=previewEnhancement(load(a[0]),load(a[1]),readLocalVault(a[2]),a[3]);save(a[4],out);console.log(json({rows:out.outcomes.length,draftParts:out.enhancementDraft.parts.length,draftProperties:out.enhancementDraft.properties.length,findings:out.preflight.findings.length}));}
- else if(cmd==="preview-original-bom"&&(a.length===7||a.length===8)){const {previewOriginalBom,readLocalVault}=await import("./import-preview.mjs");outsideVault(a[6],a[3]);const stat=fs.statSync(a[2]);requireThat(stat.isFile()&&stat.size<=32*1024*1024,"Invalid BOM file");const out=await previewOriginalBom(load(a[0]),a[1],fs.readFileSync(a[2]),readLocalVault(a[3]),a[4],a[5],a[7]??null);save(a[6],out);console.log(json({items:out.items.length,holds:out.holds.length,rows:out.rowAudit.length}));}
- else throw Error("Usage: assignment-template PLAN NEW-REQUEST | assign PLAN REQUEST COORDINATOR ISO-UTC NEW-ASSIGNMENT | draft PLAN ASSIGNMENT REVIEWER NEW-DRAFT | review PLAN ASSIGNMENT DRAFT ISO-UTC NEW-RECEIPT | collect PLAN ASSIGNMENT NEW-HANDOFF [RECEIPT ...] | mapping-template HANDOFF NEW-MAPPING | preview-enhancement HANDOFF MAPPING VAULT ISO-UTC NEW-PREVIEW | preview-original-bom HANDOFF SOURCE-ID BOM.xlsx-or-csv VAULT AUTHOR-CODE ISO-UTC NEW-PREVIEW [SHEET]");
+ else if((cmd==="preview-enhancement"&&a.length===5)||(cmd==="preview-enhancement-context"&&a.length===8)){const {previewEnhancement,readLocalVault}=await import("./import-preview.mjs");outsideVault(a[4],a[2]);const out=previewEnhancement(load(a[0]),load(a[1]),readLocalVault(a[2]),a[3],cmd==="preview-enhancement-context"?contextArgs(a,5):null);save(a[4],out);console.log(json({rows:out.outcomes.length,draftParts:out.enhancementDraft.parts.length,draftProperties:out.enhancementDraft.properties.length,findings:out.preflight.findings.length}));}
+ else if((cmd==="preview-original-bom"&&(a.length===7||a.length===8))||(cmd==="preview-original-bom-context"&&(a.length===10||a.length===11))){const {previewOriginalBom,readLocalVault}=await import("./import-preview.mjs");outsideVault(a[6],a[3]);const stat=fs.statSync(a[2]);requireThat(stat.isFile()&&stat.size<=32*1024*1024,"Invalid BOM file");const out=await previewOriginalBom(load(a[0]),a[1],fs.readFileSync(a[2]),readLocalVault(a[3]),a[4],a[5],cmd==="preview-original-bom-context"?a[10]??null:a[7]??null,cmd==="preview-original-bom-context"?contextArgs(a,7):null);save(a[6],out);console.log(json({items:out.items.length,holds:out.holds.length,rows:out.rowAudit.length}));}
+ else throw Error("Usage: assignment-template PLAN NEW-REQUEST | assign PLAN REQUEST COORDINATOR ISO-UTC NEW-ASSIGNMENT | draft PLAN ASSIGNMENT REVIEWER NEW-DRAFT | review PLAN ASSIGNMENT DRAFT ISO-UTC NEW-RECEIPT | collect PLAN ASSIGNMENT NEW-HANDOFF [RECEIPT ...] | mapping-template HANDOFF NEW-MAPPING | preview-enhancement HANDOFF MAPPING VAULT ISO-UTC NEW-PREVIEW | preview-original-bom HANDOFF SOURCE-ID BOM.xlsx-or-csv VAULT AUTHOR-CODE ISO-UTC NEW-PREVIEW [SHEET] | review-context PLAN ASSIGNMENT DRAFT UTC RECEIPT REQUEST EXPORT DIGEST | collect-context PLAN ASSIGNMENT HANDOFF REQUEST EXPORT DIGEST [RECEIPTS...] | preview-enhancement-context HANDOFF MAPPING VAULT UTC PREVIEW REQUEST EXPORT DIGEST | preview-original-bom-context HANDOFF SOURCE-ID BOM VAULT AUTHOR UTC PREVIEW REQUEST EXPORT DIGEST [SHEET]");
 }catch(e){console.error(e.message);process.exitCode=1;}

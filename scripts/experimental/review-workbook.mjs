@@ -6,6 +6,8 @@ import {createHash} from "node:crypto";
 import {inflateRawSync} from "node:zlib";
 import {createRequire} from "node:module";
 import {pathToFileURL} from "node:url";
+import {bomSplitRev,BOM_DASH0_CL1} from "../../tools/importer/src/bom.ts";
+import {checkWorkbookContext} from "./vault-context.mjs";
 import {appendEvents,inspectRegister} from "./document-register.mjs";
 const require=createRequire(import.meta.url),{readXlsx,zipDirectory}=require("../../tools/importer/src/xlsx_reader.js");
 const hash=x=>createHash("sha256").update(x).digest("hex");
@@ -88,6 +90,8 @@ function references(v,ids,inline){
 function sourceSize(v){return typeof v==="string"&&/^\d+$/.test(v)&&Number.isSafeInteger(Number(v))?Number(v):null;}
 export function planReviewWorkbook(workbook,options){
  const {reportSha256,root,actor,at,formulaRows=new Map()}=options;
+ const checked=options.contextSession?checkWorkbookContext(options.contextSession):null;
+ const contextNotes=new Map((checked?.notes??[]).map(n=>[n.uid,n]));
  fail(sha(reportSha256)&&token(root)&&token(actor)&&ts(at),"Invalid report identity, logical root or actor");
  fail(Array.isArray(workbook?.sheets),"Workbook required");
  const sheets=new Map(),rows=[],findings=[],inventoryEvents=[],sourceIds=new Map();
@@ -148,9 +152,27 @@ export function planReviewWorkbook(workbook,options){
   if(r.table==="Conflicts")r.issues.push("conflict-resolution-required");
   if(r.table==="Duplicate Candidates")r.issues.push("file-disposition-review-only");
   if(r.table==="Missing Information")r.issues.push("missing-information");
+  if(checked&&["Parts","Properties","BOM Relationships","Validation","Document Associations"].includes(r.table)){
+   const state=v["Context Comparison"],noteUid=v["Context Note UID"],noteSha256=v["Context Note SHA-256"],n=contextNotes.get(noteUid);
+   const subject=r.table==="Parts"?v["Part number (as printed)"]:r.table==="Properties"?v.Subject:r.table==="BOM Relationships"?v["Parent PN"]:null;
+   if(!["already-present","differs","not-found-in-scope","unresolved"].includes(state))r.issues.push("context-comparison-required");
+   else if(state==="unresolved")r.issues.push("context-unresolved");
+   else if(state==="not-found-in-scope"){
+    if(clean(noteUid)||clean(noteSha256)||subject&&[...contextNotes.values()].some(x=>x.partNumber===subject||x.uid===subject))r.issues.push("context-absence-conflicts-with-snapshot");
+   }else{
+    if(!n||n.noteSha256!==noteSha256)r.issues.push("context-note-reference-invalid");
+    else if(subject&&n.partNumber!==subject&&n.uid!==subject)r.issues.push("context-target-mismatch");
+    else if(r.table==="Parts"&&clean(v["Revision (as printed)"])){
+     const cl1=bomSplitRev(v["Revision (as printed)"]).cl1;
+     if((n.revision??"")!==(cl1===BOM_DASH0_CL1?"":cl1))r.issues.push("context-revision-mismatch");
+    }
+   }
+   r.contextComparison={state:state??null,noteUid:noteUid??null,noteSha256:noteSha256??null};
+   if(state==="already-present"&&!r.issues.length)r.status="match";
+  }
  }
  for(const r of rows){if(r.issues.length){r.status="held";for(const code of r.issues)findings.push({rowId:r.id,table:r.table,row:r.row,code});}}
- const counts={};for(const r of rows){const c=counts[r.table]??={total:0,candidate:0,held:0};c.total++;c[r.status]++;}
+ const counts={};for(const r of rows){const c=counts[r.table]??={total:0,candidate:0,held:0,...(checked?{match:0}:{})};c.total++;c[r.status]++;}
  const groups=new Map();for(const r of rows){
   if(r.table==="Source Documents")continue;
   const family=r.values.Family??"unassigned";
@@ -160,7 +182,7 @@ export function planReviewWorkbook(workbook,options){
   if(!g){g={id:"task-"+hash(json([reportSha256,key])).slice(0,48),family,table:r.table,subject,status:r.status,rowIds:[]};groups.set(key,g);}
   g.rowIds.push(r.id);
  }
- const body={schema,reportSha256,root,actor,at,counts,inventoryEvents,rows,findings,reviewTasks:[...groups.values()],warnings:workbook.warnings??[],authorizesVaultWrite:false,authorizesFileAction:false};
+ const body={schema,reportSha256,root,actor,at,counts,inventoryEvents,rows,findings,reviewTasks:[...groups.values()],warnings:workbook.warnings??[],...(checked?{contextBinding:checked.binding}:{}),authorizesVaultWrite:false,authorizesFileAction:false};
  return {...body,planSha256:hash(json(body))};
 }
 export async function readReviewWorkbook(file,options){
@@ -174,7 +196,12 @@ export function validatePlan(plan){
  fail(body.schema===schema&&sha(planSha256)&&hash(json(body))===planSha256&&body.authorizesVaultWrite===false&&body.authorizesFileAction===false&&Array.isArray(body.inventoryEvents),"Plan binding failed");
  // Guard the registry against smuggled event types and identities. This is not a signature.
  for(const e of body.inventoryEvents)fail(e.type==="inventory"&&e.id===eventId(body.reportSha256,body.root,e.data.sourceId)&&e.actor===body.actor&&e.at===body.at&&e.data.root===body.root&&e.data.reportSha256===body.reportSha256,"Unbound inventory assertion");
+ if(body.contextBinding)fail(body.contextBinding.schema==="mdse-workbook-context-binding/0.1"&&[body.contextBinding.contextSha256,body.contextBinding.requestSha256,body.contextBinding.scopeSha256].every(sha),"Invalid context binding");
  return body;
+}
+export function requireFreshReviewContext(plan,session,expectedVault=null){
+ const body=validatePlan(plan);if(body.contextBinding)checkWorkbookContext(session,body.contextBinding,expectedVault);
+ else fail(!session,"Legacy workbook has no context binding; prepare a context-bound plan");
 }
 export function registerReviewPlan(registry,plan){
  const body=validatePlan(plan),known=new Map(inspectRegister(registry).inventoryAssertions.map(e=>[e.id,e]));
@@ -196,18 +223,19 @@ export function reviewTask(plan,taskId){
  const refs=new Set(rows.flatMap(r=>r.sourceReferences));
  return {task,rows,sources:body.inventoryEvents.filter(e=>refs.has(e.id))};
 }
-export function recordReview(plan,decisions,at){
- const body=validatePlan(plan);
+export function recordReview(plan,decisions,at,contextSession=null){
+ requireFreshReviewContext(plan,contextSession);const body=validatePlan(plan);
  fail(decisions?.schema==="mdse-review-decisions/0.1"&&decisions.planSha256===plan.planSha256&&token(decisions.reviewer)&&ts(at)&&Array.isArray(decisions.decisions),"Decision binding or reviewer invalid");
  fail(Object.keys(decisions).every(k=>["schema","planSha256","reviewer","decisions"].includes(k)),"Unexpected decision field");
- const tasks=new Map(body.reviewTasks.map(t=>[t.id,t])),seen=new Set(),counts={pending:0,acceptedProposals:0,rejected:0,held:0,revise:0};
+ const tasks=new Map(body.reviewTasks.map(t=>[t.id,t])),seen=new Set(),counts={pending:0,acceptedProposals:0,confirmedMatches:0,rejected:0,held:0,revise:0};
  const saved=[];
  for(const d of decisions.decisions){
-  fail(d&&Object.keys(d).every(k=>["taskId","action","comment"].includes(k))&&tasks.has(d.taskId)&&!seen.has(d.taskId)&&["pending","accept-proposal","reject","hold","revise"].includes(d.action)&&typeof d.comment==="string"&&d.comment.length<=10000,"Invalid or duplicate review decision");
+  fail(d&&Object.keys(d).every(k=>["taskId","action","comment"].includes(k))&&tasks.has(d.taskId)&&!seen.has(d.taskId)&&["pending","accept-proposal","confirm-match","reject","hold","revise"].includes(d.action)&&typeof d.comment==="string"&&d.comment.length<=10000,"Invalid or duplicate review decision");
   const task=tasks.get(d.taskId);seen.add(d.taskId);
-  fail(d.action!=="accept-proposal"||task.status==="candidate","Held tasks cannot be accepted; resolve evidence/impact first");
+  fail(d.action!=="accept-proposal"||task.status==="candidate","Held tasks or matched tasks cannot be accepted; resolve evidence/impact first");
+  fail(d.action!=="confirm-match"||task.status==="match","Only reported matches may be confirmed");
   fail(["pending","accept-proposal"].includes(d.action)||clean(d.comment),"Review disposition requires comment");
-  const key={"pending":"pending","accept-proposal":"acceptedProposals","reject":"rejected","hold":"held","revise":"revise"}[d.action];
+  const key={"pending":"pending","accept-proposal":"acceptedProposals","confirm-match":"confirmedMatches","reject":"rejected","hold":"held","revise":"revise"}[d.action];
   counts[key]+=task.rowIds.length;saved.push({...d,rowIds:task.rowIds});
  }
  for(const task of tasks.values())if(!seen.has(task.id))counts.pending+=task.rowIds.length;
@@ -222,15 +250,17 @@ function writePrivate(dest,value){
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
  try{
   const [cmd,...a]=process.argv.slice(2);
-  if(cmd==="plan"&&a.length===5){
-   const plan=await readReviewWorkbook(a[0],{root:a[1],actor:a[2],at:a[3]});
+  if((cmd==="plan"&&a.length===5)||(cmd==="plan-context"&&a.length===8)){
+   const contextSession=cmd==="plan-context"?{request:JSON.parse(fs.readFileSync(a[5],"utf8")),exported:a[6],returnedSha256:a[7]}:null;
+   const plan=await readReviewWorkbook(a[0],{root:a[1],actor:a[2],at:a[3],contextSession});
    writePrivate(a[4],plan);
    console.log(json({reportSha256:plan.reportSha256,counts:plan.counts,reviewTasks:plan.reviewTasks.length}));
   }else if(cmd==="register"&&a.length===2)console.log(json(registerReviewPlan(a[0],JSON.parse(fs.readFileSync(a[1],"utf8")))));
   else if(cmd==="task"&&a.length===2)console.log(json(reviewTask(JSON.parse(fs.readFileSync(a[0],"utf8")),a[1])));
   else if(cmd==="review-template"&&a.length===3)writePrivate(a[2],reviewTemplate(JSON.parse(fs.readFileSync(a[0],"utf8")),a[1]));
-  else if(cmd==="review"&&a.length===4){
-   const receipt=recordReview(JSON.parse(fs.readFileSync(a[0],"utf8")),JSON.parse(fs.readFileSync(a[1],"utf8")),a[2]);writePrivate(a[3],receipt);console.log(json(receipt.counts));
-  }else throw Error("Usage: plan WORKBOOK.xlsx NAMED_ROOT ACTOR ISO-UTC NEW-PRIVATE-PLAN.json | register PRIVATE-REGISTER PRIVATE-PLAN.json | task PLAN TASK-ID | review-template PLAN REVIEWER NEW-DECISIONS.json | review PLAN DECISIONS ISO-UTC NEW-RECEIPT.json");
+  else if((cmd==="review"&&a.length===4)||(cmd==="review-context"&&a.length===7)){
+   const contextSession=cmd==="review-context"?{request:JSON.parse(fs.readFileSync(a[4],"utf8")),exported:a[5],returnedSha256:a[6]}:null;
+   const receipt=recordReview(JSON.parse(fs.readFileSync(a[0],"utf8")),JSON.parse(fs.readFileSync(a[1],"utf8")),a[2],contextSession);writePrivate(a[3],receipt);console.log(json(receipt.counts));
+  }else throw Error("Usage: plan WORKBOOK.xlsx NAMED_ROOT ACTOR ISO-UTC NEW-PRIVATE-PLAN.json | plan-context WORKBOOK NAMED_ROOT ACTOR ISO-UTC NEW-PLAN REQUEST EXPORT RETURNED-DIGEST | register PRIVATE-REGISTER PRIVATE-PLAN.json | task PLAN TASK-ID | review-template PLAN REVIEWER NEW-DECISIONS.json | review PLAN DECISIONS ISO-UTC NEW-RECEIPT.json | review-context PLAN DECISIONS ISO-UTC NEW-RECEIPT REQUEST EXPORT RETURNED-DIGEST");
  }catch(e){console.error(e.message);process.exitCode=1;}
 }

@@ -185,3 +185,24 @@ node scripts/experimental/intake-queue.mjs context-check REQUEST.json EXPORT.jso
 Keep the original export and private request, send only the inspected approved export, and ask AI to return the context digest separately with its workbook. Run context-check before staging the workbook; if held, regenerate and ask AI to compare again. This is a manual gate for the external workbook path, not proof AI actually used the context and not yet a mandatory workbook-adapter binding. No auto-upload or background AI. Existing queues without context retain the previous manual workflow and are not represented as context-checked.
 
 Quick checks: targeted Node intake, register, workbook, edit round-trip and existing enhancement-contract tests. Source only; not an installed Workbench feature or operational release.
+
+## Seventh experimental increment: context-bound workbook review and preview
+
+The external workbook workflow now supports an explicit context-bound route, using the same request/export created above. Ask the external AI to return the exact context digest separately, and add these columns to each engineering table:
+
+- `Context Comparison`: `already-present`, `differs`, `not-found-in-scope` or `unresolved`.
+- `Context Note UID` and `Context Note SHA-256`: the exact exported note identity and byte hash when reporting a match or difference.
+
+A missing or unresolved comparison is held. An absence claim is scoped only; a matching PN in the selected context prevents an unqualified absence claim. Exact identity and printed revision checks do not prove semantic equality. Reviewers must confirm a reported match (with a comment), revise, reject or hold it. Confirmed matches are counted separately and do not become change proposals.
+
+```
+node scripts/experimental/review-workbook.mjs plan-context WORKBOOK.xlsx PRIVATE-ROOT ACTOR UTC NEW-PLAN.json REQUEST.json EXPORT.json DIGEST
+node scripts/experimental/row-review.mjs review-context PLAN.json ASSIGNMENT.json DRAFT.json UTC NEW-RECEIPT.json REQUEST.json EXPORT.json DIGEST
+node scripts/experimental/row-review.mjs collect-context PLAN.json ASSIGNMENT.json NEW-HANDOFF.json REQUEST.json EXPORT.json DIGEST RECEIPT.json
+node scripts/experimental/row-review.mjs preview-enhancement-context HANDOFF.json MAPPING.json VAULT UTC NEW-PREVIEW.json REQUEST.json EXPORT.json DIGEST
+node scripts/experimental/row-review.mjs preview-original-bom-context HANDOFF.json SOURCE-ID BOM.xlsx VAULT AUTHOR UTC NEW-PREVIEW.json REQUEST.json EXPORT.json DIGEST "Sheet"
+```
+
+Assignment, draft and mapping-template commands remain unchanged. Each bound review, collection and preview checks the original export and rereads the live selected notes; a changed request, changed scope, stale digest, or different preview vault blocks the operation. If stale, regenerate the context and workbook/plan, then re-review. The inventory-only register operation remains separate, since it does not assert engineering data was imported. Legacy context-free plans remain available and are not represented as context-checked. Prefer context-bound plans for AI-assisted engineering intake.
+
+These are experimental local workflows, not managed write approval. A non-atomic read may still race with edits; native managed preview and transaction checks remain required. Property-only proposals on an already-present part may still require a mapped accepted part in the existing enhancement adapter. Native Workbench integration, direct routing of property-only updates, and register reconciliation from actual managed-import receipts remain open.
