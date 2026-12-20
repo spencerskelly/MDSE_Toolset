@@ -93,13 +93,13 @@ jobs:
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
             git commit -m 'build: pair verified generated runtime'
             echo "paired_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            mkdir -p "$RUNNER_TEMP/mdse-pair"
+            git bundle create "$RUNNER_TEMP/mdse-pair/candidate.bundle" HEAD "^$GITHUB_SHA"
             if [ "$GITHUB_REF" = refs/heads/rebaseline/source-import ]; then
               echo 'publish=true' >> "$GITHUB_OUTPUT"
-              mkdir -p "$RUNNER_TEMP/mdse-pair"
-              git bundle create "$RUNNER_TEMP/mdse-pair/candidate.bundle" HEAD "^$GITHUB_SHA"
             else
               echo 'publish=false' >> "$GITHUB_OUTPUT"
-              echo 'Source tests passed after rebuilding; commit the generated files locally before qualification.' >> "$GITHUB_STEP_SUMMARY"
+              echo 'Source tests passed after rebuilding; paired commit is retained in the evaluation bundle, not published to a branch.' >> "$GITHUB_STEP_SUMMARY"
             fi
           fi
           test -z "$(git status --porcelain --untracked-files=all)"
@@ -142,16 +142,17 @@ jobs:
           path: ${{ runner.temp }}/mdse-qualification-delivery/
           if-no-files-found: error
           retention-days: 7
-      - name: Create exact committed evaluation ZIP
-        if: steps.pair.outputs.paired_sha == github.sha
+      - name: Create exact paired evaluation ZIP
+        env:
+          PAIRED_SHA: ${{ steps.pair.outputs.paired_sha }}
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PAIRED_SHA"
           mkdir -p "$RUNNER_TEMP/mdse-delivery"
           python3 scripts/package-operational-zip.py "$RUNNER_TEMP/mdse-operational" "$RUNNER_TEMP/mdse-delivery/MDSE_Operational_Candidate.zip"
       - uses: actions/upload-artifact@v4
-        if: steps.pair.outputs.paired_sha == github.sha
         with:
-          name: mdse-operational-evaluation-${{ github.sha }}
+          name: mdse-operational-evaluation-${{ steps.pair.outputs.paired_sha }}
           path: ${{ runner.temp }}/mdse-delivery/
           if-no-files-found: error
           retention-days: 30
@@ -162,12 +163,12 @@ jobs:
             echo "Source: $GITHUB_SHA"
             echo "Paired checkout: $(git rev-parse HEAD)"
             echo 'Source/unit/browser/fixture/generated checks, Linux operational package smoke and extracted IT source build checks passed.'
-            echo 'Independent parser and native platform qualification are NOT run in this workflow. Windows ZIP smoke is a separate exact-commit evaluation job on the lifecycle work branch; check its result before distributing.'
+            echo 'Independent parser and native platform qualification are NOT run in this workflow. Windows ZIP smoke checks the exact paired package on lifecycle work and integration branches; check its result before distributing.'
             echo 'Windows managed-write durability remains an open release blocker (issue #3).'
             echo 'No production authorization.'
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        if: steps.pair.outputs.publish == 'true'
+        if: steps.pair.outputs.paired_sha != github.sha
         with:
           name: reviewed-runtime-bundle
           path: ${{ runner.temp }}/mdse-pair/candidate.bundle
@@ -177,7 +178,7 @@ jobs:
   pilot-windows-package:
     name: Windows team evaluation package smoke
     needs: validate
-    if: github.ref == 'refs/heads/work/rebaseline-lifecycle-integrity' && needs.validate.outputs.paired_sha == github.sha
+    if: github.ref == 'refs/heads/work/rebaseline-lifecycle-integrity' || github.ref == 'refs/heads/rebaseline/source-import'
     runs-on: windows-2025
     timeout-minutes: 10
     steps:
@@ -190,9 +191,11 @@ jobs:
           node-version-file: .nvmrc
       - uses: actions/download-artifact@v4
         with:
-          name: mdse-operational-evaluation-${{ github.sha }}
+          name: mdse-operational-evaluation-${{ needs.validate.outputs.paired_sha }}
           path: ${{ runner.temp }}/mdse-delivery
       - name: Verify downloaded ZIP and exercise extracted package on Windows
+        env:
+          PAIRED_SHA: ${{ needs.validate.outputs.paired_sha }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -204,6 +207,8 @@ jobs:
           }
           $out = Join-Path $env:RUNNER_TEMP 'mdse-extracted'
           Expand-Archive -LiteralPath $archive -DestinationPath $out
+          $manifest = Get-Content -Raw (Join-Path $out 'package-manifest.json') | ConvertFrom-Json
+          if ($env:PAIRED_SHA -notmatch '^[0-9a-f]{40}$' -or $manifest.sourceCommit -cne $env:PAIRED_SHA) { throw 'Package paired commit mismatch' }
           node (Join-Path $out 'scripts/package-integrity.mjs')
           if ($LASTEXITCODE -ne 0) { throw 'Package integrity verification failed' }
           node scripts/test-operational-package.mjs $out

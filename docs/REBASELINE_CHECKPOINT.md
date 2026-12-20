@@ -43,3 +43,7 @@ Toolset 0.20.120 / Importer 0.20.119 / Workbench 0.17.78 / Testbench 0.2.43. No 
 [IT setup](IT_SETUP.md), [review host](RELEASE_REVIEW_SETUP.md), [evidence contract](RELEASE_EVIDENCE_CONTRACT.md), [Windows current-source evidence](WINDOWS_PROVIDER_CURRENT.md), [Windows trust](WINDOWS_HOST_TRUST.md), [Windows durability route overlay](../testing/acceptance/windows-durability-routes.json), [acceptance register](../testing/acceptance/register.json).
 
 No change to main, production authorization or native activation is requested by this checkpoint.
+
+## Subsequent operational handoff (0.20.123)
+
+Native existing-root candidate and scoped host/lease integration passed Windows runs 50593396308 and 50593758149. Redline outer-lease correction passed development run 50593393135. Source 006e876f4582406c1f7ec636b976c6ff9d1d456a adds the scoped desktop host; application regression was still running at inspection. The next increment supplies the private IT pilot activation entrypoint and delivers evaluation ZIPs from the exact tested local paired commit (retaining its Git bundle if distinct from the source). No production native distribution, no main changes, no private data or acceptance gate closures. Remaining: actual IT trust and signed configuration, actual Obsidian pilot, administrative routes, and qualification. Do not repeat previous synthetic provider matrices merely to advance documentation.

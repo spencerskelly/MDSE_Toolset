@@ -17,3 +17,7 @@ Record source and artifact identities, build host/toolchain, full test outcomes 
 Use the separate operational distribution for end users. A qualification evidence package and independent IT/engineering approvals remain required.
 
 The separate qualification evidence candidate ZIP is described in [README_QUALIFICATION.md](README_QUALIFICATION.md). It contains the matching source/operational package manifests and partial dependency inventory, not the software or completed acceptance evidence. Verify all three source pins before using the records for review.
+
+### Windows managed pilot (development only)
+
+The existing-root candidate source and explicit pilot activation entrypoint are included in this IT source package, not the operational ZIP. See `docs/WINDOWS_HOST_TRUST.md`. The private IT entrypoint must provide independent Ed25519 artifact and root-binding pins, approved local installation outside the vault, approved storage and current enrollment/account evidence. Do not derive trust from the candidate itself or commit private activation policy into Git. No public release binary or automatic activation is provided. A disposable evaluation package can be used without managed activation.
