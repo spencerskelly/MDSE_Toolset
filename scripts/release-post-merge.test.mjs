@@ -12,6 +12,7 @@ import {inspectEcoReleaseScope} from "./release-eco-scope.mjs";
 import {inspectEcoAccountability} from "./release-eco-accountability.mjs";
 import {inspectReleaseFlowContinuity} from "./release-flow-continuity.mjs";
 import {prepareReleaseReadiness,verifyReleaseReadiness} from "./release-readiness.mjs";
+import {capturePreMergeConcurrency} from "./release-concurrency-evidence.mjs";
 import * as F from "../tools/workbench/src/flows.ts";
 import {buildIndex} from "../tools/workbench/src/index.ts";
 import {reconcileMergeCommit,observePostMerge,readPostMergeEvidence} from "./release-post-merge.mjs";
@@ -301,4 +302,28 @@ test("unavailable protected-base registry does not suppress other independent re
  const r=JSON.parse((await prepareReleaseReadiness(input,d.text,d.sha256,options)).text).body,checks=new Map(r.checks.map(c=>[c.name,c]));
  assert.equal(checks.get("eco-accountability").state,"unable-to-assess");assert.notEqual(checks.get("flow-continuity").state,"not-assessed");
  assert(r.details["erp-handoff"]);assert.equal(r.authorizesEcoClosure,false);
+});
+
+test("unified release review replays retained pre-merge concurrency and holds late evidence",async t=>{
+ const f=repoFixture(t,{eco:true,part:true,accountability:true,advance:true});
+ for(const provider of ["github","gitlab"]){
+  const q=providerFixture(f,provider),g=provider==="github",prefix=g?"repos/engineering/vault":"projects/123",baseEndpoint=prefix+(g?"/branches/main":"/repository/branches/main"),registryEndpoint=prefix+(g?"/contents/.mdse-github-identities.json?ref=":"/repository/files/.mdse-gitlab-identities.json/raw?ref=");
+  const listEndpoint=prefix+(g?"/pulls?state=open&base=main":"/merge_requests?scope=all&state=opened&target_branch=main")+"&per_page=25&page=1";
+  const api=async k=>{
+   if(k===baseEndpoint)return g?{name:"main",protected:true,commit:{sha:f.base}}:{name:"main",protected:true,commit:{id:f.base}};
+   if(k===registryEndpoint+f.base)return q.entries[registryEndpoint+f.tip];
+   if(k===listEndpoint)return [g?{number:11,state:"open",head:{repo:{id:123},ref:"eco/synthetic",sha:f.source},base:{repo:{id:123},ref:"main"}}:{iid:11,state:"opened",source_project_id:123,target_project_id:123,source_branch:"eco/synthetic",target_branch:"main",sha:f.source}];
+   return q.api(k);
+  };
+  const captured=await capturePreMergeConcurrency({...q.args,api},{clock:()=>"2026-12-19T12:00:30.000Z"});
+  const post=await observePostMerge(q.args),input=dispositionFixture(f,q,post),d=prepareReleaseDisposition(input);
+  const options={publicationPolicy:{schema:1,roots:["ECO","Parts"],extensions:[".md"]},assessedAt:"2026-12-19T12:04:00.000Z",concurrency:captured};
+  const r=await prepareReleaseReadiness(input,d.text,d.sha256,options),body=await verifyReleaseReadiness(r.text,r.sha256,input,d.text,d.sha256,options);
+  const check=body.checks.find(x=>x.name==="pre-merge-concurrency");
+  assert.equal(check.state,"no-findings-in-scope",JSON.stringify(body.details["pre-merge-concurrency"]));assert.equal(body.details["pre-merge-concurrency"].concurrencySha256,captured.sha256);
+  assert.equal(body.checks.find(x=>x.name==="concurrency-coverage").state,"not-assessed");assert.equal(body.authorizesRelease,false);
+  const late=await capturePreMergeConcurrency({...q.args,api},{clock:()=>"2026-12-19T12:01:30.000Z"});
+  const bad=JSON.parse((await prepareReleaseReadiness(input,d.text,d.sha256,{...options,concurrency:late})).text).body;
+  assert.equal(bad.checks.find(x=>x.name==="pre-merge-concurrency").state,"unable-to-assess");
+ }
 });
