@@ -22,7 +22,7 @@ for(const [id,version] of Object.entries(manifest.plugins)){
  assert(fs.statSync(path.join(dir,"main.js")).size>0,"Empty plugin: "+id);
 }
 const exec=(script,args)=>execFileSync(process.execPath,[path.join(packageRoot,"scripts",script),...args],{cwd:packageRoot,encoding:"utf8",timeout:120000});
-for(const script of ["gitlab-workspace.mjs","github-workspace.mjs","git-workspace-binding.mjs","workspace-enrollment.mjs","toolset-deploy.mjs"]){
+for(const script of ["gitlab-workspace.mjs","github-workspace.mjs","git-workspace-binding.mjs","workspace-enrollment.mjs","toolset-deploy.mjs","vault-checkpoint.mjs"]){
  const r=spawnSync(process.execPath,[path.join(packageRoot,"scripts",script)],{cwd:packageRoot,encoding:"utf8",timeout:30000});
  assert.equal(r.status,1,script+" usage exit");assert.match(r.stderr,/Usage:/,script+" modules must load outside checkout");
 }
@@ -37,6 +37,11 @@ try{
  const preview=JSON.parse(exec("toolset-deploy.mjs",["preview",v,"update","aaaaaaaaaaaaa","SYNTHETIC-TEST"]));
  assert.equal(preview.release,manifest.release);
  assert.equal(preview.authorizesRelease,false);
+ const backup=path.join(temp,"backup"),restored=path.join(temp,"restored");
+ const witness=JSON.parse(exec("vault-checkpoint.mjs",["create",v,backup,"--closed"]));assert(witness.verified);
+ assert.equal(JSON.parse(exec("vault-checkpoint.mjs",["verify",backup])).manifestSha256,witness.manifestSha256);
+ assert(JSON.parse(exec("vault-checkpoint.mjs",["restore",backup,restored])).restored);
+ assert.deepEqual(fs.readFileSync(path.join(restored,".vault.yaml")),fs.readFileSync(marker));
  // Tampering, unlisted files and a missing hidden payload must fail verification.
  const extra=path.join(packageRoot,"unlisted.tmp");
  fs.writeFileSync(extra,"extra");

@@ -6,6 +6,7 @@ import {tmpdir} from "node:os";
 import {execFileSync} from "node:child_process";
 import {workspaceEnrollmentHost} from "./workspace-enrollment.mjs";
 import {toolsetDeploymentHost} from "./toolset-deploy.mjs";
+import {createVaultCheckpoint} from "./vault-checkpoint.mjs";
 import {createDesktopDirectoryHost,WORKSPACE_COORDINATION_MARKER,WORKSPACE_ENROLLMENT_JOURNAL,WORKSPACE_LEASE_PATH} from "../tools/core/src/workspace_coordination.ts";
 const uid="20261219000000000aaaaaaaaaaaaa",actor="fixture-admin",approval="SYNTHETIC-APPROVAL";
 function fixture(t,{git=false,refuse=()=>false}={}){
@@ -40,11 +41,16 @@ test("administrative provider refusal leaves enrollment unchanged before acquiri
 test("deployment uses verified payload, checks exclusion, preserves notes and flushes new parents and targets",async t=>{
  const f=fixture(t);
  const note=path.join(f.root,"Synthetic.md");fs.writeFileSync(note,"unchanged");
- let closed=false;const h=await toolsetDeploymentHost(f.root,{desktopHost:f.desktopHost,assertClosed(){if(!closed)throw Error("External writers open");}});
+ let closed=false;const backup=f.root+"-backup";t.after(()=>fs.rmSync(backup,{recursive:true,force:true}));
+ const h=await toolsetDeploymentHost(f.root,{desktopHost:f.desktopHost,checkpoint:backup,assertClosed(){if(!closed)throw Error("External writers open");}});
  const p=await h.preview("update",actor,approval,"2026-12-19T12:00:00");
  assert.equal(p.status,"WRITE_READY");assert.deepEqual(f.events,[]);
  await assert.rejects(h.apply(p,actor,approval),/External writers open/);
  assert.deepEqual(f.events,[]);closed=true;
+ await assert.rejects(h.apply(p,actor,approval));assert.deepEqual(f.events,[]);
+ createVaultCheckpoint(f.root,backup);
+ fs.appendFileSync(note,"changed after backup");await assert.rejects(h.apply(p,actor,approval),/Checkpoint does not match/);assert.deepEqual(f.events,[]);
+ fs.writeFileSync(note,"unchanged");
  const r=await h.apply(p,actor,approval);
  assert.equal(r.receipt.state,"completed");assert.equal(fs.readFileSync(note,"utf8"),"unchanged");assert(!r.activatesRunningPlugins);
  assert(f.events.some(([op,p])=>op==="register"&&p===path.join(f.root,".obsidian")));

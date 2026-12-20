@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.125 — Upgrade continuity (2026-12-19)
+
+- Complete private checkpoint and non-overwriting restore CLI; offline Apply requires exact current checkpoint and verifies protected pre-existing bytes before recording completion. Add package smoke and historical populated-vault upgrade check.
+- Toolset 0.20.125, Importer 0.20.124, Workbench 0.17.82, Testbench 0.2.47; vault model schema unchanged. Separate external and off-vault backups required. No automatic migration or rollback.
+
 ### Candidate toolset 0.20.124 — Durable private-stage source witness (2026-12-19)
 
 - Bound staging retains exact candidate source in the schema-2 intent before Git writes. Git synchronizes new objects; immutable existing objects are verified without changing permissions. Historical checks hold on missing or altered source/object; no automatic repair or live-index installation.

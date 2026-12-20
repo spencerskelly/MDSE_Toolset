@@ -59,3 +59,7 @@ The administrative regression and native administrative run failed on Git check-
 ## 0.20.124 staging compatibility correction
 
 0.20.123 source 8033a74ebf22e0d4f631f85d0bc9bce93e2dc98d passed development and extracted Windows evaluation 50595816990, artifact 17353847374, paired commit 3d9ed1ec453d57aca9c217e6faa23c968856d19d. Native 50595820424 completed enrollment but failed writable open of an immutable Git object during staging. New schema-2 bound-stage source witness preserves exact candidate data independently and holds on missing/mismatched object; no permission change. Validate, then promote the candidate and stop expanding standalone verification work. Actual private IT setup and Obsidian pilot remain required.
+
+## Data retention priority
+
+Source 92bb83fedec576ec510de76e8dfcc2c03a0e67f6 passed development 50596926570, Windows package smoke and actual native staging 50596929759. User prioritizes retaining collected engineering data across future upgrades. 0.20.125 introduces complete private vault checkpoint/verify/restore and mandatory checkpoint match before offline Apply, verifies pre-existing non-target bytes before terminal receipt, and runs the historical populated-vault continuity script before packaging. Actual IT private backup/restore, external storage coverage and future incompatible schema migration remain unqualified. No private data, main change or production approval.

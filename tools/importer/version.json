@@ -1,6 +1,12 @@
 {
-  "version": "0.20.123",
+  "version": "0.20.124",
   "history": [
+    {
+      "version": "0.20.124",
+      "date": "2026-12-19",
+      "status": "candidate",
+      "summary": "Require complete private checkpoint before offline deployment and preserve existing non-deployment data; automate populated historical upgrade regression."
+    },
     {
       "version": "0.20.123",
       "date": "2026-12-19",

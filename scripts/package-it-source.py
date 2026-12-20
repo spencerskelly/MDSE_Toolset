@@ -73,6 +73,7 @@ REQUIRED = {
     "scripts/release-review-host.mjs", "docs/RELEASE_REVIEW_SETUP.md",
     "testing/acceptance/RELEASE_REVIEW_PILOT.md",
     "scripts/check-acceptance.mjs", "testing/acceptance/register.json",
+    "scripts/vault-checkpoint.mjs", "scripts/vault-checkpoint.test.mjs", "scripts/pilot-upgrade-compatibility.mjs",
     "testing/requirements.txt", "tools/importer/build.mjs", "tools/workbench/build.mjs",
     "tools/testbench/build.mjs", "tools/importer/dist/mdse_importer.html",
     "tools/workbench/dist/mdse_workbench.html", "tools/core/src/workspace_coordination.ts",

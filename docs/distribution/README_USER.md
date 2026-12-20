@@ -63,3 +63,7 @@ For GitHub, use `node scripts/github-workspace.mjs review GITHUB_HOST OWNER/REPO
 Receive a new verified package; do not extract it over your existing vault. Save drafts and test runs, close Obsidian, and follow IT's reviewed update process. Preserve all note UIDs and old approval records.
 
 If identity, file hashes, plugin versions, conflicts or journal status are wrong: stop writes, keep the original files and recovery evidence, and contact IT. Never delete .mdse journals, reset local databases, force-push, edit author codes or retry an interrupted write just to clear a warning. Include the package version, operation, timestamp and error in your private support request; avoid sending proprietary files outside approved channels.
+
+## Keep your collected data when updating
+
+Never replace a populated vault with a new base vault or importer ZIP. Save Workbench drafts and Testbench runs, then close Obsidian. Ask IT to make and verify a full private checkpoint (including local-only files), apply the reviewed configuration update in place, and reopen the same vault after version checks. Confirm existing parts, revision links, redline working copies and saved test runs reopen. Keep previous tool packages and checkpoints. SharePoint originals and any data outside the vault require their own backup. If an update is interrupted or schema differs, stop and retain the old vault and all evidence; do not reimport or delete.

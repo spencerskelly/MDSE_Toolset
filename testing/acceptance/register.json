@@ -387,10 +387,15 @@
       "id": "AC-026",
       "area": "Release",
       "level": "production",
-      "implementation": "pending",
-      "procedure": "Execute controlled upgrade, restore prior compatible build, backup and restore disposable vault, review acceptance evidence and open defects.",
+      "implementation": "partial",
+      "procedure": "Execute historical populated-vault upgrade, compare protected bytes and reopen/resave prior drafts; create and verify complete private checkpoint, reject stale/tampered checkpoint, restore to separate vault; independently validate actual private storage and external data backups before managed release.",
       "expected": "No loss of source data or unsaved drafts; explicit approval and release record; no automatic production enrollment.",
-      "evidence": [],
+      "evidence": [
+        "scripts/pilot-upgrade-compatibility.mjs",
+        "scripts/vault-checkpoint.mjs",
+        "scripts/vault-checkpoint.test.mjs",
+        "scripts/toolset-deploy.mjs"
+      ],
       "acceptance": "pending",
       "requirements": [
         "MDSE-OPS-001",

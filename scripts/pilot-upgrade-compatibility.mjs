@@ -10,7 +10,7 @@ import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {loadSqlJsNode} from "../tools/core/src/sqljs_node.ts";
 import {buildBaseVault,allPayloads} from "../tools/base-vault/src/base_vault.ts";
-import {assertCompatibleVaultUpdate,applyVaultDeployment} from "../tools/importer/src/vault_update.ts";
+import {assertCompatibleVaultUpdate,applyVaultDeployment,classifyBasePath} from "../tools/importer/src/vault_update.ts";
 import {buildIndex} from "../tools/workbench/src/index.ts";
 import * as F from "../tools/workbench/src/flows.ts";
 import * as W from "../tools/workbench/src/flow_db.ts";
@@ -49,6 +49,7 @@ try{
  const caseText="---\ntype: Verification\nsubtype: test\nid: VER-00001\nuid: 20261208120000001aaaaaaaaaaaaa\nstatus: Draft\n---\n# Pilot case\n\nProcedure:\n\n1. Observe fixture -> indication present\n2. Record observation\n";
  const notes=new Map([[part,partText],[casePath,caseText]]),ix=OI.buildIndex(notes,{classes:oldClasses}),flow=OF.startFlow(OF.flowDef("RDL"),ix,part,actor,now,[]),run=OR.startRun(ix,casePath,actor,now,[]);
  flow.vals["d.summary"]="Retained engineer draft";
+ write("BOM/Parts/Legacy/PILOT-MASTER.md","---\ntype: Object\nsubtype: part\nuid: 20261208120000002aaaaaaaaaaaaa\npartNumber: PILOT-MASTER\nrevision: A\n---\n# Collected data\n\nEngineer-authored BOM revision history\n\n## SysML v2\n\n"+String.fromCharCode(96,96,96)+"sysml\npart def Pilot;\n"+String.fromCharCode(96,96,96)+"\n");
  assert(run.steps.length>=2);run.steps[0].measured="Retained measurement";
  write(drawing,drawingBytes);write(casePath,caseText);
  // Actual prior redline planner when available. Its edited bytes must survive.
@@ -76,7 +77,7 @@ try{
  const checkpointHost={read:binary,write:async(p,b)=>write(p,b),retain:async(p,b)=>write(p,b,"wx")};
  await OC.localDbSnapshots(checkpointHost,OW.WB_DB_PATH,null,"empty").save(oldW.export(),oldW.keptState());oldW.close();
  await OC.localDbSnapshots(checkpointHost,OT.TB_DB_PATH,null,"empty").save(oldT.export(),oldT.keptState());oldT.close();
- const pre=inventory(),protectedPaths=[...pre.keys()].filter(p=>!(p in oldBase));
+ const pre=inventory(),protectedPaths=[...pre.keys()].filter(p=>!(p in newBase)||classifyBasePath(p)==="seed");
  for(const p of [part,casePath,drawing,flowPath,reportPath,obsPath,OW.WB_DB_PATH,OT.TB_DB_PATH,".obsidian/plugins/mdse-workbench/data.json","Imports/Pilot-observation.json"])assert(protectedPaths.includes(p),p);
  const runDate="2026-12-09T12:00:00",plan=await assertCompatibleVaultUpdate({base:newBase,read,runDate});
  assert(protectedPaths.includes(exportedPath));if(redline)assert(protectedPaths.includes(intentPath));
@@ -86,7 +87,7 @@ try{
  assert.equal((await assertCompatibleVaultUpdate({base:newBase,read,runDate:"2026-12-09T12:01:00"})).status,"NO_CHANGES");
  const post=inventory();for(const p of protectedPaths)assert.equal(post.get(p),pre.get(p),"User bytes changed: "+p);
  const m=await read(".vault.yaml");for(const line of marker.split("\n").filter(x=>/^(vault_uid|vault_name|author):/.test(x)))assert(m.includes(line));
- const currentIx=buildIndex(notes,{classes});assert(currentIx.notes.has(part));assert(currentIx.notes.has(casePath));
+ const currentIx=buildIndex(new Map(await Promise.all([...notes.keys()].map(async p=>[p,await read(p)]))),{classes});assert(currentIx.notes.has(part));assert(currentIx.notes.has(casePath));
  assert.equal(F.parseFlowNote(await read(flowPath))?.guid,flow.guid);assert.equal(R.parseReport(await read(reportPath))?.guid,run.guid);
  assert.equal(R.parseReport(await read(reportPath))?.steps[0]?.measured,"Retained measurement");
  const nextW=W.openWorkbenchDb(SQL,await binary(W.WB_DB_PATH)),nextT=T.openTestbenchDb(SQL,await binary(T.TB_DB_PATH));

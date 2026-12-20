@@ -50,7 +50,7 @@ export function verifyOperationalPackage(root){
  }
  for(const required of ["README.md","README_USER.md","README_IT.md","README_APPROVER.md","README_AI.md","IT_SETUP_TEMPLATE.md",
    "base-vault/.vault.yaml","base-vault/.obsidian/plugin-lock.yaml","offline/mdse_importer.html",
-   "offline/mdse_workbench.html","scripts/toolset-deploy.mjs","scripts/workspace-enrollment.mjs","scripts/gitlab-workspace.mjs","scripts/github-workspace.mjs","scripts/git-workspace-provider.mjs","scripts/git-workspace-binding.mjs","scripts/git-workspace-binding-trust.mjs","scripts/package-integrity.mjs"])
+   "offline/mdse_workbench.html","scripts/toolset-deploy.mjs","scripts/vault-checkpoint.mjs","scripts/workspace-enrollment.mjs","scripts/gitlab-workspace.mjs","scripts/github-workspace.mjs","scripts/git-workspace-provider.mjs","scripts/git-workspace-binding.mjs","scripts/git-workspace-binding-trust.mjs","scripts/package-integrity.mjs"])
   if(!actual.some(e=>e.path===required))throw Error("Required package file missing: "+required);
  return m;
 }

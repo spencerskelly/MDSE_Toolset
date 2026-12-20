@@ -8,6 +8,7 @@ import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 import {randomBytes} from "node:crypto";
 import {MANIFEST,verifyOperationalPackage} from "./package-integrity.mjs";
+import {requireCurrentVaultCheckpoint,verifyPreservedVaultData} from "./vault-checkpoint.mjs";
 import {classifyBasePath,toolsetStatus,assertCompatibleVaultUpdate,applyVaultDeployment} from "../tools/importer/src/vault_update.ts";
 import {deploymentReleaseFingerprint,deploymentTextHash} from "../tools/core/src/deployment_journal.ts";
 import {workspaceCoordination,resolveDesktopDirectoryPort,desktopEvidenceWriter,workspaceVaultUid} from "../tools/core/src/workspace_coordination.ts";
@@ -45,7 +46,7 @@ function localDate(){
  const d=new Date(),pad=x=>String(x).padStart(2,"0");
  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
 }
-function localDeployment(vault,payload,{desktopHost,assertClosed}={}){
+function localDeployment(vault,payload,{desktopHost,assertClosed,checkpoint}={}){
  const root=fs.realpathSync.native(vault);
  if(desktopHost&&vault!==root)throw Error("Canonical enrolled vault root required");
  const port=resolveDesktopDirectoryPort(fs,path,root,"vault",process.platform,desktopHost);
@@ -133,7 +134,7 @@ function localDeployment(vault,payload,{desktopHost,assertClosed}={}){
   if(!approved||approved.actor!==actor||approved.approvalRef!==approvalRef||!validActor(actor)||!validApproval(approvalRef))throw Error("Approved plan actor/reference mismatch");
   if(json(await preview(approved.mode,actor,approvalRef,approved.runDate))!==json(approved))throw Error("Approved preview is stale");
   if(approved.status==="NO_CHANGES")return {state:"already-current",activatesRunningPlugins:false};
-  requireClosed();writer.flush(root);
+  requireClosed();const backup=requireCurrentVaultCheckpoint(root,checkpoint);writer.flush(root);
   return coord.run(actor,"offline-toolset-update",async()=>{
    requireClosed();await preflight();
    const d=await dataFor(approved.mode,approved.runDate);
@@ -157,7 +158,8 @@ function localDeployment(vault,payload,{desktopHost,assertClosed}={}){
     }
     writer.verifyTarget(rel,after);if(await read(rel)!==after)throw Error("Deployment readback failed");
    };
-   const record=async(rel,content)=>{assertPrivate(rel);await write(rel,null,content);};
+   const approvedPaths=new Set(d.plan.files.map(f=>f.path));
+   const record=async(rel,content)=>{assertPrivate(rel);if(rel.endsWith(".receipt.json")){requireClosed();verifyPreservedVaultData(root,backup,approvedPaths);}await write(rel,null,content);};
    const receipt=await applyVaultDeployment({read,compareWrite:write,record},d.base,approved.runDate,d.plan,{id,actor,context:"Offline "+approved.mode+" "+payload.release+" approval "+approvalRef,capability:"Durable file and directory readback; cooperative lease; external writer exclusion required",at:new Date().toISOString()});
    return {receipt,mode:approved.mode,release:payload.release,activatesRunningPlugins:false,requiresRestart:true,authorizesRelease:false};
   });
@@ -171,13 +173,13 @@ export async function toolsetDeploymentHost(vault,options={}){
  return localDeployment(vault,await trustedPayload(),options);
 }
 async function main(){
- const [cmd,vault,a,b,c,flag]=process.argv.slice(2);
- if(!vault||!["preview","apply"].includes(cmd))throw Error("Usage: toolset-deploy.mjs preview <vault> <update|activate> <actor> <approval-ref> | apply <vault> <approved-plan.json> <actor> <approval-ref> --closed");
- const host=await toolsetDeploymentHost(vault,{assertClosed:flag==="--closed"?()=>{}:undefined});
+ const [cmd,vault,a,b,c,flag,backupFlag,backupPath,...extra]=process.argv.slice(2);
+ if(!vault||!["preview","apply"].includes(cmd))throw Error("Usage: toolset-deploy.mjs preview <vault> <update|activate> <actor> <approval-ref> | apply <vault> <approved-plan.json> <actor> <approval-ref> --closed --backup <verified-checkpoint>");
+ const host=await toolsetDeploymentHost(vault,{assertClosed:flag==="--closed"?()=>{}:undefined,checkpoint:backupPath});
  let result;
  if(cmd==="preview")result=await host.preview(a,b,c);
  else{
-  if(flag!=="--closed")throw Error("Close Obsidian and all external vault writers; explicit --closed required");
+  if(flag!=="--closed"||backupFlag!=="--backup"||!backupPath||extra.length)throw Error("Close all writers; explicit --closed --backup <verified-checkpoint> required");
   const p=path.resolve(a),root=fs.realpathSync(vault),rel=path.relative(root,p);
   if(!rel||(!rel.startsWith(".."+path.sep)&&rel!==".."&&!path.isAbsolute(rel)))throw Error("Approved plan must be outside the vault");
   const st=fs.lstatSync(p);if(!st.isFile()||st.isSymbolicLink()||st.size>16*1024*1024)throw Error("Unsafe approved plan file");
