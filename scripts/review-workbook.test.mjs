@@ -19,13 +19,14 @@ const tables={
  "Missing Information":[["Item ID","Family","Missing / unclear information","Suggested next step"],["M1","family","source unread","retrieve"]]
 };
 const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;");
-function workbook(t,{formula=false,duplicates=false,badHeader=false,contextRows=null,baseRoot=null}={}){
+function workbook(t,{formula=false,duplicates=false,badHeader=false,contextRows=null,baseRoot=null,propertyValue=null}={}){
  const root=baseRoot??fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),"mdse-review-")));if(!baseRoot)t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const entries={"[Content_Types].xml":"<Types/>"},names=Object.keys(tables);
  entries["xl/workbook.xml"]="<workbook><sheets>"+names.map((n,i)=>'<sheet name="'+n+'" r:id="r'+i+'"/>').join("")+"</sheets></workbook>";
  entries["xl/_rels/workbook.xml.rels"]="<Relationships>"+names.map((_,i)=>'<Relationship Id="r'+i+'" Target="worksheets/sheet'+i+'.xml"/>').join("")+"</Relationships>";
  for(const [i,name] of names.entries()){
   let data=tables[name].map(x=>[...x]);if(duplicates&&name==="Source Documents")data.push([...data[1]]);if(badHeader&&name==="Parts")data[0][0]="wrong";
+  if(propertyValue!==null&&name==="Properties"){data[1][3]="Sourcing";data[1][4]=propertyValue;}
   if(contextRows&&["Parts","Properties","BOM Relationships","Validation","Document Associations"].includes(name)){data[0].push("Context Comparison","Context Note UID","Context Note SHA-256");for(const r of data.slice(1))r.push(...(contextRows[r[0]]??["","",""]));}
   entries["xl/worksheets/sheet"+i+".xml"]="<worksheet><sheetData>"+data.map((row,j)=>'<row r="'+(j+1)+'">'+row.map((v,k)=>{
    if(v===null)return "";const cell=String.fromCharCode(65+k)+(j+1);
@@ -149,9 +150,9 @@ test("context-bound workbook separates confirmed matches from proposals and hold
  const root=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),"mdse-context-workbook-")));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const vault=path.join(root,"vault"),output=path.join(root,"task");fs.mkdirSync(vault);fs.mkdirSync(output);fs.mkdirSync(path.join(vault,"Engineering"));fs.writeFileSync(path.join(vault,".vault.yaml"),"name: example\n");
  const uid="20260101000000000"+"reviewer-----",note=path.join(vault,"Engineering","part.md");
- fs.writeFileSync(note,"---\ntype: Object\nuid: "+uid+"\npartNumber: '0001'\nrevision: A\n---\nCurrent manual content\n");
+ fs.writeFileSync(note,"---\ntype: Object\nuid: "+uid+"\npartNumber: '0001'\nrevision: A\nsourcing: OTS\n---\nCurrent manual content\n");
  const request={schema:"mdse-intake-context-request/0.1",vaultRoot:vault,approvedRoots:["Engineering"],partNumbers:["0001"],uids:[]},exported=path.join(output,"export.json"),ex=exportContext(request,exported),n=JSON.parse(fs.readFileSync(exported)).context.notes[0],session={request,exported,returnedSha256:ex.contextSha256};
- const {file}=workbook(t,{baseRoot:output,contextRows:{P1:["already-present",uid,n.noteSha256],P2:["not-found-in-scope","",""],Q1:["differs",uid,n.noteSha256],R1:["not-found-in-scope","",""],V1:["already-present",uid,"bad"]}});
+ const {file}=workbook(t,{baseRoot:output,propertyValue:"designed",contextRows:{P1:["already-present",uid,n.noteSha256],P2:["not-found-in-scope","",""],Q1:["differs",uid,n.noteSha256],R1:["not-found-in-scope","",""],V1:["already-present",uid,"bad"]}});
  await assert.rejects(()=>readReviewWorkbook(file,{...opts,contextSession:{...session,returnedSha256:"bad"}}),/digest/);
  const plan=await readReviewWorkbook(file,{...opts,contextSession:session});
  const p1=plan.rows.find(r=>r.sourceId==="P1"),q1=plan.rows.find(r=>r.sourceId==="Q1"),v1=plan.rows.find(r=>r.sourceId==="V1");
@@ -165,7 +166,12 @@ test("context-bound workbook separates confirmed matches from proposals and hold
  assert.equal(h.contextBinding.contextSha256,ex.contextSha256);
  const map=mappingTemplate(h);map.companyNamespace="DEMO";map.dictionaryVersion="demo";map.taxonomyVersion="demo";
  assert.throws(()=>previewEnhancement(h,map,readLocalVault(vault),at),/requires original/);
+ Object.assign(map.properties[0],{existingUid:uid,fieldKey:"sourcing",valueType:"enum",value:"designed"});
  const preview=previewEnhancement(h,map,readLocalVault(vault),at,session);assert.equal(preview.authorizesVaultWrite,false);
+ assert.equal(preview.enhancementDraft.parts.length,0);assert.equal(preview.existingPropertyUpdates.length,1);
+ assert.equal(preview.existingPropertyUpdates[0].uid,uid);assert.equal(preview.existingPropertyUpdates[0].currentValue,"OTS");assert.equal(preview.existingPropertyUpdates[0].proposedValue,"designed");
+ map.properties[0].fieldKey="uid";assert.equal(previewEnhancement(h,map,readLocalVault(vault),at,session).existingPropertyUpdates.length,0);
+ map.properties[0].fieldKey="sourcing";map.properties[0].existingUid="20260101000000001"+"reviewer-----";assert.equal(previewEnhancement(h,map,readLocalVault(vault),at,session).existingPropertyUpdates.length,0);map.properties[0].existingUid=uid;
  fs.appendFileSync(note,"later manual update\n");
  assert.throws(()=>recordRows(plan,a,draft,at,session),/context changed/);
  assert.throws(()=>collectRows(plan,a,[receipt],session),/context changed/);

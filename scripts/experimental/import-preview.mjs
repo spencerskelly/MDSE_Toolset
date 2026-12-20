@@ -10,6 +10,7 @@ import MDSE from "../../tools/core/src/mdse_core.js";
 import {enhancementIdentity,preflightEnhancement} from "../../tools/importer/src/enhancement_contract.ts";
 import {bomSplitRev,BOM_DASH0_CL1,parseDelimited} from "../../tools/importer/src/bom.ts";
 import {bomClassify,bomCategoryInTable,bomTypeOfCategory,parseCategoryRules,CATEGORY_RULES_PATH,DEFAULT_CATEGORY_RULES} from "../../tools/importer/src/bom_category.ts";
+import {PROPERTY_RULES,propertyValidate,propertyRead,propertyFrontmatterError,propertyCategoryError} from "../../tools/core/src/property_fields.ts";
 import {BOM_TYPES} from "../../tools/importer/src/bom_taxonomy.ts";
 import {scanRevisionUpdate} from "../../tools/importer/src/bom_update.ts";
 const {readXlsx}=createRequire(import.meta.url)("../../tools/importer/src/xlsx_reader.js");
@@ -33,7 +34,7 @@ function bound(handoff){
 }
 export function mappingTemplate(handoff){
  const b=bound(handoff);
- return {schema:"mdse-intake-mapping-request/0.1",handoffSha256:handoff.handoffSha256,companyNamespace:"",dictionaryVersion:"",taxonomyVersion:"",parts:b.proposals.filter(p=>p.row.table==="Parts").map(({row:r})=>({rowId:r.id,canonicalName:"",objectType:"",abstractUid:"",bomType:"",bomCategory:"",controlMethod:""})),properties:b.proposals.filter(p=>p.row.table==="Properties").map(({row:r})=>({rowId:r.id,partRowId:"",fieldKey:"",valueType:"",unit:"",value:null}))};
+ return {schema:"mdse-intake-mapping-request/0.1",handoffSha256:handoff.handoffSha256,companyNamespace:"",dictionaryVersion:"",taxonomyVersion:"",parts:b.proposals.filter(p=>p.row.table==="Parts").map(({row:r})=>({rowId:r.id,canonicalName:"",objectType:"",abstractUid:"",bomType:"",bomCategory:"",controlMethod:""})),properties:b.proposals.filter(p=>p.row.table==="Properties").map(({row:r})=>({rowId:r.id,partRowId:"",existingUid:"",fieldKey:"",valueType:"",unit:"",value:null}))};
 }
 // A private read-only snapshot, no traversal of symlinks and no mutation. An incomplete snapshot blocks previews.
 export function readLocalVault(root){
@@ -83,10 +84,10 @@ export function previewEnhancement(handoff,mapping,vault,at,contextSession=null)
  if(b.contextBinding){check(vault.root,"Context-bound preview requires local vault identity");checkWorkbookContext(contextSession,b.contextBinding,vault.root);}else check(!contextSession,"Legacy handoff has no checked context");
  check(typeof at==="string"&&Number.isFinite(Date.parse(at))&&new Date(at).toISOString()===at,"UTC preview timestamp required");
  check(mapping?.schema==="mdse-intake-mapping-request/0.1"&&mapping.handoffSha256===handoff.handoffSha256&&str(mapping.companyNamespace)&&str(mapping.dictionaryVersion)&&str(mapping.taxonomyVersion),"Explicit namespace, dictionary and taxonomy versions required");
- const ix=inventory(vault,mapping.companyNamespace),pm=indexMapping(mapping.parts,new Set(b.proposals.filter(p=>p.row.table==="Parts").map(p=>p.row.id)),["rowId","canonicalName","objectType","abstractUid","bomType","bomCategory","controlMethod"]),qm=indexMapping(mapping.properties,new Set(b.proposals.filter(p=>p.row.table==="Properties").map(p=>p.row.id)),["rowId","partRowId","fieldKey","valueType","unit","value"]);
+ const ix=inventory(vault,mapping.companyNamespace),pm=indexMapping(mapping.parts,new Set(b.proposals.filter(p=>p.row.table==="Parts").map(p=>p.row.id)),["rowId","canonicalName","objectType","abstractUid","bomType","bomCategory","controlMethod"]),qm=indexMapping(mapping.properties,new Set(b.proposals.filter(p=>p.row.table==="Properties").map(p=>p.row.id)),["rowId","partRowId","existingUid","fieldKey","valueType","unit","value"]);
  const rulesText=vault.files.get(CATEGORY_RULES_PATH),rulesResult=rulesText?parseCategoryRules(rulesText):null;
  const pkg={schemaVersion:localSchema.schemaVersion,dictionaryVersion:mapping.dictionaryVersion,taxonomyVersion:mapping.taxonomyVersion,author:"manual-preview",runId:handoff.handoffSha256,createdAtUtc:at,...Object.fromEntries(localSchema.requiredTables.map(k=>[k,[]]))};
- const outcomes=[],partRows=new Map(),rowBindings=[];
+ const outcomes=[],partRows=new Map(),rowBindings=[],existingPropertyUpdates=[];
  function evidence(p){
   const ev={evidenceId:p.row.id,sourceKind:"external-ai-report",sourceName:"Reviewed workbook row",cellOrRow:String(p.row.row),rawValue:JSON.stringify({values:p.row.values,sourceAssertions:p.sourceAssertions,receiptSha256:p.receiptSha256}),verificationStatus:"reported-only"};
   pkg.evidence.push(ev);return ev.evidenceId; // Never copy an asserted source hash into an observed-byte field.
@@ -116,6 +117,25 @@ export function previewEnhancement(handoff,mapping,vault,at,contextSession=null)
   const r=p.row;
   if(r.table!=="Properties"){outcomes.push({rowId:r.id,table:r.table,route:r.table==="BOM Relationships"?"original-bom-scanner-required":p.route,issues:["not-enhancement-data"],requiresApproval:true});continue;}
   const m=qm.get(r.id),part=partRows.get(m?.partRowId),issues=[];
+  // Direct updates to an existing Object are a separate review route. Never
+  // manufacture a part row merely to satisfy the enhancement schema.
+  if(m?.existingUid){
+   const matches=ix.existing.filter(x=>x.uid===m.existingUid&&x.elementKind==="Object"),target=matches[0];
+   if(m.partRowId||!b.contextBinding||r.contextComparison?.state!=="differs"||r.contextComparison?.noteUid!==m.existingUid||!target||matches.length!==1||ix.uidCounts.get(m.existingUid)!==1||ix.ambiguousPns.has(target?.partNumber)||(r.values.Subject!==target?.partNumber&&r.values.Subject!==target?.uid)||vault.noteHashes.get(target?.path)!==r.contextComparison?.noteSha256)issues.push("exact-context-existing-target-required");
+   const rule=Object.hasOwn(PROPERTY_RULES,m.fieldKey)?PROPERTY_RULES[m.fieldKey]:null;
+   if(!rule||rule.dedicated||rule.scope==="eco"||(rule.scope==="master"&&target?.scope!=="master")||m.unit||!["string","enum","date"].includes(m.valueType)||typeof m.value!=="string"||!m.value||propertyValidate(m.fieldKey,m.value))issues.push("existing-governed-property-mapping-required");
+   if(String(m.value)!==String(r.values.Value))issues.push("value-differs-from-reviewed-source");
+   if([...qm.values()].filter(q=>q.existingUid===m.existingUid&&q.fieldKey===m.fieldKey).length>1)issues.push("duplicate-existing-property-proposal");
+   const content=target?vault.files.get(target.path):null,meta=content?MDSE.parse(content).meta:null;
+   if(!content||propertyFrontmatterError(content,m.fieldKey))issues.push("existing-property-frontmatter-review-required");
+   if(meta&&["objectType","partCategory"].includes(m.fieldKey)&&propertyCategoryError(m.fieldKey==="objectType"?m.value:meta.objectType,m.fieldKey==="partCategory"?m.value:meta.partCategory))issues.push("existing-category-compatibility-review-required");
+   const prior=meta?propertyRead(m.fieldKey,meta[m.fieldKey]):null;
+   if(prior?.state==="legacy")issues.push("existing-legacy-value-review-required");
+   const alreadyCurrent=!issues.length&&prior?.raw===m.value;
+   outcomes.push({rowId:r.id,table:r.table,issues,route:"existing-property-impact-review",alreadyCurrent,requiresApproval:true});
+   if(!issues.length&&!alreadyCurrent)existingPropertyUpdates.push({rowId:r.id,uid:target.uid,path:target.path,partNumber:target.partNumber,cl1:target.cl1,fieldKey:m.fieldKey,currentValue:prior?.raw??null,proposedValue:m.value,baselineNoteSha256:vault.noteHashes.get(target.path),evidence:{row:r,sourceAssertions:p.sourceAssertions,receiptSha256:p.receiptSha256},route:"impact-review",reviewStatus:"proposed",authorizesVaultWrite:false});
+   continue;
+  }
   if(!part||r.values.Subject!==part.partNumber)issues.push("explicit-exact-subject-part-binding-required");
   if(!m||!str(m.fieldKey)||!["string","number","boolean","date","enum"].includes(m.valueType)||m.value===null||m.value===undefined||m.value==="")issues.push("explicit-property-mapping-required");
   // Mapping may normalize unit/type, but cannot silently substitute a different raw value.
@@ -125,7 +145,7 @@ export function previewEnhancement(handoff,mapping,vault,at,contextSession=null)
   pkg.properties.push({companyNamespace:part.companyNamespace,partNumber:part.partNumber,scope:part.scope,cl1:part.cl1,fieldKey:m.fieldKey,value:m.value,valueType:m.valueType,unit:m.unit??"",evidenceId:evidence(p),reviewStatus:"proposed"});rowBindings.push({rowId:r.id,table:"properties",contractRow:pkg.properties.length});
  }
  const preflight=preflightEnhancement(pkg,localSchema,ix.existing);
- return {schema:"mdse-intake-import-preview/0.1",handoffSha256:handoff.handoffSha256,vaultFingerprint:vault.fingerprint,namespaceAssumption:"operator-selected single namespace",vaultIdentityFindings:ix.issues,outcomes,rowBindings,enhancementDraft:pkg,preflight,authorizesVaultWrite:false,authorizesFileAction:false,authorizesRelease:false};
+ return {schema:"mdse-intake-import-preview/0.1",handoffSha256:handoff.handoffSha256,vaultFingerprint:vault.fingerprint,namespaceAssumption:"operator-selected single namespace",vaultIdentityFindings:ix.issues,outcomes,rowBindings,existingPropertyUpdates,enhancementDraft:pkg,preflight,authorizesVaultWrite:false,authorizesFileAction:false,authorizesRelease:false};
 }
 // Only the original, exact byte-matched delimited BOM is passed to the existing revision-aware scanner.
 export async function previewOriginalBom(handoff,sourceId,bytes,vault,authorCode,at,sheetName=null,contextSession=null){

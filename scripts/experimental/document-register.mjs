@@ -32,7 +32,7 @@ function open(location){
  fail(safeRead(path.join(r,"register.json")).schema===schema,"Unknown register schema");
  rootDir(path.join(r,"events"));return r;
 }
-function empty(){return {documents:new Map(),revisions:new Map(),locations:new Map(),observations:new Map(),processing:new Map(),communications:new Map(),dispositions:new Map(),inventory:new Map(),events:new Map()};}
+function empty(){return {documents:new Map(),revisions:new Map(),locations:new Map(),observations:new Map(),processing:new Map(),communications:new Map(),dispositions:new Map(),inventory:new Map(),receiptLinks:new Map(),events:new Map()};}
 function eventApply(s,e){
  fields(e,["id","type","actor","at","data"]);
  fail(id(e.id)&&id(e.actor)&&date(e.at)&&!s.events.has(e.id),"Invalid or duplicate event identity");
@@ -75,6 +75,16 @@ function eventApply(s,e){
   fail(d.stage!=="imported"||o.data.access==="full","Incomplete source cannot be marked imported");
   const history=s.processing.get(d.observationId)??[];
   s.processing.set(d.observationId,[...history,e]);
+ }else if(kind==="receipt-linked"){
+  fields(d,["observationId","sourceIndex","sourceSha256","packageFingerprint","txId","previewSha256","receiptEvidence","coverage","historicalCounts","currentCounts","targets"]);
+  const o=s.observations.get(d.observationId);
+  fail(o?.data.access==="full"&&o.data.sha256===d.sourceSha256&&digest(d.sourceSha256)&&digest(d.packageFingerprint)&&digest(d.previewSha256)&&Number.isInteger(d.sourceIndex)&&d.sourceIndex>=0&&d.sourceIndex<=1&&typeof d.txId==="string"&&/^TX-\d+-[a-f0-9]{16}$/.test(d.txId),"Receipt link needs verified source observation and managed package");
+  fail(["no-structured-row-coverage","partial-row-evidence","limited-witness-coverage","reconstructed-current-evidence"].includes(d.coverage),"Invalid receipt coverage");
+  const evidencePaths=new Set(["_ops/ImportReceipts/"+d.packageFingerprint+".intent.json","_ops/ImportReceipts/"+d.packageFingerprint+".json","_ops/ImportReceipts/"+d.packageFingerprint+".reconciliation.json","_ops/Transactions/"+d.txId+"/receipt.json"]);
+  fail(Array.isArray(d.receiptEvidence)&&d.receiptEvidence.length===evidencePaths.size&&d.receiptEvidence.every(x=>x&&digest(x.sha256)&&evidencePaths.delete(x.path))&&evidencePaths.size===0,"Incomplete native receipt references");
+  const counts=c=>c===null||c&&Object.keys(c).length===5&&["present","missing","differs","held","by-rule"].every(k=>Number.isSafeInteger(c[k])&&c[k]>=0);
+  fail(counts(d.historicalCounts)&&counts(d.currentCounts)&&Array.isArray(d.targets)&&d.targets.length<=25000&&d.targets.every(t=>t&&ref(t.path)&&digest(t.afterHash)&&(t.currentSha256===null||digest(t.currentSha256))&&["before","after","other"].includes(t.currentState)&&[t.currentUid,t.historicalWitnessUid].every(u=>u===null||typeof u==="string"&&/^\d{17}[a-z-]{13}$/.test(u))&&Array.isArray(t.currentWitnessLocations)&&t.currentWitnessLocations.every(w=>w&&ref(w.path)&&typeof w.unambiguousField==="boolean")&&typeof t.identityVerifiedAtPath==="boolean"&&t.identityVerifiedAtPath===(t.currentState==="after"&&t.currentUid!==null)),"Invalid receipt target or coverage record");
+  s.receiptLinks.set(e.id,e);
  }else if(kind==="incoming"||kind==="outgoing"){
   fields(d,["revisionId","observations","stakeholder","eventDate","baseline","evidence","status"]);
   fail(s.revisions.has(d.revisionId)&&Array.isArray(d.observations)&&d.observations.length>0&&new Set(d.observations).size===d.observations.length&&d.observations.every(x=>s.observations.get(x)?.data.revisionId===d.revisionId)&&text(d.stakeholder)&&date(d.eventDate)&&d.eventDate<=e.at&&text(d.evidence),"Documentation event requires applicable artifacts and evidence");
@@ -113,10 +123,10 @@ function replay(r){
  }
  return {s,seq,previous};
 }
-export function appendEvents(location,events){
+export function appendEvents(location,events,expectedHead=undefined){
  const r=open(location),lock=path.join(r,".append-lock");fs.mkdirSync(lock,{mode:0o700});
  try{
-  const {s,seq,previous}=replay(r);fail(Array.isArray(events)&&events.length>0&&events.length<=10000,"Expected 1–10000 events");
+  const {s,seq,previous}=replay(r);fail(expectedHead===undefined||previous===expectedHead,"Register changed; review fresh receipt preview");fail(Array.isArray(events)&&events.length>0&&events.length<=10000,"Expected 1–10000 events");
   const fresh=[];for(const e of events){
    const prior=s.events.get(e?.id);
    if(prior){fail(json(prior)===json(e),"Event ID reused with different content");continue;}
@@ -135,7 +145,8 @@ export function appendEvents(location,events){
 export function inspectRegister(location){
  const r=open(location);fail(!fs.existsSync(path.join(r,".append-lock")),"Register append held");
  const {s,seq,previous}=replay(r);
- const exact=new Map(),observationCounts=new Map(),byContentRevision=new Map();
+ const exact=new Map(),observationCounts=new Map(),byContentRevision=new Map(),receiptByObservation=new Map();
+ for(const e of s.receiptLinks.values()){const ids=receiptByObservation.get(e.data.observationId)??[];ids.push(e.id);receiptByObservation.set(e.data.observationId,ids);}
  for(const o of s.observations.values()){
   observationCounts.set(o.key,(observationCounts.get(o.key)??0)+1);
   if(o.data.sha256&&o.data.revisionId){
@@ -146,7 +157,7 @@ export function inspectRegister(location){
  const locations=[...s.locations.values()].map(o=>{
   const d=o.data;if(d.sha256){const g=exact.get(d.sha256)??[];g.push(o.id);exact.set(d.sha256,g);}
   const processing=s.processing.get(o.id)??[];
-  return {...o,processing:processing.map(x=>({stage:x.data.stage,reference:x.data.reference})),matchingImportedObservations:(d.sha256&&d.revisionId?byContentRevision.get(json([d.sha256,d.revisionId]))??[]:[]).filter(i=>i!==o.id),hasPriorObservation:observationCounts.get(s.observations.get(o.id).key)>1};
+  return {...o,linkedReceiptIds:receiptByObservation.get(o.id)??[],processing:processing.map(x=>({stage:x.data.stage,reference:x.data.reference})),matchingImportedObservations:(d.sha256&&d.revisionId?byContentRevision.get(json([d.sha256,d.revisionId]))??[]:[]).filter(i=>i!==o.id),hasPriorObservation:observationCounts.get(s.observations.get(o.id).key)>1};
  });
  const inventoryLocations=new Map();
  for(const o of s.inventory.values()){
@@ -165,9 +176,10 @@ export function inspectRegister(location){
  });
  return {schema,sequence:seq,head:previous,inventory,inventoryAssertions:[...s.inventory.values()],documents:[...s.documents.values()],revisions:[...s.revisions.values()],locations,
   historicalObservations:[...s.observations.values()],exactDuplicateCandidates:[...exact.values()].filter(x=>x.length>1),
+  receiptLinks:[...s.receiptLinks.values()].map(e=>({...e,currentObservation:s.locations.get(s.observations.get(e.data.observationId).key)?.id===e.data.observationId})),
   incoming:[...s.communications.values()].filter(e=>e.type==="incoming"),outgoing:[...s.communications.values()].filter(e=>e.type==="outgoing"),
   dispositions:[...s.dispositions.values()].map(e=>({...e,stale:[e.data.observationId,e.data.targetObservationId].filter(Boolean).some(i=>{const o=s.observations.get(i);return !o||s.locations.get(o.key)?.id!==i;})})),
-  counts:{inventoryLocations:inventory.length,inventoryAssertions:s.inventory.size,inventoryOnlyLocations:inventory.filter(x=>!x.verifiedObservation).length,documents:s.documents.size,revisions:s.revisions.size,locations:s.locations.size,observations:s.observations.size,importedCurrent:locations.filter(x=>x.processing.some(y=>y.stage==="imported")).length,events:s.events.size}};
+  counts:{inventoryLocations:inventory.length,inventoryAssertions:s.inventory.size,inventoryOnlyLocations:inventory.filter(x=>!x.verifiedObservation).length,documents:s.documents.size,revisions:s.revisions.size,locations:s.locations.size,observations:s.observations.size,receiptLinks:s.receiptLinks.size,importedCurrent:locations.filter(x=>x.processing.some(y=>y.stage==="imported")).length,events:s.events.size}};
 }
 export function manifestObservations(manifest,root,actor,at){
  fail(manifest?.schema==="mdse-intake-ai/0.1"&&id(manifest.batchId)&&id(root)&&id(actor)&&date(at)&&Array.isArray(manifest.files),"Invalid intake manifest");
@@ -193,8 +205,10 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1]
   else if(cmd==="append"&&a.length===1)v=appendEvents(register,read(a[0]));
   else if(cmd==="inspect"&&a.length===0)v=inspectRegister(register);
   else if(cmd==="intake-manifest"&&a.length===4)v=appendEvents(register,manifestObservations(verifyPreparedManifest(a[0]),a[1],a[2],a[3]));
+  else if(cmd==="receipt-preview"&&a.length===3){const {previewManagedReceipt}=await import("./managed-receipt.mjs");v=await previewManagedReceipt(register,a[0],a[1],a[2]);}
+  else if(cmd==="receipt-link"&&a.length===6){const {recordManagedReceipt}=await import("./managed-receipt.mjs");v=await recordManagedReceipt(register,...a);}
   else if(cmd==="event-id"&&!register)v=randomUUID();
-  else throw Error("Usage: init REGISTER | append REGISTER EVENTS.json | inspect REGISTER | intake-manifest REGISTER MANIFEST ROOT ACTOR ISO-DATE | event-id");
+  else throw Error("Usage: init REGISTER | append REGISTER EVENTS.json | inspect REGISTER | intake-manifest REGISTER MANIFEST ROOT ACTOR ISO-DATE | receipt-preview REGISTER VAULT FINGERPRINT UTC | receipt-link REGISTER VAULT FINGERPRINT UTC OBSERVATION ACTOR PREVIEW-DIGEST | event-id");
   if(v!==undefined)console.log(json(v));
  }catch(e){console.error(e.message);process.exitCode=1;}
 }
