@@ -13,7 +13,7 @@ concurrency:
 jobs:
   current-provider:
     name: Current-source synthetic Node-API and Core integration
-    if: github.repository == 'spencerskelly/MDSE_Toolset'
+    if: github.repository == 'spencerskelly/MDSE_Toolset' && !startsWith(github.ref, 'refs/heads/investigation/windows-provider/actual-root-')
     runs-on: windows-2022
     timeout-minutes: 30
     outputs:
@@ -54,3 +54,19 @@ jobs:
           MDSE_EXPECTED_SHA256: ${{ needs.current-provider.outputs.binary_sha256 }}
         shell: pwsh
         run: ./scripts/experimental/windows-electron-addon.test.ps1
+
+  existing-root:
+    name: Existing-root native candidate with actual Core targets
+    if: github.repository == 'spencerskelly/MDSE_Toolset' && startsWith(github.ref, 'refs/heads/investigation/windows-provider/actual-root-')
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Build and exercise existing-root candidate without distribution
+        shell: pwsh
+        run: ./scripts/experimental/windows-actual-root/build-test.ps1
