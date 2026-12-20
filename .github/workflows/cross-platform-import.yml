@@ -1,0 +1,136 @@
+name: Native Windows and macOS importer regression
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  importer-os:
+    name: Native ${{ matrix.os }} importer and Workbench tests
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - name: Win32 directory and write-through capability (synthetic only, not qualification)
+        if: matrix.os == 'windows-2025'
+        shell: pwsh
+        run: ./scripts/experimental/windows-durability-probe.ps1
+      - name: Synthetic native directory identity and flush provider
+        if: matrix.os == 'windows-2025'
+        shell: pwsh
+        run: ./scripts/experimental/windows-directory-provider.test.ps1
+      - name: Synthetic Windows provider process termination matrix
+        if: matrix.os == 'windows-2025'
+        shell: pwsh
+        run: ./scripts/experimental/windows-directory-crash.test.ps1
+      - name: Native-provisioned Core recovery evidence inspection (synthetic only)
+        if: matrix.os == 'windows-2025'
+        shell: pwsh
+        run: ./scripts/experimental/windows-evidence.test.ps1
+      - name: Reviewed application mutation route anchors
+        run: node scripts/check-application-write-paths.mjs
+      - name: Controlled recovery execution host (synthetic only)
+        run: node --no-warnings --test scripts/experimental/controlled-recovery-host.test.mjs
+      - name: Read-only recovery contract regression
+        run: node --test scripts/experimental/recovery-ledger.test.mjs
+      - name: Persistent native journal prototype (synthetic only)
+        run: node --experimental-sqlite --test scripts/experimental/native-journal.test.mjs
+      - name: Persistent journal filesystem crash regression (synthetic only)
+        run: node --experimental-sqlite --test scripts/experimental/filesystem-transaction.test.mjs
+      - name: Staged replacement crash regression (synthetic only)
+        run: node --experimental-sqlite --test scripts/experimental/staged-replacement.test.mjs
+      - name: Independent journal lineage regression (synthetic only)
+        run: node --experimental-sqlite --test scripts/experimental/lineage-witness.test.mjs
+      - name: External change classification regression (synthetic only)
+        run: node --no-warnings --test scripts/experimental/external-change-review.test.mjs
+      - name: Persistent reconciliation regression (synthetic only)
+        run: node --experimental-sqlite --test scripts/experimental/reconciliation.test.mjs
+      - name: Initial baseline enrollment regression (synthetic only)
+        run: node --experimental-sqlite --test scripts/experimental/baseline-enrollment.test.mjs
+      - name: Streaming inventory regression (synthetic only)
+        run: node --test scripts/experimental/vault-inventory.test.mjs
+      - name: Immutable content store regression (synthetic only)
+        run: node --experimental-sqlite --test scripts/experimental/content-store.test.mjs
+      - name: Content-bound lineage regression (synthetic only)
+        run: node --experimental-sqlite --test scripts/experimental/content-lineage.test.mjs
+      - name: Consolidated integrity service regression (synthetic only)
+        run: node --experimental-sqlite --test scripts/experimental/integrity-service.test.mjs
+      - name: Integrated filesystem termination regression (synthetic only)
+        run: node --experimental-sqlite --test scripts/experimental/integrity-filesystem.test.mjs
+      - name: Synthetic native journal process-crash experiment (not a write qualification)
+        run: node --experimental-sqlite scripts/durable-journal-probe.mjs
+      - name: Test importer and Workbench on host filesystem
+        run: node scripts/cross-platform-tests.mjs
+      - name: Rebuild both bundled products
+        run: npm run build
+      - name: Confirm deterministic paired build
+        run: |
+          npm run check:importer
+          npm run check:workbench
+
+  windows-addon-spike:
+    name: Windows Node-API addon build and load (frozen 0.20.65 synthetic baseline)
+    # The npm-bundled node-gyp 11.5.0 does not recognize VS 18.x.
+    # Keep this experiment on VS 17.x; production regression stays on 2025.
+    runs-on: windows-2022
+    timeout-minutes: 12
+    outputs:
+      binary_sha256: ${{ steps.build.outputs.binary_sha256 }}
+    steps:
+      # Historical provider experiment uses exact last qualified source; not current app qualification.
+      - uses: actions/checkout@v5
+        with:
+          repository: spencerskelly/MDSE_v2
+          ref: a40eb116c43e929927313b398d5424e9714d710f
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.5'
+      - name: Build and load synthetic-only addon
+        id: build
+        shell: pwsh
+        run: ./scripts/experimental/windows-node-api.test.ps1
+      - name: Transfer exact verified Core candidate (review only, not a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: mdse-core-candidate-exact
+          path: ${{ runner.temp }}/mdse-core-candidate-exact/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Transfer tested binary within this CI run (not a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: mdse-synthetic-addon-win-x64
+          path: ${{ runner.temp }}/mdse-addon-test-artifact/mdse_directory_spike.node
+          if-no-files-found: error
+          retention-days: 1
+
+  windows-addon-electron:
+    name: Windows Node-API same-binary Electron load (frozen synthetic baseline)
+    needs: windows-addon-spike
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          repository: spencerskelly/MDSE_v2
+          ref: a40eb116c43e929927313b398d5424e9714d710f
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: mdse-synthetic-addon-win-x64
+          path: ${{ runner.temp }}/mdse-addon-electron-artifact
+      - name: Load exact Node-tested addon in Electron main process
+        env:
+          MDSE_EXPECTED_SHA256: ${{ needs.windows-addon-spike.outputs.binary_sha256 }}
+        shell: pwsh
+        run: ./scripts/experimental/windows-electron-addon.test.ps1

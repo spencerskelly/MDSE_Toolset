@@ -1,0 +1,43 @@
+name: Enforce MDSE component version increments
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  version-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Verify metadata and monotonic semantic versions
+        run: npm run check:versions
+      - name: Run version-policy regression fixtures
+        run: npm run test:versions
+      - name: Compare changed shipped code to its visible version
+        env:
+          MDSE_PREVIOUS_SHA: ${{ github.event.before }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=origin/main
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            if [[ "$MDSE_PREVIOUS_SHA" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$MDSE_PREVIOUS_SHA" =~ ^0+$ ]]; then
+              base="$MDSE_PREVIOUS_SHA"
+            else
+              base=HEAD^
+            fi
+          fi
+          git rev-parse --verify "$base^{commit}"
+          if ! git cat-file -e "$base:package.json" 2>/dev/null; then
+            test -f migration/source-inventory.json
+            base=7428563311d4078d33fb79f0e8aabe0e2faac7da
+          fi
+          git merge-base --is-ancestor "$base" HEAD
+          node scripts/check-versions.mjs --base "$base"

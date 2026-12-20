@@ -1,0 +1,203 @@
+{
+  "schema": "mdse-windows-durability-inventory/1",
+  "status": "personal-settings-readback-unqualified",
+  "sourceCommit": "93bf17197de57398b946e9c9ba1b9828c2683e38",
+  "completeRouteAudit": false,
+  "authorizesWrite": false,
+  "scope": "Selected source routes reviewed; 24 route groups. Managed writes remain fail-closed without directory durability capability. Local desktop DB staged replacement and file flush are not directory or power-loss qualification; managed shard writes verify target persistence; personal settings serialized/readback only; cache and external writers remain separate.",
+  "routes": [
+    {
+      "id": "WD-01",
+      "source": "tools/core/src/workspace_coordination.ts",
+      "anchor": "export function assertDirectoryDurability",
+      "operation": "Shared synchronous directory capability and flush",
+      "state": "explicit-port-unbound",
+      "action": "Optional explicit host-owned port implemented; default native Node flush retained; trusted desktop binding remains unqualified."
+    },
+    {
+      "id": "WD-02",
+      "source": "tools/core/src/transaction_evidence.ts",
+      "anchor": "const syncDir=(p:string)=>assertDirectoryDurability(fs,p,provider)",
+      "operation": "Prepared, review, terminal and binary evidence parent creation and flush",
+      "state": "explicit-port-unbound",
+      "action": "Shared evidence store accepts root-bound port, registration and native flush; no production callers supply it."
+    },
+    {
+      "id": "WD-03",
+      "source": "scripts/workspace-enrollment.mjs",
+      "anchor": "function prepareDurability()",
+      "operation": "Enrollment preflight, journal and marker publication",
+      "state": "desktop-host-injected-unqualified",
+      "action": "Explicit vault host; preflight, bound lease, registered journal, exact target and both rename parents verified; no automatic activation."
+    },
+    {
+      "id": "WD-04",
+      "source": "scripts/toolset-deploy.mjs",
+      "anchor": "async function apply(approved,actor,approvalRef)",
+      "operation": "Offline deployment journal and controlled file write",
+      "state": "desktop-host-injected-unqualified",
+      "action": "Explicit vault host; checked operator exclusion, registered parents, exact before/after target persistence, existing verified payload and retained intent. Existing replacement is in-place; not power-loss atomic."
+    },
+    {
+      "id": "WD-05",
+      "source": "scripts/isolated-stage-host.mjs",
+      "anchor": "const syncDir=p=>",
+      "operation": "Private Git stage journal and index evidence",
+      "state": "desktop-host-injected-unqualified",
+      "action": "Bound normal .git route retains candidate source in schema-2 durable intent; Git explicit fsync for new objects, exact immutable-object readback, ancestor and index flush; existing object historical persistence not independently proven. Missing object holds; no auto repair or publication."
+    },
+    {
+      "id": "WD-06",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "const journalPath=async(p:string)",
+      "operation": "Local Git sync-journal resolution and archive records",
+      "state": "shared-boundary-unbound",
+      "action": "Shared root-bound desktopEvidenceWriter checks aliases and directory identity, exclusive file creation, exact byte readback, file and parent flush. Existing route-specific scope and recovery guards retained; native binding remains unqualified."
+    },
+    {
+      "id": "WD-07",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async createImportEvidence(path:string,value:any)",
+      "operation": "Import intent and reconciliation evidence",
+      "state": "shared-boundary-unbound",
+      "action": "Shared root-bound desktopEvidenceWriter checks aliases and directory identity, exclusive file creation, exact byte readback, file and parent flush. Existing route-specific scope and recovery guards retained; native binding remains unqualified."
+    },
+    {
+      "id": "WD-08",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "managedDocumentService(reviewOnly=false)",
+      "operation": "Managed document/binary operations and journal records",
+      "state": "shared-boundary-unbound",
+      "action": "Shared root-bound desktopEvidenceWriter checks aliases and directory identity, exclusive file creation, exact byte readback, file and parent flush. Existing route-specific scope and recovery guards retained; native binding remains unqualified."
+    },
+    {
+      "id": "WD-09",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "WB.assertApplicationWriteReady",
+      "operation": "Shared desktop engineering mutation gate",
+      "state": "shared-boundary",
+      "action": "Retain coordination and pending evidence check; managed runNoteTransaction additionally verifies on-disk pre/postimages, file and directory flush and final target persistence before receipt. Native/actual desktop qualification pending."
+    },
+    {
+      "id": "WD-10",
+      "source": "tools/testbench/src/plugin.ts",
+      "anchor": "TB.assertApplicationWriteReady",
+      "operation": "Testbench governed writes and local-draft coordination",
+      "state": "shared-boundary",
+      "action": "Managed report text transaction uses same independent target check; binary evidence and local drafts remain separate. Native/actual desktop qualification pending."
+    },
+    {
+      "id": "WD-11",
+      "source": "tools/core/src/workspace_coordination.ts",
+      "anchor": "const store:WorkspaceLeaseStore=",
+      "operation": "Cooperative lease create and release",
+      "state": "explicit-port-unbound",
+      "action": "Bound lease creates durable release intent; all callers hold on retained guard. Unbound legacy lease remains unchanged except guard recognition; production binding and power-loss qualification pending."
+    },
+    {
+      "id": "WD-12",
+      "source": "tools/importer/src/workspace_guard.ts",
+      "anchor": "export async function browserWorkspaceWritable",
+      "operation": "Browser managed-workspace refusal",
+      "state": "unchanged-hold",
+      "action": "Browser cannot supply native provider or exclusive coordination. Keep preview/export only for managed vaults."
+    },
+    {
+      "id": "WD-13",
+      "source": "scripts/experimental/controlled-recovery-host.mjs",
+      "anchor": "assertDirectoryDurability(fs,root)",
+      "operation": "Synthetic controlled recovery host",
+      "state": "experimental",
+      "action": "Use bounded fixture for provider verification; never enable production recovery solely from experiment."
+    },
+    {
+      "id": "WD-14",
+      "source": "tools/core/src/workspace_coordination.ts",
+      "anchor": "export function desktopEvidenceWriter",
+      "operation": "Shared desktop evidence directory and exclusive file write",
+      "state": "explicit-port-unbound",
+      "action": "Root/ancestor identity, exact path, creation/registration and flush, exact readback; no provider loading or authorization. Actual native and desktop qualification pending."
+    },
+    {
+      "id": "WD-15",
+      "source": "tools/core/src/workspace_coordination.ts",
+      "anchor": "function verifyTarget(",
+      "operation": "Managed text target pre/postimage and final persistence verification",
+      "state": "shared-boundary-unbound",
+      "action": "Check exact UTF-8 bytes, regular single-link file identity, flush file and ancestor directories, verify absent targets, refuse aliases and changed ancestors. No activation or power-loss qualification."
+    },
+    {
+      "id": "WD-16",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "redlineFileHost(basePath:string",
+      "operation": "Redline working copy and export intent",
+      "state": "shared-boundary-unbound",
+      "action": "Root-bound exclusive creation, binary identity/readback and file/ancestor directory flush; no deletion, no native binding."
+    },
+    {
+      "id": "WD-17",
+      "source": "tools/workbench/src/redlines.ts",
+      "anchor": "export async function applyRedlineExport",
+      "operation": "External redline destination persistence and retry",
+      "state": "shared-boundary-unbound",
+      "action": "Separate root-bound host; verify existing/new destination before note linkage; local continuity hash required on retry. Hold legacy or changed root. Actual storage/desktop qualification pending."
+    },
+    {
+      "id": "WD-18",
+      "source": "tools/testbench/src/plugin.ts",
+      "anchor": "async writeEvidenceUnlocked",
+      "operation": "Managed Testbench binary capture and retained receipt",
+      "state": "shared-boundary-unbound",
+      "action": "Exclusive root-bound file creation; verify absence and exact bytes/file/ancestor flush after creation and before completion receipt. Legacy readback behavior remains; actual desktop qualification pending."
+    },
+    {
+      "id": "WD-19",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async openFlowGuide(",
+      "operation": "Managed generated flow guides (Workbench and Testbench)",
+      "state": "shared-boundary-unbound",
+      "action": "Both managed guide writers use existing retained text transaction, compare baseline and verify target persistence. Exact generated frontmatter ownership required. Legacy behavior remains; actual desktop qualification pending."
+    },
+    {
+      "id": "WD-20",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async editTarget(",
+      "operation": "Managed saved canvas creation and edits",
+      "state": "shared-boundary-unbound",
+      "action": "Use retained text transaction with independent persistence checks and exclude canvas from Markdown cache. Reviewed terminal evidence accepts saved canvas; Obsidian autosave remains external."
+    },
+    {
+      "id": "WD-21",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async assertScratchCanvas(",
+      "operation": "Temporary canvas creation and edits",
+      "state": "local-only-unqualified",
+      "action": "Session-specific names and owned-path checks, Git ignore/untracked check and safe existing scratch directory for coordinated workspaces. No auto deletion or journal authority; no power-loss guarantee."
+    },
+    {
+      "id": "WD-22",
+      "source": "tools/core/src/local_db_snapshots.ts",
+      "anchor": "export function localDbDesktopHost(",
+      "operation": "Local desktop Workbench and Testbench database checkpoint and primary replacement",
+      "state": "local-only-unqualified",
+      "action": "Bounded root/ancestor identity and alias checks; exclusive checkpoint creation, file flush, preverified same-directory staging and baseline compare before rename. Preserve uncertain staging, no auto restore. Legacy personal/browser adapters unchanged; native directory and actual desktop qualification pending."
+    },
+    {
+      "id": "WD-23",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async publishReviewObservation(",
+      "operation": "Managed review-observation shard append",
+      "state": "shared-boundary-unbound",
+      "action": "Retain complete images; verify actual baseline; exclusive create or ignored/untracked sibling staging and verified rename; verify target and absence of staging before receipt. Legacy unchanged; actual desktop qualification pending."
+    },
+    {
+      "id": "WD-24",
+      "source": "tools/core/src/personal_settings.ts",
+      "anchor": "export async function personalSettingsSession(",
+      "operation": "Workbench and Testbench personal settings",
+      "state": "local-readback-only",
+      "action": "Serialize, snapshot, compare baseline, verify identity and readback; hold uncertain session. Existing storage format and host preserved; no atomic replacement or native durability claim."
+    }
+  ],
+  "integrationBase": "7d7d9b816709087e7558453a592bdab9775ea7b2"
+}

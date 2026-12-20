@@ -1,0 +1,317 @@
+{
+  "status": "REVIEW_ONLY",
+  "familyCount": 30,
+  "families": [
+    {
+      "family": "Generalization",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "SPEC-PART",
+        "SPEC-ATTRIBUTE",
+        "SPEC-ITEM",
+        "SPEC-PORT",
+        "SPEC-CONNECTION",
+        "SPEC-INTERFACE",
+        "SPEC-ALLOCATION",
+        "SPEC-FLOW",
+        "SPEC-OCCURRENCE",
+        "SPEC-ACTION",
+        "SPEC-STATE",
+        "SPEC-CONSTRAINT",
+        "SPEC-REQUIREMENT",
+        "SPEC-CONCERN",
+        "SPEC-CALC",
+        "SPEC-CASE",
+        "SPEC-ANALYSIS",
+        "SPEC-VERIFICATION",
+        "SPEC-USE-CASE",
+        "SPEC-VIEW",
+        "SPEC-VIEWPOINT",
+        "SPEC-RENDERING",
+        "SPEC-METADATA"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Abstraction:allocate",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "ALLOC-DEF",
+        "ALLOC"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Aggregation",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "OWN-PART",
+        "REF-PART",
+        "OWN-ACTION",
+        "OWN-STATE",
+        "OWN-REQ",
+        "OWN-PORT",
+        "PERFORM",
+        "EXHIBIT"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Dependency:satisfy",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "SATISFY",
+        "SATISFY-NESTED"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Realisation",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "ALLOC",
+        "PERFORM",
+        "EXHIBIT",
+        "SATISFY"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Dependency:refine",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "REFINE"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Dependency",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "DEPENDENCY"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Dependency:trace",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "DEPENDENCY"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Association",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "CONNECTION-DEF",
+        "CONNECTION",
+        "INTERFACE",
+        "ACTOR"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "UseCase:extend",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "EXTEND-REVIEW"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "ControlFlow",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "SUCCESSION",
+        "SUCCESSION-FLOW"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Dependency:deriveReqt",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "DERIVE"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "NoteLink",
+      "existingDisposition": "reference_only",
+      "candidateRuleIds": [],
+      "status": "preserve-source-only-pending-review",
+      "autoConvert": false
+    },
+    {
+      "family": "UseCase:include",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "INCLUDE"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Sequence",
+      "existingDisposition": "reference_only",
+      "candidateRuleIds": [
+        "MESSAGE"
+      ],
+      "status": "preserve-source-only-pending-review",
+      "autoConvert": false
+    },
+    {
+      "family": "StateFlow",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "TRANSITION"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Nesting",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "OWN-ACTION",
+        "OWN-STATE",
+        "OWN-REQ",
+        "OWN-PORT"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Usage",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "REF-PART",
+        "DEPENDENCY"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Dependency:verify",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "VERIFY"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Dependency:RecoveryRequirement",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "DERIVE"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Connector",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "CONNECTION-DEF",
+        "CONNECTION",
+        "INTERFACE"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Abstraction:Derive",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "DERIVE"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Abstraction:trace",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "DEPENDENCY"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Usage:Responsibility",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "ALLOC"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Abstraction:Refine",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "REFINE"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Realisation:deriveReqt",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "DERIVE"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Connector:BindingConnector",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "BIND"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "InformationFlow:itemFlow",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "FLOW",
+        "SUCCESSION-FLOW"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Dependency:ASILDecompose",
+      "existingDisposition": "conditional_review",
+      "candidateRuleIds": [],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    },
+    {
+      "family": "Realisation:refine",
+      "existingDisposition": "conditional_native_candidate",
+      "candidateRuleIds": [
+        "REFINE"
+      ],
+      "status": "pending-evidence-and-parser-review",
+      "autoConvert": false
+    }
+  ]
+}

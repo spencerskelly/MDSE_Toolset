@@ -1,0 +1,785 @@
+{
+  "schema": 1,
+  "reviewedCommit": "bbad1811bbf740dbb1b1b1ea756d4a1e44f66626",
+  "scope": "Selected source-reviewed mutation boundaries, not exhaustive and not runtime proof or authorization",
+  "routes": [
+    {
+      "id": "TX-01",
+      "component": "Core",
+      "source": "tools/core/src/transaction.ts",
+      "anchor": "export async function txExecute",
+      "disposition": "reuse",
+      "domain": "engineering",
+      "observed": "Desktop notes, binary create and shard append use hold; browser import and mobile note retain compensation.",
+      "target": "Retain plan/adapter interface; make recovery disposition explicit; no rollback on uncertain outcome",
+      "status": "integrated",
+      "gaps": [
+        "IG-01",
+        "IG-03",
+        "IG-04"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "TX-02",
+      "component": "Core",
+      "source": "tools/core/src/workspace_coordination.ts",
+      "anchor": "async function run<T>",
+      "disposition": "reuse",
+      "domain": "control",
+      "observed": "Cooperative lease, managed directory preflight; absent marker/lease still permits legacy.",
+      "target": "Retain coordination during transition; independently bind mandatory enrollment and disallow silent downgrade",
+      "status": "partial",
+      "gaps": [
+        "IG-02",
+        "IG-03"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "WB-01",
+      "component": "Workbench",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async runNoteTransaction(",
+      "disposition": "migrate-first",
+      "domain": "engineering",
+      "observed": "Desktop hold-on-failure, retained intent and receipt, explicit undo, outer journal gate. Obsidian target readback is not durable publication.",
+      "target": "Adapt common note transaction boundary; preserve preview, numbering, index reread, explicit undo",
+      "status": "integrated",
+      "gaps": [
+        "IG-01",
+        "IG-02",
+        "IG-03"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "WB-02",
+      "component": "Workbench",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async publishReviewObservation(",
+      "disposition": "migrate",
+      "domain": "engineering",
+      "observed": "Per-user/type append retains verified before/after shard images; desktop outer gate; no atomic replacement or authenticated owner.",
+      "target": "Retain per-user database ownership and append semantics; retain complete binary pre/postimages",
+      "status": "integrated",
+      "gaps": [
+        "IG-01",
+        "IG-03",
+        "IG-06",
+        "IG-07",
+        "IG-10"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "WB-03",
+      "component": "Workbench",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async decideImportPackage(",
+      "disposition": "migrate",
+      "domain": "engineering",
+      "observed": "Package review, outer gate, separate intent/note/binary/reconciliation; recovery can record fresh reconciliation only.",
+      "target": "Link existing package approval, source fingerprint and attachments to one managed operation; no second approval",
+      "status": "partial",
+      "gaps": [
+        "IG-01",
+        "IG-04",
+        "IG-11"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "WB-04",
+      "component": "Workbench",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async confirmManagedDocument(",
+      "disposition": "migrate",
+      "domain": "engineering",
+      "observed": "Managed binary retention and association recheck; separate parent document and note operations.",
+      "target": "Coordinate document bytes and note link in one scoped plan; preserve content identity and existing evidence",
+      "status": "partial",
+      "gaps": [
+        "IG-01",
+        "IG-04",
+        "IG-07",
+        "IG-11"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "WB-05",
+      "component": "Workbench",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async saveFlowDb()",
+      "disposition": "separate",
+      "domain": "local-draft",
+      "observed": "Protected open and content-addressed checkpoints; read-only kept-record export; drafts and indexes still combined.",
+      "target": "Separate recoverable drafts from disposable index; never silently discard draft bytes",
+      "status": "partial",
+      "gaps": [
+        "IG-05",
+        "IG-07"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "WB-06",
+      "component": "Workbench",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async openFlowGuide(",
+      "disposition": "separate",
+      "domain": "generated",
+      "observed": "Guide write under coordinated gate with stale text check; not retained transaction.",
+      "target": "Keep generated guide scope separate; prevent overwrite of user-modified content",
+      "status": "gated-direct",
+      "gaps": [
+        "IG-04"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "WB-07",
+      "component": "Workbench",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async function writePreview(",
+      "disposition": "separate",
+      "domain": "scratch",
+      "observed": "Scratch preview create/cleanup outside transaction; intended ignored root, no independently enforced scratch invariant.",
+      "target": "Explicit local-only scratch root; never publish or treat scratch as governed",
+      "status": "local-only",
+      "gaps": [
+        "IG-04",
+        "IG-06"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "WB-08",
+      "component": "Workbench",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async function savePreview(",
+      "disposition": "migrate",
+      "domain": "engineering",
+      "observed": "Saved Canvas folder/create under shared gate; no retained plan/receipt.",
+      "target": "Determine governed saved Canvas scope; plan folder creation and saved file together",
+      "status": "gated-direct",
+      "gaps": [
+        "IG-04"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "WB-09",
+      "component": "Workbench",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async editTarget(",
+      "disposition": "migrate",
+      "domain": "engineering",
+      "observed": "Canvas view save/process under shared gate; live Canvas editor remains an independent writer.",
+      "target": "Separate saved Canvas from scratch; route governed changes through service",
+      "status": "gated-direct",
+      "gaps": [
+        "IG-02",
+        "IG-04"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "WB-10",
+      "component": "Workbench",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async stopDiscoveryOnCanvas(",
+      "disposition": "review",
+      "domain": "scratch",
+      "observed": "Fallback discovery cleanup now coordinated; scratch vs governed boundary requires qualification.",
+      "target": "Verify scratch-only invariant; otherwise route through saved Canvas transaction",
+      "status": "gated-direct",
+      "gaps": [
+        "IG-04"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "WB-11",
+      "component": "Workbench",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async recordTransactionReview(",
+      "disposition": "migrate",
+      "domain": "control",
+      "observed": "Records recovery observation, not terminal disposition; does not clear transaction hold.",
+      "target": "Keep evidence UI; link to shared reconciliation/recovery records",
+      "status": "review-only",
+      "gaps": [
+        "IG-01",
+        "IG-08"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "TB-01",
+      "component": "Testbench",
+      "source": "tools/testbench/src/plugin.ts",
+      "anchor": "async applyPlanUnlocked(",
+      "disposition": "migrate-first",
+      "domain": "engineering",
+      "observed": "Desktop text transaction hold, common readiness, explicit successor undo; browser synthetic shell tested.",
+      "target": "Use shared transaction contract; persist intent before any report mutation; separate undo as successor transaction",
+      "status": "integrated",
+      "gaps": [
+        "IG-01",
+        "IG-02",
+        "IG-03"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "TB-02",
+      "component": "Testbench",
+      "source": "tools/testbench/src/plugin.ts",
+      "anchor": "async writeEvidenceUnlocked(",
+      "disposition": "migrate",
+      "domain": "engineering",
+      "observed": "Retained binary evidence creation; report association remains separate.",
+      "target": "Bind evidence files and report references to shared operation",
+      "status": "partial",
+      "gaps": [
+        "IG-01",
+        "IG-04",
+        "IG-07"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "TB-03",
+      "component": "Testbench",
+      "source": "tools/testbench/src/plugin.ts",
+      "anchor": "async saveDb()",
+      "disposition": "separate",
+      "domain": "local-draft",
+      "observed": "Protected open and checkpoints, kept-row export; no reviewed restoration or draft-only store.",
+      "target": "Protect unsaved runs; rebuildable index may remain cache; verify durable save",
+      "status": "partial",
+      "gaps": [
+        "IG-05",
+        "IG-07"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "TB-04",
+      "component": "Testbench",
+      "source": "tools/testbench/src/plugin.ts",
+      "anchor": "coordinateWorkspace(\"test-guide-write\"",
+      "disposition": "separate",
+      "domain": "generated",
+      "observed": "Generated guide write under outer readiness; no common retained transaction.",
+      "target": "Separate generated content from controlled engineering data",
+      "status": "gated-direct",
+      "gaps": [
+        "IG-04"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "IM-01",
+      "component": "Importer",
+      "source": "tools/importer/src/importer.template.html",
+      "anchor": "async function safeImportWrite(",
+      "disposition": "reuse",
+      "domain": "engineering",
+      "observed": "Legacy guarded browser import, preimage archive and compensation; managed write blocked. Deployment preflight only, old import journal not common.",
+      "target": "Keep planning/export; managed Apply through desktop service only",
+      "status": "legacy-only",
+      "gaps": [
+        "IG-01",
+        "IG-04"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "IM-02",
+      "component": "Importer",
+      "source": "tools/importer/src/importer.template.html",
+      "anchor": "bindOperation(\"updApply\",\"click\", async () => {",
+      "disposition": "block-until-migrated",
+      "domain": "control",
+      "observed": "Legacy deployment hold transaction, full pre/postimages, compatibility check and terminal receipt; managed browser apply blocked. In 0.20.65 the same apply handler is registered via bindOperation; its busy lock is not durability or authorization. Anchor-only correction inspected at 83dd24b1f2f74accab2875605e70eda1862db438; full route review pin unchanged.",
+      "target": "Dedicated deployment transaction; reject stale compensation; do not mix plugin updates with engineering baseline",
+      "status": "legacy-only",
+      "gaps": [
+        "IG-01",
+        "IG-04",
+        "IG-09"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "IM-03",
+      "component": "Importer",
+      "source": "tools/importer/src/importer.template.html",
+      "anchor": "async function writeFile(",
+      "disposition": "review",
+      "domain": "control",
+      "observed": "Low-level browser marker/lease guard; no exclusive create or managed host.",
+      "target": "Keep managed direct writes disabled; review all callers and unmanaged/new-vault behavior",
+      "status": "legacy-only",
+      "gaps": [
+        "IG-02",
+        "IG-04"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "IM-04",
+      "component": "Importer",
+      "source": "tools/importer/src/workspace_guard.ts",
+      "anchor": "export async function browserWorkspaceWritable(",
+      "disposition": "reuse",
+      "domain": "control",
+      "observed": "Managed marker/lease block browser direct writes; absence is not proof of enrollment.",
+      "target": "Require explicit managed handoff; distinguish new-vault creation from missing enrollment",
+      "status": "legacy-only",
+      "gaps": [
+        "IG-02",
+        "IG-04"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "GT-01",
+      "component": "Git",
+      "source": "tools/core/src/git_sync_operations.ts",
+      "anchor": "async function apply(approved:GitSyncPreview)",
+      "disposition": "migrate",
+      "domain": "git",
+      "observed": "Mandatory readiness port at apply/intent, separate Git journal; tested in disposable repos, no production host.",
+      "target": "Preserve Git object/ref evidence; coordinate same gate; remote publication is not a local file transaction",
+      "status": "core-only",
+      "gaps": [
+        "IG-02",
+        "IG-10"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "GT-02",
+      "component": "Git",
+      "source": "tools/core/src/controlled_commit.ts",
+      "anchor": "async function apply(approved:CommitPreview)",
+      "disposition": "migrate",
+      "domain": "git",
+      "observed": "Mandatory readiness port for reviewed commit; controlled commit service not enabled in Workbench.",
+      "target": "Bind exact index/tree/ref and separate remote effects",
+      "status": "core-only",
+      "gaps": [
+        "IG-02",
+        "IG-10"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "GT-03",
+      "component": "Git",
+      "source": "tools/core/src/isolated_stage.ts",
+      "anchor": "export async function prepareIsolatedStage(",
+      "disposition": "reuse",
+      "domain": "git",
+      "observed": "Node private index preparation checks common gate under lease; no live index install; private .git journal separate.",
+      "target": "Retain isolated preparation; require verified service boundary before live application",
+      "status": "private-host",
+      "gaps": [
+        "IG-01",
+        "IG-04",
+        "IG-10"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "TX-03",
+      "component": "Core",
+      "source": "tools/core/src/workspace_journal_holds.ts",
+      "anchor": "export async function assertWorkspaceJournalReady",
+      "domain": "control",
+      "disposition": "review",
+      "status": "integrated",
+      "observed": "Five journal families checked at outer coordinated boundaries; full scan, no private-stage/legacy import coverage.",
+      "target": "Consolidate coverage and validate runtime boundaries.",
+      "gaps": [
+        "IG-01",
+        "IG-04",
+        "IG-07",
+        "IG-08"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "WB-12",
+      "component": "Workbench",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async recoverImport(",
+      "domain": "control",
+      "disposition": "review",
+      "status": "review-only",
+      "observed": "Fresh reconciliation recovery only; no automatic source replay.",
+      "target": "Retain verified current-state evidence and link to reviewed disposition.",
+      "gaps": [
+        "IG-01",
+        "IG-11"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "WB-13",
+      "component": "Workbench",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async reviewWorkspaceHolds()",
+      "domain": "control",
+      "disposition": "review",
+      "status": "review-only",
+      "observed": "Read-only notice summary, truncated results.",
+      "target": "Unified actionable status and recovery navigation.",
+      "gaps": [
+        "IG-08"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "TB-05",
+      "component": "Testbench",
+      "source": "tools/testbench/src/plugin.ts",
+      "anchor": "async reviewWorkspaceHolds()",
+      "domain": "control",
+      "disposition": "review",
+      "status": "review-only",
+      "observed": "Read-only notice summary; no terminal authorization.",
+      "target": "Shared status UI with review navigation.",
+      "gaps": [
+        "IG-08"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "IM-05",
+      "component": "Importer",
+      "source": "tools/importer/src/importer.template.html",
+      "anchor": "async function runImportCheck(",
+      "domain": "generated",
+      "disposition": "review",
+      "status": "gated-direct",
+      "observed": "Report write after import; legacy browser low-level guard, no common full intent.",
+      "target": "Separate generated output and govern report write path.",
+      "gaps": [
+        "IG-04"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "GT-04",
+      "component": "Git",
+      "source": "tools/core/src/engineering_resolution.ts",
+      "anchor": "async function confirm(approved:ResolutionPlan",
+      "domain": "git",
+      "disposition": "review",
+      "status": "core-only",
+      "observed": "Archive-only review allowed; live staging requires readiness and CAS capability, disabled in Workbench.",
+      "target": "Maintain reviewed plan and add qualified staging host only after approval.",
+      "gaps": [
+        "IG-01",
+        "IG-10"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "GT-05",
+      "component": "Git",
+      "source": "tools/core/src/operation_recovery.ts",
+      "anchor": "async function resolve(approved:RecoveryPreview",
+      "domain": "control",
+      "disposition": "review",
+      "status": "review-only",
+      "observed": "Specialized Git recovery observation; scope limited to supported verifiable outcomes.",
+      "target": "Integrate disposition and evidence UI without relaxing Git recovery checks.",
+      "gaps": [
+        "IG-01",
+        "IG-10"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "BO-01",
+      "component": "Bootstrap",
+      "source": "tools/bootstrap/src/main.js",
+      "anchor": "async run(manual,readOnly=false)",
+      "domain": "control",
+      "disposition": "review",
+      "status": "legacy-only",
+      "observed": "Full locked-release preflight; legacy governed settings and activation guarded against deployment; managed repair refused.",
+      "target": "Coordinated repair host and persistent intent; common journal reader.",
+      "gaps": [
+        "IG-04",
+        "IG-09"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "BO-02",
+      "component": "Bootstrap",
+      "source": "tools/bootstrap/src/main.js",
+      "anchor": "async ensureAuthor(",
+      "domain": "control",
+      "disposition": "review",
+      "status": "legacy-only",
+      "observed": "Guarded person creation then author field update; no transaction journal or authenticated actor.",
+      "target": "Bind person identity and recovery to coordinated initialization.",
+      "gaps": [
+        "IG-09",
+        "IG-10"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "GT-06",
+      "component": "Git",
+      "source": "scripts/isolated-stage-host.mjs",
+      "anchor": "export function isolatedStageHost(",
+      "domain": "git",
+      "disposition": "review",
+      "status": "private-host",
+      "observed": "Real private index host under cooperative lease; directory durability preflight; .git specialized records.",
+      "target": "Unify pending private-stage evidence, preserve read-only recovery.",
+      "gaps": [
+        "IG-01",
+        "IG-03",
+        "IG-04",
+        "IG-10"
+      ],
+      "acceptance": "pending"
+    },
+    {
+      "id": "WB-19",
+      "component": "Workbench",
+      "source": "tools/workbench/src/plugin.ts",
+      "anchor": "async confirmRedlineCopy(",
+      "domain": "engineering",
+      "disposition": "reuse",
+      "observed": "Standalone only, explicit source hash and revision; retained binary create and guarded note link; no automatic replay. Managed/Git creation refused.",
+      "target": "Qualify desktop workflow and parent recovery before managed enablement",
+      "status": "partial",
+      "gaps": [
+        "IG-01",
+        "IG-03",
+        "IG-04"
+      ],
+      "acceptance": "pending"
+    }
+  ],
+  "priorReviewedCommit": "07681adb2277f461bf3b7e8c7160261353322cd3",
+  "candidate": "0.20.42",
+  "artifactCommit": "8ae998c01e47487b26d4551661e9a7f302848ee3",
+  "qualification": "not-qualified",
+  "gaps": [
+    {
+      "id": "IG-01",
+      "priority": "P0",
+      "area": "Terminal recovery and reconciliation",
+      "next": "Implement explicit reviewed dispositions for held note/binary/shard/document/deployment/Bootstrap/private-stage records; support evidence-preserving recovery of verified before/after or changed state without replay.",
+      "exit": "A held transaction can be resolved without deleting, rewriting or fabricating evidence; ambiguous or stale state remains held; verify successor history and authority in both applications.",
+      "gates": [
+        "AC-001",
+        "AC-008",
+        "AC-010",
+        "AC-014",
+        "AC-016",
+        "AC-025"
+      ],
+      "status": "open",
+      "progress": {
+        "candidate": "0.20.44",
+        "source": "846a86e71a7563193819ca435a1bba3e1925d194",
+        "artifact": "3cf138d912a3dcaaa01fe3b451b57cc12ce35feb",
+        "candidateRun": 47974013033,
+        "summary": "Exact-state terminal contract and read-only eligibility verified in candidate; synthetic controlled execution host added, verification pending. No production authority."
+      }
+    },
+    {
+      "id": "IG-02",
+      "priority": "P0",
+      "area": "Mandatory managed enrollment and writer exclusion",
+      "next": "Integrate an independently bound managed-workspace capability with participating writers, actual host exclusion or safe refusal, and no downgrade on missing local marker.",
+      "exit": "Multi-process test against both desktops, external edit and missing/replaced enrollment; no silent fallback, no stale lease theft.",
+      "gates": [
+        "AC-001",
+        "AC-002",
+        "AC-016",
+        "AC-017"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "IG-03",
+      "priority": "P0",
+      "area": "Windows durable target and journal backend",
+      "next": "Adapt qualified native persistence to supported Obsidian/Electron or separate local service; retain journal ordering, full images, durable target publication and recovery across interruption.",
+      "exit": "Native Windows/macOS actual host fault tests including power-loss assumptions; no suppressed EPERM or readback-only durability claim.",
+      "gates": [
+        "AC-001",
+        "AC-002",
+        "AC-025",
+        "AC-026"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "IG-04",
+      "priority": "P0",
+      "area": "Complete outer-operation and legacy hold coverage",
+      "next": "Unify journal readers and preflight for remaining paths: browser imports/maintenance, Bootstrap, private stage, governed guides/Canvas; parent-child intent binding; prevent direct-write bypass within supported tools.",
+      "exit": "Source-bound route matrix and cross-app runtime tests; malformed/orphan evidence and nested transaction failures block correctly; recovery/scratch remain available.",
+      "gates": [
+        "AC-001",
+        "AC-002",
+        "AC-008",
+        "AC-010",
+        "AC-013",
+        "AC-025"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "IG-05",
+      "priority": "P0",
+      "area": "Local draft persistence and recovery",
+      "next": "Separate kept draft/run content from rebuildable indexes, implement explicit recovery/import with stable identity, preserve schema migration inputs and warn about unsaved states.",
+      "exit": "Interrupt saves and reopen actual hosts; restore selected draft/run without replacing live engineering content; compare versions and reject stale recovery.",
+      "gates": [
+        "AC-001",
+        "AC-013",
+        "AC-020",
+        "AC-025",
+        "AC-026"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "IG-06",
+      "priority": "P0",
+      "area": "Privacy and evidence placement",
+      "next": "Verify ignored/untracked private archives, legacy paths, receipts and package evidence; inspect candidate and historical content under private policy; avoid automatic untracking/deletion.",
+      "exit": "Private denylist, staged history and binary review, explicit disposition of tracked evidence; no company data in public test repository.",
+      "gates": [
+        "AC-014",
+        "AC-024"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "IG-07",
+      "priority": "P1",
+      "area": "Journal scale and retention",
+      "next": "Benchmark actual archive history and binary sizes; distinguish cached discovery from fresh authoritative checks; deduplicate verified retained content, define retention without removing evidence automatically.",
+      "exit": "Measured latency, peak memory and storage on representative private vaults; stale/corrupt archives still block; no unapproved cleanup.",
+      "gates": [
+        "AC-022",
+        "AC-023"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "IG-08",
+      "priority": "P1",
+      "area": "Unified integrity status and review navigation",
+      "next": "Replace truncated notices with an actionable list of journal family, operation ID, affected paths, evidence state and read-only navigation; separate draft and engineering status.",
+      "exit": "Actual Workbench/Testbench desktop usability acceptance; actionable holds, clear capability limits, no bypass.",
+      "gates": [
+        "AC-013",
+        "AC-016",
+        "AC-020"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "IG-09",
+      "priority": "P0",
+      "area": "Managed deployment and Bootstrap activation",
+      "next": "Provide coordinated installation/upgrade/repair host with compatible component pins and recovery; bootstrap verifies complete release and does not bypass holds.",
+      "exit": "Disposable install/update/interruption/approved restore on supported hosts; exact artifacts and configuration; no mixed build claimed ready.",
+      "gates": [
+        "AC-025",
+        "AC-026"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "IG-10",
+      "priority": "P0",
+      "area": "Production Git and approval authority",
+      "next": "Implement actual quiescent host for controlled Git mutations, authenticated actors/approvals and release integration; no external Git bypass assumed.",
+      "exit": "Two-clone private acceptance, exact branch/scope/identity evidence, controlled resolution and release, no automatic protected-branch mutation.",
+      "gates": [
+        "AC-015",
+        "AC-016",
+        "AC-017",
+        "AC-018",
+        "AC-026"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "IG-11",
+      "priority": "P1",
+      "area": "Independent domain and source acceptance",
+      "next": "Run original domain gates for BOM/EA coverage, CL1/CL2 identity, FMEA/properties, document/PDM links and test configuration/verification reuse.",
+      "exit": "Private representative source reconciliation, independent parser, configuration-specific test evidence and all domain acceptance records.",
+      "gates": [
+        "AC-003",
+        "AC-004",
+        "AC-005",
+        "AC-006",
+        "AC-007",
+        "AC-009",
+        "AC-011",
+        "AC-012",
+        "AC-019",
+        "AC-020",
+        "AC-021"
+      ],
+      "status": "open"
+    },
+    {
+      "id": "IG-12",
+      "priority": "P0",
+      "area": "Candidate pin and actual desktop qualification",
+      "next": "Keep historical pin separate; pin exact new artifact bytes only for disposable qualification, execute full acceptance and independent parser and inspect real Obsidian runtime.",
+      "exit": "All impacted gates have source-bound private evidence, no skipped required gate; release remains explicit.",
+      "gates": [
+        "AC-001",
+        "AC-002",
+        "AC-022",
+        "AC-024",
+        "AC-025",
+        "AC-026"
+      ],
+      "status": "open"
+    }
+  ],
+  "evidence": {
+    "candidateRun": 47972019874,
+    "candidateResult": "success",
+    "nativeRun": 47972027260,
+    "macOS": "success",
+    "windowsHost": "failed; native host filesystem test 47972027260",
+    "windowsExperimental": "passed",
+    "integrationRun": 47972027293,
+    "integrationResult": "success",
+    "versionRun": 47972027181,
+    "versionResult": "success",
+    "scaleRun": 47972027208,
+    "scaleResult": "success",
+    "sourceCiRun": 47972027092,
+    "sourceCiResult": "failed stale committed output checks; browser used prior artifacts",
+    "artifactCiResult": "action_required",
+    "independentParser": "not run",
+    "realDesktopAcceptance": "not run"
+  }
+}

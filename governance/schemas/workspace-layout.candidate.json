@@ -1,0 +1,74 @@
+{
+  "schemaVersion": "mdse-workspace/0.1",
+  "workspaceFolders": [
+    "Vault",
+    "Drawings",
+    "Datasheets",
+    "Documents",
+    "Design Files",
+    "Validation",
+    "Regulations",
+    "Source Archive",
+    "Intake",
+    "Sourcing"
+  ],
+  "vaultFolders": {
+    "00 Abstracts": [
+      "01 System",
+      "02 Module",
+      "03 Assembly",
+      "04 Component",
+      "05 Interfaces & Signals",
+      "06 Properties"
+    ],
+    "00 Definitions": [],
+    "01 Use Cases": [
+      "00 Who",
+      "01 What",
+      "03 When",
+      "04 Where"
+    ],
+    "02 Contexts": [
+      "System of Systems",
+      "Geophysical Location"
+    ],
+    "03 Requirements": [
+      "Customer Req",
+      "Eng Req",
+      "Market Req",
+      "Design Guides",
+      "Ops Req"
+    ],
+    "04 Functions": [
+      "General Functions",
+      "Communicate",
+      "Manage Data",
+      "Manage Energy",
+      "Monitor System",
+      "Operate System"
+    ],
+    "05 Designs": [
+      "Electrical Design",
+      "Mechanical Design",
+      "Software Design",
+      "Interface Design",
+      "Thermal Design",
+      "Regulatory Compliance"
+    ],
+    "06 Validation": [
+      "Validation Steps"
+    ],
+    "09 WIP": [],
+    "BOM": [
+      "Parts/Product",
+      "Parts/Assembly",
+      "Parts/Part",
+      "Drawings",
+      "Documents"
+    ],
+    "99_System": [
+      "06_Config"
+    ]
+  },
+  "notes": "Generic fallback only. Private reviewed QEAX profile adds actual second-level names. Abstracts may contain only Object definitions; interface/property legacy subfolders stay empty. No model semantics from folder placement."
+}

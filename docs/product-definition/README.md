@@ -14,3 +14,5 @@ These living documents define intended product behavior, scope and acceptance. O
 | [08_Roadmap](08_Roadmap.md) | Prioritized work |
 
 **Rebaseline seed:** this concise definition is not yet an exhaustive reconciliation of the legacy active rules or a claim of implementation. Preserve existing IDs where possible; new IDs here identify cross-cutting requirements and do not replace existing semantic identifiers. Trace current requirements to tests and reconcile all retained constraints before cutover. Historical evidence is outside the normative hierarchy.
+
+During cutover, `migration/constraint-disposition.json` tracks only where each inherited constraint was consolidated, explicitly superseded by the rebaseline, or remains under review. It is temporary migration evidence, not a new governing register. The original compatibility inventory remains unchanged until complete reconciliation and approval. Mapped requirements are not implementation or qualification claims.

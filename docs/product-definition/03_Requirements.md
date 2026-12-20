@@ -11,10 +11,15 @@ Initial rebaseline requirements; detailed semantic constraints and existing IDs 
 | MDSE-PLM-001 | Part definitions and specified CL1 revision usages shall retain identity; CL2 shall not silently change fit/form/function semantics. | BOM/revision fixtures |
 | MDSE-PLM-002 | Redlines shall preserve original drawings and trace to verified source revision and evidence. | Redline and interrupted export tests |
 | MDSE-VER-001 | Verification shall preserve test evidence and trace applicable test cases to requirements. | Testbench workflow and persistence tests |
-| MDSE-COL-001 | Managed collaboration shall bind actor identity to authorized GitLab account and require independent approval of exact changes. | Two-user negative/positive tests and protected project policy |
+| MDSE-COL-001 | Managed collaboration shall bind actor identity to authorized account on the selected GitHub or GitLab provider and require independent approval of exact changes. | Two-user negative/positive tests and protected project policy |
 | MDSE-OPS-001 | Operational, IT source and qualification deliverables shall identify the same source/version and be independently verifiable. | Package integrity, build provenance and clean-room build |
 | MDSE-OPS-002 | Local private state and external supporting documents shall be separated from controlled shared model content. | Ignore/receipt policy, path tests and restore exercise |
 | MDSE-SEC-001 | No credentials or real engineering records shall be committed to the development repository. | Secret/data scanning and review |
 | MDSE-UX-001 | Routine engineering work should not require users to understand Git internals. | Representative user workflow pilot |
+| MDSE-PLM-003 | Document discovery and managed association shall respect master/revision identity, external source authority, content fingerprints and original-file retention; ambiguous candidates require review. | Document discovery/association fixtures and representative controlled source |
+| MDSE-PLM-004 | Controlled release shall preserve approved change scope and unfinished flow continuity, with traceable release and applicable external system handoff. | Release workflow and ERP handoff acceptance |
+| MDSE-DAT-004 | Property constraints and gate deferrals shall preserve legacy content, reject invalid values and make outstanding review visible. | Property validation and gate workflow tests |
+| MDSE-COL-002 | Shared records shall preserve owner/type identity, detect incompatible or duplicate records and exclude local drafts. | Shared shard and access tests |
+| MDSE-UX-002 | Indexing and engineering queries shall preserve result correctness under realistic data volumes and edits, with performance evaluated on supported desktops. | Synthetic and representative-data benchmarks |
 
 Quality targets for performance, maintainability and interaction capability will be measured against a pinned baseline; do not invent thresholds without a benchmark. Critical integrity and security holds block release.

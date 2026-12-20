@@ -1,0 +1,3965 @@
+{
+  "schema": "mdse-sysml-endpoint-review/0.1",
+  "status": "REVIEW_ONLY",
+  "baseline": "bc6a3fe32aaf8174fd0ad4a1b58bc0f772ee8f61",
+  "standards": {
+    "S": "formal/2026-03-02",
+    "K": "formal/2026-03-01",
+    "T": "formal/2026-03-03"
+  },
+  "defaultCell": "NOT_REVIEWED (not prohibited)",
+  "catalogInventory": [
+    {
+      "id": "part-def",
+      "kind": "definition",
+      "metaclass": "PartDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "part-usage",
+      "kind": "usage",
+      "metaclass": "PartUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "attribute-def",
+      "kind": "definition",
+      "metaclass": "AttributeDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "attribute-usage",
+      "kind": "usage",
+      "metaclass": "AttributeUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "item-def",
+      "kind": "definition",
+      "metaclass": "ItemDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "item-usage",
+      "kind": "usage",
+      "metaclass": "ItemUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "port-def",
+      "kind": "definition",
+      "metaclass": "PortDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "port-usage",
+      "kind": "usage",
+      "metaclass": "PortUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "connection-def",
+      "kind": "definition",
+      "metaclass": "ConnectionDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "connection-usage",
+      "kind": "relationship",
+      "metaclass": "ConnectionUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "interface-def",
+      "kind": "definition",
+      "metaclass": "InterfaceDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "interface-usage",
+      "kind": "relationship",
+      "metaclass": "InterfaceUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "allocation-def",
+      "kind": "definition",
+      "metaclass": "AllocationDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "allocation-usage",
+      "kind": "relationship",
+      "metaclass": "AllocationUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "flow-def",
+      "kind": "definition",
+      "metaclass": "FlowDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "flow-usage",
+      "kind": "relationship",
+      "metaclass": "FlowUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "occurrence-def",
+      "kind": "definition",
+      "metaclass": "OccurrenceDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "occurrence-usage",
+      "kind": "usage",
+      "metaclass": "OccurrenceUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "individual-def",
+      "kind": "definition",
+      "metaclass": "OccurrenceDefinition (isIndividual = true)",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "individual-usage",
+      "kind": "usage",
+      "metaclass": "OccurrenceUsage (isIndividual = true)",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "action-def",
+      "kind": "definition",
+      "metaclass": "ActionDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "action-usage",
+      "kind": "usage",
+      "metaclass": "ActionUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "state-def",
+      "kind": "definition",
+      "metaclass": "StateDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "state-usage",
+      "kind": "usage",
+      "metaclass": "StateUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "constraint-def",
+      "kind": "definition",
+      "metaclass": "ConstraintDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "constraint-usage",
+      "kind": "usage",
+      "metaclass": "ConstraintUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "requirement-def",
+      "kind": "definition",
+      "metaclass": "RequirementDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "requirement-usage",
+      "kind": "usage",
+      "metaclass": "RequirementUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "concern-def",
+      "kind": "definition",
+      "metaclass": "ConcernDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "concern-usage",
+      "kind": "usage",
+      "metaclass": "ConcernUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "calc-def",
+      "kind": "definition",
+      "metaclass": "CalculationDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "calc-usage",
+      "kind": "usage",
+      "metaclass": "CalculationUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "case-def",
+      "kind": "definition",
+      "metaclass": "CaseDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "case-usage",
+      "kind": "usage",
+      "metaclass": "CaseUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "analysis-def",
+      "kind": "definition",
+      "metaclass": "AnalysisCaseDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "analysis-usage",
+      "kind": "usage",
+      "metaclass": "AnalysisCaseUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "verification-def",
+      "kind": "definition",
+      "metaclass": "VerificationCaseDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "verification-usage",
+      "kind": "usage",
+      "metaclass": "VerificationCaseUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "use-case-def",
+      "kind": "definition",
+      "metaclass": "UseCaseDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "use-case-usage",
+      "kind": "usage",
+      "metaclass": "UseCaseUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "view-def",
+      "kind": "definition",
+      "metaclass": "ViewDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "view-usage",
+      "kind": "usage",
+      "metaclass": "ViewUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "viewpoint-def",
+      "kind": "definition",
+      "metaclass": "ViewpointDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "viewpoint-usage",
+      "kind": "usage",
+      "metaclass": "ViewpointUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "rendering-def",
+      "kind": "definition",
+      "metaclass": "RenderingDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "rendering-usage",
+      "kind": "usage",
+      "metaclass": "RenderingUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "metadata-def",
+      "kind": "definition",
+      "metaclass": "MetadataDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "metadata-usage",
+      "kind": "usage",
+      "metaclass": "MetadataUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "enum-def",
+      "kind": "definition",
+      "metaclass": "EnumerationDefinition",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "enum-usage",
+      "kind": "usage",
+      "metaclass": "EnumerationUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "specialization",
+      "kind": "relationship",
+      "metaclass": "Subclassification",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "feature-typing",
+      "kind": "relationship",
+      "metaclass": "FeatureTyping",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "subsetting",
+      "kind": "relationship",
+      "metaclass": "Subsetting",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "redefinition",
+      "kind": "relationship",
+      "metaclass": "Redefinition",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "reference-subsetting",
+      "kind": "relationship",
+      "metaclass": "ReferenceSubsetting",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "cross-subsetting",
+      "kind": "relationship",
+      "metaclass": "CrossSubsetting",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "conjugation",
+      "kind": "relationship",
+      "metaclass": "PortConjugation",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "dependency",
+      "kind": "relationship",
+      "metaclass": "Dependency",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "import-membership",
+      "kind": "relationship",
+      "metaclass": "MembershipImport",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "import-namespace",
+      "kind": "relationship",
+      "metaclass": "NamespaceImport",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "alias",
+      "kind": "relationship",
+      "metaclass": "Membership",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "filter",
+      "kind": "statement",
+      "metaclass": "ElementFilterMembership",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "package",
+      "kind": "structure",
+      "metaclass": "Package",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "library-package",
+      "kind": "structure",
+      "metaclass": "LibraryPackage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "comment",
+      "kind": "annotation",
+      "metaclass": "Comment",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "documentation",
+      "kind": "annotation",
+      "metaclass": "Documentation",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "textual-representation",
+      "kind": "annotation",
+      "metaclass": "TextualRepresentation",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "prefix-metadata",
+      "kind": "annotation",
+      "metaclass": "MetadataUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "metadata-feature",
+      "kind": "annotation",
+      "metaclass": "MetadataUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "visibility",
+      "kind": "structure",
+      "metaclass": "VisibilityKind",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "modifiers",
+      "kind": "structure",
+      "metaclass": "Feature",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "multiplicity",
+      "kind": "structure",
+      "metaclass": "MultiplicityRange",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "value",
+      "kind": "structure",
+      "metaclass": "FeatureValue",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "variation",
+      "kind": "structure",
+      "metaclass": "VariantMembership",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "reference-usage",
+      "kind": "usage",
+      "metaclass": "ReferenceUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "parameter",
+      "kind": "structure",
+      "metaclass": "Feature",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "return",
+      "kind": "structure",
+      "metaclass": "ReturnParameterMembership",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "event-occurrence-usage",
+      "kind": "usage",
+      "metaclass": "EventOccurrenceUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "snapshot-usage",
+      "kind": "usage",
+      "metaclass": "OccurrenceUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "timeslice-usage",
+      "kind": "usage",
+      "metaclass": "OccurrenceUsage",
+      "endpointAxis": true,
+      "status": "candidate-axis"
+    },
+    {
+      "id": "actor-usage",
+      "kind": "usage",
+      "metaclass": "ActorMembership",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "stakeholder-usage",
+      "kind": "usage",
+      "metaclass": "StakeholderMembership",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "subject-usage",
+      "kind": "usage",
+      "metaclass": "SubjectMembership",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "objective-usage",
+      "kind": "usage",
+      "metaclass": "ObjectiveMembership",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "assert-constraint-usage",
+      "kind": "usage",
+      "metaclass": "AssertConstraintUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "require-constraint-usage",
+      "kind": "usage",
+      "metaclass": "RequirementConstraintUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "framed-concern-usage",
+      "kind": "usage",
+      "metaclass": "FramedConcernMembership",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "expose",
+      "kind": "relationship",
+      "metaclass": "Expose",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "render",
+      "kind": "statement",
+      "metaclass": "ViewRenderingMembership",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "perform-action-usage",
+      "kind": "relationship",
+      "metaclass": "PerformActionUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "exhibit-state-usage",
+      "kind": "relationship",
+      "metaclass": "ExhibitStateUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "include-use-case-usage",
+      "kind": "relationship",
+      "metaclass": "IncludeUseCaseUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "satisfy-requirement-usage",
+      "kind": "relationship",
+      "metaclass": "SatisfyRequirementUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "verify-requirement-usage",
+      "kind": "relationship",
+      "metaclass": "RequirementVerificationUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "bind",
+      "kind": "relationship",
+      "metaclass": "BindingConnectorAsUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "succession",
+      "kind": "relationship",
+      "metaclass": "SuccessionAsUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "transition-usage",
+      "kind": "relationship",
+      "metaclass": "TransitionUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "succession-flow-usage",
+      "kind": "relationship",
+      "metaclass": "SuccessionFlowUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "message",
+      "kind": "relationship",
+      "metaclass": "FlowUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "accept-action-usage",
+      "kind": "statement",
+      "metaclass": "AcceptActionUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "send-action-usage",
+      "kind": "statement",
+      "metaclass": "SendActionUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "assign-action-usage",
+      "kind": "statement",
+      "metaclass": "AssignmentActionUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "decision-node",
+      "kind": "statement",
+      "metaclass": "ControlNode",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "if-action-usage",
+      "kind": "statement",
+      "metaclass": "IfActionUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "loop-action-usage",
+      "kind": "statement",
+      "metaclass": "LoopActionUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "terminate-action-usage",
+      "kind": "statement",
+      "metaclass": "TerminateActionUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "state-action",
+      "kind": "statement",
+      "metaclass": "StateSubactionMembership",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "expression",
+      "kind": "structure",
+      "metaclass": "Expression",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "conditional-succession",
+      "kind": "relationship",
+      "metaclass": "SuccessionAsUsage (with a guard)",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "derivation-connection",
+      "kind": "relationship",
+      "metaclass": "ConnectionUsage typed by Derivation (RequirementDerivation library)",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "causation-connection",
+      "kind": "relationship",
+      "metaclass": "ConnectionUsage typed by Causation (CauseAndEffect library)",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "multicausation-connection",
+      "kind": "relationship",
+      "metaclass": "ConnectionUsage typed by Multicausation (CauseAndEffect library)",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "trade-study",
+      "kind": "usage",
+      "metaclass": "AnalysisCaseUsage typed by TradeStudy (TradeStudies library)",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "verdict-kind",
+      "kind": "annotation",
+      "metaclass": "EnumerationDefinition VerdictKind (VerificationCases library)",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "verification-method",
+      "kind": "annotation",
+      "metaclass": "MetadataUsage of VerificationMethod (VerificationCases library)",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "quantity-unit",
+      "kind": "annotation",
+      "metaclass": "AttributeUsage typed by a quantity value (ISQ, SI, Quantities libraries)",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "rationale-metadata",
+      "kind": "annotation",
+      "metaclass": "MetadataUsage of Rationale (ModelingMetadata library)",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "issue-metadata",
+      "kind": "annotation",
+      "metaclass": "MetadataUsage of Issue (ModelingMetadata library)",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "status-info-metadata",
+      "kind": "annotation",
+      "metaclass": "MetadataUsage of StatusInfo (ModelingMetadata library)",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "refinement-metadata",
+      "kind": "relationship",
+      "metaclass": "Dependency annotated with Refinement (ModelingMetadata library)",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "shape-items",
+      "kind": "annotation",
+      "metaclass": "ItemUsage typed by a ShapeItems definition (Geometry library)",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "requirement-decomposition",
+      "kind": "structure",
+      "metaclass": "RequirementUsage (nested) and ReferenceUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    },
+    {
+      "id": "ownership-vs-reference",
+      "kind": "structure",
+      "metaclass": "PartUsage and ReferenceUsage",
+      "endpointAxis": false,
+      "status": "scope-review-pending"
+    }
+  ],
+  "endpointIds": [
+    "action-def",
+    "action-usage",
+    "allocation-def",
+    "allocation-usage",
+    "analysis-def",
+    "analysis-usage",
+    "attribute-def",
+    "attribute-usage",
+    "calc-def",
+    "calc-usage",
+    "case-def",
+    "case-usage",
+    "concern-def",
+    "concern-usage",
+    "connection-def",
+    "connection-usage",
+    "constraint-def",
+    "constraint-usage",
+    "enum-def",
+    "enum-usage",
+    "event-occurrence-usage",
+    "flow-def",
+    "flow-usage",
+    "individual-def",
+    "individual-usage",
+    "interface-def",
+    "interface-usage",
+    "item-def",
+    "item-usage",
+    "metadata-def",
+    "metadata-usage",
+    "occurrence-def",
+    "occurrence-usage",
+    "package",
+    "part-def",
+    "part-usage",
+    "port-def",
+    "port-usage",
+    "reference-usage",
+    "rendering-def",
+    "rendering-usage",
+    "requirement-def",
+    "requirement-usage",
+    "snapshot-usage",
+    "state-def",
+    "state-usage",
+    "timeslice-usage",
+    "use-case-def",
+    "use-case-usage",
+    "verification-def",
+    "verification-usage",
+    "view-def",
+    "view-usage",
+    "viewpoint-def",
+    "viewpoint-usage"
+  ],
+  "rules": [
+    {
+      "id": "SPEC-PART",
+      "source": [
+        "part-def"
+      ],
+      "target": [
+        "part-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "part def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.11.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-PART",
+      "source": [
+        "part-usage"
+      ],
+      "target": [
+        "part-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "part role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.11.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-ATTRIBUTE",
+      "source": [
+        "attribute-def"
+      ],
+      "target": [
+        "attribute-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "attribute def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.7.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-ATTRIBUTE",
+      "source": [
+        "attribute-usage"
+      ],
+      "target": [
+        "attribute-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "attribute role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.7.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-ITEM",
+      "source": [
+        "item-def"
+      ],
+      "target": [
+        "item-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "item def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.10.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-ITEM",
+      "source": [
+        "item-usage"
+      ],
+      "target": [
+        "item-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "item role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.10.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-PORT",
+      "source": [
+        "port-def"
+      ],
+      "target": [
+        "port-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "port def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.12.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-PORT",
+      "source": [
+        "port-usage"
+      ],
+      "target": [
+        "port-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "port role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.12.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-CONNECTION",
+      "source": [
+        "connection-def"
+      ],
+      "target": [
+        "connection-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "connection def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.13.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-CONNECTION",
+      "source": [
+        "connection-usage"
+      ],
+      "target": [
+        "connection-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "connection role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.13.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-INTERFACE",
+      "source": [
+        "interface-def"
+      ],
+      "target": [
+        "interface-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "interface def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.14.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-INTERFACE",
+      "source": [
+        "interface-usage"
+      ],
+      "target": [
+        "interface-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "interface role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.14.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-ALLOCATION",
+      "source": [
+        "allocation-def"
+      ],
+      "target": [
+        "allocation-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "allocation def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.15.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-ALLOCATION",
+      "source": [
+        "allocation-usage"
+      ],
+      "target": [
+        "allocation-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "allocation role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.15.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-FLOW",
+      "source": [
+        "flow-def"
+      ],
+      "target": [
+        "flow-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "flow def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.16.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-FLOW",
+      "source": [
+        "flow-usage"
+      ],
+      "target": [
+        "flow-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "flow role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.16.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-OCCURRENCE",
+      "source": [
+        "occurrence-def"
+      ],
+      "target": [
+        "occurrence-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "occurrence def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.9.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-OCCURRENCE",
+      "source": [
+        "occurrence-usage"
+      ],
+      "target": [
+        "occurrence-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "occurrence role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.9.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-ACTION",
+      "source": [
+        "action-def"
+      ],
+      "target": [
+        "action-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "action def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.17.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-ACTION",
+      "source": [
+        "action-usage"
+      ],
+      "target": [
+        "action-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "action role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.17.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-STATE",
+      "source": [
+        "state-def"
+      ],
+      "target": [
+        "state-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "state def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.18.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-STATE",
+      "source": [
+        "state-usage"
+      ],
+      "target": [
+        "state-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "state role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.18.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-CONSTRAINT",
+      "source": [
+        "constraint-def"
+      ],
+      "target": [
+        "constraint-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "constraint def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.20.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-CONSTRAINT",
+      "source": [
+        "constraint-usage"
+      ],
+      "target": [
+        "constraint-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "constraint role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.20.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-REQUIREMENT",
+      "source": [
+        "requirement-def"
+      ],
+      "target": [
+        "requirement-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "requirement def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.21.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-REQUIREMENT",
+      "source": [
+        "requirement-usage"
+      ],
+      "target": [
+        "requirement-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "requirement role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.21.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-CONCERN",
+      "source": [
+        "concern-def"
+      ],
+      "target": [
+        "concern-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "concern def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.21.3; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-CONCERN",
+      "source": [
+        "concern-usage"
+      ],
+      "target": [
+        "concern-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "concern role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.21.3; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-CALC",
+      "source": [
+        "calc-def"
+      ],
+      "target": [
+        "calc-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "calc def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.19.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-CALC",
+      "source": [
+        "calc-usage"
+      ],
+      "target": [
+        "calc-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "calc role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.19.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-CASE",
+      "source": [
+        "case-def"
+      ],
+      "target": [
+        "case-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "case def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.22.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-CASE",
+      "source": [
+        "case-usage"
+      ],
+      "target": [
+        "case-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "case role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.22.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-ANALYSIS",
+      "source": [
+        "analysis-def"
+      ],
+      "target": [
+        "analysis-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "analysis def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.23.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-ANALYSIS",
+      "source": [
+        "analysis-usage"
+      ],
+      "target": [
+        "analysis-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "analysis role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.23.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-VERIFICATION",
+      "source": [
+        "verification-def"
+      ],
+      "target": [
+        "verification-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "verification def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.24.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-VERIFICATION",
+      "source": [
+        "verification-usage"
+      ],
+      "target": [
+        "verification-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "verification role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.24.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-USE-CASE",
+      "source": [
+        "use-case-def"
+      ],
+      "target": [
+        "use-case-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "use case def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.25.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-USE-CASE",
+      "source": [
+        "use-case-usage"
+      ],
+      "target": [
+        "use-case-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "use case role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.25.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-VIEW",
+      "source": [
+        "view-def"
+      ],
+      "target": [
+        "view-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "view def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.26.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-VIEW",
+      "source": [
+        "view-usage"
+      ],
+      "target": [
+        "view-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "view role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.26.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-VIEWPOINT",
+      "source": [
+        "viewpoint-def"
+      ],
+      "target": [
+        "viewpoint-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "viewpoint def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.26.3; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-VIEWPOINT",
+      "source": [
+        "viewpoint-usage"
+      ],
+      "target": [
+        "viewpoint-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "viewpoint role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.26.3; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-RENDERING",
+      "source": [
+        "rendering-def"
+      ],
+      "target": [
+        "rendering-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "rendering def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.26.4; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-RENDERING",
+      "source": [
+        "rendering-usage"
+      ],
+      "target": [
+        "rendering-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "rendering role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.26.4; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-METADATA",
+      "source": [
+        "metadata-def"
+      ],
+      "target": [
+        "metadata-def"
+      ],
+      "owner": "specific definition; visible general definition",
+      "syntax": "metadata def Specific :> General;",
+      "meaning": "Actual subtype, not a configuration or constituent",
+      "checks": [
+        "compatible metaclasses",
+        "generalization acyclic",
+        "engineering is-a evidence",
+        "kind-specific restrictions"
+      ],
+      "ref": "S 7.6.2; 7.27.2; K 8.3.3.3",
+      "eaFamilies": [
+        "Generalization"
+      ],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-METADATA",
+      "source": [
+        "metadata-usage"
+      ],
+      "target": [
+        "metadata-def"
+      ],
+      "owner": "usage declaration; legal namespace",
+      "syntax": "metadata role : Type;",
+      "meaning": "Classify a usage by a compatible definition",
+      "checks": [
+        "visible definition",
+        "compatible definition kind",
+        "kind-specific typing cardinality",
+        "stable usage identity"
+      ],
+      "ref": "S 7.6.3; 7.27.2; K 8.3.3.3.7",
+      "eaFamilies": [],
+      "status": "general-pattern-reviewed; kind-check-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SPEC-OCC-IND",
+      "source": [
+        "individual-def"
+      ],
+      "target": [
+        "occurrence-def"
+      ],
+      "owner": "definition",
+      "syntax": "individual def Specific :> General;",
+      "meaning": "Individual classification; not a general-purpose subtype shortcut",
+      "checks": [
+        "individual constraints",
+        "kind compatibility"
+      ],
+      "ref": "S 7.9.4",
+      "eaFamilies": [],
+      "status": "clause-review-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-IND",
+      "source": [
+        "individual-usage"
+      ],
+      "target": [
+        "individual-def"
+      ],
+      "owner": "usage declaration",
+      "syntax": "individual occurrence role : Type;",
+      "meaning": "Use an individual definition",
+      "checks": [
+        "exactly one individual definition",
+        "scope"
+      ],
+      "ref": "S 7.9.4",
+      "eaFamilies": [],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TYPE-ENUM",
+      "source": [
+        "enum-usage"
+      ],
+      "target": [
+        "enum-def"
+      ],
+      "owner": "usage declaration",
+      "syntax": "enum role : E;",
+      "meaning": "Enumeration-valued feature",
+      "checks": [
+        "valid enumeration type",
+        "do not confuse literal membership with typing"
+      ],
+      "ref": "S 7.8.2",
+      "eaFamilies": [],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "ENUM-LITERAL",
+      "source": [
+        "enum-def"
+      ],
+      "target": [
+        "enum-usage"
+      ],
+      "owner": "enumeration definition",
+      "syntax": "enum def E { enum value; }",
+      "meaning": "Enumerated value membership",
+      "checks": [
+        "enumeration member rules",
+        "no enum-to-enum subclassification"
+      ],
+      "ref": "S 7.8.2",
+      "eaFamilies": [],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "OWN-PART",
+      "source": [
+        "part-def",
+        "part-usage"
+      ],
+      "target": [
+        "part-usage"
+      ],
+      "owner": "whole definition or usage",
+      "syntax": "part child : ChildType;",
+      "meaning": "Composite structural feature",
+      "checks": [
+        "actual constituent",
+        "valid ownership/context",
+        "multiplicity",
+        "no recursive composition without valid semantics"
+      ],
+      "ref": "S 7.6.3; 7.11.2",
+      "eaFamilies": [
+        "Aggregation"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "REF-PART",
+      "source": [
+        "part-def",
+        "part-usage"
+      ],
+      "target": [
+        "part-usage"
+      ],
+      "owner": "referencing definition or usage",
+      "syntax": "ref part external : ExternalType;",
+      "meaning": "Non-composite reference",
+      "checks": [
+        "no invented containment",
+        "explicit target if reference subsetting intended",
+        "multiplicity"
+      ],
+      "ref": "S 7.6.4; 7.11.2",
+      "eaFamilies": [
+        "Aggregation",
+        "Usage"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "OWN-ACTION",
+      "source": [
+        "action-def",
+        "action-usage"
+      ],
+      "target": [
+        "action-usage"
+      ],
+      "owner": "action definition or usage",
+      "syntax": "action step : Step;",
+      "meaning": "Behavior decomposition",
+      "checks": [
+        "behavior ownership",
+        "valid context",
+        "multiplicity"
+      ],
+      "ref": "S 7.17.2",
+      "eaFamilies": [
+        "Aggregation",
+        "Nesting"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "OWN-STATE",
+      "source": [
+        "state-def",
+        "state-usage"
+      ],
+      "target": [
+        "state-usage"
+      ],
+      "owner": "state definition or usage",
+      "syntax": "state mode : Mode;",
+      "meaning": "State decomposition",
+      "checks": [
+        "state ownership",
+        "valid context"
+      ],
+      "ref": "S 7.18.2",
+      "eaFamilies": [
+        "Aggregation",
+        "Nesting"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "OWN-REQ",
+      "source": [
+        "requirement-def",
+        "requirement-usage"
+      ],
+      "target": [
+        "requirement-usage"
+      ],
+      "owner": "requirement definition or usage",
+      "syntax": "requirement child : ChildRequirement;",
+      "meaning": "Subrequirement membership, not derivation",
+      "checks": [
+        "requirement subject consistency",
+        "composite intent"
+      ],
+      "ref": "S 7.21.2",
+      "eaFamilies": [
+        "Aggregation",
+        "Nesting"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "OWN-PORT",
+      "source": [
+        "part-def",
+        "part-usage"
+      ],
+      "target": [
+        "port-usage"
+      ],
+      "owner": "part context",
+      "syntax": "port p : P;",
+      "meaning": "Port feature ownership",
+      "checks": [
+        "port type",
+        "direction/conjugation",
+        "role"
+      ],
+      "ref": "S 7.12.2",
+      "eaFamilies": [
+        "Aggregation",
+        "Nesting"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "OWN-NESTED-PORT",
+      "source": [
+        "port-def",
+        "port-usage"
+      ],
+      "target": [
+        "port-usage"
+      ],
+      "owner": "port context",
+      "syntax": "port p : P;",
+      "meaning": "Nested port",
+      "checks": [
+        "valid port member",
+        "direction/conjugation"
+      ],
+      "ref": "S 7.12.2",
+      "eaFamilies": [],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "OWN-ATTRIBUTE",
+      "source": [
+        "part-def",
+        "part-usage",
+        "action-def",
+        "action-usage",
+        "requirement-def",
+        "requirement-usage",
+        "state-def",
+        "state-usage",
+        "attribute-def",
+        "attribute-usage"
+      ],
+      "target": [
+        "attribute-usage"
+      ],
+      "owner": "legal featuring type",
+      "syntax": "attribute value : ValueType;",
+      "meaning": "Attribute feature, not structural composition",
+      "checks": [
+        "attribute is referential",
+        "type and value compatibility",
+        "units where relevant"
+      ],
+      "ref": "S 7.7.2",
+      "eaFamilies": [],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SUBSET",
+      "source": [
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage"
+      ],
+      "target": [
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage"
+      ],
+      "owner": "specializing feature",
+      "syntax": "part b :> a;",
+      "meaning": "Subset of a feature",
+      "checks": [
+        "compatible feature kinds/types",
+        "domain and multiplicity constraints",
+        "not a broad cross-kind permission"
+      ],
+      "ref": "S 7.6.3; K 8.3.3.3",
+      "eaFamilies": [],
+      "status": "selector-broad; exact-pairs-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "REDEFINE",
+      "source": [
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage"
+      ],
+      "target": [
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage"
+      ],
+      "owner": "redefining feature",
+      "syntax": "part b :>> a;",
+      "meaning": "Redefine inherited or otherwise valid feature",
+      "checks": [
+        "valid redefinition target",
+        "feature domain",
+        "type/multiplicity constraints"
+      ],
+      "ref": "S 7.6.3; K 8.3.3.3.8",
+      "eaFamilies": [],
+      "status": "selector-broad; exact-pairs-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "REF-SUBSET",
+      "source": [
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage"
+      ],
+      "target": [
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage"
+      ],
+      "owner": "referential feature",
+      "syntax": "ref part b ::> a;",
+      "meaning": "Reference an identified feature",
+      "checks": [
+        "valid feature reference",
+        "compatible type and scope",
+        "not equality or ownership"
+      ],
+      "ref": "S 7.6.4; 7.13.2",
+      "eaFamilies": [],
+      "status": "selector-broad; exact-pairs-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "CONJUGATE",
+      "source": [
+        "port-usage"
+      ],
+      "target": [
+        "port-def"
+      ],
+      "owner": "port usage",
+      "syntax": "port p : ~P;",
+      "meaning": "Conjugated port typing",
+      "checks": [
+        "resolve conjugated definition",
+        "direction reversal semantics"
+      ],
+      "ref": "S 7.12.3",
+      "eaFamilies": [],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "CONNECTION-DEF",
+      "source": [
+        "part-def"
+      ],
+      "target": [
+        "part-def"
+      ],
+      "owner": "connection definition",
+      "syntax": "connection def Link { end part a : A; end part b : B; }",
+      "meaning": "Reusable typed connection ends",
+      "checks": [
+        "end features referential",
+        "each end 1..1",
+        "nonabstract >=2 ends"
+      ],
+      "ref": "S 7.13.2",
+      "eaFamilies": [
+        "Association",
+        "Connector"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "CONNECTION",
+      "source": [
+        "part-usage",
+        "port-usage"
+      ],
+      "target": [
+        "part-usage",
+        "port-usage"
+      ],
+      "owner": "legal shared context",
+      "syntax": "connect a to b;",
+      "meaning": "Connection between actual features",
+      "checks": [
+        "resolve feature paths",
+        "valid end typing and multiplicity",
+        "context",
+        "explicit connectivity intent"
+      ],
+      "ref": "S 7.13.2",
+      "eaFamilies": [
+        "Connector",
+        "Association"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "INTERFACE-DEF",
+      "source": [
+        "port-def"
+      ],
+      "target": [
+        "port-def"
+      ],
+      "owner": "interface definition",
+      "syntax": "interface def I { end port a : P; end port b : ~P; }",
+      "meaning": "Reusable port interaction contract",
+      "checks": [
+        "port end features",
+        "end multiplicity 1..1",
+        "type compatibility"
+      ],
+      "ref": "S 7.14.2",
+      "eaFamilies": [],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "INTERFACE",
+      "source": [
+        "port-usage"
+      ],
+      "target": [
+        "port-usage"
+      ],
+      "owner": "legal shared context",
+      "syntax": "interface i : I connect a.p to b.p;",
+      "meaning": "Port interface usage",
+      "checks": [
+        "port endpoints only",
+        "resolve paths",
+        "compatible contract"
+      ],
+      "ref": "S 7.14.2; 8.4.10.2",
+      "eaFamilies": [
+        "Connector",
+        "Association"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "BIND",
+      "source": [
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage"
+      ],
+      "target": [
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage"
+      ],
+      "owner": "legal shared context",
+      "syntax": "bind a = b;",
+      "meaning": "Value equality",
+      "checks": [
+        "compatible feature types/values",
+        "not transfer",
+        "no invented equality"
+      ],
+      "ref": "S 7.13.3",
+      "eaFamilies": [
+        "Connector:BindingConnector"
+      ],
+      "status": "selector-broad; exact-pairs-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "FLOW",
+      "source": [
+        "port-usage",
+        "item-usage",
+        "reference-usage",
+        "attribute-usage"
+      ],
+      "target": [
+        "port-usage",
+        "item-usage",
+        "reference-usage",
+        "attribute-usage"
+      ],
+      "owner": "legal flow context",
+      "syntax": "flow of Payload from a.out to b.in;",
+      "meaning": "Transfer of item/value",
+      "checks": [
+        "resolve source and target feature paths",
+        "direction",
+        "payload compatibility",
+        "do not invent payload; untyped source may require review"
+      ],
+      "ref": "S 7.16.2",
+      "eaFamilies": [
+        "InformationFlow:itemFlow"
+      ],
+      "status": "selector-broad; exact-pairs-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "MESSAGE",
+      "source": [
+        "event-occurrence-usage"
+      ],
+      "target": [
+        "event-occurrence-usage"
+      ],
+      "owner": "occurrence context",
+      "syntax": "message from a.ev1 to b.ev2;",
+      "meaning": "Message between events",
+      "checks": [
+        "event identities and direction",
+        "payload when evidenced"
+      ],
+      "ref": "S 7.16.2",
+      "eaFamilies": [
+        "Sequence"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "ALLOC-DEF",
+      "source": [
+        "part-def"
+      ],
+      "target": [
+        "part-def"
+      ],
+      "owner": "allocation definition",
+      "syntax": "allocation def Allocation { end part logical : L; end part physical : P; }",
+      "meaning": "Reusable binary allocation contract",
+      "checks": [
+        "two ends",
+        "end types",
+        "explicit mapping intent"
+      ],
+      "ref": "S 7.15.2",
+      "eaFamilies": [
+        "Abstraction:allocate"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "ALLOC",
+      "source": [
+        "action-usage",
+        "part-usage",
+        "requirement-usage"
+      ],
+      "target": [
+        "part-usage",
+        "action-usage",
+        "requirement-usage"
+      ],
+      "owner": "legal allocation context",
+      "syntax": "allocate a to b;",
+      "meaning": "Feature allocation, not proof of satisfaction",
+      "checks": [
+        "exactly two ends",
+        "direction and engineering roles",
+        "resolved usage endpoints"
+      ],
+      "ref": "S 7.15.2",
+      "eaFamilies": [
+        "Abstraction:allocate",
+        "Realisation",
+        "Usage:Responsibility"
+      ],
+      "status": "selector-broad; exact-pairs-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "PERFORM",
+      "source": [
+        "part-def",
+        "part-usage"
+      ],
+      "target": [
+        "action-usage"
+      ],
+      "owner": "performing occurrence context",
+      "syntax": "perform action run : Run;",
+      "meaning": "Performed behavior",
+      "checks": [
+        "performing context",
+        "action type or referenced action",
+        "not structural composition"
+      ],
+      "ref": "S 7.17.6",
+      "eaFamilies": [
+        "Realisation",
+        "Aggregation"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "EXHIBIT",
+      "source": [
+        "part-def",
+        "part-usage"
+      ],
+      "target": [
+        "state-usage"
+      ],
+      "owner": "exhibiting occurrence context",
+      "syntax": "exhibit state mode : Mode;",
+      "meaning": "Exhibited state behavior",
+      "checks": [
+        "state type or reference",
+        "valid context"
+      ],
+      "ref": "S 7.18.4",
+      "eaFamilies": [
+        "Realisation",
+        "Aggregation"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SUCCESSION",
+      "source": [
+        "action-usage"
+      ],
+      "target": [
+        "action-usage"
+      ],
+      "owner": "legal behavioral context",
+      "syntax": "succession first a then b;",
+      "meaning": "Temporal order",
+      "checks": [
+        "actual occurrence features",
+        "valid temporal relationship",
+        "no guessed guard"
+      ],
+      "ref": "S 7.13.5; 7.17.4–5",
+      "eaFamilies": [
+        "ControlFlow"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "TRANSITION",
+      "source": [
+        "state-usage"
+      ],
+      "target": [
+        "state-usage"
+      ],
+      "owner": "state context",
+      "syntax": "transition first a then b;",
+      "meaning": "State transition",
+      "checks": [
+        "valid state endpoints",
+        "source/target context",
+        "trigger/guard/effect if present and valid"
+      ],
+      "ref": "S 7.18.3",
+      "eaFamilies": [
+        "StateFlow"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SUCCESSION-FLOW",
+      "source": [
+        "item-usage"
+      ],
+      "target": [
+        "item-usage"
+      ],
+      "owner": "behavior context",
+      "syntax": "succession flow from a.output to b.input;",
+      "meaning": "Order plus transfer",
+      "checks": [
+        "valid flow endpoints",
+        "ordering",
+        "payload and direction"
+      ],
+      "ref": "S 7.16.2",
+      "eaFamilies": [
+        "InformationFlow:itemFlow",
+        "ControlFlow"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SUBJECT",
+      "source": [
+        "requirement-def",
+        "requirement-usage",
+        "case-def",
+        "case-usage",
+        "analysis-def",
+        "analysis-usage",
+        "verification-def",
+        "verification-usage",
+        "use-case-def",
+        "use-case-usage"
+      ],
+      "target": [
+        "part-def"
+      ],
+      "owner": "requirement/case context",
+      "syntax": "subject system : System;",
+      "meaning": "Subject typing",
+      "checks": [
+        "subject membership",
+        "compatible subject type",
+        "not satisfaction"
+      ],
+      "ref": "S 7.21.2; 7.22.2",
+      "eaFamilies": [],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SUBJECT-REF",
+      "source": [
+        "requirement-def",
+        "requirement-usage",
+        "case-def",
+        "case-usage",
+        "analysis-def",
+        "analysis-usage",
+        "verification-def",
+        "verification-usage",
+        "use-case-def",
+        "use-case-usage"
+      ],
+      "target": [
+        "part-usage"
+      ],
+      "owner": "requirement/case context",
+      "syntax": "subject system ::> target;",
+      "meaning": "Subject feature reference",
+      "checks": [
+        "valid subject relationship",
+        "scope",
+        "no guessed applicability"
+      ],
+      "ref": "S 7.21.2; 7.22.2",
+      "eaFamilies": [],
+      "status": "clause-review-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "ACTOR",
+      "source": [
+        "case-def",
+        "case-usage",
+        "analysis-def",
+        "analysis-usage",
+        "verification-def",
+        "verification-usage",
+        "use-case-def",
+        "use-case-usage"
+      ],
+      "target": [
+        "part-def"
+      ],
+      "owner": "case context",
+      "syntax": "actor user : User;",
+      "meaning": "Actor role typed by definition",
+      "checks": [
+        "actual participation",
+        "role membership",
+        "not subject by default"
+      ],
+      "ref": "S 7.22.2; 7.25.2",
+      "eaFamilies": [
+        "Association"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "STAKEHOLDER",
+      "source": [
+        "requirement-def",
+        "requirement-usage"
+      ],
+      "target": [
+        "part-def"
+      ],
+      "owner": "requirement/concern context",
+      "syntax": "stakeholder user : User;",
+      "meaning": "Stakeholder role",
+      "checks": [
+        "explicit stakeholder interest",
+        "valid membership"
+      ],
+      "ref": "S 7.21.2–3",
+      "eaFamilies": [],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SATISFY",
+      "source": [
+        "part-usage",
+        "action-usage",
+        "state-usage",
+        "view-usage"
+      ],
+      "target": [
+        "requirement-usage"
+      ],
+      "owner": "valid context or satisfying feature",
+      "syntax": "satisfy req by component;",
+      "meaning": "Satisfaction assertion",
+      "checks": [
+        "requirement usage resolved",
+        "subject compatible",
+        "not verified result"
+      ],
+      "ref": "S 7.21.4; 7.26.3",
+      "eaFamilies": [
+        "Dependency:satisfy",
+        "Realisation"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "SATISFY-NESTED",
+      "source": [
+        "part-def",
+        "part-usage",
+        "action-def",
+        "action-usage"
+      ],
+      "target": [
+        "requirement-usage"
+      ],
+      "owner": "satisfying definition or usage",
+      "syntax": "satisfy req;",
+      "meaning": "Nested satisfaction with implicit subject/satisfier when valid",
+      "checks": [
+        "resolve requirement usage",
+        "compatible subject",
+        "scope and implied satisfying feature"
+      ],
+      "ref": "S 7.21.4",
+      "eaFamilies": [
+        "Dependency:satisfy"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "VERIFY",
+      "source": [
+        "verification-def",
+        "verification-usage"
+      ],
+      "target": [
+        "requirement-usage"
+      ],
+      "owner": "verification objective (requirement usage)",
+      "syntax": "objective { verify req; }",
+      "meaning": "Requirement verification intent",
+      "checks": [
+        "objective context",
+        "requirement usage resolved",
+        "subject mapping",
+        "result evidence separate"
+      ],
+      "ref": "S 7.24.2",
+      "eaFamilies": [
+        "Dependency:verify"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "DERIVE",
+      "source": [
+        "requirement-usage"
+      ],
+      "target": [
+        "requirement-usage"
+      ],
+      "owner": "namespace or legal context",
+      "syntax": "connection : DerivationConnections::Derivation { end original ::> parentReq; end derive ::> childReq; }",
+      "meaning": "Derived requirement to original; explicit named roles",
+      "checks": [
+        "resolve usage endpoints",
+        "correct original/derived role",
+        "standard library import",
+        "no inferred derivation from nesting"
+      ],
+      "ref": "S 9.6; T 7.8.8.3",
+      "eaFamilies": [
+        "Dependency:deriveReqt",
+        "Realisation:deriveReqt",
+        "Abstraction:Derive",
+        "Dependency:RecoveryRequirement"
+      ],
+      "status": "clause-reviewed; library-role-syntax-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "INCLUDE",
+      "source": [
+        "use-case-def",
+        "use-case-usage"
+      ],
+      "target": [
+        "use-case-usage"
+      ],
+      "owner": "including use case",
+      "syntax": "include use case scenario : Scenario;",
+      "meaning": "Required inclusion",
+      "checks": [
+        "explicit inclusion",
+        "case subject/actor compatibility"
+      ],
+      "ref": "S 7.25.3",
+      "eaFamilies": [
+        "UseCase:include"
+      ],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "EXTEND-REVIEW",
+      "source": [
+        "use-case-def",
+        "use-case-usage"
+      ],
+      "target": [
+        "use-case-usage"
+      ],
+      "owner": "review only",
+      "syntax": "No automatic syntax",
+      "meaning": "Optional extension is not equivalent to unconditional include",
+      "checks": [
+        "extension condition and location",
+        "verify transformation mapping"
+      ],
+      "ref": "T; S 7.25",
+      "eaFamilies": [
+        "UseCase:extend"
+      ],
+      "status": "clause-review-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "DEPENDENCY",
+      "source": [
+        "part-def",
+        "attribute-def",
+        "item-def",
+        "port-def",
+        "connection-def",
+        "interface-def",
+        "allocation-def",
+        "flow-def",
+        "occurrence-def",
+        "action-def",
+        "state-def",
+        "constraint-def",
+        "requirement-def",
+        "concern-def",
+        "calc-def",
+        "case-def",
+        "analysis-def",
+        "verification-def",
+        "use-case-def",
+        "view-def",
+        "viewpoint-def",
+        "rendering-def",
+        "metadata-def",
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage",
+        "package"
+      ],
+      "target": [
+        "part-def",
+        "attribute-def",
+        "item-def",
+        "port-def",
+        "connection-def",
+        "interface-def",
+        "allocation-def",
+        "flow-def",
+        "occurrence-def",
+        "action-def",
+        "state-def",
+        "constraint-def",
+        "requirement-def",
+        "concern-def",
+        "calc-def",
+        "case-def",
+        "analysis-def",
+        "verification-def",
+        "use-case-def",
+        "view-def",
+        "viewpoint-def",
+        "rendering-def",
+        "metadata-def",
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage",
+        "package"
+      ],
+      "owner": "visible namespace",
+      "syntax": "dependency from client to supplier;",
+      "meaning": "Actual dependency; not a fallback",
+      "checks": [
+        "client/supplier meaning",
+        "direction",
+        "no unknown relation promotion"
+      ],
+      "ref": "S 7.3; K 8.3.2",
+      "eaFamilies": [
+        "Dependency",
+        "Usage",
+        "Dependency:trace",
+        "Abstraction:trace"
+      ],
+      "status": "selector-broad; exact-pairs-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "REFINE",
+      "source": [
+        "part-def",
+        "attribute-def",
+        "item-def",
+        "port-def",
+        "connection-def",
+        "interface-def",
+        "allocation-def",
+        "flow-def",
+        "occurrence-def",
+        "action-def",
+        "state-def",
+        "constraint-def",
+        "requirement-def",
+        "concern-def",
+        "calc-def",
+        "case-def",
+        "analysis-def",
+        "verification-def",
+        "use-case-def",
+        "view-def",
+        "viewpoint-def",
+        "rendering-def",
+        "metadata-def",
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage"
+      ],
+      "target": [
+        "part-def",
+        "attribute-def",
+        "item-def",
+        "port-def",
+        "connection-def",
+        "interface-def",
+        "allocation-def",
+        "flow-def",
+        "occurrence-def",
+        "action-def",
+        "state-def",
+        "constraint-def",
+        "requirement-def",
+        "concern-def",
+        "calc-def",
+        "case-def",
+        "analysis-def",
+        "verification-def",
+        "use-case-def",
+        "view-def",
+        "viewpoint-def",
+        "rendering-def",
+        "metadata-def",
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage"
+      ],
+      "owner": "visible namespace",
+      "syntax": "dependency from detailed to abstract; // add standard refinement metadata after validation",
+      "meaning": "Refinement intent",
+      "checks": [
+        "explicit refinement evidence",
+        "standard library metadata",
+        "not derivation"
+      ],
+      "ref": "S 7.3; 7.27; T",
+      "eaFamilies": [
+        "Dependency:refine",
+        "Abstraction:Refine",
+        "Realisation:refine"
+      ],
+      "status": "clause-review-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "OBJECTIVE",
+      "source": [
+        "case-def",
+        "case-usage",
+        "analysis-def",
+        "analysis-usage",
+        "verification-def",
+        "verification-usage",
+        "use-case-def",
+        "use-case-usage"
+      ],
+      "target": [
+        "requirement-usage"
+      ],
+      "owner": "case context",
+      "syntax": "objective { doc /* desired result */ }",
+      "meaning": "Objective requirement membership",
+      "checks": [
+        "case result/subject mapping",
+        "case-specific restrictions"
+      ],
+      "ref": "S 7.22.2",
+      "eaFamilies": [],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "ASSERT",
+      "source": [
+        "part-def",
+        "part-usage",
+        "action-def",
+        "action-usage",
+        "requirement-def",
+        "requirement-usage"
+      ],
+      "target": [
+        "constraint-usage"
+      ],
+      "owner": "legal constraint context",
+      "syntax": "assert constraint check : Check;",
+      "meaning": "Assert constraint",
+      "checks": [
+        "boolean constraint",
+        "parameter compatibility",
+        "not a test result"
+      ],
+      "ref": "S 7.20.3",
+      "eaFamilies": [],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "REQUIRE-CONSTRAINT",
+      "source": [
+        "requirement-def",
+        "requirement-usage"
+      ],
+      "target": [
+        "constraint-usage"
+      ],
+      "owner": "requirement context",
+      "syntax": "require constraint check : Check;",
+      "meaning": "Required constraint",
+      "checks": [
+        "requirement constraint membership",
+        "parameter bindings"
+      ],
+      "ref": "S 7.21.2",
+      "eaFamilies": [],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "FRAME-CONCERN",
+      "source": [
+        "requirement-def",
+        "requirement-usage",
+        "viewpoint-def",
+        "viewpoint-usage"
+      ],
+      "target": [
+        "concern-usage"
+      ],
+      "owner": "requirement/viewpoint context",
+      "syntax": "frame concern concernRole : ConcernType;",
+      "meaning": "Frame stakeholder concern",
+      "checks": [
+        "valid concern and subject"
+      ],
+      "ref": "S 7.21.2–3; 7.26.3",
+      "eaFamilies": [],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "EXPOSE",
+      "source": [
+        "view-def",
+        "view-usage"
+      ],
+      "target": [
+        "part-def",
+        "attribute-def",
+        "item-def",
+        "port-def",
+        "connection-def",
+        "interface-def",
+        "allocation-def",
+        "flow-def",
+        "occurrence-def",
+        "action-def",
+        "state-def",
+        "constraint-def",
+        "requirement-def",
+        "concern-def",
+        "calc-def",
+        "case-def",
+        "analysis-def",
+        "verification-def",
+        "use-case-def",
+        "view-def",
+        "viewpoint-def",
+        "rendering-def",
+        "metadata-def",
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage",
+        "package"
+      ],
+      "owner": "view context",
+      "syntax": "expose Model::Element;",
+      "meaning": "Expose elements in view",
+      "checks": [
+        "visibility/scope",
+        "view context",
+        "not semantic ownership"
+      ],
+      "ref": "S 7.26.2",
+      "eaFamilies": [],
+      "status": "selector-broad; exact-pairs-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "ALIAS",
+      "source": [
+        "package"
+      ],
+      "target": [
+        "part-def",
+        "attribute-def",
+        "item-def",
+        "port-def",
+        "connection-def",
+        "interface-def",
+        "allocation-def",
+        "flow-def",
+        "occurrence-def",
+        "action-def",
+        "state-def",
+        "constraint-def",
+        "requirement-def",
+        "concern-def",
+        "calc-def",
+        "case-def",
+        "analysis-def",
+        "verification-def",
+        "use-case-def",
+        "view-def",
+        "viewpoint-def",
+        "rendering-def",
+        "metadata-def",
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage",
+        "package"
+      ],
+      "owner": "namespace",
+      "syntax": "alias AnotherName for Existing;",
+      "meaning": "Alternate name, not duplicate concept",
+      "checks": [
+        "same identity",
+        "name uniqueness",
+        "visibility"
+      ],
+      "ref": "S 7.5; K 8.3.2",
+      "eaFamilies": [],
+      "status": "selector-broad; exact-pairs-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "IMPORT",
+      "source": [
+        "package"
+      ],
+      "target": [
+        "package"
+      ],
+      "owner": "namespace",
+      "syntax": "private import Library::*;",
+      "meaning": "Namespace import",
+      "checks": [
+        "visibility",
+        "no ownership transfer"
+      ],
+      "ref": "S 7.5; K 8.3.2",
+      "eaFamilies": [],
+      "status": "clause-reviewed-candidate",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    },
+    {
+      "id": "META",
+      "source": [
+        "part-def",
+        "attribute-def",
+        "item-def",
+        "port-def",
+        "connection-def",
+        "interface-def",
+        "allocation-def",
+        "flow-def",
+        "occurrence-def",
+        "action-def",
+        "state-def",
+        "constraint-def",
+        "requirement-def",
+        "concern-def",
+        "calc-def",
+        "case-def",
+        "analysis-def",
+        "verification-def",
+        "use-case-def",
+        "view-def",
+        "viewpoint-def",
+        "rendering-def",
+        "metadata-def",
+        "part-usage",
+        "attribute-usage",
+        "item-usage",
+        "port-usage",
+        "connection-usage",
+        "interface-usage",
+        "allocation-usage",
+        "flow-usage",
+        "occurrence-usage",
+        "action-usage",
+        "state-usage",
+        "constraint-usage",
+        "requirement-usage",
+        "concern-usage",
+        "calc-usage",
+        "case-usage",
+        "analysis-usage",
+        "verification-usage",
+        "use-case-usage",
+        "view-usage",
+        "viewpoint-usage",
+        "rendering-usage",
+        "metadata-usage",
+        "reference-usage",
+        "individual-usage",
+        "enum-usage",
+        "event-occurrence-usage",
+        "snapshot-usage",
+        "timeslice-usage"
+      ],
+      "target": [
+        "metadata-usage"
+      ],
+      "owner": "annotated element or namespace",
+      "syntax": "metadata m : M;",
+      "meaning": "Native metadata application",
+      "checks": [
+        "annotation target",
+        "metadata definition",
+        "not duplicate semantic relation"
+      ],
+      "ref": "S 7.27.2",
+      "eaFamilies": [],
+      "status": "selector-broad; exact-pairs-pending",
+      "parser": "not-run",
+      "approval": "pending",
+      "emit": false
+    }
+  ]
+}
