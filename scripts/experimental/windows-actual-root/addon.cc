@@ -132,7 +132,7 @@ napi_value stringValue(napi_env env,const std::string& s){napi_value v;napiOk(na
 napi_value undefined(napi_env env){napi_value v;napiOk(napi_get_undefined(env,&v));return v;}
 void finalize(napi_env,void* data,void*){delete static_cast<Binding*>(data);}
 Binding* unwrap(napi_env env,napi_value token){
- bool tagged=false;napiOk(napi_check_object_type_tag(env,token,&tagged));need(tagged,"invalid native binding token");
+ bool tagged=false;napiOk(napi_check_object_type_tag(env,token,&bindingTag,&tagged));need(tagged,"invalid native binding token");
  void* data=nullptr;napiOk(napi_unwrap(env,token,&data));need(data!=nullptr,"native binding unavailable");return static_cast<Binding*>(data);
 }
 napi_value info(napi_env env,napi_callback_info cb){

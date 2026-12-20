@@ -1,6 +1,12 @@
 {
-  "version": "0.20.120",
+  "version": "0.20.121",
   "history": [
+    {
+      "version": "0.20.121",
+      "date": "2026-12-19",
+      "status": "candidate",
+      "summary": "Remove nested workspace lease acquisition from redline pull, export and reconciliation; keep all operations under the outer guarded mutation."
+    },
     {
       "version": "0.20.120",
       "date": "2026-12-19",

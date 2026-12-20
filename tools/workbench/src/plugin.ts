@@ -2239,23 +2239,22 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
   async confirmRedlineCopy(rec:any,ref:any,expectedNote:string){
     const a=this.app.vault.adapter;
     if(typeof a.getBasePath!=="function")throw Error("Desktop vault required");
-    const fs=require("fs"),path=require("path"),root=a.getBasePath();
-    // D-0210: in a shared (Git or managed) workspace the copy and its link are written under the workspace lease
-    const coordination=WB.workspaceCoordination(fs,path,root),standalone=()=>undefined;
+    const root=a.getBasePath();
+    // withEngineeringMutation owns the workspace lease for the entire copy/link.
+    // Never acquire a second lease inside this non-reentrant operation.
     const guarded=()=>this.withEngineeringMutation(async()=>{
       await this.managedTransactionEvidence();
       if(rec.flow!=="RDL"||rec.author!==this.author||rec.status==="complete"||rec.vals["m.link"])throw Error("Open your own unlinked redline draft first.");
       const identity={flowId:rec.flowId,guid:rec.guid,author:rec.author,at:rec.created},plan=WB.planRedlineCopy(rec.pick,expectedNote,ref,identity),files=this.redlineFileHost(root);
       const note=async(rel:string)=>{const file=this.app.vault.getAbstractFileByPath(rel);return file?.extension==="md"?await this.app.vault.read(file):null;};
-      return coordination.run(this.author,"redline-copy",()=>WB.applyRedlineCopy({
+      return await WB.applyRedlineCopy({
         note,readCopy:files.read,verifyCopy:files.verify,readSource:async(r:any)=>{const sourceRoot=this.extRootOf(r);if(!sourceRoot?.path)throw Error("Drawing root unavailable");return this.redlineFileHost(sourceRoot.path).read(r.file);},
         createCopy:async(rel:string,bytes:Uint8Array)=>{
-          standalone();
           const id="TX-"+Date.now()+"-"+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,"0")).join("");
           await WB.retainedBinaryCreate({read:files.read,create:files.create,retain:files.create,record:async(p:string,v:unknown)=>files.create(p,new TextEncoder().encode(JSON.stringify(v))),verifyTarget:async(p:string,b:Uint8Array|null)=>{if(b!==null)await files.verify(p,b);else if(await files.read(p)!==null)throw Error("Redline destination appeared");}},{id,actor:rec.author,context:"Redline working copy "+rec.guid,capability:"Exclusive create, exact bytes and file/directory flush checks; no power-loss qualification",at:new Date().toISOString()},rel,bytes);
         },
-        link:async(p:any)=>{standalone();await this.runNoteTransaction("Link draft redline "+rec.guid,[{path:p.notePath,before:p.before,after:p.after}]);}
-      },plan));
+        link:async(p:any)=>{await this.runNoteTransaction("Link draft redline "+rec.guid,[{path:p.notePath,before:p.before,after:p.after}]);}
+      },plan);
     });
     const run=this.txQueue.then(guarded,guarded);this.txQueue=run.catch(()=>{});return run;
   }
@@ -2272,11 +2271,11 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
    * and the working copy is retained for reviewed cleanup after both read back. */
   async exportRedline(rec:any,recoverOnly=false){
     const a=this.app.vault.adapter;if(typeof a.getBasePath!=="function")throw Error("Desktop vault required");
-    const fs=require("fs"),path=require("path"),vroot=a.getBasePath();
+    const fs=require("fs"),vroot=a.getBasePath();
     const dest=this.settings.extRoots.find((r:any)=>r.name===WB.REDLINE_EXPORT_ROOT);
     if(!dest?.path)throw Error(`Set the "${WB.REDLINE_EXPORT_ROOT}" folder in Settings → MDSE Workbench → External file folders first.`);
     try{if(!fs.statSync(dest.path).isDirectory())throw 0;}catch{throw Error("The redlines folder cannot be reached: "+dest.path);}
-    const coordination=WB.workspaceCoordination(fs,path,vroot);
+    // The outer engineering mutation owns the lease through export/reconciliation.
     const guarded=()=>this.withEngineeringMutation(async()=>{
       await this.managedTransactionEvidence();
       if(rec.flow!=="RDL"||rec.author!==this.author)throw Error("Open your own redline flow first.");
@@ -2294,7 +2293,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       if(recoverOnly){
         if(rec.status==="complete")throw Error("Completed flow requires reviewed change, not local recovery.");
         const identity={flowId:rec.flowId,guid:rec.guid,author:rec.author,at:rec.created};
-        return await coordination.run(this.author,"redline-export-reconcile",()=>WB.reconcileRedlineExport(host,rec.pick,before,identity));
+        return await WB.reconcileRedlineExport(host,rec.pick,before,identity);
       }
       const wc=WB.redlineWorkingCopies(before).find((w:any)=>w.guid===rec.guid);if(!wc)throw Error("No working copy of this flow is on the note.");
       const copy=await files.read(wc.copyPath);if(!copy)throw Error("The working copy is missing: "+wc.copyPath);
@@ -2302,7 +2301,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       if(/\.pdf$/i.test(wc.copyPath)){const pdfjs=await obsidian.loadPdfJs(),doc=await pdfjs.getDocument({data:copy.slice()}).promise,pages:any[]=[];
         try{for(let i=1;i<=doc.numPages;i++)pages.push({page:i,annots:await (await doc.getPage(i)).getAnnotations()});}finally{doc.destroy?.();}
         comments=WB.pdfCommentsOf(pages);}
-      const r=await coordination.run(this.author,"redline-export",()=>WB.applyRedlineExport(host,rec.pick,before,rec.guid,{root:WB.REDLINE_EXPORT_ROOT,by:this.author,at:new Date().toISOString().slice(0,19),comments,expectedCopySha256:require("crypto").createHash("sha256").update(copy).digest("hex")}));
+      const r=await WB.applyRedlineExport(host,rec.pick,before,rec.guid,{root:WB.REDLINE_EXPORT_ROOT,by:this.author,at:new Date().toISOString().slice(0,19),comments,expectedCopySha256:require("crypto").createHash("sha256").update(copy).digest("hex")});
       await this.fileCachePut(r.ref.sha256,copy,new Date().toISOString());   // shown at once, and offline, on this computer
       return r;
     });

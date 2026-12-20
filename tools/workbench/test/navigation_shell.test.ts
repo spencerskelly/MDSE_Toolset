@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
+import {createHash} from "node:crypto";
+import {tmpdir} from "node:os";
 import { stripTypeScriptTypes } from "node:module";
 
 // Execute the actual plugin shell against a minimal Obsidian API. Unlike a
@@ -14,6 +16,8 @@ const obsidian = {
 const sandbox = {
   module: { exports: {} }, require: (name: string) => {
     if (name === "obsidian") return obsidian;
+    if (name === "fs") return fs;
+    if (name === "crypto") return {createHash};
     throw new Error("Unexpected module: " + name);
   },
   WB: {}, CLASSES: {}, MDSE: {}, setTimeout, clearTimeout, console,
@@ -187,4 +191,31 @@ test("review mutations route through the guarded transaction plan and retain pre
  (sandbox.MDSE as any).setFrontmatterField=(before:string)=>({changed:true,text:before+" changed"});
  plugin.applyPlan=async(plan:any)=>{assert.deepEqual(JSON.parse(JSON.stringify(plan.writes)),[{path:"issue.md",before:"original",after:"original changed"}]);return {message:"applied",undo:async()=>"undone"};};
  assert.equal((await plugin.updateNote("issue.md",{kind:"status",value:"Active"})).message,"applied");
+});
+
+test("redline copy, export and completed-flow reconciliation use exactly the outer engineering mutation lease",async()=>{
+ const plugin=Object.create(Plugin.prototype),calls:string[]=[],wb=sandbox.WB as any;
+ const dir=fs.mkdtempSync(tmpdir()+"/mdse-redline-shell-");
+ const file={extension:"md"},bytes=new TextEncoder().encode("synthetic image");
+ const rec={flow:"RDL",flowId:"RDL-2612-0001",guid:"20261219000000000aaaaaaaaaaaaa",author:"pilot",created:"2026-12-19T00:00:00Z",pick:"synthetic.md",status:"open",vals:{}};
+ let held=false;
+ plugin.author="pilot";plugin.txQueue=Promise.resolve();plugin.settings={extRoots:[{name:"redlines",path:dir}]};
+ plugin.app={vault:{adapter:{getBasePath:()=>dir},getAbstractFileByPath:()=>file,read:async()=>"note"}};
+ plugin.withEngineeringMutation=async(fn:()=>Promise<any>)=>{assert.equal(held,false);held=true;calls.push("lease");try{return await fn();}finally{held=false;calls.push("release");}};
+ plugin.managedTransactionEvidence=async()=>{assert.equal(held,true);};
+ plugin.redlineFileHost=()=>({read:async()=>bytes,verify:async()=>{},binding:()=>"bound",preflight:()=>{assert.equal(held,true);}});
+ plugin.fileCachePut=async()=>{assert.equal(held,true);};
+ wb.workspaceCoordination=()=>{throw Error("nested lease must never be constructed");};
+ wb.REDLINE_EXPORT_ROOT="redlines";
+ wb.planRedlineCopy=()=>({copyPath:"synthetic.png"});
+ wb.applyRedlineCopy=async()=>{assert.equal(held,true);calls.push("copy");return {path:"synthetic.png",reused:false};};
+ wb.redlineWorkingCopies=()=>[{guid:rec.guid,copyPath:"synthetic.png"}];
+ wb.applyRedlineExport=async()=>{assert.equal(held,true);calls.push("export");return {file:"SYN/SYN RL1.png",ref:{sha256:"hash"},removed:false};};
+ wb.reconcileRedlineExport=async()=>{assert.equal(held,true);calls.push("reconcile");return {file:"SYN/SYN RL1.png",removed:false};};
+ try{
+  assert.equal((await plugin.confirmRedlineCopy(rec,{},"note")).path,"synthetic.png");
+  assert.equal((await plugin.exportRedline(rec)).file,"SYN/SYN RL1.png");
+  assert.equal((await plugin.exportRedline(rec,true)).file,"SYN/SYN RL1.png");
+  assert.deepEqual(calls,["lease","copy","release","lease","export","release","lease","reconcile","release"]);
+ }finally{fs.rmdirSync(dir);delete wb.workspaceCoordination;delete wb.REDLINE_EXPORT_ROOT;delete wb.planRedlineCopy;delete wb.applyRedlineCopy;delete wb.redlineWorkingCopies;delete wb.applyRedlineExport;delete wb.reconcileRedlineExport;}
 });

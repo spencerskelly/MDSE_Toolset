@@ -4,6 +4,12 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.122 — Redline lease ownership (2026-12-19)
+
+- Pull, export and recovery share the existing outer engineering mutation lease instead of attempting a non-reentrant second acquisition. Add actual plugin-shell regression coverage. Existing authorization, journals and persistence checks remain.
+- Importer 0.20.121, Workbench 0.17.80, Testbench 0.2.45; no vault schema change.
+- Internal candidate; not deployed.
+
 ### Candidate toolset 0.20.121 — Verified redline flow reconciliation (2026-12-19)
 
 - Verify completed redline export against the retained intent, exact source/revision, destination binding and both file fingerprints before restoring the local flow link. Preserve all files and hold on changed data; no release authority.
