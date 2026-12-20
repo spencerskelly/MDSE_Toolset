@@ -12,7 +12,8 @@ import {bomSplitRev,BOM_DASH0_CL1,parseDelimited} from "../../tools/importer/src
 import {bomClassify,bomCategoryInTable,bomTypeOfCategory,parseCategoryRules,CATEGORY_RULES_PATH,DEFAULT_CATEGORY_RULES} from "../../tools/importer/src/bom_category.ts";
 import {PROPERTY_RULES,propertyValidate,propertyRead,propertyFrontmatterError,propertyCategoryError} from "../../tools/core/src/property_fields.ts";
 import {BOM_TYPES} from "../../tools/importer/src/bom_taxonomy.ts";
-import {scanRevisionUpdate} from "../../tools/importer/src/bom_update.ts";
+import {createImportPackage,importPackageHash,importSnapshotFingerprint,importSnapshotPath,verifyImportTarget} from "../../tools/core/src/import_package.ts";
+import {scanRevisionUpdate,applyBomUpdate,closeApproval,bomPackageRowEvidence} from "../../tools/importer/src/bom_update.ts";
 const {readXlsx}=createRequire(import.meta.url)("../../tools/importer/src/xlsx_reader.js");
 const json=x=>JSON.stringify(x,null,2)+"\n";
 const sha=x=>createHash("sha256").update(x).digest("hex");
@@ -148,7 +149,7 @@ export function previewEnhancement(handoff,mapping,vault,at,contextSession=null)
  return {schema:"mdse-intake-import-preview/0.1",handoffSha256:handoff.handoffSha256,vaultFingerprint:vault.fingerprint,namespaceAssumption:"operator-selected single namespace",vaultIdentityFindings:ix.issues,outcomes,rowBindings,existingPropertyUpdates,enhancementDraft:pkg,preflight,authorizesVaultWrite:false,authorizesFileAction:false,authorizesRelease:false};
 }
 // Only the original, exact byte-matched delimited BOM is passed to the existing revision-aware scanner.
-export async function previewOriginalBom(handoff,sourceId,bytes,vault,authorCode,at,sheetName=null,contextSession=null){
+async function scanOriginalBom(handoff,sourceId,bytes,vault,authorCode,at,sheetName=null,contextSession=null){
  const b=bound(handoff);
  if(b.contextBinding){check(vault.root,"Context-bound preview requires local vault identity");checkWorkbookContext(contextSession,b.contextBinding,vault.root);}else check(!contextSession,"Legacy handoff has no checked context");
  check(Buffer.isBuffer(bytes)&&bytes.length>0&&bytes.length<=32*1024*1024,"Invalid BOM bytes");
@@ -168,5 +169,43 @@ export async function previewOriginalBom(handoff,sourceId,bytes,vault,authorCode
   grid=parseDelimited(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
  }
  const scan=scanRevisionUpdate(grid,{sourceName:source.split("/").at(-1),fingerprint:sha(bytes),runDate:at,authorCode,classes,existing:vault,pending:[],revisionNotes:true});
- return {schema:"mdse-intake-original-bom-preview/0.1",handoffSha256:handoff.handoffSha256,sourceAssertionId:sourceId,sourceSha256:sha(bytes),sheetName,warnings,vaultFingerprint:vault.fingerprint,scope:"entire original BOM; extracted rows are not approval or a complete BOM",items:scan.items,holds:scan.holds,rowAudit:scan.result.rowAudit??[],findings:scan.result.findings,problems:scan.result.problems,status:scan.result.status,authorizesVaultWrite:false,authorizesFileAction:false,authorizesRelease:false};
+ const existingPns=new Set(),existingPaths=new Set([...vault.allPaths].map(p=>p.normalize("NFKC").toLowerCase()));
+ for(const [p,t] of vault.files){if(!/\.md$/i.test(p)||!t.startsWith("---"))continue;const n=MDSE.parse(t);if(n.meta.partNumber)existingPns.add(n.meta.partNumber);}
+ const eligibleIds=scan.items.filter(i=>{
+  if(i.kind!=="add"||!["NEW_PART","NEW_REVISION"].includes(i.category)||existingPaths.has(i.path.normalize("NFKC").toLowerCase()))return false;
+  const n=MDSE.parse(scan.generated.get(i.path)??"");return str(n.meta.partNumber)&&!existingPns.has(n.meta.partNumber);
+ }).map(i=>i.id);
+ const preview={schema:"mdse-intake-original-bom-preview/0.1",authorCode,at,sourceName:source.split("/").at(-1),nativeNewPartEligibleIds:eligibleIds,handoffSha256:handoff.handoffSha256,sourceAssertionId:sourceId,sourceSha256:sha(bytes),sheetName,warnings,vaultFingerprint:vault.fingerprint,scope:"entire original BOM; extracted rows are not approval or a complete BOM",items:scan.items,holds:scan.holds,rowAudit:scan.result.rowAudit??[],findings:scan.result.findings,problems:scan.result.problems,status:scan.result.status,authorizesVaultWrite:false,authorizesFileAction:false,authorizesRelease:false};
+ return {scan,preview:{...preview,previewSha256:sha(json(preview))}};
 }
+export async function previewOriginalBom(...args){return (await scanOriginalBom(...args)).preview;}
+export function nativeBomSelectionTemplate(preview){
+ const {previewSha256,...body}=preview??{};
+ check(body.schema==="mdse-intake-original-bom-preview/0.1"&&previewSha256===sha(json(body))&&Array.isArray(body.nativeNewPartEligibleIds),"Invalid BOM preview");
+ return {schema:"mdse-intake-native-bom-selection/0.1",previewSha256,selectedIds:[],deniedIds:[]};
+}
+// Export the existing native Workbench package, NOT a parallel writer.
+// Explicit selection is preparation only. Workbench must separately approve.
+export async function prepareNativeBomPackage(handoff,sourceId,bytes,vault,authorCode,at,sheetName,contextSession,selection){
+ check(handoff?.contextBinding&&contextSession&&vault.root,"Native intake handoff requires fresh context and local vault");
+ const {scan,preview}=await scanOriginalBom(handoff,sourceId,bytes,vault,authorCode,at,sheetName,contextSession);
+ check(selection?.schema==="mdse-intake-native-bom-selection/0.1"&&Object.keys(selection).every(k=>["schema","previewSha256","selectedIds","deniedIds"].includes(k))&&selection.previewSha256===preview.previewSha256,"BOM preview changed; regenerate and review selection");
+ const validIds=x=>Array.isArray(x)&&x.every(y=>typeof y==="string")&&new Set(x).size===x.length;
+ check(preview.status==="WRITE_READY"&&validIds(selection.selectedIds)&&selection.selectedIds.length>0&&validIds(selection.deniedIds),"Explicit nonempty native selection required");
+ const selected=new Set(selection.selectedIds),denied=new Set(selection.deniedIds),eligible=new Set(preview.nativeNewPartEligibleIds);
+ const {all}=closeApproval(scan,selected,denied);
+ check([...all].every(id=>eligible.has(id)),"Only new part identities can be handed off automatically; existing parts and controlled changes require native redline/ECO review");
+ const applied=applyBomUpdate(scan,{approved:selected,denied,sourceName:preview.sourceName,runDate:at});
+ check(applied.writes.every(f=>importSnapshotPath(f.path)||/^99_System\/11_Import\/BOM Update [^/]+\.md$/.test(f.path)),"Unexpected native BOM planner output");
+ const writes=applied.writes.filter(f=>importSnapshotPath(f.path)).map(f=>{check(!f.bytes&&!vault.files.has(f.path),"Existing or binary target held");return {path:f.path,before:null,after:f.content};});
+ // Include actual source-byte identity and review provenance in the native report.
+ const report=applied.report+"\n## Intake review provenance\n"+JSON.stringify({handoffSha256:handoff.handoffSha256,previewSha256:preview.previewSha256,contextSha256:handoff.contextBinding.contextSha256,sourceAssertionId:sourceId,selectedIds:[...selected],deniedIds:[...denied],scope:"new identities only; independent Workbench approval required"},null,2);
+ const marker=vault.files.get(".vault.yaml");check(str(marker?.trim()),"Vault marker unavailable");
+ const pack=await createImportPackage({actor:authorCode,createdAt:at,sources:[{kind:"BOM",name:preview.sourceName,sha256:preview.sourceSha256}],vaultFingerprint:await importPackageHash(marker),snapshotFingerprint:await importSnapshotFingerprint(vault.files),writes,proposalReport:report,rowEvidence:bomPackageRowEvidence(scan,selected,denied)});
+ // Fresh full baseline + context recheck before exporting. Native Workbench
+ // will independently check source bytes, scope, model, and exact target again.
+ const current=readLocalVault(vault.root);check(current.fingerprint===vault.fingerprint,"Vault changed during native package preparation");checkWorkbookContext(contextSession,handoff.contextBinding,vault.root);
+ await verifyImportTarget(pack,current.files.get(".vault.yaml"),current.files);
+ return pack;
+}
+

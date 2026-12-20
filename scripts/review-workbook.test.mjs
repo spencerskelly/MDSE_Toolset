@@ -19,13 +19,14 @@ const tables={
  "Missing Information":[["Item ID","Family","Missing / unclear information","Suggested next step"],["M1","family","source unread","retrieve"]]
 };
 const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;");
-function workbook(t,{formula=false,duplicates=false,badHeader=false,contextRows=null,baseRoot=null,propertyValue=null}={}){
+function workbook(t,{formula=false,duplicates=false,badHeader=false,contextRows=null,baseRoot=null,propertyValue=null,sourceInfo=null}={}){
  const root=baseRoot??fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),"mdse-review-")));if(!baseRoot)t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const entries={"[Content_Types].xml":"<Types/>"},names=Object.keys(tables);
  entries["xl/workbook.xml"]="<workbook><sheets>"+names.map((n,i)=>'<sheet name="'+n+'" r:id="r'+i+'"/>').join("")+"</sheets></workbook>";
  entries["xl/_rels/workbook.xml.rels"]="<Relationships>"+names.map((_,i)=>'<Relationship Id="r'+i+'" Target="worksheets/sheet'+i+'.xml"/>').join("")+"</Relationships>";
  for(const [i,name] of names.entries()){
   let data=tables[name].map(x=>[...x]);if(duplicates&&name==="Source Documents")data.push([...data[1]]);if(badHeader&&name==="Parts")data[0][0]="wrong";
+  if(sourceInfo&&name==="Source Documents"){data[1][2]=sourceInfo.name;data[1][3]="folder/"+sourceInfo.name;data[1][4]=String(sourceInfo.size);data[1][5]=sourceInfo.sha256;}
   if(propertyValue!==null&&name==="Properties"){data[1][3]="Sourcing";data[1][4]=propertyValue;}
   if(contextRows&&["Parts","Properties","BOM Relationships","Validation","Document Associations"].includes(name)){data[0].push("Context Comparison","Context Note UID","Context Note SHA-256");for(const r of data.slice(1))r.push(...(contextRows[r[0]]??["","",""]));}
   entries["xl/worksheets/sheet"+i+".xml"]="<worksheet><sheetData>"+data.map((row,j)=>'<row r="'+(j+1)+'">'+row.map((v,k)=>{
@@ -177,4 +178,47 @@ test("context-bound workbook separates confirmed matches from proposals and hold
  assert.throws(()=>collectRows(plan,a,[receipt],session),/context changed/);
  assert.throws(()=>previewEnhancement(h,map,readLocalVault(vault),at,session),/context changed/);
  await assert.rejects(()=>readReviewWorkbook(file,{...opts,contextSession:session}),/context changed/);
+});
+
+test("context-bound original BOM becomes a native dependency-closed Workbench review package for new identities only",async t=>{
+ const {createHash}=await import("node:crypto"),{exportContext}=await import("./experimental/intake-queue.mjs");
+ const {assignmentTemplate,assignFamilies,rowDraft,recordRows,collectRows}=await import("./experimental/row-review.mjs");
+ const {previewOriginalBom,nativeBomSelectionTemplate,prepareNativeBomPackage,readLocalVault}=await import("./experimental/import-preview.mjs");
+ const {parseImportPackage,verifyImportTarget}=await import("../tools/core/src/import_package.ts");
+ const {validateImportReview,projectImportCoverage,matchImportSources}=await import("../tools/workbench/src/import_review.ts");
+ const csv=Buffer.from("Parent Part Number,Parent CL1,Parent CL2,Child Part Number,Child CL1,Child CL2,Child Name,Linenumber,Amount,Unit\nP,A,01,0001,A,01,Resistor,1,2,ea\n"),sourceSha256=createHash("sha256").update(csv).digest("hex");
+ const root=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),"mdse-native-intake-")));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const vault=path.join(root,"vault"),task=path.join(root,"task");fs.mkdirSync(vault);fs.mkdirSync(task);fs.mkdirSync(path.join(vault,"Engineering"));fs.writeFileSync(path.join(vault,".vault.yaml"),"name: demo\n");
+ const request={schema:"mdse-intake-context-request/0.1",vaultRoot:vault,approvedRoots:["Engineering"],partNumbers:["P","0001"],uids:[]},exported=path.join(task,"export.json"),ex=exportContext(request,exported),session={request,exported,returnedSha256:ex.contextSha256};
+ const {file}=workbook(t,{baseRoot:task,sourceInfo:{name:"source.csv",size:csv.length,sha256:sourceSha256},contextRows:{R1:["not-found-in-scope","",""]}});
+ const plan=await readReviewWorkbook(file,{...opts,contextSession:session}),req=assignmentTemplate(plan);req.families[0].reviewer="engineer";
+ const a=assignFamilies(plan,req,"coordinator",at),d=rowDraft(plan,a,"engineer");d.decisions=[{rowId:plan.rows.find(r=>r.sourceId==="R1").id,action:"accept-proposal",comment:""}];
+ const handoff=collectRows(plan,a,[recordRows(plan,a,d,at,session)],session),source=handoff.proposals[0].sourceAssertions[0].id,author="engineer-----";
+ const args=[handoff,source,csv,readLocalVault(vault),author,at,null,session];
+ const preview=await previewOriginalBom(...args),selection=nativeBomSelectionTemplate(preview);
+ assert.ok(preview.nativeNewPartEligibleIds.length>0);
+ await assert.rejects(prepareNativeBomPackage(...args,selection),/nonempty/);
+ selection.selectedIds=[...preview.nativeNewPartEligibleIds];
+ const p=await prepareNativeBomPackage(...args,selection),parsed=await parseImportPackage(JSON.stringify(p));
+ assert.equal(parsed.kind,"bom-update");assert.ok(parsed.writes.length>0);assert.ok(parsed.writes.every(w=>w.before===null));
+ assert.equal(parsed.sources[0].sha256,sourceSha256);assert.ok(parsed.rowEvidence.rows.length>0);assert.ok(parsed.proposalReport.includes(handoff.handoffSha256));
+ const snapshot=readLocalVault(vault),policy={roots:[...new Set(parsed.writes.map(w=>w.path.split("/")[0]))],extensions:[".md"]};
+ await verifyImportTarget(parsed,snapshot.files.get(".vault.yaml"),snapshot.files);
+ const classes=JSON.parse(fs.readFileSync(new URL("../tools/core/src/classes.json",import.meta.url),"utf8"));
+ assert.deepEqual(await validateImportReview(parsed,snapshot.files.get(".vault.yaml"),snapshot.files,policy,{classes}),[]);
+ const projection=await projectImportCoverage(parsed,snapshot.files);assert.ok(projection.proposed.counts.present>0);
+ assert.equal((await matchImportSources(parsed,[new File([csv],"renamed.csv")]))[0].state,"matched");assert.equal((await matchImportSources(parsed,[new File(["wrong"],"source.csv")]))[0].state,"missing");
+ assert.deepEqual(fs.readdirSync(vault).sort(),[".vault.yaml","Engineering"]);
+ await assert.rejects(prepareNativeBomPackage(...args,{...selection,previewSha256:"a".repeat(64)}),/preview changed/);
+ const MDSE=(await import("../tools/core/src/mdse_core.js")).default;
+ const newNote=parsed.writes.find(w=>MDSE.parse(w.after).meta.partNumber==="P"&&!MDSE.parse(w.after).meta.revision);assert.ok(newNote);fs.mkdirSync(path.dirname(path.join(vault,newNote.path)),{recursive:true});fs.writeFileSync(path.join(vault,newNote.path),newNote.after);
+ const changed=readLocalVault(vault);await assert.rejects(verifyImportTarget(parsed,changed.files.get(".vault.yaml"),changed.files),/snapshot changed/);
+ const args2=[handoff,source,csv,changed,author,at,null,session];
+ const later=await previewOriginalBom(...args2);assert.notEqual(later.previewSha256,preview.previewSha256);
+ await assert.rejects(prepareNativeBomPackage(...args2,selection),/preview changed/);
+ const existingPn=MDSE.parse(newNote.after).meta.partNumber;
+ const held=later.items.filter(i=>i.pn===existingPn);assert.ok(held.length>0);
+ for(const it of held)assert.ok(!later.nativeNewPartEligibleIds.includes(it.id));
+ const blocked=nativeBomSelectionTemplate(later);blocked.selectedIds=[held[0].id];
+ await assert.rejects(prepareNativeBomPackage(...args2,blocked),/new part identities/);
 });
