@@ -199,47 +199,7 @@ jobs:
           $delivery = Join-Path $env:RUNNER_TEMP 'mdse-delivery'
           $archive = Join-Path $delivery 'MDSE_Operational_Candidate.zip'
           $checksum = (Get-Content -Raw "$archive.sha256").Trim().Split(' ')[0]
-          if ($checksum -notmatch '^[0-9a-f]{64}    name: Publish only the tested paired runtime
-    needs: validate
-    if: github.repository == 'spencerskelly/MDSE_Toolset' && github.ref == 'refs/heads/rebaseline/source-import' && needs.validate.outputs.publish == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: reviewed-runtime-bundle
-          path: ${{ runner.temp }}/mdse-pair
-      - name: Verify exact candidate ancestry, staged path boundary and disclosure
-        env:
-          PAIRED_SHA: ${{ needs.validate.outputs.paired_sha }}
-        run: |
-          set -euo pipefail
-          [[ "$PAIRED_SHA" =~ ^[0-9a-f]{40}$ ]]
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          git bundle verify "$RUNNER_TEMP/mdse-pair/candidate.bundle"
-          git fetch "$RUNNER_TEMP/mdse-pair/candidate.bundle" HEAD
-          test "$(git rev-parse FETCH_HEAD)" = "$PAIRED_SHA"
-          test "$(git rev-list --parents -n 1 "$PAIRED_SHA")" = "$PAIRED_SHA $GITHUB_SHA"
-          git diff --name-only -z "$GITHUB_SHA" "$PAIRED_SHA" | python3 -c 'import sys; names=sys.stdin.buffer.read().split(bytes([0])); names=[n for n in names if n]; assert names and all(n==b"tools/importer/TRANSLATION.md" or n.startswith((b"tools/importer/dist/",b"tools/workbench/dist/",b"tools/testbench/dist/")) for n in names), "Unexpected paired paths"'
-          git checkout --detach "$PAIRED_SHA"
-          python3 scripts/check-public-data.py
-      - name: Fast-forward exact review branch, never force-push
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PAIRED_SHA: ${{ needs.validate.outputs.paired_sha }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$PAIRED_SHA"
-          gh auth setup-git
-          # A competing branch update rejects this push. Never publish an outdated build.
-          git push origin HEAD:refs/heads/rebaseline/source-import
- -or (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant() -ne $checksum) {
+          if ($checksum -notmatch '^[0-9a-f]{64}$' -or (Get-FileHash -Algorithm SHA256 $archive).Hash.ToLowerInvariant() -ne $checksum) {
             throw 'Operational ZIP checksum mismatch'
           }
           $out = Join-Path $env:RUNNER_TEMP 'mdse-extracted'
