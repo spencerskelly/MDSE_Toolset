@@ -67,7 +67,17 @@ export function compareBranchFootprints(selected,others){
   if(capped)break;
  }
  if(capped)findings.push({code:"OVERLAP_LIMIT_REACHED"});
- return {overlaps:overlaps.sort((a,b)=>cmp(canon(a),canon(b))),findings};
+ const ecoCollisions=[];
+ for(const b of others)for(const e of b.ecos??[])for(const own of selected.ecos??[]){
+  const reasons=[];
+  if(key(e.uid)===key(own.uid))reasons.push("same-eco-uid");
+  if(e.number&&own.number&&key(e.number)===key(own.number))reasons.push("same-eco-number");
+  if(!reasons.length)continue;
+  if(ecoCollisions.length>=maxMatches){capped=true;break;}
+  ecoCollisions.push({requestId:b.requestId,selected:own,competing:e,reasons});
+ }
+ if(capped&&!findings.some(f=>f.code==="OVERLAP_LIMIT_REACHED"))findings.push({code:"OVERLAP_LIMIT_REACHED"});
+ return {overlaps:overlaps.sort((a,b)=>cmp(canon(a),canon(b))),ecoCollisions:ecoCollisions.sort((a,b)=>cmp(canon(a),canon(b))),findings};
 }
 /** The request list is observed twice under the same authenticated identity
  * and protected baseline. The caller provisions a trusted complete repository

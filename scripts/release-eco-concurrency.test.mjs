@@ -58,3 +58,17 @@ test("changed inventory, missing selected request and foreign project hold",asyn
   await assert.rejects(inspectCompetingEcoRequests(q.args),/cross-project/);
  }
 });
+
+test("competing ECO number allocation is reported even without common part identities",()=>{
+ const own={items:[],ecos:[{uid:a,number:"ECO-261219"}]},other={requestId:2,items:[],ecos:[{uid:b,number:"ECO-261219"}]};
+ const r=compareBranchFootprints(own,[other]);
+ assert.equal(r.overlaps.length,0);assert.equal(r.ecoCollisions.length,1);assert.deepEqual(r.ecoCollisions[0].reasons,["same-eco-number"]);
+});
+test("repeated full pages or an inaccessible next page never report an empty conflict set",async t=>{
+ const f=fixture(t),q=mock(f,"github");
+ const page=Array.from({length:25},(_,i)=>({...q.rows[0],number:i+1}));
+ const api=async k=>k.includes("/pulls?")?structuredClone(page):q.api(k);
+ await assert.rejects(inspectCompetingEcoRequests({...q.args,api}),/Duplicate or shifting/);
+ const incomplete=async k=>k===q.endpoint?structuredClone(page):q.api(k);
+ await assert.rejects(inspectCompetingEcoRequests({...q.args,api:incomplete}),/Unexpected synthetic request/);
+});
