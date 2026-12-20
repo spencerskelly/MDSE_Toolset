@@ -1,0 +1,45 @@
+# Rebaseline checkpoint — paired candidate 0.20.120
+
+Recorded after completion of the combined development and native investigation at `9834dee61598108c94d0da2fb526eff2afe8038f`. This is a development handoff, not release authorization. Check live refs and runs when resuming.
+
+## Repository boundaries
+
+- Independent toolset: `spencerskelly/MDSE_Toolset`. Public: synthetic data and generic definitions only; no private engineering evidence, vaults, documents, credentials, private identifiers or raw operational logs. Existing MDSE_v2 is historical source; engineering evidence stays in Engineering_Data / approved private storage.
+- Protected main at `7300157ce36905468b168e7df755581683e828aa` before this checkpoint. Draft PR [#7](https://github.com/spencerskelly/MDSE_Toolset/pull/7) remains unmerged.
+- `rebaseline/source-import` and `work/rebaseline-lifecycle-integrity` synchronized at the validated combined source before this documentation checkpoint. No force updates. Preserve historical pending and investigation refs.
+- `investigation/windows-provider/paired-020120` pins the exact tested combined source. Do not install or distribute the synthetic addon.
+
+## Verified development evidence
+
+| Area | Source / result |
+| --- | --- |
+| Paired runtime | 6c67ce33e0b73af619996f26616b722fc142f633; [50573997508](https://github.com/spencerskelly/MDSE_Toolset/actions/runs/50573997508) passed |
+| Host-to-viewer regression | 6b8207b28066a913fccb0eaf827d13c5b9abde5e; [50573999651](https://github.com/spencerskelly/MDSE_Toolset/actions/runs/50573999651) passed |
+| Combined integration | 9834dee61598108c94d0da2fb526eff2afe8038f; [50581633349](https://github.com/spencerskelly/MDSE_Toolset/actions/runs/50581633349) passed |
+| Combined development | same source; [50581635860](https://github.com/spencerskelly/MDSE_Toolset/actions/runs/50581635860) passed |
+| Native investigation | same source; [50581638016](https://github.com/spencerskelly/MDSE_Toolset/actions/runs/50581638016) passed Node-API/Core and same-binary Electron |
+| Native SHA-256 | 57a5e8d82d290cefc70bd8025f21a00092e6f13b680b7d5a645c2480efd9ffcb; synthetic only |
+
+Toolset 0.20.120 / Importer 0.20.119 / Workbench 0.17.78 / Testbench 0.2.43. No new vault schema. Acceptance register remains unpassed; source evidence is not independent production approval.
+
+## Implemented scope and limitations
+
+- Provider-neutral Git identity and review observations: both GitHub and GitLab remain fully intended alternatives; actual private host/account and effective policy not qualified. Git owns collaboration authority; Jira tracking is not approval. SharePoint continues as external document storage, not shared live Git/vault coordination or user identity authority.
+- Pinned publication history, numbering and lifecycle checks; reviewed ECO scope/disposition, accountability, competing requests, selective area of effect, saved-flow continuity, ERP review inventory. All review-only. No release, ECO closure or ERP write is authorized. Complete AOE, actual cross-branch flow carry-forward, effective role enforcement, external file reconciliation and ERP mapping still outstanding.
+- Private pre/post/concurrency/disposition archive: POSIX-only, exclusive local directory, independently retained digests and pinned competing Git objects; not WORM, Windows or synced storage. Review host computes one held assessment, CLI emits bounded private summary (exit 2 held; 1 unavailable), full assessment not retained automatically.
+- Workbench Workspace management → Collaboration → Release review (private summary): explicit selection, filtered historical finding references, no trust or vault binding claim, no automatic navigation, no mutation. Do not convert imported JSON into authority.
+- Windows shared native port: committed Core integration tested with synthetic addon and disposable fixtures only; normal unbound fail-closed behavior remains. No production loader, install, publisher trust, actual Obsidian qualification, power-loss or target persistence claim.
+
+## Resume in this order
+
+1. Verify the exact live integration and work branch heads and their CI. Do not re-import the historical repository or repeat completed review validators. Keep draft PR #7 open; avoid unnecessary pushes, validate one bounded increment before promotion. A documentation checkpoint is not a new runtime.
+2. Prioritize the actual operational blockers: inspect the current Windows route inventory and existing signed workspace binding / native manifest diagnostics. Design one IT-owned host boundary, with independent installed-artifact pins, enrollment, root identity and live account verification. Reuse the shared durability port; never enable synthetic fixture code in a real vault. Actual IT trust and storage decisions require owner/IT input, not guessed settings.
+3. Review redline working-copy and export reconciliation, target persistence and remaining native write routes. Preserve external storage separation and original files; no uncontrolled overwrites. Prefer practical engineer-facing stability over more isolated validators.
+4. Connect the release review to a qualified trusted host and implement current-vault / UID navigation only after independent identity and current path checks. Do not treat a selected file or its own digest as authentication. Preserve a read-only display path when unqualified.
+5. Execute the [release review pilot](../testing/acceptance/RELEASE_REVIEW_PILOT.md) privately with representative data, two distinct accounts, isolated remote and exact paired build. Record evidence against the existing 26 gates. Validate both provider routes; no actual NetSuite mutation in a pilot. Complete legacy constraint review and upgrade/rollback before production approval.
+
+## Reference entry points
+
+[IT setup](IT_SETUP.md), [review host](RELEASE_REVIEW_SETUP.md), [evidence contract](RELEASE_EVIDENCE_CONTRACT.md), [Windows current-source evidence](WINDOWS_PROVIDER_CURRENT.md), [Windows trust](WINDOWS_HOST_TRUST.md), [Windows durability route overlay](../testing/acceptance/windows-durability-routes.json), [acceptance register](../testing/acceptance/register.json).
+
+No change to main, production authorization or native activation is requested by this checkpoint.

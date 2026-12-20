@@ -31,3 +31,7 @@ Development validation also checks an IT source ZIP from the same exact paired c
 After both package checks pass, development CI assembles and verifies a separate qualification evidence candidate ZIP (no additional automatic workflow). It records the actual paired identity and development scope; mandatory unrun qualification/security checks remain open. The evidence is not a signed attestation or an approved release. Retain verified artifacts in an authorized channel; do not rely on expiring CI artifacts.
 
 During cutover, work-branch development validation also checks the latest paired-runtime ancestor shared with the integration branch. This catches shipped-source changes (including comment-only edits) requiring a component version increment before promotion. An older diverged work branch still needs reconciliation against the latest integration head before promotion. Do not relax the version gate or edit generated runtime by hand. Keep documentation-only corrections in docs where possible.
+
+## Current rebaseline handoff
+
+See [REBASELINE_CHECKPOINT.md](REBASELINE_CHECKPOINT.md) for the exact tested runtime, CI references, protected branch boundary, known limitations and next implementation order. Check live refs and CI before changing them; do not treat a source checkpoint as approval.

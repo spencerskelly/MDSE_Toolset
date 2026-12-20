@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "reviewedSource": "b7854f82d45d556a3cadcf20d896b57510c55d76",
-  "candidate": "0.20.112",
+  "reviewedSource": "9834dee61598108c94d0da2fb526eff2afe8038f",
+  "candidate": "0.20.120",
   "rows": [
     {
       "id": "AC-001",
@@ -400,5 +400,5 @@
       ]
     }
   ],
-  "status": "Paired runtime and diagnostic development verified; committed-source native synthetic tests passed at d0a9fca; actual desktop/IT/production acceptance remains pending."
+  "status": "Exact paired 0.20.120 candidate passed normal development/integration and synthetic native Windows Node-API/Core/Electron investigation at 9834dee. Actual desktop, live provider, IT and production acceptance remain pending."
 }
