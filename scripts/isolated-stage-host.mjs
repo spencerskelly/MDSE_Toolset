@@ -198,7 +198,9 @@ export function isolatedStageHost(root,{planPath,validate,directoryProvider,desk
     const prior=stageRead(loose),identity=prior===null?null:lstatSync(loose,{bigint:true});
     if(!identity||!identity.isFile()||identity.isSymbolicLink()||identity.nlink!==1n||identity.ino===0n)throw Error("Candidate loose object unavailable for durability verification");
     const same=s=>s.isFile()&&!s.isSymbolicLink()&&s.nlink===1n&&s.dev===identity.dev&&s.ino===identity.ino&&s.size===identity.size&&s.mtimeNs===identity.mtimeNs&&s.ctimeNs===identity.ctimeNs;
-    const fd=openSync(loose,"r+");
+    // Git loose objects are normally mode 0444 on POSIX. Read-only fsync
+    // works there; Windows requires writable handles and must hold if denied.
+    const fd=openSync(loose,process.platform==="win32"?"r+":"r");
     try{if(!same(fs.fstatSync(fd,{bigint:true})))throw Error("Candidate object changed before flush");fsyncSync(fd);if(!same(fs.fstatSync(fd,{bigint:true})))throw Error("Candidate object changed during flush");}finally{closeSync(fd);}
     syncDir(dirname(loose));syncDir(objects);syncDir(gitDir);
     const after=stageRead(loose);

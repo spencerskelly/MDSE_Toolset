@@ -146,7 +146,7 @@ test("bound desktop stage verifies loose object, private index and shared lease 
  assert.equal(result.state,"prepared-index");
  assert.deepEqual(readFileSync(join(f.root,".git","index")),idx);assert.deepEqual(readFileSync(join(f.root,path)),working);
  assert(!existsSync(join(f.root,".mdse","workspace-lease.json")));
- const root=fs.realpathSync.native(f.root),oid=f.git("hash-object","--no-filters",path); // live conflict differs from the selected candidate
+ const root=fs.realpathSync.native(f.root);
  const candidate=await f.host.hashBlob(f.plan.candidate);
  assert(existsSync(join(root,".git","objects",candidate.slice(0,2),candidate.slice(2))));
  for(const dir of [join(root,".mdse"),join(root,".git","objects"),join(root,".git","objects",candidate.slice(0,2)),join(root,".git","mdse-private-stage",id.id)])

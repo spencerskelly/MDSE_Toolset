@@ -11,6 +11,10 @@ import {transactionEvidenceStore} from "../../../tools/core/src/transaction_evid
 import {bindCandidateDirectoryPort} from "./directory-port.mjs";
 import {activateWindowsDesktopPilot} from "./desktop-activation.mjs";
 import {workspaceEnrollmentHost} from "../../workspace-enrollment.mjs";
+import {isolatedStageHost} from "../../isolated-stage-host.mjs";
+import {prepareIsolatedStage} from "../../../tools/core/src/isolated_stage.ts";
+import {gitScopeFingerprint} from "../../../tools/core/src/git_operation_journal.ts";
+import {engineeringNoteReview} from "../../../tools/core/src/engineering_conflict.ts";
 import {execFileSync} from "node:child_process";
 
 const [binary,sha,...extra]=process.argv.slice(2);
@@ -59,6 +63,27 @@ try{
  const preview=await enrollment.preview("fixture","SYNTHETIC-APPROVAL");
  assert.equal((await enrollment.apply(preview,"fixture","SYNTHETIC-APPROVAL")).state,"applied");
  assert.equal(enrollment.inspect().state,"complete");
+ // Exercise actual Git with the activated vault host, not a patched staging
+ // implementation. Preserve the live conflict index and working file.
+ const stagePath="Engineering/Synthetic.md",stageFile=path.join(root,...stagePath.split("/"));
+ fs.mkdirSync(path.dirname(stageFile));
+ const ancestor="---\ntype: Object\nid: OBJ-00001\nuid: 20261206120000000abcdefghijklm\nstatus: Draft\ntags: []\ndescription: Original controller\nbusinessLine: MHE\n---\n# Controller\n";
+ fs.writeFileSync(stageFile,ancestor);git("add","--",stagePath);git("commit","-m","Synthetic stage baseline");
+ git("switch","-c","other");fs.writeFileSync(stageFile,ancestor.replace("Original controller","Second controller"));git("commit","-am","Synthetic other");
+ git("switch","fixture");fs.writeFileSync(stageFile,ancestor.replace("Original controller","First controller"));git("commit","-am","Synthetic first");
+ assert.throws(()=>git("merge","other"));
+ const gitText=(...args)=>git(...args).toString("utf8"),versions=[1,2,3].map(i=>{const oid=gitText("rev-parse",":"+i+":"+stagePath).trim();return {oid,mode:"100644",text:gitText("cat-file","blob",oid)};});
+ const choices={description:"first"},candidate=engineeringNoteReview(...versions.map(v=>v.text),choices).candidate;assert.ok(candidate);
+ const validate=async()=>gitScopeFingerprint({file:fs.readFileSync(stageFile,"utf8")});
+ const stageData={schema:1,path:stagePath,actor:"fixture",reason:"Synthetic conflict",choices,expectedOids:versions.map(v=>v.oid),versions,candidate,validationFingerprint:await validate()};
+ const stagePlan={...stageData,fingerprint:await gitScopeFingerprint(stageData)},planPath=path.join(root,".git","plan.json");
+ fs.writeFileSync(planPath,JSON.stringify(stagePlan));
+ const idx=fs.readFileSync(path.join(root,".git","index")),working=fs.readFileSync(stageFile);
+ const stage=isolatedStageHost(root,{planPath,validate,desktopHost:activated});
+ const stageResult=await prepareIsolatedStage(stage,stagePlan,{roots:["Engineering"],extensions:[".md"]},{schema:1,id:"private-stage-000001",actor:"fixture",operation:"prepare-stage",at:new Date().toISOString()});
+ assert.equal(stageResult.state,"prepared-index");assert.deepEqual(fs.readFileSync(path.join(root,".git","index")),idx);assert.deepEqual(fs.readFileSync(stageFile),working);
+ assert(!fs.existsSync(path.join(root,WORKSPACE_LEASE_PATH)));
+
  const coord=workspaceCoordination(fs,path,root,port);
  await coord.run("fixture","host-bound-lease",async()=>{assert(fs.existsSync(path.join(root,WORKSPACE_LEASE_PATH)));});
  assert(!fs.existsSync(path.join(root,WORKSPACE_LEASE_PATH)));
