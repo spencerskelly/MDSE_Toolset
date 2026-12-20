@@ -4,14 +4,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {execFileSync,spawnSync} from "node:child_process";
-import {verifyOperationalPackage} from "./package-integrity.mjs";
+import {verifyOperationalPackage,inventoryPackage} from "./package-integrity.mjs";
 const packageRoot=path.resolve(process.argv[2]??"");
 const manifest=verifyOperationalPackage(packageRoot);
 // Explicit distribution boundary: never silently include a development checkout.
 const allowedRoots=new Set(["README.md","README_USER.md","README_IT.md","README_APPROVER.md","README_AI.md","IT_SETUP_TEMPLATE.md","base-vault","offline","scripts","tools","notices","package.json"]);
 for(const entry of manifest.files){
  assert(allowedRoots.has(entry.path.split("/")[0]),"Unexpected distribution root: "+entry.path);
- assert(!entry.path.split("/").some(p=>[".git",".github","node_modules","testing"].includes(p)),"Development data leaked: "+entry.path);
+ assert(!entry.path.split("/").some(p=>[".git",".github","node_modules","testing","experimental"].includes(p))&&!/\.node$/i.test(entry.path),"Development or native fixture leaked: "+entry.path);
 }
 assert(Object.keys(manifest.plugins).length>0,"Plugin inventory required");
 for(const [id,version] of Object.entries(manifest.plugins)){
@@ -45,6 +45,18 @@ try{
  try{fs.appendFileSync(readme,"modified");assert.throws(()=>verifyOperationalPackage(packageRoot),/mismatch/);}finally{fs.writeFileSync(readme,original);}
  const hidden=path.join(packageRoot,"base-vault/.obsidian/plugin-lock.yaml"),bytes=fs.readFileSync(hidden);
  try{fs.unlinkSync(hidden);assert.throws(()=>verifyOperationalPackage(packageRoot),/inventory/);}finally{fs.writeFileSync(hidden,bytes);}
+ // A recomputed manifest must not hide a missing provider or assert native qualification.
+ const manifestPath=path.join(packageRoot,"package-manifest.json"),manifestBytes=fs.readFileSync(manifestPath);
+ const github=path.join(packageRoot,"scripts/github-workspace.mjs"),githubBytes=fs.readFileSync(github);
+ try{
+  fs.unlinkSync(github);
+  fs.writeFileSync(manifestPath,JSON.stringify({...manifest,files:inventoryPackage(packageRoot)}));
+  assert.throws(()=>verifyOperationalPackage(packageRoot),/Required package file missing/);
+ }finally{fs.writeFileSync(github,githubBytes);fs.writeFileSync(manifestPath,manifestBytes);}
+ try{
+  fs.writeFileSync(manifestPath,JSON.stringify({...manifest,desktopQualified:true}));
+  assert.throws(()=>verifyOperationalPackage(packageRoot),/Unsupported operational manifest/);
+ }finally{fs.writeFileSync(manifestPath,manifestBytes);}
  verifyOperationalPackage(packageRoot);
  console.log("Operational package smoke passed: isolated command imports, package deployment preview, tamper/extra/missing-file holds.");
 }finally{fs.rmSync(temp,{recursive:true,force:true});}

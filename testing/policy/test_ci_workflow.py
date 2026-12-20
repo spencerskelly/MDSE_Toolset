@@ -69,6 +69,23 @@ class WorkflowPolicy(unittest.TestCase):
         self.assertEqual(pub["permissions"]["contents"], "write")
         self.assertFalse(any(s.get("continue-on-error") == "true" for s in steps+pub["steps"]))
 
+    def test_committed_evaluation_package_is_delivered_without_release_authority(self):
+        jobs = load("development.yml")["jobs"]
+        steps = jobs["validate"]["steps"]
+        smoke = next(i for i,s in enumerate(steps) if "scripts/test-operational-package.mjs" in s.get("run",""))
+        zip_step = next(i for i,s in enumerate(steps) if s.get("name") == "Create exact committed evaluation ZIP")
+        self.assertGreater(zip_step, smoke)
+        self.assertIn("steps.pair.outputs.paired_sha == github.sha", steps[zip_step]["if"])
+        self.assertEqual(steps[zip_step+1]["if"], steps[zip_step]["if"])
+        self.assertIn("mdse-operational-evaluation-", steps[zip_step+1]["with"]["name"])
+        windows = jobs["pilot-windows-package"]
+        self.assertEqual(windows["needs"], "validate")
+        self.assertIn("needs.validate.outputs.paired_sha == github.sha", windows["if"])
+        self.assertEqual(windows["runs-on"], "windows-2025")
+        self.assertNotIn("permissions", windows)
+        self.assertTrue(any("Get-FileHash" in s.get("run","") and "test-operational-package.mjs" in s.get("run","") for s in windows["steps"]))
+        self.assertTrue(any("package-operational-zip.py" in s.get("run","") for s in load("operational-package.yml")["jobs"]["package"]["steps"]))
+
     def test_qualification_requires_all_existing_gates(self):
         jobs = load("qualification.yml")["jobs"]
         self.assertEqual(set(jobs["gate"]["needs"]), {"version","committed-runtime","source","native","package"})

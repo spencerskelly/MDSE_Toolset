@@ -38,7 +38,7 @@ export function verifyOperationalPackage(root){
  const manifestPath=path.join(root,MANIFEST),s=fs.lstatSync(manifestPath);
  if(!s.isFile()||s.isSymbolicLink()||s.nlink!==1||s.size>16*1024*1024)throw Error("Unsafe package manifest");
  const m=JSON.parse(fs.readFileSync(manifestPath,"utf8"));
- if(m.schema!==1||m.kind!=="mdse-operational-candidate"||m.productionApproved!==false||
+ if(m.schema!==1||m.kind!=="mdse-operational-candidate"||m.productionApproved!==false||m.desktopQualified!==false||
     !/^\d+\.\d+\.\d+$/.test(m.release??"")||!/^[0-9a-f]{40}$/.test(m.sourceCommit??"")||
     !Array.isArray(m.files)||!m.files.length)throw Error("Unsupported operational manifest");
  const actual=inventoryPackage(root);
@@ -50,7 +50,7 @@ export function verifyOperationalPackage(root){
  }
  for(const required of ["README.md","README_USER.md","README_IT.md","README_APPROVER.md","README_AI.md","IT_SETUP_TEMPLATE.md",
    "base-vault/.vault.yaml","base-vault/.obsidian/plugin-lock.yaml","offline/mdse_importer.html",
-   "offline/mdse_workbench.html","scripts/toolset-deploy.mjs","scripts/workspace-enrollment.mjs","scripts/gitlab-workspace.mjs","scripts/package-integrity.mjs"])
+   "offline/mdse_workbench.html","scripts/toolset-deploy.mjs","scripts/workspace-enrollment.mjs","scripts/gitlab-workspace.mjs","scripts/github-workspace.mjs","scripts/git-workspace-provider.mjs","scripts/git-workspace-binding.mjs","scripts/git-workspace-binding-trust.mjs","scripts/package-integrity.mjs"])
   if(!actual.some(e=>e.path===required))throw Error("Required package file missing: "+required);
  return m;
 }

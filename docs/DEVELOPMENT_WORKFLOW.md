@@ -35,3 +35,7 @@ During cutover, work-branch development validation also checks the latest paired
 ## Current rebaseline handoff
 
 See [REBASELINE_CHECKPOINT.md](REBASELINE_CHECKPOINT.md) for the exact tested runtime, CI references, protected branch boundary, known limitations and next implementation order. Check live refs and CI before changing them; do not treat a source checkpoint as approval.
+
+## First team evaluation artifact
+
+Development now uploads an operational evaluation ZIP and SHA-256 only when the paired runtime is the exact committed checkout; source-only builds do not become distributable candidates. The lifecycle work branch additionally runs Windows ZIP extraction and the isolated administrative smoke against that same artifact. Inspect the completed run once, not each intermediate job. Use the operational ZIP for a disposable synthetic pilot only after both jobs pass; IT source and qualification evidence remain separate. This does not activate native code or change acceptance gates. Full qualification is still deliberate and required before consolidation into protected main.
