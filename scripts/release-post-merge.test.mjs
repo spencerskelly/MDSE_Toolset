@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
 import {buildPreMergeEvidence} from "./release-evidence.mjs";
 import {openReleaseArchive} from "./release-archive.mjs";
 import {prepareReleaseDisposition,readReleaseDisposition} from "./release-disposition.mjs";
@@ -345,5 +346,15 @@ test("one private archive-backed review returns a held bounded summary for both 
   assert.equal(r.summary.authorizesRelease,false);assert.equal(r.summary.findingsExhaustive,false);assert(r.summary.findings.some(x=>x.check==="publication-integrity"));
   await assert.rejects(reviewArchivedRelease({repository:f.root,archiveRoot:root,request:{...request,concurrencyDigest:"f".repeat(64)}}));
   await assert.rejects(reviewArchivedRelease({repository:f.root,archiveRoot:root,request:{...request,authorizesRelease:true}}));
+  if(provider==="github"){
+   const requestFile=path.join(root,"request.json");fs.writeFileSync(requestFile,JSON.stringify(request),{mode:0o600});
+   const command=[fileURLToPath(new URL("./release-review-host.mjs",import.meta.url)),f.root,root,requestFile];
+   // A valid held report has exit code 2, never the authorization-like 0.
+   assert.throws(()=>execFileSync(process.execPath,command,{encoding:"utf8",stdio:["ignore","pipe","pipe"]}),e=>{
+    assert.equal(e.status,2);const summary=JSON.parse(e.stdout);assert.deepEqual(summary,r.summary);return true;
+   });
+   fs.chmodSync(requestFile,0o644);
+   assert.throws(()=>execFileSync(process.execPath,command,{encoding:"utf8",stdio:["ignore","pipe","pipe"]}),e=>e.status===1&&!e.stdout);
+  }
  }
 });
