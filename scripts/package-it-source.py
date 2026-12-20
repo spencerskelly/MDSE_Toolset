@@ -67,6 +67,7 @@ REQUIRED = {
     "scripts/release-eco-scope.mjs", "scripts/release-eco-scope.test.mjs",
     "scripts/release-eco-accountability.mjs", "scripts/release-eco-accountability.test.mjs",
     "scripts/release-eco-concurrency.mjs", "scripts/release-eco-concurrency.test.mjs",
+    "scripts/release-flow-continuity.mjs", "scripts/release-flow-continuity.test.mjs",
     "scripts/check-acceptance.mjs", "testing/acceptance/register.json",
     "testing/requirements.txt", "tools/importer/build.mjs", "tools/workbench/build.mjs",
     "tools/testbench/build.mjs", "tools/importer/dist/mdse_importer.html",
