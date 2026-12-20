@@ -61,6 +61,7 @@ function inventory(files,snapshot,findings){
 export function reviewFlowContinuitySnapshots(snapshots,{limit=5000}={}){
  ensure(snapshots?.before instanceof Map&&snapshots.after instanceof Map&&Array.isArray(snapshots.changedPaths)&&Array.isArray(snapshots.problems),"Invalid snapshot input");
  const impact=analyzeImpactSnapshots(snapshots,{limit}),findings=[...impact.diagnostics],old=inventory(snapshots.before,"base",findings),next=inventory(snapshots.after,"head",findings);
+ for(const p of snapshots.changedPaths)if(flowArea(p)&&!pathMatch(p))findings.push({code:"UNSUPPORTED_FLOW_PATH",path:p});
  const affected=new Set(impact.affected.map(x=>x.uid)),rows=[];
  for(const k of [...new Set([...old.byGuid.keys(),...next.byGuid.keys()])].sort(cmp)){
   const b=old.byGuid.get(k),h=next.byGuid.get(k),r=h?.r??b.r,issues=[];

@@ -10,9 +10,12 @@ import {prepareReleaseDisposition,readReleaseDisposition} from "./release-dispos
 import {prepareErpHandoffReview,verifyErpHandoffReview} from "./release-erp-review.mjs";
 import {inspectEcoReleaseScope} from "./release-eco-scope.mjs";
 import {inspectEcoAccountability} from "./release-eco-accountability.mjs";
+import {inspectReleaseFlowContinuity} from "./release-flow-continuity.mjs";
+import * as F from "../tools/workbench/src/flows.ts";
+import {buildIndex} from "../tools/workbench/src/index.ts";
 import {reconcileMergeCommit,observePostMerge,readPostMergeEvidence} from "./release-post-merge.mjs";
 
-function repoFixture(t,{alterTree=false,advance=false,changeBase=false,eco=false,part=false,identityConflict=false,accountability=false}={}){
+function repoFixture(t,{alterTree=false,advance=false,changeBase=false,eco=false,part=false,identityConflict=false,accountability=false,savedFlow=false,privateReceipt=false}={}){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),"mdse-post-merge-"));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const git=(...args)=>execFileSync("git",["-C",root,...args],{encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();
  const write=(p,s)=>fs.writeFileSync(path.join(root,p),s);
@@ -22,6 +25,14 @@ function repoFixture(t,{alterTree=false,advance=false,changeBase=false,eco=false
  write("model.md",part?partNote("A","base"):"base\n");git("add",".");git("commit","-m","base");const base=git("rev-parse","HEAD");
  git("checkout","-b","eco/synthetic");write("model.md",part?partNote(identityConflict?"B":"A","reviewed"):"reviewed\n");
  if(eco){fs.mkdirSync(path.join(root,"ECO"));write("ECO/ECO-261219.md",["---","type: Info","subtype: change","id: ECO-99001","uid: 20261219120000000engineera----","status: Draft","tags: []","ecoNumber: ECO-261219","branch: eco/synthetic",...(part?['drives: ["[[model]]"]']:[]),...(accountability?["owner: engineera----"]:[]),"---","# Synthetic ECO",...(accountability?["## Items","","| Item | Action | From | To | Responsible |","|---|---|---|---|---|","| [[model|Synthetic]] | Alter (CL2) | A | A | engineera---- |"]:[]),""].join("\n"));}
+ if(savedFlow){
+  const def=F.flowDef("CHG"),r=F.startFlow(def,buildIndex(new Map([["model.md",partNote("A","reviewed")]])),"model.md","engineera----",new Date(2026,11,19,12,0),[]);
+  const section=F.flowSections(def).filter(F.submittable)[0];
+  for(const b of section.blocks)for(const f of b.fields??[])if(f.req&&f.kind!=="read"&&!r.vals[f.id])r.vals[f.id]=f.opts?.find(Boolean)??"Synthetic";
+  const saved=F.submitSection(def,r,section.key,"engineera----",new Date(2026,11,19,12,1));assert(saved.rec);
+  fs.mkdirSync(path.join(root,F.FLOWS_DIR),{recursive:true});write(F.flowPath(r.flowId),F.renderFlowNote(def,saved.rec));
+ }
+ if(privateReceipt){fs.mkdirSync(path.join(root,"_ops/ImportReceipts"),{recursive:true});write("_ops/ImportReceipts/synthetic.md","Private record");}
  git("add",".");git("commit","-m","source");const source=git("rev-parse","HEAD");
  git("checkout","main");
  if(changeBase){write("other.md","new base\n");git("add",".");git("commit","-m","different base");}
@@ -251,5 +262,17 @@ test("accountability review binds retained disposition and reads protected-base 
   assert.equal(r.registryBlob,f.git("rev-parse",f.base+":.mdse-"+provider+"-identities.json"));
   assert.equal(r.owner.userId,7);assert.equal(r.rows[0].responsible.userId,7);
   assert.deepEqual(r.findings,[]);assert.equal(r.authorizesEcoClosure,false);
+ }
+});
+
+test("saved flow path is permitted in held disposition but private receipts remain excluded",async t=>{
+ for(const privateReceipt of [false,true]){
+  const f=repoFixture(t,{eco:true,part:true,savedFlow:true,privateReceipt}),q=providerFixture(f),post=await observePostMerge(q.args),input=dispositionFixture(f,q,post);
+  const extras=f.git("ls-tree","-r","--name-only",f.source,"_ops").split("\n");
+  for(const p of extras)input.scope.changes.push({path:p,status:"A",oldMode:"000000",newMode:"100644",oldOid:"0".repeat(40),newOid:f.git("rev-parse",f.source+":"+p)});
+  if(privateReceipt){assert.throws(()=>prepareReleaseDisposition(input),/scope entry/);continue;}
+  const d=prepareReleaseDisposition(input),r=inspectReleaseFlowContinuity(input,d.text,d.sha256);
+  assert.equal(r.rows.length,1);assert.equal(r.rows[0].afterStatus,"open");assert(r.rows[0].issues.includes("AFFECTED_UNFINISHED_FLOW"));
+  assert.equal(r.authorizesRelease,false);assert.equal(r.dispositionSha256,d.sha256);
  }
 });

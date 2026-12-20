@@ -14,7 +14,7 @@ const shape=(x,keys)=>x!==null&&typeof x==="object"&&!Array.isArray(x)&&Object.k
 const canonical=x=>JSON.stringify(x,null,2)+"\n";
 const hash=(domain,x)=>createHash("sha256").update(domain+"\0").update(canonical(x)).digest("hex");
 const maxBytes=1024*1024;
-const safePath=s=>typeof s==="string"&&(/^_ops\/Flows\/[A-Z0-9]+-\d{4}-\d{4,8}\.md$/.test(s)||(s.length>0&&s.length<=1024&&s.split("/").every(p=>p&&p!=="."&&p!==".."&&!/[\\<>:"|?*\x00-\x1f\x7f\ufffd]/.test(p)&&!/[. ]$/.test(p)&&!/^(\.git|\.obsidian|_ops)$/i.test(p)&&!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(p))));
+const safePath=s=>typeof s==="string"&&s.length<=1024&&(/^_ops\/Flows\/[A-Z0-9]+-\d{4}-\d{4,8}\.md$/.test(s)||(s.length>0&&s.length<=1024&&s.split("/").every(p=>p&&p!=="."&&p!==".."&&!/[\\<>:"|?*\x00-\x1f\x7f\ufffd]/.test(p)&&!/[. ]$/.test(p)&&!/^(\.git|\.obsidian|_ops)$/i.test(p)&&!/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(p))));
 const timestamp=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString()===s;
 const token=s=>typeof s==="string"&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(s);
 function ecoNumber(s){
