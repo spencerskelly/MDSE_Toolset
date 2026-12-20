@@ -1,0 +1,178 @@
+#!/usr/bin/env node
+// Private, single-operator register candidate. Never writes to a model vault or source storage.
+import fs from "node:fs";
+import path from "node:path";
+import {createHash,randomUUID} from "node:crypto";
+import {pathToFileURL} from "node:url";
+const schema="mdse-document-register/0.1";
+const hash=x=>createHash("sha256").update(x).digest("hex");
+const fail=(ok,msg)=>{if(!ok)throw Error(msg);};
+const text=(v,n=2000)=>typeof v==="string"&&v.trim().length>0&&v.length<=n&&!/[\x00-\x1f]/.test(v);
+const id=v=>typeof v==="string"&&/^[A-Za-z0-9_-]{1,100}$/.test(v);
+const digest=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
+const date=v=>typeof v==="string"&&/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v;
+const json=v=>JSON.stringify(v,null,2)+"\n";
+const read=p=>JSON.parse(fs.readFileSync(p,"utf8"));
+const ref=v=>text(v)&&v.split("/").every(x=>x&&x!=="."&&x!==".."&&!/[\\:]/.test(x));
+const fields=(v,keys)=>fail(v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).every(k=>keys.includes(k)),"Unsupported record field");
+const tri=v=>["yes","no","unknown"].includes(v);
+const inside=(parent,p)=>{let r=path.relative(parent,p);return r===""||(!path.isAbsolute(r)&&r!==".."&&!r.startsWith(".."+path.sep));};
+const rootDir=p=>{let r=path.resolve(p);fail(fs.realpathSync.native(r)===r&&fs.lstatSync(r).isDirectory(),"Use canonical private register path");return r;};
+const safeRead=p=>{fail(fs.lstatSync(p).isFile()&&!fs.lstatSync(p).isSymbolicLink()&&fs.realpathSync.native(p)===p,"Invalid journal file");return read(p);};
+export function initRegister(location){
+ const r=path.resolve(location);fail(!inside(path.resolve(import.meta.dirname,"../.."),r),"Register must be outside tool repository");
+ fs.mkdirSync(r,{mode:0o700});rootDir(r);
+ // Initialization failure stays visible; never guess away incomplete state.
+ fs.mkdirSync(path.join(r,"events"),{mode:0o700});
+ fs.writeFileSync(path.join(r,"register.json"),json({schema,createdAt:new Date().toISOString()}),{flag:"wx",mode:0o600});
+}
+function open(location){
+ const r=rootDir(location);
+ fail(!inside(path.resolve(import.meta.dirname,"../.."),r),"Register must be outside tool repository");
+ fail(safeRead(path.join(r,"register.json")).schema===schema,"Unknown register schema");
+ rootDir(path.join(r,"events"));return r;
+}
+function empty(){return {documents:new Map(),revisions:new Map(),locations:new Map(),observations:new Map(),processing:new Map(),communications:new Map(),dispositions:new Map(),events:new Map()};}
+function eventApply(s,e){
+ fields(e,["id","type","actor","at","data"]);
+ fail(id(e.id)&&id(e.actor)&&date(e.at)&&!s.events.has(e.id),"Invalid or duplicate event identity");
+ const d=e.data,kind=e.type;
+ if(kind==="document"){
+  fields(d,["documentId","number","title","kind"]);
+  fail(id(d.documentId)&&text(d.title)&&text(d.kind)&&(d.number===null||text(d.number))&&!s.documents.has(d.documentId),"Invalid or duplicate document");
+  s.documents.set(d.documentId,d);
+ }else if(kind==="revision"){
+  fields(d,["revisionId","documentId","literal","state","releaseEvidence"]);
+  fail(id(d.revisionId)&&s.documents.has(d.documentId)&&!s.revisions.has(d.revisionId)&&(d.literal===null||text(d.literal))&&["unknown","draft","development","review","released","superseded","obsolete"].includes(d.state),"Invalid revision");
+  fail(d.state!=="released"||text(d.releaseEvidence),"Released state requires evidence");
+  fail(![...s.revisions.values()].some(x=>x.documentId===d.documentId&&x.literal===d.literal&&d.literal!==null),"Revision already registered");
+  s.revisions.set(d.revisionId,d);
+ }else if(kind==="observe"){
+  fields(d,["root","relativePath","revisionId","access","sha256","size","official","restricted","lastOpenedAt","lastOpenEvidence"]);
+  fail(id(d.root)&&ref(d.relativePath)&&(d.revisionId===null||s.revisions.has(d.revisionId))&&["located","full","partial","inaccessible"].includes(d.access)&&tri(d.official)&&tri(d.restricted),"Invalid observation");
+  fail(d.access==="full"?digest(d.sha256)&&Number.isSafeInteger(d.size)&&d.size>=0:d.sha256===null&&(d.size===null||Number.isSafeInteger(d.size)&&d.size>=0),"Only full reads have verified byte fingerprints");
+  fail(d.lastOpenedAt===null||date(d.lastOpenedAt)&&d.lastOpenedAt<=e.at&&text(d.lastOpenEvidence),"Last-open date needs evidence");
+  // Named location, not a document identity. Windows aliases require review.
+  const key=hash(json([d.root.toLowerCase(),d.relativePath.toLowerCase()]));
+  const old=s.locations.get(key);
+  fail(!old||old.data.root===d.root&&old.data.relativePath===d.relativePath,"Case-ambiguous location");
+  fail(!old||e.at>=old.at,"Stale location observation");
+  fail(!old||old.data.official!=="yes"||d.official==="yes","Official status cannot be silently cleared");
+  fail(!old||old.data.restricted!=="yes"||d.restricted==="yes","Restricted status cannot be silently cleared");
+  fail(!old||!old.data.revisionId||d.revisionId===old.data.revisionId||old.data.sha256!==d.sha256,"Identity changed for same bytes; review separately");
+  s.locations.set(key,e);s.observations.set(e.id,{...e,key});
+ }else if(kind==="processed"){
+  fields(d,["observationId","stage","reference"]);
+  fail(s.observations.has(d.observationId)&&["extracted","reviewed","imported","deferred"].includes(d.stage)&&text(d.reference),"Processing outcome needs observation and receipt reference");
+  const o=s.observations.get(d.observationId);
+  fail(d.stage!=="imported"||o.data.access==="full","Incomplete source cannot be marked imported");
+  const history=s.processing.get(d.observationId)??[];
+  s.processing.set(d.observationId,[...history,e]);
+ }else if(kind==="incoming"||kind==="outgoing"){
+  fields(d,["revisionId","observations","stakeholder","eventDate","baseline","evidence","status"]);
+  fail(s.revisions.has(d.revisionId)&&Array.isArray(d.observations)&&d.observations.length>0&&new Set(d.observations).size===d.observations.length&&d.observations.every(x=>s.observations.get(x)?.data.revisionId===d.revisionId)&&text(d.stakeholder)&&date(d.eventDate)&&d.eventDate<=e.at&&text(d.evidence),"Documentation event requires applicable artifacts and evidence");
+  fail(kind==="incoming"?d.status==="received":(["issued","shared","historical-unconfirmed"].includes(d.status)),"Invalid communication status");
+  // Legacy may be incomplete, a newly issued snapshot must bind exact bytes and baseline.
+  if(kind==="outgoing"&&d.status!=="historical-unconfirmed")fail(text(d.baseline)&&d.observations.every(x=>s.observations.get(x).data.access==="full"),"Issued snapshot needs full artifact fingerprints and baseline");
+  s.communications.set(e.id,e);
+ }else if(kind==="disposition"){
+  fields(d,["observationId","targetObservationId","action","basis","reference","approvedBy"]);
+  const o=s.observations.get(d.observationId),t=s.observations.get(d.targetObservationId);
+  fail(o&&s.locations.get(o.key)?.id===o.id&&["retain","duplicate-link-candidate","archive-candidate","link-verified"].includes(d.action)&&text(d.reference),"Disposition needs current observation and evidence");
+  if(d.action!=="retain"){
+   fail(o.data.official==="no"&&o.data.restricted==="no","Official, restricted or unknown location held");
+   fail(![...s.communications.values()].some(x=>x.type==="outgoing"&&x.data.observations.some(i=>s.observations.get(i)?.key===o.key)),"Issued location held");
+   fail(o.data.access==="full"&&t&&t.key!==o.key&&s.locations.get(t.key)?.id===t.id&&t.data.access==="full"&&t.data.restricted==="no","Unverified canonical target");
+   fail(o.data.revisionId!==null&&o.data.revisionId===t.data.revisionId,"Revision identity mismatch");
+   if(d.action==="archive-candidate"){const cut=new Date(e.at);cut.setUTCFullYear(cut.getUTCFullYear()-2);fail(o.data.lastOpenedAt&&o.data.lastOpenedAt<cut.toISOString()&&text(o.data.lastOpenEvidence)&&o.data.sha256===t.data.sha256,"Archive needs evidenced inactivity and same bytes at target");}
+   else fail(d.basis==="exact-bytes"&&o.data.sha256===t.data.sha256||d.basis==="reviewed-equivalence"&&text(d.approvedBy)&&text(d.reference),"Duplicate equivalence unverified");
+   if(d.action==="link-verified")fail(text(d.approvedBy),"Link verification requires responsible reviewer and evidence");
+  }
+  s.dispositions.set(e.id,e);
+ }else throw Error("Unknown event type");
+ s.events.set(e.id,e);
+}
+function replay(r){
+ const s=empty(),names=fs.readdirSync(path.join(r,"events")).sort();
+ let previous=null,seq=0;
+ for(const name of names){
+  fail(/^\d{9}\.json$/.test(name)&&name===String(++seq).padStart(9,"0")+".json","Journal gap or incomplete write; hold");
+  const record=safeRead(path.join(r,"events",name));
+  fields(record,["schema","sequence","previous","events","sha256"]);
+  const {sha256,...body}=record;
+  fail(body.schema===schema&&body.sequence===seq&&body.previous===previous&&hash(json(body))===sha256&&Array.isArray(body.events)&&body.events.length>0,"Journal integrity failure");
+  for(const e of body.events)eventApply(s,e);
+  previous=sha256;
+ }
+ return {s,seq,previous};
+}
+export function appendEvents(location,events){
+ const r=open(location),lock=path.join(r,".append-lock");fs.mkdirSync(lock,{mode:0o700});
+ try{
+  const {s,seq,previous}=replay(r);fail(Array.isArray(events)&&events.length>0&&events.length<=10000,"Expected 1–10000 events");
+  const fresh=[];for(const e of events){
+   const prior=s.events.get(e?.id);
+   if(prior){fail(json(prior)===json(e),"Event ID reused with different content");continue;}
+   eventApply(s,e);fresh.push(e);
+  }
+  if(!fresh.length)return {written:0,unchanged:events.length};
+  const body={schema,sequence:seq+1,previous,events:fresh},record={...body,sha256:hash(json(body))};
+  const p=path.join(r,"events",String(seq+1).padStart(9,"0")+".json");
+  // Exclusive append; a crash/short write is a visible hold. No overwrite, no silent repair.
+  const fd=fs.openSync(p,"wx",0o600);
+  try{fs.writeFileSync(fd,json(record));fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+  fail(safeRead(p).sha256===record.sha256,"Journal readback failed");
+  return {written:fresh.length,unchanged:events.length-fresh.length};
+ }finally{fs.rmdirSync(lock);}
+}
+export function inspectRegister(location){
+ const r=open(location);fail(!fs.existsSync(path.join(r,".append-lock")),"Register append held");
+ const {s,seq,previous}=replay(r);
+ const exact=new Map(),observationCounts=new Map(),byContentRevision=new Map();
+ for(const o of s.observations.values()){
+  observationCounts.set(o.key,(observationCounts.get(o.key)??0)+1);
+  if(o.data.sha256&&o.data.revisionId){
+   const k=json([o.data.sha256,o.data.revisionId]),history=s.processing.get(o.id)??[];
+   if(history.some(x=>x.data.stage==="imported")){const list=byContentRevision.get(k)??[];list.push(o.id);byContentRevision.set(k,list);}
+  }
+ }
+ const locations=[...s.locations.values()].map(o=>{
+  const d=o.data;if(d.sha256){const g=exact.get(d.sha256)??[];g.push(o.id);exact.set(d.sha256,g);}
+  const processing=s.processing.get(o.id)??[];
+  return {...o,processing:processing.map(x=>({stage:x.data.stage,reference:x.data.reference})),matchingImportedObservations:(d.sha256&&d.revisionId?byContentRevision.get(json([d.sha256,d.revisionId]))??[]:[]).filter(i=>i!==o.id),hasPriorObservation:observationCounts.get(s.observations.get(o.id).key)>1};
+ });
+ return {schema,sequence:seq,head:previous,documents:[...s.documents.values()],revisions:[...s.revisions.values()],locations,
+  historicalObservations:[...s.observations.values()],exactDuplicateCandidates:[...exact.values()].filter(x=>x.length>1),
+  incoming:[...s.communications.values()].filter(e=>e.type==="incoming"),outgoing:[...s.communications.values()].filter(e=>e.type==="outgoing"),
+  dispositions:[...s.dispositions.values()].map(e=>({...e,stale:[e.data.observationId,e.data.targetObservationId].filter(Boolean).some(i=>{const o=s.observations.get(i);return !o||s.locations.get(o.key)?.id!==i;})})),
+  counts:{documents:s.documents.size,revisions:s.revisions.size,locations:s.locations.size,observations:s.observations.size,importedCurrent:locations.filter(x=>x.processing.some(y=>y.stage==="imported")).length,events:s.events.size}};
+}
+export function manifestObservations(manifest,root,actor,at){
+ fail(manifest?.schema==="mdse-intake-ai/0.1"&&id(manifest.batchId)&&id(root)&&id(actor)&&date(at)&&Array.isArray(manifest.files),"Invalid intake manifest");
+ return manifest.files.map(f=>{
+  fail(id(f.id)&&ref(f.relativePath)&&digest(f.sha256)&&Number.isSafeInteger(f.size)&&f.size>=0,"Invalid intake source");
+  return {id:"obs-"+hash(json([manifest.batchId,f.id])).slice(0,40),type:"observe",actor,at,data:{root,relativePath:f.relativePath,revisionId:null,access:"full",sha256:f.sha256,size:f.size,official:"unknown",restricted:"unknown",lastOpenedAt:null,lastOpenEvidence:null}};
+ });
+}
+export function verifyPreparedManifest(manifestPath){
+ const abs=path.resolve(manifestPath),folder=rootDir(path.dirname(abs));
+ fail(path.basename(abs)==="manifest.json"&&fs.realpathSync.native(abs)===abs,"Expected prepared intake manifest");
+ const manifest=safeRead(abs),ready=safeRead(path.join(folder,"ready.json"));
+ fail(ready.manifestSha256===hash(fs.readFileSync(abs))&&Array.isArray(manifest.files)&&manifest.files.length>0&&manifest.files.length<=100,"Prepared manifest binding failed");
+ for(const f of manifest.files){
+  fail(id(f.id)&&typeof f.packageFile==="string"&&/^sources\/[A-Za-z0-9_-]+\.[a-z0-9]+$/.test(f.packageFile)&&f.packageFile.startsWith("sources/"+f.id+".")&&Number.isSafeInteger(f.size)&&f.size>=0&&f.size<=50*1024*1024,"Unsafe packaged source");
+  const p=path.join(folder,f.packageFile);fail(fs.realpathSync.native(p)===p&&fs.lstatSync(p).isFile()&&fs.statSync(p).size===f.size&&hash(fs.readFileSync(p))===f.sha256,"Prepared source fingerprint mismatch");
+ }
+ return manifest;
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
+ try{const [cmd,register,...a]=process.argv.slice(2);let v;
+  if(cmd==="init"&&a.length===0)v=initRegister(register);
+  else if(cmd==="append"&&a.length===1)v=appendEvents(register,read(a[0]));
+  else if(cmd==="inspect"&&a.length===0)v=inspectRegister(register);
+  else if(cmd==="intake-manifest"&&a.length===4)v=appendEvents(register,manifestObservations(verifyPreparedManifest(a[0]),a[1],a[2],a[3]));
+  else if(cmd==="event-id"&&!register)v=randomUUID();
+  else throw Error("Usage: init REGISTER | append REGISTER EVENTS.json | inspect REGISTER | intake-manifest REGISTER MANIFEST ROOT ACTOR ISO-DATE | event-id");
+  if(v!==undefined)console.log(json(v));
+ }catch(e){console.error(e.message);process.exitCode=1;}
+}
