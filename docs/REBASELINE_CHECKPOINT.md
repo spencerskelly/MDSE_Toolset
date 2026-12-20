@@ -63,3 +63,7 @@ The administrative regression and native administrative run failed on Git check-
 ## Data retention priority
 
 Source 92bb83fedec576ec510de76e8dfcc2c03a0e67f6 passed development 50596926570, Windows package smoke and actual native staging 50596929759. User prioritizes retaining collected engineering data across future upgrades. 0.20.125 introduces complete private vault checkpoint/verify/restore and mandatory checkpoint match before offline Apply, verifies pre-existing non-target bytes before terminal receipt, and runs the historical populated-vault continuity script before packaging. Actual IT private backup/restore, external storage coverage and future incompatible schema migration remain unqualified. No private data, main change or production approval.
+
+## Upgrade continuity results and Windows path correction
+
+0.20.125 source 6dbfe072b09740891cefefb1f4957c54371c4577 passed the complete development job 156124872635: historical 0.20.120 -> 0.20.125 fixture protected 38 existing files, redline included, reopened and resaved previous drafts and measurements. The Windows extracted package smoke 156125962116 failed only at checkpoint creation because runner TEMP was supplied through an abbreviated DOS path. The correction canonicalizes the disposable smoke-test fixture and improves the CLI message; the checkpoint itself retains strict alias rejection. Full Windows package rerun required before promotion. No private vault has been upgraded or restored.

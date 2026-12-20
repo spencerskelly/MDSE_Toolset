@@ -29,7 +29,8 @@ for(const script of ["gitlab-workspace.mjs","github-workspace.mjs","git-workspac
 const facade=spawnSync(process.execPath,["--input-type=module","-e",'import { workspaceProvider } from "./scripts/git-workspace-provider.mjs"; if(typeof workspaceProvider!=="function") process.exit(1)'],{cwd:packageRoot,encoding:"utf8",timeout:30000});
 assert.equal(facade.status,0,facade.stderr);
 exec("package-integrity.mjs",[]);
-const temp=fs.mkdtempSync(path.join(os.tmpdir(),"mdse-operational-test-"));
+// Windows runner TEMP can use a DOS 8.3 alias; use the actual local path.
+const temp=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),"mdse-operational-test-")));
 try{
  const v=path.join(temp,"vault");fs.cpSync(path.join(packageRoot,"base-vault"),v,{recursive:true});
  const marker=path.join(v,".vault.yaml");

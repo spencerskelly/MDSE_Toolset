@@ -13,7 +13,7 @@ const exists=p=>{try{fs.lstatSync(p);return true;}catch(e){if(e.code==="ENOENT")
 const within=(a,b)=>{const r=path.relative(a,b);return r===""||(!path.isAbsolute(r)&&r!==".."&&!r.startsWith(".."+path.sep));};
 function rootDir(p){
  const root=fs.realpathSync.native(p),s=fs.lstatSync(root);
- if(root!==path.resolve(p)||!s.isDirectory()||s.isSymbolicLink())throw Error("Canonical checkpoint directory required");
+ if(root!==path.resolve(p)||!s.isDirectory()||s.isSymbolicLink())throw Error("Canonical checkpoint directory required; use the full actual local path, not an abbreviated DOS path, symbolic link or redirected directory");
  return root;
 }
 function freshDir(p,other){

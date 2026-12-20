@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.126 — Windows checkpoint package path correction (2026-12-19)
+
+- Use canonical fixture paths in the extracted Windows package smoke; clarify checkpoint alias refusal. Strict no-redirect policy unchanged. Historical 0.20.120 to 0.20.125 upgrade passed with 38 protected files.
+- Toolset 0.20.126; application components and vault model schema unchanged. Windows package validation pending.
+
 ### Candidate toolset 0.20.125 — Upgrade continuity (2026-12-19)
 
 - Complete private checkpoint and non-overwriting restore CLI; offline Apply requires exact current checkpoint and verifies protected pre-existing bytes before recording completion. Add package smoke and historical populated-vault upgrade check.
