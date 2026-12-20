@@ -10,7 +10,7 @@ import {randomBytes} from "node:crypto";
 import {MANIFEST,verifyOperationalPackage} from "./package-integrity.mjs";
 import {classifyBasePath,toolsetStatus,assertCompatibleVaultUpdate,applyVaultDeployment} from "../tools/importer/src/vault_update.ts";
 import {deploymentReleaseFingerprint,deploymentTextHash} from "../tools/core/src/deployment_journal.ts";
-import {workspaceCoordination,assertDirectoryDurability,workspaceVaultUid} from "../tools/core/src/workspace_coordination.ts";
+import {workspaceCoordination,resolveDesktopDirectoryPort,desktopEvidenceWriter,workspaceVaultUid} from "../tools/core/src/workspace_coordination.ts";
 import {assertWorkspaceJournalReady} from "../tools/core/src/workspace_journal_holds.ts";
 import {sameGitDirectory} from "../tools/core/src/git_read_adapter.ts";
 const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
@@ -45,8 +45,14 @@ function localDate(){
  const d=new Date(),pad=x=>String(x).padStart(2,"0");
  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
 }
-function localDeployment(vault,payload){
- const root=fs.realpathSync(vault),coord=workspaceCoordination(fs,path,root);
+function localDeployment(vault,payload,{desktopHost,assertClosed}={}){
+ const root=fs.realpathSync.native(vault);
+ if(desktopHost&&vault!==root)throw Error("Canonical enrolled vault root required");
+ const port=resolveDesktopDirectoryPort(fs,path,root,"vault",process.platform,desktopHost);
+ const coord=workspaceCoordination(fs,path,root,port),writer=desktopEvidenceWriter(fs,path,root,port);
+ const requireClosed=()=>{
+  if(typeof assertClosed!=="function"||assertClosed()!==undefined)throw Error("Explicit closed-Obsidian and external-writer exclusion required");
+ };
  const rootStat=fs.lstatSync(root,{bigint:true});
  if(!rootStat.isDirectory()||rootStat.isSymbolicLink()||rootStat.ino===0n)throw Error("Unsafe vault root");
  const identity=rootStat.dev.toString()+":"+rootStat.ino.toString();
@@ -61,7 +67,7 @@ function localDeployment(vault,payload){
    if(fs.readdirSync(at).some(n=>n!==part&&n.normalize("NFKC").toLowerCase()===part.normalize("NFKC").toLowerCase()))throw Error("Path alias: "+rel);
    const next=path.join(at,part);let s=stat(next);
    if(i<parts.length-1){
-    if(!s){if(!create)return null;fs.mkdirSync(next,{mode:0o700});assertDirectoryDurability(fs,at);s=stat(next);}
+    if(!s){if(!create)return null;writer.flush(at);fs.mkdirSync(next,{mode:0o700});writer.flush(at);port?.registerCreatedDirectory(next);writer.flush(next);s=stat(next);}
     if(!s||!s.isDirectory()||s.isSymbolicLink())throw Error("Unsafe parent: "+rel);
    }else if(s&&(!s.isFile()||s.isSymbolicLink()||s.nlink!==1))throw Error("Unsafe file: "+rel);
    at=next;
@@ -127,18 +133,19 @@ function localDeployment(vault,payload){
   if(!approved||approved.actor!==actor||approved.approvalRef!==approvalRef||!validActor(actor)||!validApproval(approvalRef))throw Error("Approved plan actor/reference mismatch");
   if(json(await preview(approved.mode,actor,approvalRef,approved.runDate))!==json(approved))throw Error("Approved preview is stale");
   if(approved.status==="NO_CHANGES")return {state:"already-current",activatesRunningPlugins:false};
-  assertDirectoryDurability(fs,root);
+  requireClosed();writer.flush(root);
   return coord.run(actor,"offline-toolset-update",async()=>{
-   await preflight();
+   requireClosed();await preflight();
    const d=await dataFor(approved.mode,approved.runDate);
    const current={...approved,uid:d.uid,inventory:d.inventory,fingerprint:d.fingerprint,rows:d.status.rows,changes:d.plan.files.map(f=>({path:f.path,beforeHash:hash(d.plan.expected[f.path]),afterHash:hash(f.content)})),status:d.plan.status};
    if(json(current)!==json(approved))throw Error("Deployment baseline changed after preview");
    const id="TX-"+Date.now()+"-"+randomBytes(8).toString("hex");
    const write=async(rel,before,after)=>{
-    if(await read(rel)!==before)throw Error("Target changed: "+rel);
-    const p=safe(rel,true);assertDirectoryDurability(fs,path.dirname(p));
+    requireClosed();if(await read(rel)!==before)throw Error("Target changed: "+rel);
+    writer.verifyTarget(rel,before);
+    const p=safe(rel,true);writer.flush(path.dirname(p));
     if(before===null){
-     const fd=fs.openSync(p,"wx",0o600);try{fs.writeFileSync(fd,after,"utf8");fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
+     await writer.createExclusive(p,after);
     }else{
      // Compare once more before replacement. Offline operator exclusion is
      // mandatory: this is not an OS-wide compare-and-swap.
@@ -148,7 +155,7 @@ function localDeployment(vault,payload){
       fs.ftruncateSync(fd,bytes.length);fs.fsyncSync(fd);
      }finally{fs.closeSync(fd);}
     }
-    assertDirectoryDurability(fs,path.dirname(p));if(await read(rel)!==after)throw Error("Deployment readback failed");
+    writer.verifyTarget(rel,after);if(await read(rel)!==after)throw Error("Deployment readback failed");
    };
    const record=async(rel,content)=>{assertPrivate(rel);await write(rel,null,content);};
    const receipt=await applyVaultDeployment({read,compareWrite:write,record},d.base,approved.runDate,d.plan,{id,actor,context:"Offline "+approved.mode+" "+payload.release+" approval "+approvalRef,capability:"Durable file and directory readback; cooperative lease; external writer exclusion required",at:new Date().toISOString()});
@@ -157,10 +164,16 @@ function localDeployment(vault,payload){
  }
  return {preview,apply};
 }
+// Explicit IT entrypoint. Payload still comes from the verified operational
+// package or exact generated checkout; the host cannot substitute a payload.
+// assertClosed is an operator/IT exclusion witness, not an OS-wide lock.
+export async function toolsetDeploymentHost(vault,options={}){
+ return localDeployment(vault,await trustedPayload(),options);
+}
 async function main(){
  const [cmd,vault,a,b,c,flag]=process.argv.slice(2);
  if(!vault||!["preview","apply"].includes(cmd))throw Error("Usage: toolset-deploy.mjs preview <vault> <update|activate> <actor> <approval-ref> | apply <vault> <approved-plan.json> <actor> <approval-ref> --closed");
- const payload=await trustedPayload(),host=localDeployment(vault,payload);
+ const host=await toolsetDeploymentHost(vault,{assertClosed:flag==="--closed"?()=>{}:undefined});
  let result;
  if(cmd==="preview")result=await host.preview(a,b,c);
  else{
@@ -172,4 +185,4 @@ async function main(){
  }
  console.log(JSON.stringify(result,null,2));
 }
-main().catch(e=>{console.error("Toolset deployment stopped: "+e.message);process.exitCode=1;});
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))main().catch(e=>{console.error("Toolset deployment stopped: "+e.message);process.exitCode=1;});

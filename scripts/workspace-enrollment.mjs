@@ -6,7 +6,7 @@ import * as path from "node:path";
 import {execFileSync} from "node:child_process";
 import {randomUUID} from "node:crypto";
 import {fileURLToPath} from "node:url";
-import {workspaceCoordination,workspaceVaultUid,workspaceEnrollmentHash,inspectWorkspaceEnrollmentJournal,assertDirectoryDurability,WORKSPACE_ENROLLMENT_POLICY,WORKSPACE_COORDINATION_MARKER,WORKSPACE_ENROLLMENT_JOURNAL} from "../tools/core/src/workspace_coordination.ts";
+import {workspaceCoordination,workspaceVaultUid,workspaceEnrollmentHash,inspectWorkspaceEnrollmentJournal,resolveDesktopDirectoryPort,desktopEvidenceWriter,WORKSPACE_ENROLLMENT_POLICY,WORKSPACE_COORDINATION_MARKER,WORKSPACE_ENROLLMENT_JOURNAL} from "../tools/core/src/workspace_coordination.ts";
 import {withWorkspaceLease} from "../tools/core/src/workspace_lease.ts";
 import {inspectWorkspaceJournalHolds} from "../tools/core/src/workspace_journal_holds.ts";
 import {sameGitDirectory} from "../tools/core/src/git_read_adapter.ts";
@@ -21,13 +21,16 @@ function read(p,limit=16384){
  if(before.dev!==after.dev||before.ino!==after.ino||before.size!==after.size||before.mtimeMs!==after.mtimeMs||before.ctimeMs!==after.ctimeMs||after.nlink!==1||bytes.length!==before.size)throw Error("Enrollment input changed during read");
  return new TextDecoder("utf-8",{fatal:true}).decode(bytes);
 }
-function exclusive(p,body){
- const fd=fs.openSync(p,"wx",0o600);try{fs.writeFileSync(fd,body);fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
- assertDirectoryDurability(fs,path.dirname(p));
- if(read(p,128*1024)!==body)throw Error("Enrollment record readback failed");
-}
-export function workspaceEnrollmentHost(vault){
- const root=fs.realpathSync(vault),coord=workspaceCoordination(fs,path,root),folder=path.join(root,".mdse"),journal=path.join(root,WORKSPACE_ENROLLMENT_JOURNAL),marker=path.join(root,WORKSPACE_COORDINATION_MARKER),policyPath=path.join(root,WORKSPACE_ENROLLMENT_POLICY);
+export function workspaceEnrollmentHost(vault,{desktopHost}={}){
+ const root=fs.realpathSync.native(vault);
+ if(desktopHost&&vault!==root)throw Error("Canonical enrolled vault root required");
+ const port=resolveDesktopDirectoryPort(fs,path,root,"vault",process.platform,desktopHost);
+ const coord=workspaceCoordination(fs,path,root,port),writer=desktopEvidenceWriter(fs,path,root,port),folder=path.join(root,".mdse"),journal=path.join(root,WORKSPACE_ENROLLMENT_JOURNAL),marker=path.join(root,WORKSPACE_COORDINATION_MARKER),policyPath=path.join(root,WORKSPACE_ENROLLMENT_POLICY);
+ const rel=p=>path.relative(root,p).split(path.sep).join("/");
+ async function exclusive(p,body){
+  writer.verifyTarget(rel(p),null);await writer.createExclusive(p,body);writer.verifyTarget(rel(p),body);
+  if(read(p,128*1024)!==body)throw Error("Enrollment record readback failed");
+ }
  const env={...process.env,GIT_TERMINAL_PROMPT:"0",GCM_INTERACTIVE:"Never"};
  for(const k of Object.keys(env))if(k.startsWith("GIT_")&&k!=="GIT_TERMINAL_PROMPT")delete env[k];
  const git=(...args)=>execFileSync("git",["--no-optional-locks","--literal-pathspecs","-c","core.fsmonitor=false","-c","protocol.ext.allow=never","-c","protocol.file.allow=never","-C",root,...args],{encoding:"utf8",env,timeout:15000,maxBuffer:4*1024*1024,stdio:["ignore","pipe","pipe"]});
@@ -93,8 +96,8 @@ export function workspaceEnrollmentHost(vault){
  }
  function lease(actor,operation){return {schema:1,id:randomUUID(),actor,operation,at:new Date().toISOString()};}
  function prepareDurability(){
-  assertDirectoryDurability(fs,root);
-  if(stat(folder))assertDirectoryDurability(fs,folder);
+  writer.flush(root);
+  if(stat(folder))writer.flush(folder);
  }
  function terminal(raw,plan,actor,approvalRef,state){
   return {schema:1,state,actor,approvalRef,at:new Date().toISOString(),intentHash:workspaceEnrollmentHash(raw),markerHash:workspaceEnrollmentHash(plan.after),policyHash:workspaceEnrollmentHash(plan.policy),authorizesRelease:false};
@@ -105,20 +108,22 @@ export function workspaceEnrollmentHost(vault){
    await owned();assertPlan(plan,actor,approvalRef);
    await otherHolds();
    if(inspectWorkspaceEnrollmentJournal(fs,path,root).state!=="none")throw Error("Existing enrollment evidence; inspect before proceeding");
-   assertDirectoryDurability(fs,folder);await owned();assertPlan(plan,actor,approvalRef);
-   fs.mkdirSync(journal,{mode:0o700});assertDirectoryDurability(fs,folder);
+   writer.flush(folder);await owned();assertPlan(plan,actor,approvalRef);
+   fs.mkdirSync(journal,{mode:0o700});writer.flush(folder);port?.registerCreatedDirectory(journal);writer.flush(journal);
    const intent={schema:1,at:new Date().toISOString(),plan,planHash:workspaceEnrollmentHash(JSON.stringify(plan))};
-   const raw=JSON.stringify(intent)+"\n";exclusive(path.join(journal,"intent.json"),raw);
+   const raw=JSON.stringify(intent)+"\n";await exclusive(path.join(journal,"intent.json"),raw);
    await owned();assertPlan(plan,actor,approvalRef);
-   if(plan.before===null)exclusive(marker,plan.after);
+   if(plan.before===null)await exclusive(marker,plan.after);
    else{
     // Preserve original marker bytes in the intent; never unlink it first.
-    const next=path.join(journal,"marker-next.json");exclusive(next,plan.after);
+    const next=path.join(journal,"marker-next.json");await exclusive(next,plan.after);
     await owned();assertPlan(plan,actor,approvalRef);
-    fs.renameSync(next,marker);assertDirectoryDurability(fs,journal);assertDirectoryDurability(fs,folder);
+    writer.verifyTarget(rel(marker),plan.before);writer.verifyTarget(rel(next),plan.after);
+    fs.renameSync(next,marker);writer.flush(journal);writer.flush(folder);
+    writer.verifyTarget(rel(next),null);writer.verifyTarget(rel(marker),plan.after);
    }
-   await owned();assertAfter(plan);
-   const receipt=terminal(raw,plan,actor,approvalRef,"applied");exclusive(path.join(journal,"receipt.json"),JSON.stringify(receipt)+"\n");
+   await owned();assertAfter(plan);writer.verifyTarget(rel(marker),plan.after);writer.verifyTarget(rel(path.join(journal,"intent.json")),raw);
+   const receipt=terminal(raw,plan,actor,approvalRef,"applied");await exclusive(path.join(journal,"receipt.json"),JSON.stringify(receipt)+"\n");
    if(!coord.managed())throw Error("Enrollment final readback failed");
    return receipt;
   });
@@ -141,8 +146,10 @@ export function workspaceEnrollmentHost(vault){
    await owned();if(!same(await review(),first))throw Error("Enrollment evidence changed");
    const raw=read(path.join(journal,"intent.json"),128*1024);
    if(raw===null||workspaceEnrollmentHash(raw)!==first.intentHash)throw Error("Enrollment intent changed");
-   const receipt=terminal(raw,JSON.parse(raw).plan,actor,approvalRef,"reviewed-applied");
-   exclusive(path.join(journal,"receipt.json"),JSON.stringify(receipt)+"\n");
+   const plan=JSON.parse(raw).plan;
+   writer.verifyTarget(rel(marker),plan.after);writer.verifyTarget(rel(path.join(journal,"intent.json")),raw);
+   const receipt=terminal(raw,plan,actor,approvalRef,"reviewed-applied");
+   await exclusive(path.join(journal,"receipt.json"),JSON.stringify(receipt)+"\n");
    if(!coord.managed())throw Error("Reviewed enrollment readback failed");
    return receipt;
   });

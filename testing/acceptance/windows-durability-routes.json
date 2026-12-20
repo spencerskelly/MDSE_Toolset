@@ -27,16 +27,16 @@
       "source": "scripts/workspace-enrollment.mjs",
       "anchor": "function prepareDurability()",
       "operation": "Enrollment preflight, journal and marker publication",
-      "state": "shared-boundary",
-      "action": "Preserve root and folder checks; flush both rename parents and retained intent."
+      "state": "desktop-host-injected-unqualified",
+      "action": "Explicit vault host; preflight, bound lease, registered journal, exact target and both rename parents verified; no automatic activation."
     },
     {
       "id": "WD-04",
       "source": "scripts/toolset-deploy.mjs",
       "anchor": "async function apply(approved,actor,approvalRef)",
       "operation": "Offline deployment journal and controlled file write",
-      "state": "shared-boundary",
-      "action": "Preserve before-image, exclusive creation, file flush and parent flush. In-place update and external-writer limits separately qualify."
+      "state": "desktop-host-injected-unqualified",
+      "action": "Explicit vault host; checked operator exclusion, registered parents, exact before/after target persistence, existing verified payload and retained intent. Existing replacement is in-place; not power-loss atomic."
     },
     {
       "id": "WD-05",

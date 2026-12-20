@@ -10,6 +10,8 @@ import {desktopEvidenceWriter,createDesktopDirectoryHost,resolveDesktopDirectory
 import {transactionEvidenceStore} from "../../../tools/core/src/transaction_evidence.ts";
 import {bindCandidateDirectoryPort} from "./directory-port.mjs";
 import {activateWindowsDesktopPilot} from "./desktop-activation.mjs";
+import {workspaceEnrollmentHost} from "../../workspace-enrollment.mjs";
+import {execFileSync} from "node:child_process";
 
 const [binary,sha,...extra]=process.argv.slice(2);
 assert.equal(extra.length,0);assert.match(sha??"",/^[a-f0-9]{64}$/);
@@ -41,7 +43,22 @@ try{
  assert.throws(()=>activated.portFor(output,"vault"),/root mismatch/);
  const port=resolveDesktopDirectoryPort(fs,path,root,"vault","win32",host),outPort=resolveDesktopDirectoryPort(fs,path,output,"redline-output","win32",host);
  const writer=desktopEvidenceWriter(fs,path,root,port),external=desktopEvidenceWriter(fs,path,output,outPort);
- const control=writer.ensureChild(root,".mdse");await writer.createExclusive(path.join(control,"workspace-coordination.json"),JSON.stringify({schema:1,mode:"managed"}));
+ // Real administrative enrollment through the activated native host. Only
+ // a disposable local Git fixture; no remote, private accounts or release.
+ const git=(...args)=>execFileSync("git",["-C",root,...args],{stdio:"pipe"});
+ git("init","--initial-branch=fixture");git("config","user.name","Synthetic");git("config","user.email","synthetic@example.invalid");git("config","core.autocrlf","false");
+ const uid="20261219000000000aaaaaaaaaaaaa";
+ fs.writeFileSync(path.join(root,".vault.yaml"),"vault_uid: "+uid+"\n");
+ fs.writeFileSync(path.join(root,".mdse-workspace.json"),JSON.stringify({schema:1,mode:"managed",vaultUid:uid,enrollmentId:"synthetic-enrollment-1"})+"\n");
+ fs.writeFileSync(path.join(root,".gitignore"),".mdse/\n_ops/\n");
+ git("add",".");git("commit","-m","Synthetic fixture");
+ const unbound=workspaceEnrollmentHost(root),pending=await unbound.preview("fixture","SYNTHETIC-APPROVAL");
+ await assert.rejects(unbound.apply(pending,"fixture","SYNTHETIC-APPROVAL"),/MDSE_WINDOWS_HOST_UNBOUND/);
+ assert(!fs.existsSync(path.join(root,".mdse")));
+ const enrollment=workspaceEnrollmentHost(root,{desktopHost:activated});
+ const preview=await enrollment.preview("fixture","SYNTHETIC-APPROVAL");
+ assert.equal((await enrollment.apply(preview,"fixture","SYNTHETIC-APPROVAL")).state,"applied");
+ assert.equal(enrollment.inspect().state,"complete");
  const coord=workspaceCoordination(fs,path,root,port);
  await coord.run("fixture","host-bound-lease",async()=>{assert(fs.existsSync(path.join(root,WORKSPACE_LEASE_PATH)));});
  assert(!fs.existsSync(path.join(root,WORKSPACE_LEASE_PATH)));

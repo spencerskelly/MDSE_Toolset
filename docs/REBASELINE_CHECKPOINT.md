@@ -47,3 +47,7 @@ No change to main, production authorization or native activation is requested by
 ## Subsequent operational handoff (0.20.123)
 
 Native existing-root candidate and scoped host/lease integration passed Windows runs 50593396308 and 50593758149. Redline outer-lease correction passed development run 50593393135. Source 006e876f4582406c1f7ec636b976c6ff9d1d456a adds the scoped desktop host; application regression was still running at inspection. The next increment supplies the private IT pilot activation entrypoint and delivers evaluation ZIPs from the exact tested local paired commit (retaining its Git bundle if distinct from the source). No production native distribution, no main changes, no private data or acceptance gate closures. Remaining: actual IT trust and signed configuration, actual Obsidian pilot, administrative routes, and qualification. Do not repeat previous synthetic provider matrices merely to advance documentation.
+
+## Evaluation delivery and administrative increment
+
+0.20.123 evaluation and private activation passed development 50594261519 (including Windows extracted package smoke) and native run 50594264674. Operational artifact 17352804212, IT source artifact 17353520337, exact local paired commit 173b23a233976248a9f6205ef68bb44aa8f966a0. These are evaluation artifacts only. Administrative enrollment and offline deployment now accept the explicit vault host; actual Git private stage, Obsidian integration, IT trust and production qualification remain outstanding. No runtime plugin/schema change in this administrative-script increment.
