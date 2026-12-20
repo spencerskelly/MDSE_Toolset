@@ -9,17 +9,19 @@ import {openReleaseArchive} from "./release-archive.mjs";
 import {prepareReleaseDisposition,readReleaseDisposition} from "./release-disposition.mjs";
 import {prepareErpHandoffReview,verifyErpHandoffReview} from "./release-erp-review.mjs";
 import {inspectEcoReleaseScope} from "./release-eco-scope.mjs";
+import {inspectEcoAccountability} from "./release-eco-accountability.mjs";
 import {reconcileMergeCommit,observePostMerge,readPostMergeEvidence} from "./release-post-merge.mjs";
 
-function repoFixture(t,{alterTree=false,advance=false,changeBase=false,eco=false,part=false,identityConflict=false}={}){
+function repoFixture(t,{alterTree=false,advance=false,changeBase=false,eco=false,part=false,identityConflict=false,accountability=false}={}){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),"mdse-post-merge-"));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const git=(...args)=>execFileSync("git",["-C",root,...args],{encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();
  const write=(p,s)=>fs.writeFileSync(path.join(root,p),s);
  git("init","-b","main");git("config","user.name","Synthetic");git("config","user.email","synthetic@example.test");git("config","commit.gpgsign","false");git("config","core.autocrlf","false");
  const partNote=(rev,body)=>["---","type: Object","subtype: part","id: PRT-99001","uid: 20261219120000001engineera----","status: Draft","tags: []","partNumber: SYNTHETIC-PART","revision: "+rev,"---","# Synthetic part",body,""].join("\n");
+ if(accountability)for(const p of ["github","gitlab"])write(".mdse-"+p+"-identities.json",JSON.stringify({schema:1,instance:p+".example.test",[p==="github"?"repositoryId":"projectId"]:123,authors:[{userId:7,code:"engineera----",active:true,previousCodes:[]}]}));
  write("model.md",part?partNote("A","base"):"base\n");git("add",".");git("commit","-m","base");const base=git("rev-parse","HEAD");
  git("checkout","-b","eco/synthetic");write("model.md",part?partNote(identityConflict?"B":"A","reviewed"):"reviewed\n");
- if(eco){fs.mkdirSync(path.join(root,"ECO"));write("ECO/ECO-261219.md",["---","type: Info","subtype: change","id: ECO-99001","uid: 20261219120000000engineera----","status: Draft","tags: []","ecoNumber: ECO-261219","branch: eco/synthetic",...(part?['drives: ["[[model]]"]']:[]),"---","# Synthetic ECO",""].join("\n"));}
+ if(eco){fs.mkdirSync(path.join(root,"ECO"));write("ECO/ECO-261219.md",["---","type: Info","subtype: change","id: ECO-99001","uid: 20261219120000000engineera----","status: Draft","tags: []","ecoNumber: ECO-261219","branch: eco/synthetic",...(part?['drives: ["[[model]]"]']:[]),...(accountability?["owner: engineera----"]:[]),"---","# Synthetic ECO",...(accountability?["## Items","","| Item | Action | From | To | Responsible |","|---|---|---|---|---|","| [[model|Synthetic]] | Alter (CL2) | A | A | engineera---- |"]:[]),""].join("\n"));}
  git("add",".");git("commit","-m","source");const source=git("rev-parse","HEAD");
  git("checkout","main");
  if(changeBase){write("other.md","new base\n");git("add",".");git("commit","-m","different base");}
@@ -236,5 +238,18 @@ test("ECO scope review binds exact retained disposition and released Git objects
   assert.equal(result.changed.length,1);assert.equal(result.changed[0].review,"driven");assert.equal(result.changed[0].after.revision,"A");
   assert.equal(result.authorizesEcoClosure,false);
   assert.throws(()=>inspectEcoReleaseScope(input,d.text+"\n",d.sha256));
+ }
+});
+
+test("accountability review binds retained disposition and reads protected-base registry for both providers",async t=>{
+ const f=repoFixture(t,{eco:true,part:true,accountability:true,advance:true});
+ for(const provider of ["github","gitlab"]){
+  const q=providerFixture(f,provider),post=await observePostMerge(q.args),input=dispositionFixture(f,q,post),d=prepareReleaseDisposition(input);
+  fs.writeFileSync(path.join(f.root,".mdse-"+provider+"-identities.json"),"untrusted working tree");
+  const r=inspectEcoAccountability(input,d.text,d.sha256);
+  assert.equal(r.dispositionSha256,d.sha256);assert.equal(r.head,f.merge);
+  assert.equal(r.registryBlob,f.git("rev-parse",f.base+":.mdse-"+provider+"-identities.json"));
+  assert.equal(r.owner.userId,7);assert.equal(r.rows[0].responsible.userId,7);
+  assert.deepEqual(r.findings,[]);assert.equal(r.authorizesEcoClosure,false);
  }
 });
