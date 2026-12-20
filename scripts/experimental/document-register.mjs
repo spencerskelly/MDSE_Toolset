@@ -32,7 +32,7 @@ function open(location){
  fail(safeRead(path.join(r,"register.json")).schema===schema,"Unknown register schema");
  rootDir(path.join(r,"events"));return r;
 }
-function empty(){return {documents:new Map(),revisions:new Map(),locations:new Map(),observations:new Map(),processing:new Map(),communications:new Map(),dispositions:new Map(),events:new Map()};}
+function empty(){return {documents:new Map(),revisions:new Map(),locations:new Map(),observations:new Map(),processing:new Map(),communications:new Map(),dispositions:new Map(),inventory:new Map(),events:new Map()};}
 function eventApply(s,e){
  fields(e,["id","type","actor","at","data"]);
  fail(id(e.id)&&id(e.actor)&&date(e.at)&&!s.events.has(e.id),"Invalid or duplicate event identity");
@@ -61,6 +61,13 @@ function eventApply(s,e){
   fail(!old||old.data.restricted!=="yes"||d.restricted==="yes","Restricted status cannot be silently cleared");
   fail(!old||!old.data.revisionId||d.revisionId===old.data.revisionId||old.data.sha256!==d.sha256,"Identity changed for same bytes; review separately");
   s.locations.set(key,e);s.observations.set(e.id,{...e,key});
+ }else if(kind==="inventory"){
+  fields(d,["root","relativePath","reportSha256","sourceId","sheetRow","reportedAccess","reportedSha256","reportedSize","family","sourceIdentity"]);
+  fail(id(d.root)&&ref(d.relativePath)&&digest(d.reportSha256)&&text(d.sourceId,200)&&Number.isSafeInteger(d.sheetRow)&&d.sheetRow>=2&&["located","full","partial","inaccessible","unknown"].includes(d.reportedAccess),"Invalid inventory assertion");
+  fail((d.reportedSha256===null||digest(d.reportedSha256))&&(d.reportedSize===null||Number.isSafeInteger(d.reportedSize)&&d.reportedSize>=0)&&(d.family===null||text(d.family))&&(d.sourceIdentity===null||text(d.sourceIdentity)),"Invalid reported source fact");
+  // An external report is evidence, NOT verified source bytes, authority, release or import.
+  const key=hash(json([d.root.toLowerCase(),d.relativePath.toLowerCase()]));
+  s.inventory.set(e.id,{...e,key});
  }else if(kind==="processed"){
   fields(d,["observationId","stage","reference"]);
   fail(s.observations.has(d.observationId)&&["extracted","reviewed","imported","deferred"].includes(d.stage)&&text(d.reference),"Processing outcome needs observation and receipt reference");
@@ -141,11 +148,26 @@ export function inspectRegister(location){
   const processing=s.processing.get(o.id)??[];
   return {...o,processing:processing.map(x=>({stage:x.data.stage,reference:x.data.reference})),matchingImportedObservations:(d.sha256&&d.revisionId?byContentRevision.get(json([d.sha256,d.revisionId]))??[]:[]).filter(i=>i!==o.id),hasPriorObservation:observationCounts.get(s.observations.get(o.id).key)>1};
  });
- return {schema,sequence:seq,head:previous,documents:[...s.documents.values()],revisions:[...s.revisions.values()],locations,
+ const inventoryLocations=new Map();
+ for(const o of s.inventory.values()){
+  const g=inventoryLocations.get(o.key)??[];g.push(o);inventoryLocations.set(o.key,g);
+ }
+ const inventory=[...inventoryLocations.values()].map(group=>{
+  const latest=group.reduce((a,b)=>a.at>=b.at?a:b),verified=s.locations.get(latest.key);
+  const aliases=new Set(group.map(x=>json([x.data.root,x.data.relativePath])));
+  const reportedHashes=new Set(group.map(x=>x.data.reportedSha256).filter(Boolean));
+  const latestHashes=new Set(group.filter(x=>x.at===latest.at).map(x=>x.data.reportedSha256).filter(Boolean));
+  return {root:latest.data.root,relativePath:latest.data.relativePath,assertions:group.map(x=>x.id),latestAssertion:latest.id,
+   reportedAccess:latest.data.reportedAccess,reportedSha256:latest.data.reportedSha256,
+   verifiedObservation:verified?.id??null,reportedMatchesVerified:!!(verified?.data.sha256&&latest.data.reportedSha256&&verified.data.sha256===latest.data.reportedSha256),
+   reviewRequired:aliases.size>1||latestHashes.size>1||!!(verified?.data.sha256&&latest.data.reportedSha256&&verified.data.sha256!==latest.data.reportedSha256),
+   changedReportedContent:reportedHashes.size>1};
+ });
+ return {schema,sequence:seq,head:previous,inventory,inventoryAssertions:[...s.inventory.values()],documents:[...s.documents.values()],revisions:[...s.revisions.values()],locations,
   historicalObservations:[...s.observations.values()],exactDuplicateCandidates:[...exact.values()].filter(x=>x.length>1),
   incoming:[...s.communications.values()].filter(e=>e.type==="incoming"),outgoing:[...s.communications.values()].filter(e=>e.type==="outgoing"),
   dispositions:[...s.dispositions.values()].map(e=>({...e,stale:[e.data.observationId,e.data.targetObservationId].filter(Boolean).some(i=>{const o=s.observations.get(i);return !o||s.locations.get(o.key)?.id!==i;})})),
-  counts:{documents:s.documents.size,revisions:s.revisions.size,locations:s.locations.size,observations:s.observations.size,importedCurrent:locations.filter(x=>x.processing.some(y=>y.stage==="imported")).length,events:s.events.size}};
+  counts:{inventoryLocations:inventory.length,inventoryAssertions:s.inventory.size,inventoryOnlyLocations:inventory.filter(x=>!x.verifiedObservation).length,documents:s.documents.size,revisions:s.revisions.size,locations:s.locations.size,observations:s.observations.size,importedCurrent:locations.filter(x=>x.processing.some(y=>y.stage==="imported")).length,events:s.events.size}};
 }
 export function manifestObservations(manifest,root,actor,at){
  fail(manifest?.schema==="mdse-intake-ai/0.1"&&id(manifest.batchId)&&id(root)&&id(actor)&&date(at)&&Array.isArray(manifest.files),"Invalid intake manifest");

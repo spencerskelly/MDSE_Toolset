@@ -42,6 +42,7 @@ Use the actual folder returned by the intake queue, logical external root label,
 | --- | --- |
 | document | documentId, number (nullable), title, kind |
 | revision | revisionId, documentId, literal (nullable), state (unknown/draft/development/review/released/superseded/obsolete), releaseEvidence (required for released) |
+| inventory | root, relativePath, reportSha256, sourceId, sheetRow, reportedAccess, reportedSha256, reportedSize, family, sourceIdentity (reported only; not byte verification) |
 | observe | root (named logical root), relativePath, revisionId (nullable), access (located/full/partial/inaccessible), sha256 (null unless full bytes read), size, official and restricted (yes/no/unknown), lastOpenedAt and lastOpenEvidence (null if unknown) |
 | processed | observationId, stage (extracted/reviewed/imported/deferred), reference (receipt or decision evidence) |
 | incoming / outgoing | revisionId, observations (array of observation event IDs), stakeholder, eventDate, baseline (required for newly issued/shared), evidence, status (received for incoming; issued/shared/historical-unconfirmed for outgoing) |
@@ -73,4 +74,29 @@ Word section/table editing, native XLSX, automatic model extraction, UI, linked 
 Quick verification:
 ```
 node --test scripts/intake-queue.test.mjs scripts/document-register.test.mjs scripts/edit-roundtrip.test.mjs
+```
+
+## Third experimental increment: external AI workbook review
+
+The workbook adapter reads a conventional `.xlsx` review report and preserves every nonempty row from nine required tables: Source Documents, Parts, Properties, BOM Relationships, Validation, Document Associations, Conflicts, Duplicate Candidates, and Missing Information. It reuses the importer XLSX reader with expansion/coordinate bounds. It does not execute formulas, macros, external links, or read files mentioned in a report. Cached formulas, unsupported/missing evidence, unknown child revisions, uncertain quantities, conflicts and proposed file dispositions are held for review. Additional report columns are retained as evidence, not inferred as approved engineering fields. Unknown worksheets are not imported. The table contract is explicit, not a generic inventory importer.
+
+Example (private directory must already exist):
+
+```
+node scripts/experimental/review-workbook.mjs plan C:/MDSE_Local/AI/review.xlsx test-root engineer1 2026-01-01T00:00:00.000Z C:/MDSE_Local/review-plan.json
+node scripts/experimental/review-workbook.mjs register C:/MDSE_Local/DocumentRegister C:/MDSE_Local/review-plan.json
+node scripts/experimental/review-workbook.mjs review-template C:/MDSE_Local/review-plan.json engineer1 C:/MDSE_Local/decisions.json
+node scripts/experimental/review-workbook.mjs task C:/MDSE_Local/review-plan.json TASK-ID
+node scripts/experimental/review-workbook.mjs review C:/MDSE_Local/review-plan.json C:/MDSE_Local/decisions.json 2026-01-02T00:00:00.000Z C:/MDSE_Local/receipt.json
+```
+
+Initialize the private register first. `register` adds **inventory assertions**, not observed byte hashes, document revisions, completed imports or approved releases. Each assertion includes logical root, relative path, report hash, report-local source ID, row, reported access, reported hash/size, family and source identity when present. Even a full-read report claim is not independent local verification. The same report/root/source ID is idempotent; reusing an identity with different data is rejected. A later report can create a new assertion, and inspection separates inventory claims from actual observations. A new verified observation is still required for any disposition candidate. Keep report and register private and backed up.
+
+The plan retains the row, its evidence links and blocking findings. Tasks group by family, table and candidate/held status, with separate conflict and duplicate subjects. A task decision of `accept-proposal` means all rows in that candidate task are proposed for later validation; use `revise`, `hold` or `reject` with a comment when needed. Held tasks cannot be accepted. Pending and omitted decisions remain pending. A new receipt is bound to the exact plan checksum and retained separately; this is not a signature or authenticated approval. If evidence needs correction, retain the old report/plan/receipt and prepare a new report. No receipt authorizes a vault write, data release, or server action.
+
+This remains a local CLI, outside the operational ZIP. Next: engineer-facing row-level review, classification and source-to-model mapping, actual current-vault comparison and managed transactional write/redline routing, with receipts returned to the register. No scheduling or live SharePoint access is included.
+
+Quick verification (synthetic workbooks only):
+```
+node --test scripts/intake-queue.test.mjs scripts/document-register.test.mjs scripts/edit-roundtrip.test.mjs scripts/review-workbook.test.mjs
 ```
