@@ -100,3 +100,25 @@ Quick verification (synthetic workbooks only):
 ```
 node --test scripts/intake-queue.test.mjs scripts/document-register.test.mjs scripts/edit-roundtrip.test.mjs scripts/review-workbook.test.mjs
 ```
+
+## Fourth experimental increment: manual engineer review
+
+AI is entirely outside the vault. The coordinator selects the work, the engineer checks their approved AI account, and a human explicitly brings the completed workbook back to the local intake adapter. No automatic task polling, scheduling, credentials, API connections, agent access or modification of vault content is included. Do not send restricted data to an unapproved AI account.
+
+Assign one reviewer label per family in a private assignment request. Missing or blank assignments remain unassigned. The assignment binds to the exact review plan. It is a routing aid, not authentication or an access control boundary: the full plan contains all extracted families and may only be given to a reviewer authorized for all of its contents. Scoped handoff and authenticated ownership need later implementation.
+
+```
+node scripts/experimental/row-review.mjs assignment-template PLAN.json NEW-REQUEST.json
+node scripts/experimental/row-review.mjs assign PLAN.json REQUEST.json coordinator 2026-01-01T00:00:00.000Z NEW-ASSIGNMENT.json
+```
+
+Edit NEW-REQUEST.json to fill in reviewer labels; leave unknown assignments blank. Open `scripts/experimental/row-review.html` directly in a local browser supporting file inputs and local Web Crypto (no web hosting required). Select the exact plan and assignment, enter the assigned label, search or filter rows, inspect extracted values and reported evidence, then save each row decision. Accept as proposal is allowed only on candidate rows; rejected, held and correction-requested rows need a comment. Corrections are requests, not silent edits to source evidence. Save the decision draft to private storage; you can resume from the same plan and assignment. The CLI independently validates the browser's output; alternatively generate an empty draft using the `draft PLAN ASSIGNMENT REVIEWER NEW-DRAFT` command and edit its explicit row decisions.
+
+```
+node scripts/experimental/row-review.mjs review PLAN.json ASSIGNMENT.json DRAFT.json 2026-01-02T00:00:00.000Z NEW-RECEIPT.json
+node scripts/experimental/row-review.mjs collect PLAN.json ASSIGNMENT.json NEW-HANDOFF.json RECEIPT1.json RECEIPT2.json
+```
+
+Collect reconciles all non-source rows (including unassigned, pending, accepted, rejected, held and correction-requested). Only one receipt per reviewer per collection is supported; later re-review needs an explicitly selected replacement draft/receipt and retained prior record. No implicit last-write-wins across reviewers or assignment revisions. Accepted rows retain original values, source assertions and review reference with an explicit downstream route: controlled-change assessment for parts/BOM relationships, dictionary/impact review for properties, verification mapping or document association review. The output schema is an intermediate proposal handoff, NOT an enhancement package, imported BOM, authorization, signature or release. Real engineering inputs must be mapped using existing enhancement and BOM contracts, approved classification, source revision and current vault comparison; the managed writer and redline/ECO rules still decide application. Assignments and decisions are labels only, not proof of reviewer identity. Keep all results in private storage and retain the original source workbook and earlier versions.
+
+The offline page is intentionally separate from the installed Workbench until guarded application, native UI integration and qualification. No runtime version change or operational ZIP inclusion. Test the experimental Node workflow with the above targeted test command; browser-specific qualification remains separate.

@@ -67,3 +67,30 @@ test("review tasks bind plan, show evidence and hold conflict/duplicate decision
  assert.throws(()=>validatePlan({...p,authorizesVaultWrite:true}),/binding/);
  assert.equal(Object.values(r.counts).reduce((a,b)=>a+b,0),p.rows.length-2);
 });
+
+test("manual family ownership and individual row decisions preserve all outcomes and block held acceptance",async t=>{
+ const {assignmentTemplate,assignFamilies,rowDraft,recordRows,collectRows}=await import("./experimental/row-review.mjs");
+ const {file}=workbook(t),p=await readReviewWorkbook(file,opts),request=assignmentTemplate(p);
+ const empty=assignFamilies(p,request,"coordinator",at);
+ assert.equal(collectRows(p,empty,[]).counts.unassigned,10);
+ request.families[0].reviewer="engineer1";
+ const a=assignFamilies(p,request,"coordinator",at),draft=rowDraft(p,a,"engineer1");
+ const part=p.rows.find(r=>r.sourceId==="P1"),held=p.rows.find(r=>r.sourceId==="P2"),validation=p.rows.find(r=>r.sourceId==="V1");
+ assert.throws(()=>rowDraft(p,a,"engineer2"),/No rows/);
+ draft.decisions=[{rowId:part.id,action:"accept-proposal",comment:""},{rowId:held.id,action:"accept-proposal",comment:""}];
+ assert.throws(()=>recordRows(p,a,draft,at),/Held row/);
+ draft.decisions[1].action="revise";assert.throws(()=>recordRows(p,a,draft,at),/requires comment/);
+ draft.decisions[1].comment="Retrieve evidence";draft.decisions.push({rowId:validation.id,action:"accept-proposal",comment:"Retain failed result"});
+ const receipt=recordRows(p,a,draft,at),out=collectRows(p,a,[receipt]);
+ assert.equal(out.counts.pending,7);assert.equal(out.counts.acceptedProposals,2);assert.equal(out.counts.revise,1);
+ assert.equal(out.proposals.find(x=>x.row.id===part.id).route,"controlled-change-assessment");
+ assert.equal(out.proposals.find(x=>x.row.id===validation.id).row.values.Result,"FAIL");
+ assert.equal(out.proposals[0].sourceAssertions[0].type,"inventory");
+ assert.equal(out.authorizesVaultWrite,false);assert.equal(out.authorizesRelease,false);assert.equal(out.authorizesFileAction,false);
+ assert.throws(()=>collectRows(p,a,[receipt,receipt]),/duplicate/);
+ assert.throws(()=>collectRows(p,empty,[receipt]),/Stale/);
+ assert.throws(()=>recordRows(p,a,{...draft,reviewer:"engineer2"},at),/no assigned rows/);
+ assert.throws(()=>collectRows(p,a,[{...receipt,authorizesVaultWrite:true}]),/checksum/);
+ const source=p.rows.find(r=>r.table==="Source Documents");
+ assert.throws(()=>recordRows(p,a,{...draft,decisions:[{rowId:source.id,action:"accept-proposal",comment:""}]},at),/unassigned/);
+});
