@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {sha256Text} from "../../importer/src/sha256.ts";
 import {withExtRef} from "../src/ext_files.ts";
 import type {ExtRef} from "../src/ext_files.ts";
-import {redlineCompletedRef,planRedlineCopy,applyRedlineCopy,redlineSourceChoices,redlineOpenPath,redlineWorkingCopies,redlineExportPath,applyRedlineExport,REDLINE_EXPORT_ROOT} from "../src/redlines.ts";
+import {redlineCompletedRef,planRedlineCopy,applyRedlineCopy,redlineSourceChoices,redlineOpenPath,redlineWorkingCopies,redlineExportPath,applyRedlineExport,reconcileRedlineExport,REDLINE_EXPORT_ROOT} from "../src/redlines.ts";
 import {extRefsOf} from "../src/ext_files.ts";
 const uid="20261208120000000aaaaaaaaaaaaa",guid="20261208120100000bbbbbbbbbbbbb",flow={flowId:"RDL-2612-0001",guid,author:"pilot",at:"2026-12-08T12:01:00Z"};
 const sourceText="%PDF-1.7\nsynthetic fixture",bytes=new TextEncoder().encode(sourceText);
@@ -148,4 +148,30 @@ test("changed or legacy unbound destination root holds a retry without new expor
  x.host.destinationBinding=()=>"b".repeat(64);
  await assert.rejects(x.run(),/destination root changed or unbound/);
  assert.equal(x.dest.size,1);assert.equal(x.note,x.f.note);
+});
+
+test("completed export restores only a verified existing association without creating or rewriting anything",async()=>{
+ const x=await exported(),r=await x.run(),saved=x.note;
+ x.host.createDest=async()=>{throw Error("must not allocate");};x.host.writeNote=async()=>{throw Error("must not rewrite");};
+ x.host.createIntent=async()=>{throw Error("must not recreate intent");};x.host.removeCopy=async()=>{throw Error("must not delete");};
+ const recovered=await reconcileRedlineExport(x.host,notePath,saved,flow);
+ assert.equal(recovered.file,r.file);assert.equal(recovered.removed,false);assert.equal(x.note,saved);assert.equal(x.dest.size,1);
+ assert.deepEqual(x.copy,x.dest.get(r.file));
+});
+test("completed export reconciliation holds missing intent, changed destination, newer markup and wrong author",async()=>{
+ const x=await exported(),r=await x.run(),saved=x.note;
+ await assert.rejects(reconcileRedlineExport({...x.host,readIntent:async()=>null},notePath,saved,flow),/intent missing/);
+ await assert.rejects(reconcileRedlineExport({...x.host,destinationBinding:()=>"b".repeat(64)},notePath,saved,flow),/intent missing/);
+ await assert.rejects(reconcileRedlineExport({...x.host,readCopy:async()=>new TextEncoder().encode("%PDF-new markup")},notePath,saved,flow),/differs or is missing/);
+ await assert.rejects(reconcileRedlineExport({...x.host,readDest:async()=>null},notePath,saved,flow),/differs or is missing/);
+ await assert.rejects(reconcileRedlineExport(x.host,notePath,saved,{...flow,author:"another"}),/association conflicts/);
+ await assert.rejects(reconcileRedlineExport({...x.host,verifyDest:async()=>{throw Error("flush refused");}},notePath,saved,flow),/flush refused/);
+ assert.equal(x.dest.size,1);assert.equal(x.note,saved);assert.deepEqual(x.copy,x.dest.get(r.file));
+});
+test("completed export reconciliation holds a late changed note or destination",async()=>{
+ const x=await exported();await x.run();const saved=x.note;let n=0;
+ await assert.rejects(reconcileRedlineExport({...x.host,note:async()=>++n===1?saved:saved+"\nedit"},notePath,saved,flow),/changed during review/);
+ let reads=0;const readDest=x.host.readDest;
+ await assert.rejects(reconcileRedlineExport({...x.host,readDest:async p=>++reads===1?readDest(p):null},notePath,saved,flow),/changed during review/);
+ assert.equal(x.dest.size,1);
 });

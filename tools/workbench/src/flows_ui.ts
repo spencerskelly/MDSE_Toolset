@@ -33,6 +33,7 @@ export interface FlowHost {
   createRedlineCopy?(rec:F.FlowRecord,ref:X.ExtRef,expectedNote:string):Promise<{path:string;reused:boolean}>;
   openRedlineCopy?(rec:F.FlowRecord):Promise<void>;
   exportRedline?(rec:F.FlowRecord):Promise<{file:string;removed:boolean}>;
+  reconcileRedlineExport?(rec:F.FlowRecord):Promise<{file:string;removed:boolean}>;
 }
 export interface FlowCtx {
   getIx(): ModelIndex | null;
@@ -246,7 +247,16 @@ export function flowView(ctx: FlowCtx): HTMLElement {
       exportBtn,
       exportedRef?h("div",{class:"cnt"},"Exported: "+exportedRef.root+": "+exportedRef.file,
         ctx.host.openExternal?h("button",{class:"sm",onclick:()=>{ctx.host.openExternal!(exportedRef).catch(e=>{note=String(e);redraw();});}},"Open exported redline"):null,
-        copy!=="redlines:"+exportedRef.file?h("button",{class:"sm",onclick:()=>{rec.vals["m.link"]="redlines:"+exportedRef.file;touched();redraw();}},"Restore export link"):null):null,
+        copy!=="redlines:"+exportedRef.file?h("button",{class:"sm",disabled:busy||rec.author!==ctx.host.author()||rec.status==="complete"||!ctx.host.reconcileRedlineExport||undefined,onclick:async()=>{
+          if(busy||CUR?.rec!==rec||rec.author!==ctx.host.author()||rec.status==="complete"||!ctx.host.reconcileRedlineExport)return;
+          busy=true;root.inert=true;const expectedPath=rec.pick,expectedLink=copy;
+          try{
+            const r=await ctx.host.reconcileRedlineExport(rec);
+            if(CUR?.rec!==rec||rec.pick!==expectedPath||(rec.vals["m.link"]??"")!==expectedLink||r.file!==exportedRef.file)throw Error("Flow or export changed; reopen and review.");
+            rec.vals["m.link"]="redlines:"+r.file;rec.vals["m.fmt"]=/\.pdf$/i.test(r.file)?"PDF":/\.png$/i.test(r.file)?"PNG":"JPEG";
+            note="Existing export verified; working copy retained. Submit the flow section to save the restored link.";touched();
+          }catch(e){note=String((e as Error)?.message??e);}finally{busy=false;root.inert=false;redraw();}
+        }},"Verify export and restore flow link"):null):null,
       !linked&&!exportedRef&&recovered.length===1?h("button",{class:"sm",onclick:()=>{rec.vals["m.link"]=recovered[0]!.copyPath;touched();redraw();}},"Restore working-copy link"):null,
       copy&&!linked&&!exportedRef?h("div",{class:"hint"},"Existing markup field is not a verified working-copy association. Review it; no new copy will overwrite it."):null,
       exportedRef||recovered.length?null:choices.length?rows.length?h("div",{},...rows):null:h("div",{class:"hint"},"Link a fingerprinted PDF, PNG or JPEG to the note first (a drawing must match the note's revision)."),

@@ -4,6 +4,12 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.121 — Verified redline flow reconciliation (2026-12-19)
+
+- Verify completed redline export against the retained intent, exact source/revision, destination binding and both file fingerprints before restoring the local flow link. Preserve all files and hold on changed data; no release authority.
+- Importer 0.20.120, Workbench 0.17.79, Testbench 0.2.44; no vault schema change.
+- Internal candidate; not deployed.
+
 ### Candidate toolset 0.20.120 — Private release review viewer (2026-12-19)
 
 - Add read-only private release-summary viewer to Workbench Collaboration Review; no authority or historical path navigation.

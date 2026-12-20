@@ -158,6 +158,50 @@ export interface RedlineExportHost {
  writeNote(path:string,before:string,after:string):Promise<void>;
  // No deletion interface: non-cooperating editors can save between compare and unlink.
 }
+/** Reconcile the last step after the note was committed but the local flow link
+ * was not saved. The existing intent and both files must agree. No write, new
+ * numbering, cleanup or release authority is available through this interface. */
+export async function reconcileRedlineExport(
+ host:Pick<RedlineExportHost,"note"|"readIntent"|"readCopy"|"verifyCopy"|"destinationBinding"|"readDest"|"verifyDest">,
+ notePath:string,before:string,flow:RedlineFlowIdentity
+):Promise<{file:string;ref:ExtRef;removed:false}>{
+ redlineFlowValid(flow);
+ if(!documentSafeRelative(notePath)||!notePath.endsWith(".md")||await host.note(notePath)!==before)throw Error("Revision note changed; review again.");
+ const t=redlineTarget(before),records:any[]=[];
+ for(const m of before.matchAll(/\n```mdse-redline-export\r?\n([^\r\n]+)\r?\n```/g)){
+  let r:any;try{r=JSON.parse(m[1]!);}catch{throw Error("Malformed export provenance; review the note.");}
+  if(r?.flowGuid===flow.guid)records.push(r);
+ }
+ const r=records[0],ref=redlineCompletedRef(before,flow.guid);
+ if(records.length!==1||!ref||redlineWorkingCopies(before).some(w=>w.guid===flow.guid)||r.schema!==1||r.kind!=="redline-export"||r.productionApproved!==false||
+    r.targetUid!==t.uid||r.partNumber!==t.pn||r.flowId!==flow.flowId||r.author!==flow.author||r.createdAt!==flow.at||r.exportedBy!==flow.author)
+  throw Error("Completed export association conflicts with this flow; preserve for review.");
+ const sources=redlineSourceChoices(before).filter(s=>s.kind===r.sourceKind&&s.root===r.sourceRoot&&s.file===r.sourceFile&&s.rev===r.sourceRevision&&s.sha256===r.sourceSha256&&s.size===r.sourceSize);
+ if(sources.length!==1||r.baselineRevision!==(t.revision||sources[0]!.rev))throw Error("Original source or revision association changed; preserve for review.");
+ const source=sources[0]!,ext=source.file.slice(source.file.lastIndexOf(".")+1).toLowerCase();
+ const expectedCopy=REDLINE_ROOT+"/"+t.uid+"/"+flow.guid+"/"+sha256Text(JSON.stringify([source.root,source.file,source.sha256]))+"-REDLINE."+ext;
+ if(r.copyPath!==expectedCopy||ref.root!==REDLINE_EXPORT_ROOT||ref.kind!==source.kind||ref.rev!==source.rev||ref.by!==flow.author||
+    ref.size!==r.exportSize||!Number.isSafeInteger(ref.size)||ref.size<=0||ref.size>REDLINE_COPY_LIMIT||! /^[a-f0-9]{64}$/.test(ref.sha256)||
+    !documentSafeRelative(ref.file)||ref.file.split("/").length!==2||!ref.file.startsWith(rlSafe(t.pn)+"/")||!ref.file.endsWith("."+ext)||
+    (ref.kind==="drawing"&&(ref.drawingRole!=="redline"||(ref.baseline??"")!==(r.baselineRevision||source.rev))))
+  throw Error("Completed export reference is invalid; preserve for review.");
+ const binding=host.destinationBinding(),intent=await host.readIntent(flow.guid);
+ if(!/^[a-f0-9]{64}$/.test(binding)||!intent||intent.schema!==1||intent.destinationBinding!==binding||intent.guid!==flow.guid||
+    intent.targetUid!==t.uid||intent.sourceSha256!==source.sha256||intent.copyPath!==expectedCopy||intent.copySha256!==ref.sha256||
+    intent.root!==ref.root||intent.file!==ref.file||intent.size!==ref.size||intent.by!==flow.author||intent.at!==r.exportedAt||
+    !Number.isFinite(Date.parse(intent.at))||ref.added!==intent.at.slice(0,19))
+  throw Error("Retained export intent missing or conflicts with current destination; preserve for review.");
+ const copy=await host.readCopy(expectedCopy),dest=await host.readDest(ref.file);
+ const matches=(b:Uint8Array|null):b is Uint8Array=>!!b&&b.length===ref.size&&redlineSha256(b)===ref.sha256;
+ if(!matches(copy)||!matches(dest))throw Error("Retained working copy or exported file differs or is missing; preserve both for review.");
+ validateRedlineBytes(copy,expectedCopy);validateRedlineBytes(dest,ref.file);
+ await host.verifyCopy(expectedCopy,copy);await host.verifyDest(ref.file,dest);
+ if(!matches(await host.readCopy(expectedCopy))||!matches(await host.readDest(ref.file))||
+    host.destinationBinding()!==binding||JSON.stringify(await host.readIntent(flow.guid))!==JSON.stringify(intent)||await host.note(notePath)!==before)
+  throw Error("Export reconciliation changed during review; preserve for retry.");
+ return {file:ref.file,ref,removed:false};
+}
+
 /** Export one working copy. Order: write the export (never over an existing file), read it back and compare the hash,
  * rewrite the note, read the note back, and retain the working copy for reviewed cleanup. A failure stops before the next step. */
 export async function applyRedlineExport(host:RedlineExportHost,notePath:string,before:string,guid:string,o:{root:string;by:string;at:string;comments:PdfComment[];expectedCopySha256?:string}):Promise<{file:string;ref:ExtRef;removed:boolean}>{

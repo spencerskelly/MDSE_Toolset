@@ -1,6 +1,12 @@
 {
-  "version": "0.20.119",
+  "version": "0.20.120",
   "history": [
+    {
+      "version": "0.20.120",
+      "date": "2026-12-19",
+      "status": "candidate",
+      "summary": "Verify retained redline export intent, working copy and destination before restoring an interrupted flow link; no new export or cleanup."
+    },
     {
       "version": "0.20.119",
       "date": "2026-12-19",

@@ -941,6 +941,7 @@ function hostFor(plugin: any): any {
       createRedlineCopy: (rec:any,ref:any,expectedNote:string)=>plugin.confirmRedlineCopy(rec,ref,expectedNote),
       openRedlineCopy: (rec:any)=>plugin.openRedlineCopy(rec),
       exportRedline: (rec:any)=>plugin.exportRedline(rec),
+      reconcileRedlineExport: (rec:any)=>plugin.exportRedline(rec,true),
       openExternal: (ref: any) => plugin.openExternal(ref),
     },
   };
@@ -2269,7 +2270,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
   }
   /** D-0210 (WKB-087): Export — the marked-up working copy goes to the "redlines" folder, the note links it with its comments,
    * and the working copy is retained for reviewed cleanup after both read back. */
-  async exportRedline(rec:any){
+  async exportRedline(rec:any,recoverOnly=false){
     const a=this.app.vault.adapter;if(typeof a.getBasePath!=="function")throw Error("Desktop vault required");
     const fs=require("fs"),path=require("path"),vroot=a.getBasePath();
     const dest=this.settings.extRoots.find((r:any)=>r.name===WB.REDLINE_EXPORT_ROOT);
@@ -2281,13 +2282,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       if(rec.flow!=="RDL"||rec.author!==this.author)throw Error("Open your own redline flow first.");
       const noteOf=async(p:string)=>{const ff=this.app.vault.getAbstractFileByPath(p);return ff?.extension==="md"?await this.app.vault.read(ff):null;};
       const before=await noteOf(rec.pick);if(before===null)throw Error("The flow's note is missing.");
-      const wc=WB.redlineWorkingCopies(before).find((w:any)=>w.guid===rec.guid);if(!wc)throw Error("No working copy of this flow is on the note.");
-      const files=this.redlineFileHost(vroot),copy=await files.read(wc.copyPath);if(!copy)throw Error("The working copy is missing: "+wc.copyPath);
-      let comments:any[]=[];
-      if(/\.pdf$/i.test(wc.copyPath)){const pdfjs=await obsidian.loadPdfJs(),doc=await pdfjs.getDocument({data:copy.slice()}).promise,pages:any[]=[];
-        try{for(let i=1;i<=doc.numPages;i++)pages.push({page:i,annots:await (await doc.getPage(i)).getAnnotations()});}finally{doc.destroy?.();}
-        comments=WB.pdfCommentsOf(pages);}
-      const output=this.redlineFileHost(dest.path,true);
+      const files=this.redlineFileHost(vroot),output=this.redlineFileHost(dest.path,true);
       output.preflight();
       const host={
         note:noteOf,readCopy:files.read,verifyCopy:files.verify,destinationBinding:output.binding,
@@ -2296,6 +2291,17 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
         listDest:output.list,createDest:output.create,readDest:output.read,statDest:output.stat,verifyDest:output.verify,
         writeNote:async(p:string,b:string,af:string)=>{await this.runNoteTransaction("Export redline "+rec.guid,[{path:p,before:b,after:af}]);},
       };
+      if(recoverOnly){
+        if(rec.status==="complete")throw Error("Completed flow requires reviewed change, not local recovery.");
+        const identity={flowId:rec.flowId,guid:rec.guid,author:rec.author,at:rec.created};
+        return await coordination.run(this.author,"redline-export-reconcile",()=>WB.reconcileRedlineExport(host,rec.pick,before,identity));
+      }
+      const wc=WB.redlineWorkingCopies(before).find((w:any)=>w.guid===rec.guid);if(!wc)throw Error("No working copy of this flow is on the note.");
+      const copy=await files.read(wc.copyPath);if(!copy)throw Error("The working copy is missing: "+wc.copyPath);
+      let comments:any[]=[];
+      if(/\.pdf$/i.test(wc.copyPath)){const pdfjs=await obsidian.loadPdfJs(),doc=await pdfjs.getDocument({data:copy.slice()}).promise,pages:any[]=[];
+        try{for(let i=1;i<=doc.numPages;i++)pages.push({page:i,annots:await (await doc.getPage(i)).getAnnotations()});}finally{doc.destroy?.();}
+        comments=WB.pdfCommentsOf(pages);}
       const r=await coordination.run(this.author,"redline-export",()=>WB.applyRedlineExport(host,rec.pick,before,rec.guid,{root:WB.REDLINE_EXPORT_ROOT,by:this.author,at:new Date().toISOString().slice(0,19),comments,expectedCopySha256:require("crypto").createHash("sha256").update(copy).digest("hex")}));
       await this.fileCachePut(r.ref.sha256,copy,new Date().toISOString());   // shown at once, and offline, on this computer
       return r;
