@@ -147,3 +147,41 @@ node scripts/experimental/row-review.mjs preview-original-bom HANDOFF.json SOURC
 CSV/TSV omit the sheet argument. The actual source bytes must match a full-read source claim associated with an accepted BOM row; this does not prove the source is current/released. Reuse the bounded XLSX reader and select an exact sheet. Cached formulas, hidden/error rows and ambiguous sheets stop this adapter; resolve via native importer review. Then call the existing `scanRevisionUpdate` on the **entire original BOM/sheet**, rather than treating accepted extracted rows as complete source structure. Retain its row audit, findings, holds and proposals. No automatic apply, deletion, row-scope approval or source register mutation. Native importer preview and redline/ECO remain mandatory for actual controlled changes. Validation and document associations continue to route to their respective existing functions; no synthesized model relationship.
 
 Quick checks: run the prior targeted Node tests plus `tools/importer/test/enhancement_contract.test.ts`. This is experimental source-only work, not an installed Workbench or production importer feature.
+
+## Sixth experimental increment: live vault context, external AI remains manual
+
+The local tool automatically reads **current** selected vault notes when preparing a context-enabled intake batch, including edits made since the last import and changes made after enqueueing. AI never receives direct vault access, credentials, scheduled jobs or write authority. Use a private queue and explicit approved engineering note roots and exact PN/UID selectors. The engineer must inspect the context and source package before transferring it to an approved AI account; roots and selectors are routing/scope controls, not proof of permission to disclose. Do not share restricted notes, secrets or external links without authorization.
+
+Private context request example (synthetic only):
+
+```json
+{
+  "schema": "mdse-intake-context-request/0.1",
+  "vaultRoot": "C:/MDSE_Local/Vault",
+  "approvedRoots": ["Engineering", "Structures"],
+  "partNumbers": ["0001"],
+  "uids": []
+}
+```
+
+Exact PN selects Object/Document notes at all matching printed revisions within the approved roots; use explicit note UIDs for a narrower choice or non-part engineering data. No approximate PN matching or automatic link traversal. Missing matches are reported **in scope only**, not public proof that a part is absent. The adapter reuses the existing local snapshot reader, Core note parser and path exclusions. Selected note UID uniqueness is checked across the local snapshot; duplicate scoped PN/type/revision and malformed selected identity block the context. Limits: 100 selectors, 100 selected notes, 16 MiB selected content. Internal settings, operational/private folders and sensitive-looking paths are excluded; this is not a content redactor or a complete confidentiality check. Note content is preserved so YAML, SysML and manual body changes can be compared. No full-vault inventory or absolute vault root is exported.
+
+```
+node scripts/experimental/intake-queue.mjs enqueue-context QUEUE SOURCE OWNER REQUEST.json FILE...
+node scripts/experimental/intake-queue.mjs next QUEUE OWNER
+```
+
+The task contains `vault-context.json` with selected note text, UID, PN/revision, status, relative path and byte hash. The manifest binds its exact digest, and the result template binds both manifest and context. AI should report already-present facts in a separate `alreadyPresent` list; each report references source evidence and exact context UID/hash. Proposed changes retain source evidence plus a comparison state and context references. The same exact target/field/value cannot be both a proposal and a reported match. These matches are **AI claims**, not machine proof of semantic equality; review every reported match and proposal. Never push a reported match as a change, assume a missing scoped target is new, infer latest revision, or override a manual value based on an older source.
+
+On submit and immediately before review, the local tool rescans the current scoped context and compares the exact digest. Changed, moved, added or removed selected notes or an unverified read hold the batch. Unrelated changes outside the selected context do not invalidate it unless they create identity ambiguity. A stale returned result is preserved separately; no decision is recorded. Renew a held, undecided batch with `renew-context QUEUE BATCH OWNER`; it creates a linked queued successor with the same source fingerprints and leaves the old batch untouched. Run `next` to capture fresh context. A changed original source instead requires a new source-version batch. This is a local single-operator prototype; no concurrent queue or snapshot atomicity guarantee. Freshness checks are not managed-write locking; actual import still rechecks exact current target state and uses managed approval/redline rules.
+
+For an external AI account that already reads authorized server documents and returns an XLSX review report, use the **same** context exporter without copying source files:
+
+```
+node scripts/experimental/intake-queue.mjs context-export REQUEST.json NEW-EXPORT.json
+node scripts/experimental/intake-queue.mjs context-check REQUEST.json EXPORT.json RETURNED-CONTEXT-DIGEST
+```
+
+Keep the original export and private request, send only the inspected approved export, and ask AI to return the context digest separately with its workbook. Run context-check before staging the workbook; if held, regenerate and ask AI to compare again. This is a manual gate for the external workbook path, not proof AI actually used the context and not yet a mandatory workbook-adapter binding. No auto-upload or background AI. Existing queues without context retain the previous manual workflow and are not represented as context-checked.
+
+Quick checks: targeted Node intake, register, workbook, edit round-trip and existing enhancement-contract tests. Source only; not an installed Workbench feature or operational release.

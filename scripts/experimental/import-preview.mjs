@@ -49,12 +49,12 @@ export function readLocalVault(root){
    if(e.isDirectory()){walk(abs,p);continue;}
    allPaths.add(p);check(allPaths.size<=200000,"Vault path count limit");
    if(!/\.md$/i.test(p)&&p!==".vault.yaml")continue;
-   const stat=fs.statSync(abs);check(stat.size<=8*1024*1024,"Vault note size limit");
-   const bytes=fs.readFileSync(abs);total+=bytes.length;check(total<=512*1024*1024,"Vault snapshot size limit");
+   const stat=fs.lstatSync(abs);check(stat.isFile()&&!stat.isSymbolicLink()&&stat.size<=8*1024*1024&&fs.realpathSync.native(abs)===abs,"Vault note alias or size limit");
+   const bytes=fs.readFileSync(abs),after=fs.lstatSync(abs);check(after.isFile()&&stat.ino===after.ino&&stat.dev===after.dev&&stat.size===bytes.length&&stat.size===after.size&&stat.mtimeMs===after.mtimeMs&&stat.ctimeMs===after.ctimeMs&&fs.realpathSync.native(abs)===abs,"Vault note changed during read");total+=bytes.length;check(total<=512*1024*1024,"Vault snapshot size limit");
    const content=new TextDecoder("utf-8",{fatal:true}).decode(bytes);files.set(p,content);hashes.push([p,sha(bytes)]);
   }
  }
- walk(dir);return {files,allPaths,fingerprint:sha(json([hashes.sort((a,b)=>a[0].localeCompare(b[0])),[...allPaths].sort()])),hasVault:true};
+ walk(dir);return {files,allPaths,noteHashes:new Map(hashes),fingerprint:sha(json([hashes.sort((a,b)=>a[0].localeCompare(b[0])),[...allPaths].sort()])),hasVault:true};
 }
 function inventory(vault,namespace){
  const existing=[],abstracts=new Map(),uidCounts=new Map(),issues=[],ambiguousPns=new Set();
