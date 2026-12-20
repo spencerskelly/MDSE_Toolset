@@ -32,7 +32,7 @@ const normalizeHeader=v=>String(v??"").trim();
 const relPath=v=>clean(v)&&v.length<=2000&&v.split("/").every(x=>x&&x!=="."&&x!==".."&&!/[\\:\x00-\x1f]/.test(x));
 // Reuse importer reader only after checking actual decompressed sizes and worksheet coordinate bounds.
 // No archive entry is extracted to disk, no formulas/macros/links executed or fetched.
-function boundedWorkbook(bytes){
+export function boundedWorkbook(bytes,allSheets=false){
  fail(Buffer.isBuffer(bytes)&&bytes.length>0&&bytes.length<=maxFile,"Unsupported workbook size");
  const entries=zipDirectory(bytes);fail(entries.size>0&&entries.size<=2000,"Workbook ZIP entry count");
  let total=0;const xml=new Map();
@@ -61,7 +61,8 @@ function boundedWorkbook(bytes){
  }
  for(const m of (xml.get("xl/workbook.xml")??"").matchAll(/<sheet\b([^>]*)\/?>/g)){
   const name=/\bname="([^"]*)"/.exec(m[1])?.[1],rid=/\br:id="([^"]*)"/.exec(m[1])?.[1],target=rels.get(rid);
-  if(!Object.hasOwn(tableSpecs,name))continue;
+  if(!allSheets&&!Object.hasOwn(tableSpecs,name))continue;
+  fail(!formulaRows.has(name),"Duplicate worksheet name");
   fail(target,"Required worksheet relationship missing");
   const raw=xml.get(target.startsWith("/")?target.slice(1):"xl/"+target.replace(/^\.\//,""));
   fail(raw!==undefined,"Required worksheet path unsupported");

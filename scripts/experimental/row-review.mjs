@@ -109,6 +109,7 @@ function save(dest,value){
  requireThat(path.isAbsolute(rel)||rel===".."||rel.startsWith(".."+path.sep),"Output must be outside repository");
  fs.writeFileSync(real,json(value),{flag:"wx",mode:0o600});
 }
+function outsideVault(dest,vault){const root=fs.realpathSync(vault),parent=fs.realpathSync(path.dirname(path.resolve(dest))),rel=path.relative(root,parent);requireThat(path.isAbsolute(rel)||rel===".."||rel.startsWith(".."+path.sep),"Preview output must remain outside vault");}
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href)try{
  const [cmd,...a]=process.argv.slice(2);
  if(cmd==="assignment-template"&&a.length===2)save(a[1],assignmentTemplate(load(a[0])));
@@ -116,5 +117,8 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1]
  else if(cmd==="draft"&&a.length===4)save(a[3],rowDraft(load(a[0]),load(a[1]),a[2]));
  else if(cmd==="review"&&a.length===5)save(a[4],recordRows(load(a[0]),load(a[1]),load(a[2]),a[3]));
  else if(cmd==="collect"&&a.length>=3){const out=collectRows(load(a[0]),load(a[1]),a.slice(3).map(load));save(a[2],out);console.log(json(out.counts));}
- else throw Error("Usage: assignment-template PLAN NEW-REQUEST | assign PLAN REQUEST COORDINATOR ISO-UTC NEW-ASSIGNMENT | draft PLAN ASSIGNMENT REVIEWER NEW-DRAFT | review PLAN ASSIGNMENT DRAFT ISO-UTC NEW-RECEIPT | collect PLAN ASSIGNMENT NEW-HANDOFF [RECEIPT ...]");
+ else if(cmd==="mapping-template"&&a.length===2){const {mappingTemplate}=await import("./import-preview.mjs");save(a[1],mappingTemplate(load(a[0])));}
+ else if(cmd==="preview-enhancement"&&a.length===5){const {previewEnhancement,readLocalVault}=await import("./import-preview.mjs");outsideVault(a[4],a[2]);const out=previewEnhancement(load(a[0]),load(a[1]),readLocalVault(a[2]),a[3]);save(a[4],out);console.log(json({rows:out.outcomes.length,draftParts:out.enhancementDraft.parts.length,draftProperties:out.enhancementDraft.properties.length,findings:out.preflight.findings.length}));}
+ else if(cmd==="preview-original-bom"&&(a.length===7||a.length===8)){const {previewOriginalBom,readLocalVault}=await import("./import-preview.mjs");outsideVault(a[6],a[3]);const stat=fs.statSync(a[2]);requireThat(stat.isFile()&&stat.size<=32*1024*1024,"Invalid BOM file");const out=await previewOriginalBom(load(a[0]),a[1],fs.readFileSync(a[2]),readLocalVault(a[3]),a[4],a[5],a[7]??null);save(a[6],out);console.log(json({items:out.items.length,holds:out.holds.length,rows:out.rowAudit.length}));}
+ else throw Error("Usage: assignment-template PLAN NEW-REQUEST | assign PLAN REQUEST COORDINATOR ISO-UTC NEW-ASSIGNMENT | draft PLAN ASSIGNMENT REVIEWER NEW-DRAFT | review PLAN ASSIGNMENT DRAFT ISO-UTC NEW-RECEIPT | collect PLAN ASSIGNMENT NEW-HANDOFF [RECEIPT ...] | mapping-template HANDOFF NEW-MAPPING | preview-enhancement HANDOFF MAPPING VAULT ISO-UTC NEW-PREVIEW | preview-original-bom HANDOFF SOURCE-ID BOM.xlsx-or-csv VAULT AUTHOR-CODE ISO-UTC NEW-PREVIEW [SHEET]");
 }catch(e){console.error(e.message);process.exitCode=1;}
