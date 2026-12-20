@@ -12,11 +12,49 @@ type WorkspaceFs=typeof import("node:fs");
 type WorkspacePath=typeof import("node:path");
 /** Explicit host-owned durability capability, not mutation or recovery authority.
  * Only a trusted desktop host may construct a bound provider. No browser loader.
- * No application currently binds this optional port. */
+ * Applications accept an explicitly supplied host; installation trust is separate. */
 export interface DirectoryDurabilityPort {
  readonly canonicalRoot:string;
  registerCreatedDirectory(directory:string):void;
  flushDirectory(directory:string):void;
+}
+/** A host supplies already-bound, independently approved ports. This is
+ * dependency injection, not a loader, installer, or authority to write. */
+export type DesktopDirectoryScope="vault"|"redline-output";
+export interface DesktopDirectoryHost {
+ portFor(root:string,scope:DesktopDirectoryScope):DirectoryDurabilityPort;
+}
+export function createDesktopDirectoryHost(fs:WorkspaceFs,path:WorkspacePath,bindings:readonly {scope:DesktopDirectoryScope;port:DirectoryDurabilityPort}[]):DesktopDirectoryHost{
+ const approved=new Map<DesktopDirectoryScope,DirectoryDurabilityPort>();
+ for(const b of bindings){
+  const p=b.port,root=p?.canonicalRoot;
+  if(!["vault","redline-output"].includes(b.scope)||approved.has(b.scope)||typeof root!=="string"||
+     !path.isAbsolute(root)||path.normalize(root)!==root||fs.realpathSync.native(root)!==root||
+     typeof p.flushDirectory!=="function"||typeof p.registerCreatedDirectory!=="function")throw Error("Invalid or duplicate desktop directory binding");
+  const overlap=(a:string,b:string)=>{const rel=path.relative(a,b);return rel===""||(!path.isAbsolute(rel)&&rel!==".."&&!rel.startsWith(".."+path.sep));};
+  for(const prior of approved.values())if(overlap(prior.canonicalRoot,root)||overlap(root,prior.canonicalRoot))throw Error("Desktop directory scopes must not overlap");
+  const flush=p.flushDirectory.bind(p),register=p.registerCreatedDirectory.bind(p);
+  approved.set(b.scope,Object.freeze({canonicalRoot:root,flushDirectory:flush,registerCreatedDirectory:register}));
+ }
+ return Object.freeze({portFor(root:string,scope:DesktopDirectoryScope){
+  const p=approved.get(scope);
+  if(!p||root!==p.canonicalRoot||fs.realpathSync.native(root)!==root)throw Error("Desktop directory binding missing or root mismatch");
+  return p;
+ }});
+}
+/** Resolve only a host-owned capability. Missing Windows capability is a
+ * held port, not a Node fallback. Keeping construction read-only permits
+ * inspection while all mutations through the port fail before writing. */
+export function resolveDesktopDirectoryPort(fs:WorkspaceFs,path:WorkspacePath,root:string,scope:DesktopDirectoryScope,platform:string|undefined,host?:DesktopDirectoryHost):DirectoryDurabilityPort|undefined{
+ if(host){
+  const p=host.portFor(root,scope);
+  if(!p||p.canonicalRoot!==root||fs.realpathSync.native(root)!==root||typeof p.flushDirectory!=="function"||typeof p.registerCreatedDirectory!=="function")throw Error("Desktop directory binding missing or root mismatch");
+  return p;
+ }
+ if(platform!=="win32")return undefined;
+ const canonicalRoot=fs.realpathSync(root);
+ const refuse=()=>{throw Object.assign(Error("Trusted Windows directory host unavailable"),{code:"MDSE_WINDOWS_HOST_UNBOUND"});};
+ return Object.freeze({canonicalRoot,flushDirectory:refuse,registerCreatedDirectory:refuse});
 }
 /** Check the actual existing directory before any journal/target creation.
  * Directory flush failure is a capability failure, never a successful sync.

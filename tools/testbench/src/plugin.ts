@@ -92,6 +92,12 @@ class TestbenchLocalRecoveryModal extends obsidian.Modal {
   onClose(){this.closed=true;this.contentEl.empty();}
 }
 module.exports = class MdseTestbench extends obsidian.Plugin {
+  // Set only by a future trusted desktop entrypoint, never from vault settings,
+  // an environment-selected module, or a native candidate's own observations.
+  private desktopDirectoryHost?: {portFor(root:string,scope:"vault"|"redline-output"):any};
+  private directoryWritePort(root:string,scope:"vault"|"redline-output"="vault"){
+    return TB.resolveDesktopDirectoryPort(require("fs"),require("path"),root,scope,(globalThis as any).process?.platform,this.desktopDirectoryHost);
+  }
   settings: any = { ...DEFAULTS }; files: Map<string, string> = new Map(); ix: any = null; db: any = null; author = ""; selected = "";
   views: Set<any> = new Set(); rebuildTimer: any = null; dbTimer: any = null; pairSession: any = null; rebuilding = false;
 
@@ -244,14 +250,14 @@ module.exports = class MdseTestbench extends obsidian.Plugin {
     if(this.personal?.uid&&operation==="test-db-save")return fn();
     const a=this.app.vault.adapter;
     if(typeof a.getBasePath!=="function"){if(await a.exists(".mdse-workspace.json")||await a.exists(".git")||await a.exists(".mdse/workspace-coordination.json")||await a.exists(".mdse/workspace-lease.json"))throw Error("Managed workspace requires desktop coordination");return fn();}
-    const fs=require("fs"),root=a.getBasePath(),coord=TB.workspaceCoordination(fs,require("path"),root);
-    if(operation==="test-db-save"){if(coord.requiresCoordination())TB.assertDirectoryDurability(fs,root);return coord.runLocalDraft("testbench-local",operation,fn);}
-    if(coord.managed())TB.assertDirectoryDurability(fs,root);
+    const fs=require("fs"),root=a.getBasePath(),port=this.directoryWritePort(root),coord=TB.workspaceCoordination(fs,require("path"),root,port);
+    if(operation==="test-db-save"){if(coord.requiresCoordination())TB.assertDirectoryDurability(fs,root,port);return coord.runLocalDraft("testbench-local",operation,fn);}
+    if(coord.managed())TB.assertDirectoryDurability(fs,root,port);
     return coord.run("testbench-local",operation,async()=>{
       if(["test-report-transaction","test-report-undo","test-evidence-write","test-guide-write"].includes(operation)){
         const local=coord.managed()?null:this.localLogRoot();
         await TB.assertWorkspaceJournalReady(fs,require("path"),root,()=>require("child_process"),local);
-        TB.assertApplicationWriteReady(fs,require("path"),root,coord.managed());if(local)TB.assertApplicationWriteReady(fs,require("path"),local,false);
+        TB.assertApplicationWriteReady(fs,require("path"),root,coord.managed(),port);if(local)TB.assertApplicationWriteReady(fs,require("path"),local,false);
       }
       return fn();
     });
@@ -306,7 +312,7 @@ module.exports = class MdseTestbench extends obsidian.Plugin {
     const a=this.app.vault.adapter;
     if(typeof a.getBasePath!=="function")throw Error("Desktop filesystem workspace required for report transactions");
     const fs=require("fs"),path=require("path"),root=fs.realpathSync(a.getBasePath()),coord=TB.workspaceCoordination(fs,path,root),managed=coord.managed();
-    let evidence=TB.assertApplicationWriteReady(fs,path,root,managed);
+    let evidence=TB.assertApplicationWriteReady(fs,path,root,managed,this.directoryWritePort(root));
     const local=managed?null:this.localLogRoot();
     if(local){TB.assertApplicationWriteReady(fs,path,local,false);evidence={...TB.transactionEvidenceStore(fs,path,local),create:(rel:string,bytes:Uint8Array)=>TB.localLogCreate(fs,path,local,rel,bytes)};}
     if(managed){
@@ -325,7 +331,7 @@ module.exports = class MdseTestbench extends obsidian.Plugin {
   }
   async runReportTransaction(summary:string,writes:Array<{path:string;before:string|null;after:string|null}>){
     const {managed,local,evidence,actor,id,journal}=await this.reportEvidenceContext(),vault=this.app.vault;
-    const target=managed?TB.desktopEvidenceWriter(require("fs"),require("path"),vault.adapter.getBasePath()):null;
+    const target=managed?TB.desktopEvidenceWriter(require("fs"),require("path"),vault.adapter.getBasePath(),this.directoryWritePort(vault.adapter.getBasePath())):null;
     const read=async(p:string):Promise<string|null>=>{const f=vault.getAbstractFileByPath(p);return f?await vault.read(f):null;};
     const create=async(p:string,value:unknown)=>{
       const text=JSON.stringify(value,null,2);
@@ -360,7 +366,7 @@ module.exports = class MdseTestbench extends obsidian.Plugin {
   async writeEvidenceUnlocked(path: string, bytes: Uint8Array): Promise<string> {
     if(!TB.documentSafeRelative(path)||!bytes.length)throw Error("Unsafe or empty evidence file");
     const {managed,local,evidence,actor,id}=await this.reportEvidenceContext(),a=this.app.vault.adapter,vault=this.app.vault;
-    const fs=require("fs"),nodePath=require("path"),target=managed?TB.desktopEvidenceWriter(fs,nodePath,a.getBasePath()):null;
+    const fs=require("fs"),nodePath=require("path"),target=managed?TB.desktopEvidenceWriter(fs,nodePath,a.getBasePath(),this.directoryWritePort(a.getBasePath())):null;
     const dot=path.lastIndexOf("."),stem=dot>path.lastIndexOf("/")?path.slice(0,dot):path,ext=dot>path.lastIndexOf("/")?path.slice(dot):"";
     let p=path,i=2;while(await a.exists(p)){if(i>10000)throw Error("Evidence name limit exceeded");p=stem+"-"+(i++)+ext;}
     const read=async(rel:string):Promise<Uint8Array|null>=>TB.readWithLocalLogs(require("fs"),require("path"),local,rel,async(r:string)=>(await a.exists(r))?new Uint8Array(await a.readBinary(r)):null,(b:Uint8Array)=>b);

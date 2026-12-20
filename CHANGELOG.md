@@ -4,6 +4,12 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.123 — Scoped desktop durability host (2026-12-19)
+
+- Workbench and Testbench managed leases, evidence, note/report target verification and redline output use an explicit scoped desktop host. Windows unbound writes hold before lease creation; read-only inspection remains available. Native candidate and host tests remain fixture-only. No loader or activation authority.
+- Importer 0.20.122, Workbench 0.17.81, Testbench 0.2.46; no vault schema change.
+- Internal candidate; not deployed.
+
 ### Candidate toolset 0.20.122 — Redline lease ownership (2026-12-19)
 
 - Pull, export and recovery share the existing outer engineering mutation lease instead of attempting a non-reentrant second acquisition. Add actual plugin-shell regression coverage. Existing authorization, journals and persistence checks remain.

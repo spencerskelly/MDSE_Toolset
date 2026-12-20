@@ -1,6 +1,12 @@
 {
-  "version": "0.20.121",
+  "version": "0.20.122",
   "history": [
+    {
+      "version": "0.20.122",
+      "date": "2026-12-19",
+      "status": "candidate",
+      "summary": "Route desktop coordination, managed evidence and target persistence through an explicit scoped host; hold unbound Windows writes before lease creation."
+    },
     {
       "version": "0.20.121",
       "date": "2026-12-19",

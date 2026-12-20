@@ -6,7 +6,7 @@ import path from "node:path";
 import {tmpdir} from "node:os";
 import {createRequire} from "node:module";
 import {createHash} from "node:crypto";
-import {desktopEvidenceWriter} from "../../../tools/core/src/workspace_coordination.ts";
+import {desktopEvidenceWriter,createDesktopDirectoryHost,resolveDesktopDirectoryPort,workspaceCoordination,WORKSPACE_COORDINATION_MARKER,WORKSPACE_LEASE_PATH} from "../../../tools/core/src/workspace_coordination.ts";
 import {transactionEvidenceStore} from "../../../tools/core/src/transaction_evidence.ts";
 import {bindCandidateDirectoryPort} from "./directory-port.mjs";
 
@@ -26,8 +26,13 @@ try{
  assert.throws(()=>bind(root,outputId),/identity mismatch/);
  assert.throws(()=>addon.flushDirectory({},"."),/invalid native binding token/);
  assert.throws(()=>addon.bindRoot(root,id,"extra"),/argument count/);
- const port=bind(root,id),outPort=bind(output,outputId);
+ const host=createDesktopDirectoryHost(fs,path,[{scope:"vault",port:bind(root,id)},{scope:"redline-output",port:bind(output,outputId)}]);
+ const port=resolveDesktopDirectoryPort(fs,path,root,"vault","win32",host),outPort=resolveDesktopDirectoryPort(fs,path,output,"redline-output","win32",host);
  const writer=desktopEvidenceWriter(fs,path,root,port),external=desktopEvidenceWriter(fs,path,output,outPort);
+ const control=writer.ensureChild(root,".mdse");await writer.createExclusive(path.join(control,"workspace-coordination.json"),JSON.stringify({schema:1,mode:"managed"}));
+ const coord=workspaceCoordination(fs,path,root,port);
+ await coord.run("fixture","host-bound-lease",async()=>{assert(fs.existsSync(path.join(root,WORKSPACE_LEASE_PATH)));});
+ assert(!fs.existsSync(path.join(root,WORKSPACE_LEASE_PATH)));
  assert.throws(()=>port.flushDirectory(output),/refused/);
  assert.throws(()=>desktopEvidenceWriter(fs,path,root,outPort),/root mismatch/);
  const existing=path.join(root,"Parts","Assembly A");

@@ -4,6 +4,8 @@ import fs from "node:fs";
 import vm from "node:vm";
 import {createHash} from "node:crypto";
 import {tmpdir} from "node:os";
+import path from "node:path";
+import {createDesktopDirectoryHost,resolveDesktopDirectoryPort} from "../../core/src/workspace_coordination.ts";
 import { stripTypeScriptTypes } from "node:module";
 
 // Execute the actual plugin shell against a minimal Obsidian API. Unlike a
@@ -17,6 +19,7 @@ const sandbox = {
   module: { exports: {} }, require: (name: string) => {
     if (name === "obsidian") return obsidian;
     if (name === "fs") return fs;
+    if (name === "path") return path;
     if (name === "crypto") return {createHash};
     throw new Error("Unexpected module: " + name);
   },
@@ -218,4 +221,17 @@ test("redline copy, export and completed-flow reconciliation use exactly the out
   assert.equal((await plugin.exportRedline(rec,true)).file,"SYN/SYN RL1.png");
   assert.deepEqual(calls,["lease","copy","release","lease","export","release","lease","reconcile","release"]);
  }finally{fs.rmdirSync(dir);delete wb.workspaceCoordination;delete wb.REDLINE_EXPORT_ROOT;delete wb.planRedlineCopy;delete wb.applyRedlineCopy;delete wb.redlineWorkingCopies;delete wb.applyRedlineExport;delete wb.reconcileRedlineExport;}
+});
+
+test("Workbench desktop shell resolves the same explicit root capability without selecting a module from settings",()=>{
+ const plugin=Object.create(Plugin.prototype),root=fs.realpathSync.native(fs.mkdtempSync(path.join(tmpdir(),"mdse-host-shell-"))),external=root+"-external",wb=sandbox.WB as any;
+ fs.mkdirSync(external);
+ try{
+  wb.resolveDesktopDirectoryPort=resolveDesktopDirectoryPort;
+  const port=(canonicalRoot:string)=>({canonicalRoot,flushDirectory(){},registerCreatedDirectory(){}});
+  plugin.desktopDirectoryHost=createDesktopDirectoryHost(fs,path,[{scope:"vault",port:port(root)},{scope:"redline-output",port:port(external)}]);
+  const a=plugin.directoryWritePort(root),b=plugin.directoryWritePort(external,"redline-output");
+  assert.equal(a,plugin.directoryWritePort(root));assert.notEqual(a,b);
+  assert.throws(()=>plugin.directoryWritePort(external),/root mismatch/);
+ }finally{delete wb.resolveDesktopDirectoryPort;fs.rmdirSync(external);fs.rmdirSync(root);}
 });

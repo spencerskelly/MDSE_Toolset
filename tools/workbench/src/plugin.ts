@@ -1210,6 +1210,12 @@ class WorkbenchLocalRecoveryModal extends obsidian.Modal {
   onClose(){this.contentEl.empty();}
 }
 module.exports = class MdseWorkbench extends obsidian.Plugin {
+  // Set only by a future trusted desktop entrypoint, never from vault settings,
+  // an environment-selected module, or a native candidate's own observations.
+  private desktopDirectoryHost?: {portFor(root:string,scope:"vault"|"redline-output"):any};
+  private directoryWritePort(root:string,scope:"vault"|"redline-output"="vault"){
+    return WB.resolveDesktopDirectoryPort(require("fs"),require("path"),root,scope,(globalThis as any).process?.platform,this.desktopDirectoryHost);
+  }
   files: Map<string, string> = new Map(); ix: any = null; building: Promise<void> | null = null; apps: Set<any> = new Set(); selected = ""; rebuildTimer: any = null;
   preview: { path: string; fileName: string; edgeIds: Set<string>; saveFolder?: string; discovery?: { workflow: "document" | "define" | "structure" | "verify"; all: boolean } } | null = null; previews: Map<string, { path: string; fileName: string; edgeIds: Set<string>; saveFolder?: string; discovery?: { workflow: "document" | "define" | "structure" | "verify"; all: boolean } }> = new Map(); previewSeq = 0; previewSession=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,"0")).join(""); settings: { defaultFolder: string; lastFolder: string; popout: boolean; extRoots: any[]; dbOwner:string; syncRemote:string; syncBranch:string; syncSeconds:number; syncEnabled:boolean; syncRoots:string; syncExtensions:string; extCacheGb:number } = { defaultFolder: "", lastFolder: "", popout: false, extRoots: [], extCacheGb: 2,dbOwner:"",syncRemote:"origin",syncBranch:"",syncSeconds:60,syncEnabled:false,syncRoots:"",syncExtensions:"" };
   flowDb: any = null; flowDbTimer: any = null; rebuilding = false;
@@ -1281,7 +1287,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       if(new TextEncoder().encode(content).length>2*1024*1024)throw Error("Local archive exceeds record size limit");
       const ignored=await runner.run(["--no-optional-locks","check-ignore","--no-index","--",p]),tracked=await runner.run(["--no-optional-locks","ls-files","--",folder]);
       if(ignored.code!==0||tracked.code!==0||tracked.stdout.length)throw Error("Journal must be ignored and untracked");
-      const writer=WB.desktopEvidenceWriter(fs,path,root);
+      const writer=WB.desktopEvidenceWriter(fs,path,root,this.directoryWritePort(root));
       writer.flush(root);
       let at=root;
       for(const part of folder.split("/"))at=writer.ensureChild(at,part);
@@ -1472,7 +1478,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     if(!/^_ops\/ImportReceipts\/[a-f0-9]{64}\.(intent|reconciliation)\.json$/.test(path))throw Error("Invalid import evidence path");
     const a=this.app.vault.adapter,fs=require("fs"),p=require("path"),root=fs.realpathSync(a.getBasePath()),text=JSON.stringify(value);
     if(new TextEncoder().encode(text).length>64*1024*1024)throw Error("Import evidence exceeds local size limit");
-    const writer=WB.desktopEvidenceWriter(fs,p,root);
+    const writer=WB.desktopEvidenceWriter(fs,p,root,this.directoryWritePort(root));
     writer.flush(root);
     let at=root;
     for(const part of ["_ops","ImportReceipts"])at=writer.ensureChild(at,part);
@@ -1520,13 +1526,13 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     if(this.personal?.uid&&operation==="flow-db-save")return fn();
     const a=this.app.vault.adapter;
     if(typeof a.getBasePath!=="function"){if(await a.exists(".mdse-workspace.json")||await a.exists(".git")||await a.exists(".mdse/workspace-coordination.json")||await a.exists(".mdse/workspace-lease.json"))throw Error("Managed workspace requires desktop coordination");return fn();}
-    const fs=require("fs"),path=require("path"),root=a.getBasePath(),coord=WB.workspaceCoordination(fs,path,root);
+    const fs=require("fs"),path=require("path"),root=a.getBasePath(),port=this.directoryWritePort(root),coord=WB.workspaceCoordination(fs,path,root,port);
     if(operation==="flow-db-save")return coord.runLocalDraft("workbench-local",operation,fn);
     return coord.run("workbench-local",operation,async()=>{
       if(["save-canvas","canvas-edit","guide-write"].includes(operation)){
         const local=this.localLogRoot();
         await WB.assertWorkspaceJournalReady(fs,path,root,()=>require("child_process"),local);
-        WB.assertApplicationWriteReady(fs,path,root,coord.managed());if(local)WB.assertApplicationWriteReady(fs,path,local,false);
+        WB.assertApplicationWriteReady(fs,path,root,coord.managed(),port);if(local)WB.assertApplicationWriteReady(fs,path,local,false);
       }
       return fn();
     });
@@ -1787,7 +1793,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       const read=async(p:string):Promise<Uint8Array|null>=>WB.readWithLocalLogs(require("fs"),require("path"),local,p,async(rel:string)=>(await a.exists(rel))?new Uint8Array(await a.readBinary(rel)):null,(b:Uint8Array)=>b);
       const equal=(x:Uint8Array,y:Uint8Array)=>x.length===y.length&&x.every((v,i)=>v===y[i]);
       const evidence=await this.managedTransactionEvidence();
-      const target=evidence&&!(evidence as any).localOnly?WB.desktopEvidenceWriter(require("fs"),require("path"),a.getBasePath()):null;
+      const target=evidence&&!(evidence as any).localOnly?WB.desktopEvidenceWriter(require("fs"),require("path"),a.getBasePath(),this.directoryWritePort(a.getBasePath())):null;
       const retain=async(p:string,b:Uint8Array)=>{
         if(evidence){evidence.create(p,b);return;}
         await ensureFolder(this.app,p.slice(0,p.lastIndexOf("/")));
@@ -2105,7 +2111,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     };
     const exclusive=async(rel:string,bytes:Uint8Array)=>{
       if(reviewOnly)throw Error("Read-only document inspection");
-      const writer=WB.desktopEvidenceWriter(fs,p,root);
+      const writer=WB.desktopEvidenceWriter(fs,p,root,this.directoryWritePort(root));
       writer.flush(root);
       const path=await resolve(rel,true,writer);if(!path)throw Error("Cannot resolve destination");
       await writer.createExclusive(path,bytes);
@@ -2187,8 +2193,8 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     const run=this.txQueue.then(guarded,guarded);this.txQueue=run.catch(()=>{});return run;
   }
   /** Bounded standalone pilot only. Shared managed workspace policy is unchanged. */
-  redlineFileHost(basePath:string,externalOutput=false){
-    const fs=require("fs"),path=require("path"),writer=WB.desktopEvidenceWriter(fs,path,basePath),base=writer.root;
+  redlineFileHost(basePath:string,externalOutput=false,writeAccess=false){
+    const fs=require("fs"),path=require("path"),writer=WB.desktopEvidenceWriter(fs,path,basePath,writeAccess?this.directoryWritePort(basePath,externalOutput?"redline-output":"vault"):undefined),base=writer.root;
     const checkRoot=()=>{if(fs.realpathSync(basePath)!==base)throw Error("Redline root changed");writer.checkDir(base);};
     const binding=()=>{checkRoot();return writer.rootBinding();};
     const locate=async(rel:string,parents=false):Promise<string|null>=>{
@@ -2245,7 +2251,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     const guarded=()=>this.withEngineeringMutation(async()=>{
       await this.managedTransactionEvidence();
       if(rec.flow!=="RDL"||rec.author!==this.author||rec.status==="complete"||rec.vals["m.link"])throw Error("Open your own unlinked redline draft first.");
-      const identity={flowId:rec.flowId,guid:rec.guid,author:rec.author,at:rec.created},plan=WB.planRedlineCopy(rec.pick,expectedNote,ref,identity),files=this.redlineFileHost(root);
+      const identity={flowId:rec.flowId,guid:rec.guid,author:rec.author,at:rec.created},plan=WB.planRedlineCopy(rec.pick,expectedNote,ref,identity),files=this.redlineFileHost(root,false,true);
       const note=async(rel:string)=>{const file=this.app.vault.getAbstractFileByPath(rel);return file?.extension==="md"?await this.app.vault.read(file):null;};
       return await WB.applyRedlineCopy({
         note,readCopy:files.read,verifyCopy:files.verify,readSource:async(r:any)=>{const sourceRoot=this.extRootOf(r);if(!sourceRoot?.path)throw Error("Drawing root unavailable");return this.redlineFileHost(sourceRoot.path).read(r.file);},
@@ -2281,7 +2287,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       if(rec.flow!=="RDL"||rec.author!==this.author)throw Error("Open your own redline flow first.");
       const noteOf=async(p:string)=>{const ff=this.app.vault.getAbstractFileByPath(p);return ff?.extension==="md"?await this.app.vault.read(ff):null;};
       const before=await noteOf(rec.pick);if(before===null)throw Error("The flow's note is missing.");
-      const files=this.redlineFileHost(vroot),output=this.redlineFileHost(dest.path,true);
+      const files=this.redlineFileHost(vroot,false,true),output=this.redlineFileHost(dest.path,true,true);
       output.preflight();
       const host={
         note:noteOf,readCopy:files.read,verifyCopy:files.verify,destinationBinding:output.binding,
@@ -2959,7 +2965,8 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     }
     const {runner}=this.makeGitRunner(),ignored=await runner.run(["--no-optional-locks","check-ignore","--no-index","--","_ops/Transactions/probe/prepared.json"]),tracked=await runner.run(["--no-optional-locks","ls-files","--","_ops/Transactions"]);
     if(ignored.code!==0||tracked.code!==0||tracked.stdout.length)throw Error("Transaction evidence must be ignored and untracked");
-    return requireClear?WB.assertApplicationWriteReady(fs,path,root,true):WB.transactionEvidenceStore(fs,path,root);
+    const port=this.directoryWritePort(root);
+    return requireClear?WB.assertApplicationWriteReady(fs,path,root,true,port):WB.transactionEvidenceStore(fs,path,root,port);
   }
   /** GOV-035, D-0201: this PC's log folder for a SharePoint vault; null for a Git or unspecified vault. */
   localLogRoot():string|null{
@@ -3001,7 +3008,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     const id=identity?.id??"TX-"+Date.now()+"-"+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,"0")).join("");
     const root="_ops/Transactions/"+id, vault=this.app.vault, evidence=await this.managedTransactionEvidence();
     const disk=vault.adapter,fs=typeof disk.getBasePath==="function"?require("fs"):null,nodePath=fs?require("path"):null;
-    const target=fs&&WB.workspaceCoordination(fs,nodePath,disk.getBasePath()).managed()?WB.desktopEvidenceWriter(fs,nodePath,disk.getBasePath()):null;
+    const target=fs&&WB.workspaceCoordination(fs,nodePath,disk.getBasePath()).managed()?WB.desktopEvidenceWriter(fs,nodePath,disk.getBasePath(),this.directoryWritePort(disk.getBasePath())):null;
     const read=async(path:string):Promise<string|null>=>{const file=vault.getAbstractFileByPath(path);return file?await vault.read(file):null;};
     const createVerified=async(path:string,text:string)=>{
       if(evidence){evidence.create(path,new TextEncoder().encode(text));return;}
