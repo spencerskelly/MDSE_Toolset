@@ -14,6 +14,7 @@ import {inspectEcoAccountability} from "./release-eco-accountability.mjs";
 import {inspectReleaseFlowContinuity} from "./release-flow-continuity.mjs";
 import {prepareReleaseReadiness,verifyReleaseReadiness} from "./release-readiness.mjs";
 import {reviewArchivedRelease} from "./release-review-host.mjs";
+import {parseReleaseSummaryView} from "../tools/workbench/src/collaboration_panel.ts";
 import {capturePreMergeConcurrency} from "./release-concurrency-evidence.mjs";
 import * as F from "../tools/workbench/src/flows.ts";
 import {buildIndex} from "../tools/workbench/src/index.ts";
@@ -342,6 +343,9 @@ test("one private archive-backed review returns a held bounded summary for both 
   archive.retain({kind:"disposition",sha256:d.sha256,expected,preDigest,postDigest,scope,policy},d.text);
   const request={schema:1,expected,preDigest,postDigest,dispositionDigest:d.sha256,scope,policy,publicationPolicy:{schema:1,roots:["ECO","Parts"],extensions:[".md"]},assessedAt:"2026-12-19T12:04:00.000Z"};
   const r=await reviewArchivedRelease({repository:f.root,archiveRoot:root,request});
+  const display=parseReleaseSummaryView(JSON.stringify(r.summary));
+  assert.equal(display.provider,provider);assert.equal(display.ecoNumber,input.scope.ecoNumber);assert.equal(display.releasedCommit,f.merge);assert.equal(display.assessmentSha256,r.assessment.sha256);
+  assert.equal(display.checks.length,r.summary.checks.length);assert.deepEqual(display.findings,r.summary.findings);
   assert.equal(r.summary.assessmentSha256,r.assessment.sha256);assert.equal(r.summary.retention.disposition,"retained-and-read");assert.equal(r.summary.retention.assessment,"computed-not-retained");
   assert.equal(r.summary.authorizesRelease,false);assert.equal(r.summary.findingsExhaustive,false);assert(r.summary.findings.some(x=>x.check==="publication-integrity"));
   await assert.rejects(reviewArchivedRelease({repository:f.root,archiveRoot:root,request:{...request,concurrencyDigest:"f".repeat(64)}}));
