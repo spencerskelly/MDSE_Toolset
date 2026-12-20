@@ -10,6 +10,8 @@ import {reviewEcoAssignments} from "./release-eco-accountability.mjs";
 import {readReleaseIdentityRegistry} from "./release-post-merge.mjs";
 import {reviewFlowContinuitySnapshots} from "./release-flow-continuity.mjs";
 import {prepareErpHandoffReview} from "./release-erp-review.mjs";
+import {readPreMergeConcurrency} from "./release-concurrency-evidence.mjs";
+import {readPostMergeEvidence} from "./release-post-merge.mjs";
 
 const ensure=(ok,msg)=>{if(!ok)throw Error(msg);};
 const canonical=x=>JSON.stringify(x,null,2)+"\n";
@@ -19,7 +21,7 @@ const maxBytes=16*1024*1024;
 const timestamp=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString()===s;
 const requiredHolds=[
  ["effective-host-policy","Independent effective host policy and exact approved change not established"],
- ["pre-merge-concurrency","Retained pre-merge concurrency evidence not yet integrated"],
+ ["concurrency-coverage","Unsubmitted work, invisible requests, post-observation races and cross-branch flow continuity not qualified"],
  ["aoe-completeness","Selective model traversal is not complete engineering impact qualification"],
  ["live-accountability","Current host membership and completed work not attested"],
  ["external-documents","External files and affected engineering evidence not qualified"],
@@ -34,7 +36,7 @@ function policyCopy(p){
  * producing a report for the wrong change. Failed individual inspections
  * remain visible and independent checks continue. No raw exception strings,
  * credentials, private drafts, file writes or live network calls. */
-export async function prepareReleaseReadiness(input,dispositionText,dispositionDigest,{publicationPolicy,assessedAt}={}){
+export async function prepareReleaseReadiness(input,dispositionText,dispositionDigest,{publicationPolicy,assessedAt,concurrency}={}){
  ensure(digest(dispositionDigest),"Independent disposition digest required");
  const d=readReleaseDisposition(dispositionText,dispositionDigest,input);
  const verified=prepareReleaseDisposition({...input,preparedAt:d.preparedAt});
@@ -73,6 +75,13 @@ export async function prepareReleaseReadiness(input,dispositionText,dispositionD
   const r=prepareErpHandoffReview(input,dispositionText,dispositionDigest);
   return {...JSON.parse(r.text).body,inventorySha256:r.sha256};
  },r=>({findings:r.rows.filter(x=>!["eco-tracking-review","erp-part-review"].includes(x.review)).length,summary:r.rows.length+" endpoint changes classified; ERP applicability not assessed."}));
+ if(concurrency===undefined)add("pre-merge-concurrency","not-assessed",null,"Independently retained pre-merge concurrency evidence not supplied.");
+ else await evaluate("pre-merge-concurrency",()=>{
+  const r=readPreMergeConcurrency(concurrency.text,concurrency.sha256,input);
+  const post=readPostMergeEvidence(input.postText,input.postDigest,input.expected,input.preText,input.preDigest);
+  ensure(Date.parse(r.observedAt)<Date.parse(post.mergedAt),"Concurrency observation is not before merge");
+  return {...r,concurrencySha256:concurrency.sha256};
+ },r=>({findings:r.counts.overlaps+r.counts.ecoCollisions+r.counts.branchFindings+r.counts.unclassifiedPaths+r.counts.staleBaselines+r.counts.comparisonFindings,summary:r.counts.requests+" visible requests replayed from retained pre-merge evidence; incomplete remote coverage."}));
  for(const [name,summary] of requiredHolds)add(name,"not-assessed",null,summary);
  const body={schema:1,kind:"release-readiness-review",binding:d.binding,ecoNumber:d.ecoNumber,ecoUid:d.ecoUid,releasedCommit:d.releasedCommit,preMergeSha256:d.preMergeSha256,postMergeSha256:d.postMergeSha256,dispositionSha256:dispositionDigest,scopeSha256:d.scopeSha256,policy:d.policy,publicationPolicySha256:hash("MDSE independent publication policy v1",canonical(policy)),assessedAt,checks,details,status:"held-for-release-authority",complete:false,authorizesWrite:false,authorizesMerge:false,authorizesRelease:false,authorizesEcoClosure:false,authorizesErpHandoff:false,authorizesErpWrite:false};
  const sha256=hash("MDSE private release readiness review v1",canonical(body)),text=canonical({body,sha256});

@@ -5,6 +5,9 @@ import os from "node:os";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
 import {compareBranchFootprints,inspectCompetingEcoRequests} from "./release-eco-concurrency.mjs";
+import {buildPreMergeEvidence} from "./release-evidence.mjs";
+import {capturePreMergeConcurrency,readPreMergeConcurrency} from "./release-concurrency-evidence.mjs";
+import {openReleaseArchive} from "./release-archive.mjs";
 const a="20261219120000001engineera----",b="20261219120000002engineera----",c="20261219120000003engineera----";
 const item=(uid,revision)=>({uid,partNumber:"SYNTHETIC-PART",revision});
 test("same exact revisions and master overlap are distinguished from other revisions",()=>{
@@ -71,4 +74,30 @@ test("repeated full pages or an inaccessible next page never report an empty con
  await assert.rejects(inspectCompetingEcoRequests({...q.args,api}),/Duplicate or shifting/);
  const incomplete=async k=>k===q.endpoint?structuredClone(page):q.api(k);
  await assert.rejects(inspectCompetingEcoRequests({...q.args,api:incomplete}),/Unexpected synthetic request/);
+});
+
+function preFor(q){
+ const e=q.args.expected,g=e.provider==="github";
+ return buildPreMergeEvidence(e,{schema:1,...e,userId:e.observerId,authorizesWrite:false,authorizesMerge:false},{schema:1,...e,status:"observations-match",sourceBranch:"eco/1",authorId:8,authorizesWrite:false,authorizesMerge:false,...(g?{number:1,reviews:[{id:1,userId:9,commit:e.sourceHead}],checks:[{name:"Synthetic",id:2,appId:3}]}:{iid:1,pipelineId:2,approvalBoundToExactSha:false,rules:[{id:3,required:1,approvers:[9]}]})},"2026-12-19T12:00:00.000Z");
+}
+test("retained concurrency evidence replays competing objects without live requests",async t=>{
+ const f=fixture(t);
+ for(const provider of ["github","gitlab"]){
+  const q=mock(f,provider),pre=preFor(q),input={...q.args,preText:pre.text,preDigest:pre.sha256};
+  const captured=await capturePreMergeConcurrency(input,{clock:()=>"2026-12-19T12:00:30.000Z"});
+  const read=readPreMergeConcurrency(captured.text,captured.sha256,{...input,api:undefined});
+  assert.equal(read.counts.requests,3);assert.equal(read.counts.overlaps,1);assert.equal(read.authorizesRelease,false);
+  assert.throws(()=>readPreMergeConcurrency(captured.text+"\n",captured.sha256,input));
+  assert.throws(()=>readPreMergeConcurrency(captured.text,captured.sha256,{...input,expected:{...input.expected,sourceHead:f.two}}));
+  await assert.rejects(capturePreMergeConcurrency(input,{clock:()=>"2026-12-19T11:59:59.000Z"}),/precedes/);
+ }
+});
+test("private archive captures and retains linked concurrency evidence",{skip:!["linux","darwin"].includes(process.platform)},async t=>{
+ const f=fixture(t),q=mock(f,"github"),pre=preFor(q);
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),"mdse-concurrency-archive-"));fs.chmodSync(dir,0o700);t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const archive=openReleaseArchive({root:dir,repository:f.repo});
+ archive.retain({kind:"pre",sha256:pre.sha256,expected:q.args.expected},pre.text);
+ const captured=await archive.captureConcurrency({...q.args,preDigest:pre.sha256,clock:()=>"2026-12-19T12:00:30.000Z"});
+ const ref={kind:"concurrency",sha256:captured.sha256,expected:q.args.expected,preDigest:pre.sha256};
+ assert.equal(archive.inspect(ref).state,"retained");assert.equal(archive.read(ref).body.counts.overlaps,1);
 });

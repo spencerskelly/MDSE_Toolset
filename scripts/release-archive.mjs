@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {readPreMergeEvidence} from "./release-evidence.mjs";
+import {readPreMergeConcurrency,capturePreMergeConcurrency} from "./release-concurrency-evidence.mjs";
 import {readPostMergeEvidence} from "./release-post-merge.mjs";
 import {prepareReleaseDisposition,readReleaseDisposition} from "./release-disposition.mjs";
 
@@ -44,7 +45,7 @@ export function openReleaseArchive({root,repository}){
   try{ensure(sameFile(fs.fstatSync(fd),initial),"Archive directory identity changed");fs.fsyncSync(fd);}finally{fs.closeSync(fd);}
  }
  function paths(kind,sha256){
-  ensure(["pre","post","disposition"].includes(kind)&&digest(sha256),"Invalid archive record reference");
+  ensure(["pre","post","disposition","concurrency"].includes(kind)&&digest(sha256),"Invalid archive record reference");
   const name=kind+"-"+sha256+".json";
   return {final:path.join(dir,name),pending:path.join(dir,".pending-"+name)};
  }
@@ -75,6 +76,11 @@ export function openReleaseArchive({root,repository}){
    ensure([preDigest,postDigest,scope,policy].every(x=>x===undefined),"Unexpected pre-merge reference");
    return text=>readPreMergeEvidence(text,sha256,expected);
   }
+  if(kind==="concurrency"){
+   ensure([postDigest,scope,policy].every(x=>x===undefined)&&digest(preDigest),"Concurrency requires independently retained pre-merge digest");
+   const pre=read({kind:"pre",sha256:preDigest,expected});
+   return text=>readPreMergeConcurrency(text,sha256,{expected,preText:pre.text,preDigest,repo});
+  }
   if(kind==="disposition"){
    const input=dispositionInput(ref);
    return text=>readReleaseDisposition(text,sha256,input);
@@ -95,6 +101,13 @@ export function openReleaseArchive({root,repository}){
   assertRoot();
   ensure(ref?.kind===undefined&&ref?.sha256===undefined,"Preparation cannot accept a candidate disposition reference");
   return prepareReleaseDisposition({...dispositionInput(ref),preparedAt:ref.preparedAt});
+ }
+ async function captureConcurrency({expected,preDigest,config,api,clock}){
+  assertRoot();
+  const pre=read({kind:"pre",sha256:preDigest,expected});
+  const evidence=await capturePreMergeConcurrency({expected,preDigest,preText:pre.text,repo,config,api},{clock});
+  const retained=retain({kind:"concurrency",sha256:evidence.sha256,expected,preDigest},evidence.text);
+  return {...retained,text:evidence.text};
  }
  function read(ref){
   const p=paths(ref.kind,ref.sha256),verify=verifier(ref);
@@ -163,5 +176,5 @@ export function openReleaseArchive({root,repository}){
  }
  // Test directory durability capability before accepting any operation.
  syncDir();
- return Object.freeze({retain,read,inspect,recover:finish,prepareDisposition});
+ return Object.freeze({retain,read,inspect,recover:finish,prepareDisposition,captureConcurrency});
 }

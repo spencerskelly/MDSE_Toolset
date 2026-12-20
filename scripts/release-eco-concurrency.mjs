@@ -88,14 +88,24 @@ export async function inspectCompetingEcoRequests({config,api,repo,expected}){
  ensure(first.provider===expected.provider&&first.host===expected.host&&first.projectId===expected.projectId&&first.userId===expected.observerId&&first.baseline===expected.baseline,"Selected request provider, identity or protected baseline differs");
  const requests=await list(api,config,first.projectId),selected=requests.find(r=>r.requestId===expected.requestId);
  ensure(selected&&selected.head===expected.sourceHead,"Selected open request missing or source changed");
+ const branches=inspectPinnedRequestFootprints(repo,first.baseline,requests);
+ const check=await list(api,config,first.projectId),last=await host.identity();
+ ensure(canon(check)===canon(requests)&&sameIdentity(first,last),"Open requests, identity or protected baseline changed; repeat review");
+ const own=branches.find(b=>b.requestId===expected.requestId),others=branches.filter(b=>b!==own),result=compareBranchFootprints(own,others);
+ return {schema:1,kind:"competing-eco-request-review",binding:{provider:first.provider,host:first.host,projectId:first.projectId,observerId:first.userId,baseline:first.baseline,requestId:own.requestId,sourceHead:own.head},branches,...result,status:"held-for-concurrency-review",scope:"visible-open-requests-targeting-main",complete:false,allRemoteBranchesInspected:false,authorizesMerge:false,authorizesRelease:false,authorizesEcoClosure:false};
+}
+
+// Pure pinned-object replay; the supplied request inventory is not itself an
+// authenticated observation. The evidence reader independently binds its bytes.
+export function inspectPinnedRequestFootprints(repo,baseline,requests){
+ ensure(oid(baseline)&&Array.isArray(requests)&&requests.length>0&&requests.length<=maxRequests,"Invalid pinned request inventory");
+ const seen=new Set();for(const r of requests){ensure(id(r?.requestId)&&branch(r.sourceBranch)&&oid(r.head)&&!seen.has(r.requestId),"Invalid or duplicate pinned request");seen.add(r.requestId);}
+ const first={baseline};
  const branches=[];let total=0;
  for(const request of requests){
   const snapshots=readBranchImpactSnapshots(repo,first.baseline,request.head),footprint=branchEcoFootprint(snapshots);
   total+=footprint.items.length;ensure(total<=maxItems,"Combined branch footprint exceeds evaluation limit");
   branches.push({...request,...footprint,baselineCurrent:snapshots.base===first.baseline});
  }
- const check=await list(api,config,first.projectId),last=await host.identity();
- ensure(canon(check)===canon(requests)&&sameIdentity(first,last),"Open requests, identity or protected baseline changed; repeat review");
- const own=branches.find(b=>b.requestId===expected.requestId),others=branches.filter(b=>b!==own),result=compareBranchFootprints(own,others);
- return {schema:1,kind:"competing-eco-request-review",binding:{provider:first.provider,host:first.host,projectId:first.projectId,observerId:first.userId,baseline:first.baseline,requestId:own.requestId,sourceHead:own.head},branches,...result,status:"held-for-concurrency-review",scope:"visible-open-requests-targeting-main",complete:false,allRemoteBranchesInspected:false,authorizesMerge:false,authorizesRelease:false,authorizesEcoClosure:false};
+ return branches;
 }
