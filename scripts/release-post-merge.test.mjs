@@ -11,6 +11,7 @@ import {prepareErpHandoffReview,verifyErpHandoffReview} from "./release-erp-revi
 import {inspectEcoReleaseScope} from "./release-eco-scope.mjs";
 import {inspectEcoAccountability} from "./release-eco-accountability.mjs";
 import {inspectReleaseFlowContinuity} from "./release-flow-continuity.mjs";
+import {prepareReleaseReadiness,verifyReleaseReadiness} from "./release-readiness.mjs";
 import * as F from "../tools/workbench/src/flows.ts";
 import {buildIndex} from "../tools/workbench/src/index.ts";
 import {reconcileMergeCommit,observePostMerge,readPostMergeEvidence} from "./release-post-merge.mjs";
@@ -275,4 +276,29 @@ test("saved flow path is permitted in held disposition but private receipts rema
   assert.equal(r.rows.length,1);assert.equal(r.rows[0].afterStatus,"open");assert(r.rows[0].issues.includes("AFFECTED_UNFINISHED_FLOW"));
   assert.equal(r.authorizesRelease,false);assert.equal(r.dispositionSha256,d.sha256);
  }
+});
+
+test("coordinated release review retains findings, missing evidence and false authority for both providers",async t=>{
+ const f=repoFixture(t,{eco:true,part:true,accountability:true,advance:true});
+ for(const provider of ["github","gitlab"]){
+  const q=providerFixture(f,provider),post=await observePostMerge(q.args),input=dispositionFixture(f,q,post),d=prepareReleaseDisposition(input);
+  const options={publicationPolicy:{schema:1,roots:["ECO","Parts"],extensions:[".md"]},assessedAt:"2026-12-19T12:04:00.000Z"};
+  const r=await prepareReleaseReadiness(input,d.text,d.sha256,options),body=await verifyReleaseReadiness(r.text,r.sha256,input,d.text,d.sha256,options);
+  assert.equal(body.releasedCommit,f.merge);assert.equal(body.dispositionSha256,d.sha256);
+  const checks=new Map(body.checks.map(c=>[c.name,c]));
+  assert.equal(checks.get("publication-integrity").state,"findings"); // root-level synthetic model is outside supplied roots
+  assert.equal(checks.get("eco-accountability").state,"no-findings-in-scope");
+  assert.equal(checks.get("pre-merge-concurrency").state,"not-assessed");
+  assert.equal(checks.get("production-qualification").state,"not-assessed");
+  assert.equal(body.status,"held-for-release-authority");assert.equal(body.authorizesRelease,false);assert.equal(body.authorizesErpWrite,false);
+  await assert.rejects(verifyReleaseReadiness(r.text+"\n",r.sha256,input,d.text,d.sha256,options));
+  await assert.rejects(prepareReleaseReadiness(input,d.text+"\n",d.sha256,options));
+ }
+});
+test("unavailable protected-base registry does not suppress other independent release checks",async t=>{
+ const f=repoFixture(t,{eco:true,part:true}),q=providerFixture(f),post=await observePostMerge(q.args),input=dispositionFixture(f,q,post),d=prepareReleaseDisposition(input);
+ const options={publicationPolicy:{schema:1,roots:["ECO","Parts"],extensions:[".md"]},assessedAt:"2026-12-19T12:04:00.000Z"};
+ const r=JSON.parse((await prepareReleaseReadiness(input,d.text,d.sha256,options)).text).body,checks=new Map(r.checks.map(c=>[c.name,c]));
+ assert.equal(checks.get("eco-accountability").state,"unable-to-assess");assert.notEqual(checks.get("flow-continuity").state,"not-assessed");
+ assert(r.details["erp-handoff"]);assert.equal(r.authorizesEcoClosure,false);
 });
