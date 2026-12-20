@@ -51,3 +51,20 @@ test("private release viewer displays unverified findings, filters and clears wi
  root.all().find(e=>e.textContent==="Clear release summary")!.onclick?.();assert(!root.all().some(e=>e.textContent.includes("ECO-261219")));
  let deliver:(s:string)=>void=()=>{};input.files=[{size:100,text:()=>new Promise<string>(r=>{deliver=r;})} as File];input.onchange?.();view.destroy();deliver(JSON.stringify(releaseSummary()));await tick();assert.equal(root.children.length,0);
 });
+
+test("release summary accepts both provider identifiers and rejects non-string providers",()=>{
+ const summary=releaseSummary();
+ for(const provider of ["github","gitlab"])assert.equal(parseReleaseSummaryView(JSON.stringify({...summary,binding:{...summary.binding,provider}})).provider,provider);
+ for(const provider of [null,123,{},["github"],"unknown"])assert.throws(()=>parseReleaseSummaryView(JSON.stringify({...summary,binding:{...summary.binding,provider}})));
+});
+test("replacing or clearing a selected file cannot leave the previous assessment visible",async()=>{
+ const root=new FakeElement("root"),view=mountReleaseSummaryViewer(root as unknown as HTMLElement);
+ const input=root.all().find(e=>e.type==="file")!;
+ input.files=[{size:100,text:async()=>JSON.stringify(releaseSummary())} as File];input.onchange?.();await tick();
+ assert(root.all().some(e=>e.textContent.includes("ECO-261219")));
+ input.files=[{size:100,text:async()=>"{invalid"} as File];input.onchange?.();await tick();
+ assert(!root.all().some(e=>e.textContent.includes("ECO-261219")));
+ let deliver:(s:string)=>void=()=>{};input.files=[{size:100,text:()=>new Promise<string>(r=>{deliver=r;})} as File];input.onchange?.();input.files=[];input.onchange?.();deliver(JSON.stringify(releaseSummary()));await tick();
+ assert(!root.all().some(e=>e.textContent.includes("ECO-261219")));
+ assert(root.all().some(e=>e.textContent==="No release summary selected."));view.destroy();
+});

@@ -226,7 +226,7 @@ export function parseReleaseSummaryView(raw:string):ReleaseSummaryView {
   for(const k of ["authorizesWrite","authorizesMerge","authorizesRelease","authorizesEcoClosure","authorizesErpHandoff"])requireSummary(r[k]===false);
   requireSummary(!Object.keys(r).some(k=>k.startsWith("authorizes")&&r[k]!==false));
   const b=r.binding;
-  requireSummary(object(b)&&["github","gitlab"].includes(b.provider)&&str(b.host,253)&&b.host.length>0&&count(b.projectId)&&b.projectId>0&&count(b.requestId)&&b.requestId>0&&count(b.observerId)&&b.observerId>0&&oid(b.baseline)&&oid(b.sourceHead));
+  requireSummary(object(b)&&(b.provider==="github"||b.provider==="gitlab")&&str(b.host,253)&&b.host.length>0&&count(b.projectId)&&b.projectId>0&&count(b.requestId)&&b.requestId>0&&count(b.observerId)&&b.observerId>0&&oid(b.baseline)&&oid(b.sourceHead));
   requireSummary(typeof r.ecoNumber==="string"&&/^ECO-\d{6}(?:-\d{2,4})?$/.test(r.ecoNumber)&&typeof r.ecoUid==="string"&&/^\d{17}[a-z-]{13}$/.test(r.ecoUid)&&oid(r.releasedCommit)&&digest(r.assessmentSha256)&&typeof r.assessedAt==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(r.assessedAt)&&Number.isFinite(Date.parse(r.assessedAt))&&new Date(r.assessedAt).toISOString()===r.assessedAt);
   requireSummary(Array.isArray(r.checks)&&r.checks.length>0&&r.checks.length<=100&&Array.isArray(r.findings)&&r.findings.length<=250);
   const checkNames=new Set<string>();
@@ -284,7 +284,7 @@ export function mountReleaseSummaryViewer(root:HTMLElement){
       data=parsed;status.textContent="Unverified summary loaded. No release authority.";draw();
     }catch{if(!disposed&&request===serial){status.textContent="Summary unavailable or unsupported. No release authority.";data=null;draw();}}
   }
-  input.onchange=()=>{const file=input.files?.[0];if(file)void load(file);};
+  input.onchange=()=>{const file=input.files?.[0];if(file)void load(file);else{++serial;data=null;status.textContent="No release summary selected.";draw();}};
   clear.onclick=()=>{++serial;data=null;input.value="";filter.value="";status.textContent="No release summary selected.";draw();};
   filter.oninput=draw;
   return {destroy(){disposed=true;++serial;data=null;root.replaceChildren();}};

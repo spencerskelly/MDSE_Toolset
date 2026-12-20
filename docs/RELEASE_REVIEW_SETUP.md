@@ -41,3 +41,5 @@ The JSON summary lists check states, counts, limited finding references and the 
 ## Workbench summary viewer
 
 In Workbench, open Workspace management → Collaboration → Release review (private summary). Select the private JSON summary emitted by the review host. The viewer validates presentation shape and false authority flags, but does not authenticate the file, independently replay the assessment, or establish current vault identity. It displays the reported provider/project/request, assessment timestamp and digest, checks, and filterable historical finding references. Clear the summary to remove it from the panel; nothing is written or retained by the viewer. Do not place the file in the vault or toolset checkout. No historical path is opened automatically; use Engineering to independently locate the current element. Native trusted-host integration remains pending.
+
+Selecting a different, invalid or empty file selection clears the previous displayed assessment; a delayed read cannot replace a cleared selection. Both supported provider identifiers are checked explicitly. This remains presentation-only.
