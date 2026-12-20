@@ -12,6 +12,7 @@ import {inspectEcoReleaseScope} from "./release-eco-scope.mjs";
 import {inspectEcoAccountability} from "./release-eco-accountability.mjs";
 import {inspectReleaseFlowContinuity} from "./release-flow-continuity.mjs";
 import {prepareReleaseReadiness,verifyReleaseReadiness} from "./release-readiness.mjs";
+import {reviewArchivedRelease} from "./release-review-host.mjs";
 import {capturePreMergeConcurrency} from "./release-concurrency-evidence.mjs";
 import * as F from "../tools/workbench/src/flows.ts";
 import {buildIndex} from "../tools/workbench/src/index.ts";
@@ -325,5 +326,24 @@ test("unified release review replays retained pre-merge concurrency and holds la
   const late=await capturePreMergeConcurrency({...q.args,api},{clock:()=>"2026-12-19T12:01:30.000Z"});
   const bad=JSON.parse((await prepareReleaseReadiness(input,d.text,d.sha256,{...options,concurrency:late})).text).body;
   assert.equal(bad.checks.find(x=>x.name==="pre-merge-concurrency").state,"unable-to-assess");
+ }
+});
+
+test("one private archive-backed review returns a held bounded summary for both providers",{skip:!["linux","darwin"].includes(process.platform)},async t=>{
+ const f=repoFixture(t,{eco:true,part:true,accountability:true,advance:true});
+ const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),"mdse-review-host-")));fs.chmodSync(root,0o700);t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const archive=openReleaseArchive({root,repository:f.root});
+ for(const provider of ["github","gitlab"]){
+  const q=providerFixture(f,provider),post=await observePostMerge(q.args),input=dispositionFixture(f,q,post),d=prepareReleaseDisposition(input);
+  const {expected,preDigest,postDigest,scope,policy}=input;
+  archive.retain({kind:"pre",sha256:preDigest,expected},input.preText);
+  archive.retain({kind:"post",sha256:postDigest,expected,preDigest},input.postText);
+  archive.retain({kind:"disposition",sha256:d.sha256,expected,preDigest,postDigest,scope,policy},d.text);
+  const request={schema:1,expected,preDigest,postDigest,dispositionDigest:d.sha256,scope,policy,publicationPolicy:{schema:1,roots:["ECO","Parts"],extensions:[".md"]},assessedAt:"2026-12-19T12:04:00.000Z"};
+  const r=await reviewArchivedRelease({repository:f.root,archiveRoot:root,request});
+  assert.equal(r.summary.assessmentSha256,r.assessment.sha256);assert.equal(r.summary.retention.disposition,"retained-and-read");assert.equal(r.summary.retention.assessment,"computed-not-retained");
+  assert.equal(r.summary.authorizesRelease,false);assert.equal(r.summary.findingsExhaustive,false);assert(r.summary.findings.some(x=>x.check==="publication-integrity"));
+  await assert.rejects(reviewArchivedRelease({repository:f.root,archiveRoot:root,request:{...request,concurrencyDigest:"f".repeat(64)}}));
+  await assert.rejects(reviewArchivedRelease({repository:f.root,archiveRoot:root,request:{...request,authorizesRelease:true}}));
  }
 });

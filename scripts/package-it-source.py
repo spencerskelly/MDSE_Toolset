@@ -28,7 +28,7 @@ TOP = {
 DOCS = {
     "docs/DEVELOPMENT_WORKFLOW.md", "docs/IT_SETUP.md", "docs/PUBLIC_DATA_POLICY.md",
     "docs/RELEASE.md", "docs/VAULT_DATA_CONTRACT.md", "docs/VERSIONING.md",
-    "docs/RELEASE_EVIDENCE_CONTRACT.md",
+    "docs/RELEASE_EVIDENCE_CONTRACT.md", "docs/RELEASE_REVIEW_SETUP.md",
     "docs/DOCUMENT_DISCOVERY_AND_LINKING.md", "docs/ENGINEERING_IMPORTS.md",
     "docs/GITLAB_WORKSPACE_SETUP.md", "docs/GITHUB_WORKSPACE_SETUP.md", "docs/TESTBENCH_LOCAL_RUNS.md",
     "docs/TOOLSET_DEPLOYMENT.md", "docs/TOOLSET_UPDATE.md",
@@ -69,6 +69,7 @@ REQUIRED = {
     "scripts/release-eco-concurrency.mjs", "scripts/release-eco-concurrency.test.mjs",
     "scripts/release-flow-continuity.mjs", "scripts/release-flow-continuity.test.mjs",
     "scripts/release-readiness.mjs", "scripts/release-concurrency-evidence.mjs",
+    "scripts/release-review-host.mjs", "docs/RELEASE_REVIEW_SETUP.md",
     "scripts/check-acceptance.mjs", "testing/acceptance/register.json",
     "testing/requirements.txt", "tools/importer/build.mjs", "tools/workbench/build.mjs",
     "tools/testbench/build.mjs", "tools/importer/dist/mdse_importer.html",
