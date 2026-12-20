@@ -40,6 +40,7 @@ ACCEPTANCE = {
     "testing/acceptance/register.json", "testing/acceptance/application-write-paths.json",
     "testing/acceptance/windows-durability-routes.json",
     "testing/acceptance/PILOT_RECORD_TEMPLATE.md", "testing/acceptance/README.md",
+    "testing/acceptance/RELEASE_REVIEW_PILOT.md",
 }
 PREFIXES = (
     "tools/", "scripts/", ".github/workflows/", "governance/ai/",
@@ -70,6 +71,7 @@ REQUIRED = {
     "scripts/release-flow-continuity.mjs", "scripts/release-flow-continuity.test.mjs",
     "scripts/release-readiness.mjs", "scripts/release-concurrency-evidence.mjs",
     "scripts/release-review-host.mjs", "docs/RELEASE_REVIEW_SETUP.md",
+    "testing/acceptance/RELEASE_REVIEW_PILOT.md",
     "scripts/check-acceptance.mjs", "testing/acceptance/register.json",
     "testing/requirements.txt", "tools/importer/build.mjs", "tools/workbench/build.mjs",
     "tools/testbench/build.mjs", "tools/importer/dist/mdse_importer.html",

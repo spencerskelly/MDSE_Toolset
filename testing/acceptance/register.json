@@ -197,7 +197,9 @@
       "implementation": "partial",
       "procedure": "Find note by name and alias, inspect BOM and where-used, create relationship and canvas, switch workflows, reopen artifact.",
       "expected": "One contextual panel/popout, artifact tabs remain available, correct context and relationship direction.",
-      "evidence": [],
+      "evidence": [
+        "tools/workbench/test/collaboration_panel.test.ts"
+      ],
       "acceptance": "pending",
       "requirements": [
         "MDSE-UX-001",
@@ -270,9 +272,15 @@
       "area": "Release",
       "level": "production",
       "implementation": "gap",
-      "procedure": "Test shared change-set branch, scheduled sync, merge approval, author separation, next branch, unfinished flow carry-forward, ECN handoff.",
-      "expected": "Only approved element changes merge; unfinished flows carry forward; role enforcement and approval authority agreed; ERP handoff verified.",
-      "evidence": [],
+      "procedure": "Test shared change-set branch, scheduled sync, merge approval, author separation, next branch, unfinished flow carry-forward, ECN handoff. Execute the release-review pilot protocol on both candidate provider routes and the supported desktop platform; verify held, stale, incomplete and wrong-workspace evidence handling.",
+      "expected": "Only approved element changes merge; unfinished flows carry forward; role enforcement and approval authority agreed; ERP handoff verified. Review-only reports do not confer merge, release or ERP authority; native trusted host and navigation remain held until independently qualified.",
+      "evidence": [
+        "scripts/release-post-merge.test.mjs",
+        "scripts/release-eco-concurrency.test.mjs",
+        "scripts/release-flow-continuity.test.mjs",
+        "docs/RELEASE_REVIEW_SETUP.md",
+        "testing/acceptance/RELEASE_REVIEW_PILOT.md"
+      ],
       "acceptance": "pending",
       "requirements": [
         "MDSE-COL-001",

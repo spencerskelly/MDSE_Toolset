@@ -83,3 +83,5 @@ The 0.20.30 pin remains historical; do not use it to qualify 0.20.31. Generate n
 ## Consolidated implementation review — 0.20.42
 
 See [the consolidated qualification plan](CONSOLIDATED-QUALIFICATION.md) and updated [route/gap register](application-write-paths.json). The earlier 0.20.30 artifact pin and 0.20.27 acceptance baseline remain historical. The new source review does not mark any gate passed. Use disposable fixtures only; do not start managed Windows writes or production rollout.
+
+For the release-control portion of AC-018 and related pilot UX, collaboration and data-policy gates, use the [release review pilot protocol](RELEASE_REVIEW_PILOT.md). It supplements, not replaces, the existing acceptance register; do not mark AC-018 passed based on a synthetic test or a summary displayed in Workbench.
