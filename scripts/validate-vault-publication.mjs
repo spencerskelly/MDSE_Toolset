@@ -243,3 +243,14 @@ export function readImpactSnapshots(repo,base,head){
  const paths=[...new Set([...a.files.keys(),...b.files.keys()])].filter(p=>a.files.get(p)?.blob!==b.files.get(p)?.blob||a.files.get(p)?.mode!==b.files.get(p)?.mode).sort();
  return {base,head,before:new Map(old.notes),after:new Map(next.notes),changedPaths:paths,problems};
 }
+
+// A competing branch may have diverged from current protected main.
+// Refuse ambiguous merge bases; never compare against a guessed ancestor.
+export function readBranchImpactSnapshots(repo,protectedTip,head){
+ requireCheck(publicationOid(protectedTip)&&publicationOid(head)&&protectedTip!==head,"Distinct pinned branch and protected commits required");
+ const host=readHost(repo);
+ for(const oid of [protectedTip,head])requireCheck(host.out("cat-file","-t",oid).trim()==="commit","Expected pinned commit object");
+ const bases=host.out("merge-base","--all",protectedTip,head).trim().split(/\r?\n/);
+ requireCheck(bases.length===1&&publicationOid(bases[0])&&bases[0]!==head,"Ambiguous or empty branch delta");
+ return readImpactSnapshots(repo,bases[0],head);
+}

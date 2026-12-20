@@ -106,3 +106,35 @@ export function inspectEcoReleaseScope(input,dispositionText,dispositionDigest){
  const result=reviewEcoScopeSnapshots(readImpactSnapshots(input.repo,d.binding.baseline,d.releasedCommit),{ecoUid:d.ecoUid,ecoNumber:d.ecoNumber,ecoPath:d.ecoPath});
  return {...result,dispositionSha256:dispositionDigest,scopeSha256:d.scopeSha256};
 }
+
+// Derive a conservative branch footprint from actual changed identities and
+// old/new drives of changed ECOs. No inferred latest-revision substitution.
+export function branchEcoFootprint(snapshots){
+ const findings=[...snapshots.problems],before=inventory(snapshots.before,"base",findings),after=inventory(snapshots.after,"head",findings);
+ const rows=new Map(),ecos=new Map(),unclassified=[];
+ function add(n,origin,snapshot){
+  if(!n||eco(n))return;
+  const item=identity(n),id=JSON.stringify([item.uid,item.partNumber,item.revision]);
+  const existing=rows.get(id)??{...item,origins:[],paths:[]};
+  const evidence={origin,snapshot};
+  if(!existing.origins.some(x=>x.origin===origin&&x.snapshot===snapshot))existing.origins.push(evidence);
+  if(!existing.paths.includes(n.path))existing.paths.push(n.path);
+  rows.set(id,existing);
+ }
+ for(const p of [...new Set(snapshots.changedPaths)].sort(cmp)){
+  const b=before.ix.notes.get(p),h=after.ix.notes.get(p);
+  if(!b&&!h){unclassified.push(p);continue;}
+  for(const [inv,n,label] of [[before,b,"base"],[after,h,"head"]]){
+   if(!n)continue;
+   if(!eco(n)){add(n,"changed",label);continue;}
+   ecos.set(n.uid,{uid:n.uid,number:String(n.meta.ecoNumber??""),path:n.path});
+   for(const target of drives(inv,n)){
+    const resolved=inv.byUid.get(key(target.uid));
+    if(!resolved){inv.add("DRIVE_IDENTITY_UNAVAILABLE",n.path,target.path);continue;}
+    add(resolved,"eco-drive",label);
+   }
+  }
+ }
+ if(!ecos.size)findings.push({code:"NO_CHANGED_ECO",snapshot:"head",path:"",detail:"Branch may contain unrecorded work"});
+ return {base:snapshots.base,head:snapshots.head,items:sortRows([...rows.values()]),ecos:sortRows([...ecos.values()]),unclassified,findings:sortRows(findings)};
+}
