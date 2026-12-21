@@ -3,7 +3,7 @@
 // and register functions mutate; no engineering vault, source, AI, release or deletion action.
 import fs from "node:fs";
 import path from "node:path";
-import {createHash} from "node:crypto";
+import {createHash,randomUUID} from "node:crypto";
 import {createInterface} from "node:readline/promises";
 import {pathToFileURL} from "node:url";
 import {openPilotConfig,verifyPilotCompanion,startPilot} from "./pilot-start.mjs";
@@ -13,6 +13,7 @@ import {previewManagedReceipt,recordManagedReceipt} from "./managed-receipt.mjs"
 import {enqueue,prepareNext,submit,review,inbox} from "./intake-queue.mjs";
 import {workspaceVaultUid} from "../../tools/core/src/workspace_coordination.ts";
 import {readPrivate} from "./edit-workbook.mjs";
+import {identityTemplate,prepareIdentityReview,recordIdentityReview} from "./source-identity.mjs";
 import {closeoutChoices,prepareSourceAssessment,prepareSourceDisposition,recordSourceCloseout} from "./source-closeout.mjs";
 import {prepareReviewedProposals,saveReviewedProposals} from "./reviewed-proposals.mjs";
 const check=(v,m)=>{if(!v)throw Error(m);};
@@ -197,11 +198,37 @@ async function guidedCloseout(root,mode,{ask,report}){
  report(JSON.stringify({state:"source-closeout-recorded",...result,authorizesFileAction:false},null,2));
  return refreshAfterAction(root,result,report);
 }
+async function guidedIdentity(root,mode,{ask,report}){
+ const {p,req}=openPilotConfig(root),returns=real(path.join(root,"Intake","Returns"));
+ if(mode==="IDENTITY-TEMPLATE"){
+  const state=inspectRegister(p.register);
+  report(JSON.stringify([...new Set(state.locations.map(o=>o.data.root))],null,2));
+  const rootLabel=clean(await ask("Exact register root label: "));
+  const template=identityTemplate(p.register,rootLabel);
+  report(JSON.stringify({rows:template.request.rows.length,remaining:template.context.remaining,authorizesFileAction:false},null,2));
+  if((await ask("Save private draft and reference context? Type APPLY: ")).trim()!=="APPLY")return {state:"cancelled"};
+  check(inspectRegister(p.register).head===template.request.registerHead,"Register changed; generate fresh template");
+  const folder=path.join(returns,"Identity-"+randomUUID());fs.mkdirSync(folder,{mode:0o700});
+  for(const [name,body] of [["request.json",template.request],["context.json",template.context]])fs.writeFileSync(path.join(folder,name),JSON.stringify(body,null,2)+"\n",{flag:"wx",mode:0o600});
+  report(JSON.stringify({folder,authorizesFileAction:false},null,2));return {state:"completed",result:{folder}};
+ }
+ const name=clean(await ask("Reviewed identity request JSON in Intake/Returns (relative or absolute): "));
+ const file=fileUnder(path.isAbsolute(name)?name:path.join(returns,name),returns,2*1024*1024);
+ const bytes=readPrivate(file,2*1024*1024),prepared=prepareIdentityReview(p.register,root,JSON.parse(bytes),req.reviewer,new Date().toISOString());
+ report(JSON.stringify(prepared,null,2));
+ if((await ask("Close other writers. Record reviewed metadata and preserve prior observations? Type APPLY: ")).trim()!=="APPLY")return {state:"cancelled"};
+ const current=openPilotConfig(root);
+ check(current.req.reviewer===req.reviewer&&current.p.register===p.register&&sha(readPrivate(file,2*1024*1024))===sha(bytes),"Workspace, reviewer or reviewed request changed after preview");
+ const result=recordIdentityReview(p.register,prepared);
+ report(JSON.stringify({state:"identity-review-recorded",...result,authorizesFileAction:false},null,2));
+ return refreshAfterAction(root,result,report);
+}
 export async function guidedIntakeAction({ask,report}){
  const workspace=clean(await ask("Existing local MDSE workspace folder: "));
  check(workspace&&path.isAbsolute(workspace),"Select an absolute existing workspace path");
  const root=real(workspace);openPilotConfig(root); // refuses blank workspace
- const name=clean(await ask("Action request filename in Intake/Returns (or absolute path), OBSERVE to register a source, RECEIPT to reconcile an import, PROPOSALS for reviewed data, ASSESS for source coverage, or DISPOSITION for retention advice: "));
+ const name=clean(await ask("Action request filename in Intake/Returns (or absolute path), OBSERVE to register a source, RECEIPT to reconcile an import, PROPOSALS for reviewed data, ASSESS for source coverage, DISPOSITION for retention advice, IDENTITY-TEMPLATE or IDENTIFY for metadata review: "));
+ if(name==="IDENTITY-TEMPLATE"||name==="IDENTIFY")return guidedIdentity(root,name,{ask,report});
  if(name==="ASSESS"||name==="DISPOSITION")return guidedCloseout(root,name,{ask,report});
  if(name==="PROPOSALS")return guidedProposalHandoff(root,{ask,report});
  if(name==="OBSERVE")return guidedObserveSource(root,{ask,report});

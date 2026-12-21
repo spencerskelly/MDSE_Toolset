@@ -185,3 +185,40 @@ files, or approve disposal. Unknown status from OBSERVE remains unknown;
 document/revision and protection evidence must be established in the existing
 register before a non-retain recommendation. No ECO is required to record the
 review or recommendation; engineering changes still use their governing path.
+
+### Establish identity and protection metadata in batches
+
+Record actual local source observations first using OBSERVE (inventory reports
+alone never establish file bytes). Run IDENTITY-TEMPLATE in the same launcher
+and select the existing register root label. It creates a private draft for
+up to 100 fully observed files with incomplete identity/protection, and a
+separate context.json containing existing identities and matching inventory
+assertions. The engineer may give those private files to an authorized manual
+AI account for assistance. The engineer must inspect the original sources and
+owner evidence, not simply trust the AI or infer revisions from filenames.
+Remove rows that are not ready. Select actual local source folders, exact
+existing revision IDs or explicitly define new numbered document identities
+and literal revisions in the request's documents/revisions lists. Known
+document numbers and revisions are reused, not duplicated. New revisions are
+recorded as unknown lifecycle state, never released by this operation.
+
+For each selected row, record identityEvidence and protectionEvidence,
+explicit official/restricted status (yes/no/unknown), and optionally a
+matching inventory assertion ID. Use lastOpenedAt and lastOpenEvidence only
+if independently evidenced, never a modified date. Established official or
+restricted protection may not be cleared; known last-open evidence may not
+be discarded or backdated. The actual local bytes must match the selected
+current observation. Inventory-only locations still need OBSERVE.
+
+Run IDENTIFY, select the reviewed request JSON under Intake/Returns, inspect
+the exact batch preview and affected prior receipts/review states, and confirm
+APPLY. All validated events append together; changed source bytes, register
+head, request or selection hold before append. Historical observations remain
+immutable; changed metadata establishes a new observation for the same bytes
+rather than rewriting history. Prior import receipts and assessments remain
+historical and must be reconciled to the new current observation before
+closeout. Establish metadata before importing wherever possible. No source
+or vault changes, release or file action. The new optional metadataReview
+evidence field is additive for the updated register reader; older companions
+may safely refuse these journals. Keep using the matching updated companion
+after recording metadata; do not downgrade or rewrite the register.

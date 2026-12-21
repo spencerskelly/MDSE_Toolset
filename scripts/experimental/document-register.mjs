@@ -48,7 +48,7 @@ function eventApply(s,e){
   fail(![...s.revisions.values()].some(x=>x.documentId===d.documentId&&x.literal===d.literal&&d.literal!==null),"Revision already registered");
   s.revisions.set(d.revisionId,d);
  }else if(kind==="observe"){
-  fields(d,["root","relativePath","revisionId","access","sha256","size","official","restricted","lastOpenedAt","lastOpenEvidence"]);
+  fields(d,["root","relativePath","revisionId","access","sha256","size","official","restricted","lastOpenedAt","lastOpenEvidence","metadataReview"]);
   fail(id(d.root)&&ref(d.relativePath)&&(d.revisionId===null||s.revisions.has(d.revisionId))&&["located","full","partial","inaccessible"].includes(d.access)&&tri(d.official)&&tri(d.restricted),"Invalid observation");
   fail(d.access==="full"?digest(d.sha256)&&Number.isSafeInteger(d.size)&&d.size>=0:d.sha256===null&&(d.size===null||Number.isSafeInteger(d.size)&&d.size>=0),"Only full reads have verified byte fingerprints");
   fail(d.lastOpenedAt===null||date(d.lastOpenedAt)&&d.lastOpenedAt<=e.at&&text(d.lastOpenEvidence),"Last-open date needs evidence");
@@ -60,6 +60,15 @@ function eventApply(s,e){
   fail(!old||old.data.official!=="yes"||d.official==="yes","Official status cannot be silently cleared");
   fail(!old||old.data.restricted!=="yes"||d.restricted==="yes","Restricted status cannot be silently cleared");
   fail(!old||!old.data.revisionId||d.revisionId===old.data.revisionId||old.data.sha256!==d.sha256,"Identity changed for same bytes; review separately");
+  if(d.metadataReview!==undefined){
+   const m=d.metadataReview;
+   fields(m,["priorObservationId","inventoryAssertionId","identityEvidence","protectionEvidence"]);
+   fail(old&&old.id===m.priorObservationId&&old.data.access==="full"&&d.access==="full"&&old.data.sha256===d.sha256&&old.data.size===d.size&&d.revisionId!==null&&text(m.identityEvidence)&&text(m.protectionEvidence),"Metadata review requires exact current observed bytes and explicit evidence");
+   const inv=m.inventoryAssertionId===null?null:s.inventory.get(m.inventoryAssertionId);
+   fail(m.inventoryAssertionId===null||inv?.key===key&&inv.data.root===d.root&&inv.data.relativePath===d.relativePath&&(!inv.data.reportedSha256||inv.data.reportedSha256===d.sha256),"Inventory assertion does not match observed location or bytes");
+   fail(!old.data.lastOpenedAt||d.lastOpenedAt&&d.lastOpenedAt>=old.data.lastOpenedAt,"Metadata review cannot discard or backdate known last-open evidence");
+  }
+
   s.locations.set(key,e);s.observations.set(e.id,{...e,key});
  }else if(kind==="inventory"){
   fields(d,["root","relativePath","reportSha256","sourceId","sheetRow","reportedAccess","reportedSha256","reportedSize","family","sourceIdentity"]);

@@ -113,7 +113,7 @@ blank vault. Keep Git disabled for local evaluation.
     launchers={}
     if "scripts/experimental/pilot-action.mjs" in companion:
         launchers["RUN-INTAKE-ACTION.cmd"]=ACTION_CMD
-        steps="\nGUIDED ACTION: Save the Workbench action request under the ORIGINAL workspace Intake/Returns (create this private folder if absent). Run RUN-INTAKE-ACTION.cmd, enter the original workspace and the request filename, inspect the preview, and type APPLY only when ready. The launcher refreshes the review after a successful action. Enter OBSERVE to register an exact source version, RECEIPT to reconcile a completed native import to an observed version, PROPOSALS to prepare reviewed data for native impact review, ASSESS to review source coverage, or DISPOSITION to record retention advice. No AI is called.\n"
+        steps="\nGUIDED ACTION: Save the Workbench action request under the ORIGINAL workspace Intake/Returns (create this private folder if absent). Run RUN-INTAKE-ACTION.cmd, enter the original workspace and the request filename, inspect the preview, and type APPLY only when ready. The launcher refreshes the review after a successful action. Enter OBSERVE to register an exact source version, RECEIPT to reconcile a completed native import to an observed version, PROPOSALS to prepare reviewed data for native impact review, ASSESS to review source coverage, DISPOSITION to record retention advice, or IDENTITY-TEMPLATE / IDENTIFY for reviewed identity and protection metadata. No AI is called.\n"
         scaffold["START HERE.txt"]+=steps.encode()
         update+=steps
     a.out.mkdir(parents=True,exist_ok=True)
