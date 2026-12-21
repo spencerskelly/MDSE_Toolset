@@ -1,6 +1,12 @@
 {
-  "version": "0.20.125",
+  "version": "0.20.126",
   "history": [
+    {
+      "version": "0.20.126",
+      "date": "2026-12-20",
+      "status": "candidate",
+      "summary": "Bundle guided private intake action drafts in Workbench; existing local queue execution only."
+    },
     {
       "version": "0.20.125",
       "date": "2026-12-20",

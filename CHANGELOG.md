@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.128 — Guided private intake action drafts (2026-12-20)
+
+- Workbench Engineering imports drafts explicit scoped queue, preparation, manual returned JSON and reviewed decision actions against a private snapshot. Local companion checks current state and reuses existing queue functions; no vault writer or AI calls.
+- Workbench 0.17.84; Importer 0.20.126; Testbench 0.2.49 (shared bundled source version); candidate only.
+
 ### Candidate toolset 0.20.127 — Read-only intake integration (2026-12-20)
 
 - Existing Engineering imports and My work expose a vault-UID-bound, checksummed private intake snapshot. No AI calls, new register, file actions, or vault writes.

@@ -1,4 +1,4 @@
-/* Read-only view of the existing private intake projection. No new journal,
+/* Read-only view and private action drafts for the existing intake projection. No new journal,
  * author identity, mutation, approvals, path opening, or AI polling. */
 import {importPackageHash} from "../../core/src/import_package.ts";
 export const INTAKE_SNAPSHOT_LIMIT=24*1024*1024;
@@ -33,7 +33,39 @@ export async function inspectIntakeSnapshot(raw:string,vaultUid:string|null){
   {label:"Office previews",rows:intakeRows(body.office)},
   {label:"Import receipt links",rows:intakeRows(r.receiptLinks)}
  ];
- return {reviewer:intakeString(body.reviewer),at:intakeString(body.at),sequence:Number(r.sequence),groups};
+ return {reviewer:intakeString(body.reviewer),at:intakeString(body.at),sequence:Number(r.sequence),vaultUid,snapshotSha256,registerHead:r.head,queue:groups[0]!.rows,groups};
+}
+// An action draft is not execution authority. The existing local queue adapter
+// independently verifies live state and uses its established writers.
+export type IntakeActionKind="enqueue"|"prepare-next"|"submit-result"|"record-review";
+type IntakeActionSnapshot=Awaited<ReturnType<typeof inspectIntakeSnapshot>>;
+const intakeSources=["Documents","Drawings","Datasheets","Design Files","Validation","Source Archive","Intake/Incoming"];
+const intakeRel=(x:unknown):x is string=>typeof x==="string"&&x.length<=500&&x.split("/").every(s=>s&&s!=="."&&s!==".."&&!/[\\:<>|?*"\x00-\x1f]/.test(s)&&!/[. ]$/.test(s));
+const intakeExact=(x:unknown):x is string=>typeof x==="string"&&!!x&&x.length<=200&&x.trim()===x&&!/[\x00-\x1f\x7f]/.test(x);
+const intakeList=(x:unknown,max:number,valid:(v:unknown)=>boolean):x is string[]=>Array.isArray(x)&&x.length<=max&&x.every(valid)&&new Set(x).size===x.length;
+const intakeKeys=(x:IntakeRow,keys:string[])=>Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
+const intakeBatch=(x:unknown):x is string=>typeof x==="string"&&/^batch-[a-f0-9-]{36}$/.test(x);
+export function createIntakeActionRequest(snapshot:IntakeActionSnapshot,kind:IntakeActionKind,parameters:unknown){
+ if(!intakeObject(parameters))throw Error("Invalid intake action parameters");
+ const p=parameters;
+ if(kind==="enqueue"){
+  if(!intakeKeys(p,["sourceRoot","files","approvedRoots","partNumbers","uids"])||!intakeSources.includes(intakeString(p.sourceRoot))||
+   !intakeList(p.files,100,intakeRel)||!p.files.length||!intakeList(p.approvedRoots,30,intakeRel)||!p.approvedRoots.length||
+   !intakeList(p.partNumbers,100,intakeExact)||!intakeList(p.uids,100,x=>typeof x==="string"&&/^\d{17}[a-z-]{13}$/.test(x))||p.partNumbers.length+p.uids.length<1||p.partNumbers.length+p.uids.length>100)throw Error("Select explicit source files and approved vault roots with exact PN or UID selectors");
+ }else{
+  const expected=kind==="prepare-next"?"queued":kind==="submit-result"?"awaiting-ai":kind==="record-review"?"awaiting-review":"";
+  if(!expected||!intakeKeys(p,kind==="prepare-next"?["batchId"]:["batchId","returnFile"])||!intakeBatch(p.batchId)||!snapshot.queue.some(r=>r.batchId===p.batchId&&r.state===expected))throw Error("Select an eligible assigned batch");
+  if(kind==="prepare-next"&&snapshot.queue.find(r=>r.state==="queued")?.batchId!==p.batchId)throw Error("Prepare the oldest queued batch first");
+  if(kind!=="prepare-next"&&(!intakeRel(p.returnFile)||!p.returnFile.startsWith("Intake/Returns/")||!p.returnFile.toLowerCase().endsWith(".json")))throw Error("Use a private JSON file under Intake/Returns");
+ }
+ return {schema:"mdse-intake-action-request/0.1",vaultUid:snapshot.vaultUid,reviewer:snapshot.reviewer,snapshotSha256:snapshot.snapshotSha256,kind,parameters:p,authorizesVaultWrite:false,authorizesAIExecution:false,authorizesRelease:false,authorizesDeletion:false};
+}
+export function verifyIntakeActionRequest(raw:string,snapshot:IntakeActionSnapshot){
+ if(new TextEncoder().encode(raw).length>128*1024)throw Error("Intake action request too large");
+ const p:unknown=JSON.parse(raw);if(!intakeObject(p))throw Error("Invalid intake action request");
+ const expected=createIntakeActionRequest(snapshot,p.kind as IntakeActionKind,p.parameters);
+ if(!intakeKeys(p,Object.keys(expected))||Object.entries(expected).some(([k,v])=>k!=="parameters"&&p[k]!==v))throw Error("Action is not bound to this review snapshot or contains unauthorized flags");
+ return expected;
 }
 function intakeRowTitle(r:IntakeRow){
  const source=intakeString(r.relativePath),label=intakeString(r.batchId)||intakeString(r.label)||intakeString(r.stakeholder)||intakeString(r.id);
@@ -49,7 +81,45 @@ export function mountIntakeSnapshot(root:HTMLElement,readVaultUid:()=>Promise<st
  const status=add("p");status.setAttribute("role","status");
  const filter=add("input") as HTMLInputElement;filter.type="search";filter.placeholder="Filter intake records";filter.hidden=true;
  const select=add("select") as HTMLSelectElement;select.setAttribute("aria-label","Intake record category");select.hidden=true;
- const body=add("div");let data:Awaited<ReturnType<typeof inspectIntakeSnapshot>>|null=null,epoch=0,closed=false,limit=40;
+ const actionPanel=add("div");const body=add("div");let data:Awaited<ReturnType<typeof inspectIntakeSnapshot>>|null=null,epoch=0,closed=false,limit=40;
+ function drawActions(){
+  actionPanel.replaceChildren();if(!data)return;
+  const d=add("details","",actionPanel) as HTMLDetailsElement;add("summary","Prepare intake action (manual)",d);
+  add("p","Build a private request. The companion applies it only after you explicitly run it against the retained Review JSON. No AI account access or vault writes.",d);
+  const kind=add("select","",d) as HTMLSelectElement;
+  for(const [v,label] of [["enqueue","Queue a file family"],["prepare-next","Prepare next AI handoff"],["submit-result","Collect returned AI JSON"],["record-review","Record reviewed decision JSON"]] as const){const o=add("option",label,kind) as HTMLOptionElement;o.value=v;}
+  const fields=add("div","",d),message=add("p","",d);
+  const render=()=>{
+   fields.replaceChildren();message.textContent="";
+   const entry=(label:string,placeholder:string)=>{const l=add("label",label,fields),i=add("textarea","",l) as HTMLTextAreaElement;i.placeholder=placeholder;return i;};
+   const lines=(i:HTMLTextAreaElement)=>i.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+   let parameters:()=>unknown;
+   if(kind.value==="enqueue"){
+    const root=add("select","",fields) as HTMLSelectElement;root.setAttribute("aria-label","Source folder");
+    for(const v of intakeSources){const o=add("option",v,root) as HTMLOptionElement;o.value=v;}
+    const files=entry("Source filenames, one relative path per line","example.xlsx\nolder/example.xlsx"),roots=entry("Approved vault note roots, one per line","BOM/Parts"),pn=entry("Exact part numbers, optional","SYNTHETIC"),uids=entry("Exact note UIDs, optional","One UID per line");
+    parameters=()=>({sourceRoot:root.value,files:lines(files),approvedRoots:lines(roots),partNumbers:lines(pn),uids:lines(uids)});
+   }else{
+    const selectBatch=add("select","",fields) as HTMLSelectElement;selectBatch.setAttribute("aria-label","Assigned batch");
+    const state=kind.value==="prepare-next"?"queued":kind.value==="submit-result"?"awaiting-ai":"awaiting-review";
+    const eligible=(data?.queue??[]).filter(r=>r.state===state);for(const r of (kind.value==="prepare-next"?eligible.slice(0,1):eligible)){const o=add("option",intakeString(r.batchId),selectBatch) as HTMLOptionElement;o.value=intakeString(r.batchId);}
+    if(!eligible.length)add("p","No eligible batch in this snapshot.",fields);
+    const returned=kind.value==="prepare-next"?null:entry("Private returned JSON path","Intake/Returns/result.json");
+    parameters=()=>({batchId:selectBatch.value,...(returned?{returnFile:returned.value.trim()}:{})});
+   }
+   const button=add("button","Download private action request",fields);
+   button.onclick=async()=>{
+    const captured=data,request=epoch;if(!captured)return;
+    try{
+     if(await readVaultUid()!==captured.vaultUid||closed||request!==epoch)throw Error("Vault or snapshot changed; refresh first");
+     const draft=createIntakeActionRequest(captured,kind.value as IntakeActionKind,parameters());
+     const url=URL.createObjectURL(new Blob([JSON.stringify(draft,null,2)+"\n"],{type:"application/json"}));
+     const a=doc.createElement("a");a.href=url;a.download="MDSE-Intake-Action.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+     message.textContent="Save the request under the original workspace Intake/Returns folder (create it manually). Run pilot-action.mjs with the original workspace, saved Review JSON and downloaded request; use --confirmed after reviewing the request. Prepare the next snapshot after completion.";
+    }catch(e){if(!closed&&request===epoch)message.textContent=e instanceof Error?e.message:"Request held";}
+   };
+  };kind.value="enqueue";kind.onchange=render;render();
+ }
  function draw(){
   body.replaceChildren();if(!data)return;
   const g=data.groups[Number(select.value)]??data.groups[0],query=filter.value.trim().toLowerCase();
@@ -64,7 +134,7 @@ export function mountIntakeSnapshot(root:HTMLElement,readVaultUid:()=>Promise<st
   if(matches.length>limit){const more=add("button","Show more",body);more.onclick=()=>{limit+=40;draw();};}
  }
  input.onchange=async()=>{
-  const request=++epoch;data=null;body.replaceChildren();select.replaceChildren();filter.hidden=select.hidden=true;filter.value="";
+  const request=++epoch;data=null;actionPanel.replaceChildren();body.replaceChildren();select.replaceChildren();filter.hidden=select.hidden=true;filter.value="";
   const file=input.files?.[0];if(!file){status.textContent="No snapshot selected";return;}
   status.textContent="Checking vault identity and snapshot checksum…";
   try{
@@ -74,7 +144,7 @@ export function mountIntakeSnapshot(root:HTMLElement,readVaultUid:()=>Promise<st
    if(closed||request!==epoch)return;data=snapshot;
    status.textContent="Prepared "+snapshot.at+" · Reviewer "+snapshot.reviewer+" · Register sequence "+snapshot.sequence+" · Snapshot only";
    for(const [i,g] of snapshot.groups.entries()){const o=add("option",g.label+" ("+g.rows.length+")",select) as HTMLOptionElement;o.value=String(i);}
-   select.value="0";filter.hidden=select.hidden=false;limit=40;draw();
+   select.value="0";filter.hidden=select.hidden=false;limit=40;draw();drawActions();
   }catch(e){if(!closed&&request===epoch)status.textContent="Snapshot held: "+(e instanceof Error?e.message:"Invalid file");}
  };
  filter.oninput=select.onchange=()=>{limit=40;draw();};

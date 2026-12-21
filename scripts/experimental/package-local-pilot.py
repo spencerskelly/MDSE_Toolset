@@ -22,6 +22,7 @@ def verify(files, manifest):
         b=files[f["path"]]; require(len(b)==f["bytes"] and sha(b)==f["sha256"], "Runtime hash mismatch")
 def collect(source, overlay):
     scripts="intake-queue document-register review-workbook row-review import-preview vault-context managed-receipt edit-roundtrip edit-workbook edit-word stakeholder-publication pilot-workspace pilot-start".split()
+    if (source/"scripts/experimental/pilot-action.mjs").is_file(): scripts.append("pilot-action")
     pending=["scripts/experimental/"+s+".mjs" for s in scripts]
     files={}
     pattern=re.compile(r"""['"]((?:\.\.?/)[^'"\n]+?\.(?:mjs|js|ts|html|json))['"]""")

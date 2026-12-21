@@ -34,3 +34,38 @@ Do not extract a new starter over a working workspace or run CREATE-LOCAL-VAULT 
 5. If a check fails, stop. Keep the source, backups and any incomplete transaction evidence. Use the existing restore procedure to a new destination and review identity/path binding before resuming.
 
 Development continuity smoke: on a disposable copy of the **trusted blank extracted 0.20.126 starter**, run `node scripts/pilot-intake-upgrade-smoke.mjs <starter-directory>` from the matching rebuilt candidate source. The smoke seeds synthetic document history and queued/prepared work using the actual older companion, applies the existing Importer deployment planner/transaction using a fixture host, checks all protected prior vault and Intake entries, then generates a current bound snapshot. This is not a native Windows/Obsidian deployment test or installation authorization. Never point it at real engineering data.
+
+## Guided private intake actions (candidate 0.20.128 and matching companion)
+
+In the existing Workbench Engineering imports → Private intake review, select
+the original saved Review JSON. Expand **Prepare intake action (manual)**.
+Choose queue a file family, prepare next AI handoff, collect returned AI JSON,
+or record reviewed decision JSON. For a new family select a local source
+folder, explicit relative files (including suspected versions), approved vault
+note roots and exact PN or UID selectors. The existing context reader captures
+the selected current notes at preparation; no AI is called.
+
+Save the downloaded action request under the original workspace's
+`Intake/Returns` (create this private folder if needed). Returned AI JSON and
+the existing individual-review decision JSON also belong there. Inspect the
+action request, then with other writers stopped and the matching companion only:
+
+```
+node PilotTools/scripts/experimental/pilot-action.mjs "WORKSPACE" "ORIGINAL-REVIEW.json" "PRIVATE-REQUEST.json" --confirmed
+```
+
+Use explicit local paths to the original workspace, its retained Review JSON in
+Intake/Pilot/Reviews and the private downloaded request. The adapter refuses
+missing prior setup, mismatched vault/reviewer/snapshot, changed queue or
+register, unsafe paths and unscoped legacy prepare actions. The existing queue
+validates exact manifest/result/decision digests and checks changed scoped
+context before accepting returns/reviews. A held or interrupted action is not
+automatically retried. Use the existing review decision draft workflow for
+individual dispositions; this action only records its separately reviewed JSON.
+
+After a successful action regenerate a Review snapshot using the existing
+launcher; select the new JSON before drafting another action. Inspect the
+prepared context and source copies before manually passing them to an approved
+AI account. The workflow never uploads data or reads AI accounts, and does not
+apply model changes, delete files or release documents. Apply approved engineering
+data only through the existing governed Importer/change workflow.
