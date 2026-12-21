@@ -22,8 +22,8 @@ const validateRecords=rows=>{
  }return m;
 };
 const escapeCsv=s=>'"'+String(s).replaceAll('"','""')+'"';
-const csv=rows=>rows.map(row=>row.map(escapeCsv).join(",")).join("\r\n")+"\r\n";
-const HEADER=["record","uid","field","revision","operation","value"];
+export const editCsv=rows=>rows.map(row=>row.map(escapeCsv).join(",")).join("\r\n")+"\r\n";
+export const EDIT_HEADER=["record","uid","field","revision","operation","value"];
 // Text prefix prevents Excel from executing formulas or modifying leading zeros.
 // A numeric/boolean value is separately typed by its prefix. Blank never means clear.
 function encodeValue(v){return v===null?"null:":typeof v==="string"?"text:"+v:typeof v==="boolean"?"bool:"+v:"number:"+v;}
@@ -34,7 +34,7 @@ function decodeValue(v){
  if(/^number:-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v)&&Number.isFinite(Number(v.slice(7))))return Number(v.slice(7));
  throw Error("Invalid typed value; use text:, number:, bool: or null:");
 }
-function parseCsv(s){
+export function parseEditCsv(s){
  fail(typeof s==="string"&&s.length<=20*1024*1024,"CSV too large");
  s=s.replace(/^\uFEFF/,"");const rows=[];let row=[],cell="",quoted=false,after=false;
  for(let i=0;i<s.length;i++){const c=s[i];
@@ -46,7 +46,7 @@ function parseCsv(s){
   else cell+=c;
  }
  fail(!quoted,"Unclosed CSV quote");if(row.length||cell||after){row.push(cell);rows.push(row);}
- fail(rows.length>0&&json(rows[0])===json(HEADER),"Unexpected CSV header");
+ fail(rows.length>0&&json(rows[0])===json(EDIT_HEADER),"Unexpected CSV header");
  return rows.slice(1);
 }
 export function makeEditExport({vaultId,actor,records},sessionId=randomUUID(),at=new Date().toISOString()){
@@ -55,7 +55,7 @@ export function makeEditExport({vaultId,actor,records},sessionId=randomUUID(),at
  const mapped=records.map((r,i)=>({record:"R"+(i+1),...r}));
  const body={schema,sessionId,vaultId,actor,at,records:mapped};
  const baseline={...body,sha256:hash(json(body))};
- return {baseline,workingCsv:csv([HEADER,...mapped.map(r=>[r.record,"uid:"+r.uid,"field:"+r.field,r.revision===null?"unknown:":"revision:"+r.revision,"keep",encodeValue(r.value)])])};
+ return {baseline,workingCsv:editCsv([EDIT_HEADER,...mapped.map(r=>[r.record,"uid:"+r.uid,"field:"+r.field,r.revision===null?"unknown:":"revision:"+r.revision,"keep",encodeValue(r.value)])])};
 }
 export function previewEditedCsv(baseline,workingCsv,current){
  const {sha256,...body}=baseline;
@@ -63,7 +63,7 @@ export function previewEditedCsv(baseline,workingCsv,current){
  const originals=body.records.map(({record,...r})=>r);validateRecords(originals);
  const m=new Map(body.records.map(r=>[r.record,r]));fail(m.size===body.records.length&&[...m.keys()].every(x=>/^R[1-9]\d*$/.test(x)),"Invalid baseline mapping");
  const present=validateRecords(current.records),seen=new Set(),changes=[];
- for(const row of parseCsv(workingCsv)){
+ for(const row of parseEditCsv(workingCsv)){
   fail(row.length===6&&m.has(row[0])&&!seen.has(row[0]),"Unknown or duplicate row identity");seen.add(row[0]);
   const [record,uid,field,revision,operation,v]=row,before=m.get(record),latest=present.get(fieldId(before));
   fail(uid==="uid:"+before.uid&&field==="field:"+before.field&&revision===(before.revision===null?"unknown:":"revision:"+before.revision),"Read-only row mapping altered");

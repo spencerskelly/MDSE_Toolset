@@ -34,20 +34,31 @@ const normalizeHeader=v=>String(v??"").trim();
 const relPath=v=>clean(v)&&v.length<=2000&&v.split("/").every(x=>x&&x!=="."&&x!==".."&&!/[\\:\x00-\x1f]/.test(x));
 // Reuse importer reader only after checking actual decompressed sizes and worksheet coordinate bounds.
 // No archive entry is extracted to disk, no formulas/macros/links executed or fetched.
-export function boundedWorkbook(bytes,allSheets=false){
+export function boundedWorkbook(bytes,allSheets=false,strictEdit=false){
  fail(Buffer.isBuffer(bytes)&&bytes.length>0&&bytes.length<=maxFile,"Unsupported workbook size");
  const entries=zipDirectory(bytes);fail(entries.size>0&&entries.size<=2000,"Workbook ZIP entry count");
  let total=0;const xml=new Map();
  for(const [name,e] of entries){
-  fail(relPath(name)&&e.usize<=maxEntry&&Number.isSafeInteger(e.local)&&e.local>=0&&e.local+30<=bytes.length&&[0,8].includes(e.method),"Unsafe ZIP member");
+  const directory=name.endsWith("/");
+  fail(relPath(directory?name.slice(0,-1):name)&&(!directory||e.usize===0)&&e.usize<=maxEntry&&Number.isSafeInteger(e.local)&&e.local>=0&&e.local+30<=bytes.length&&[0,8].includes(e.method),"Unsafe ZIP member");
   fail(bytes.readUInt32LE(e.local)===0x04034b50&&bytes.readUInt16LE(e.local+8)===e.method&&!(bytes.readUInt16LE(e.local+6)&1),"Unsupported ZIP local entry");
   const start=e.local+30+bytes.readUInt16LE(e.local+26)+bytes.readUInt16LE(e.local+28);
   fail(start<=bytes.length&&start+e.csize<=bytes.length,"Truncated ZIP member");
   const zipped=bytes.subarray(start,start+e.csize),raw=e.method===0?zipped:inflateRawSync(zipped,{maxOutputLength:maxEntry});
   fail(raw.length===e.usize,"ZIP member size mismatch");total+=raw.length;fail(total<=maxExpanded,"Workbook expanded size exceeds limit");
+  if(strictEdit)fail(!/externalLinks|vbaProject|embeddings|activeX|connections\.xml/i.test(name),"Linked or active workbook content unsupported");
+  if(strictEdit&&/\.(xml|rels)$/.test(name))fail(!/<!DOCTYPE|<!ENTITY|TargetMode\s*=\s*["']External/i.test(raw.toString("utf8")),"Unsupported XML or external relationship");
   if(name==="xl/workbook.xml"||name==="xl/_rels/workbook.xml.rels"||/^xl\/worksheets\/[^/]+\.xml$/.test(name)){
    const v=raw.toString("utf8");fail(!/<!DOCTYPE|<!ENTITY/i.test(v),"Unsupported XML declarations");
    if(name.startsWith("xl/worksheets/")){
+    if(strictEdit){
+     fail(!/<(?:mergeCell|f|drawing|oleObject|hyperlink)\b/.test(v)&&!/<(?:row|col)\b[^>]*\bhidden="(?:1|true)"/.test(v),"Formula, merged, hidden or linked cells unsupported");
+     const seenRows=new Set(),seenCells=new Set();
+     for(const r of v.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)){
+      const rn=/\br="(\d+)"/.exec(r[1])?.[1];fail(rn&&!seenRows.has(rn),"Duplicate or unnumbered edit row");seenRows.add(rn);
+      for(const c of (r[2]??"").matchAll(/<c\b([^>]*?)(?:\/>|>[\s\S]*?<\/c>)/g)){const ref=/\br="([A-Z]+)(\d+)"/.exec(c[1]);fail(ref&&ref[2]===rn&&!seenCells.has(ref[0]),"Duplicate or misplaced edit cell");seenCells.add(ref[0]);}
+     }
+    }
     for(const m of v.matchAll(/<row\b[^>]*\br="(\d+)"/g))fail(+m[1]>=1&&+m[1]<=100001,"Worksheet row limit");
     for(const m of v.matchAll(/<c\b[^>]*\br="([A-Z]+)(\d+)"/g)){
      let col=0;for(const c of m[1])col=col*26+c.charCodeAt(0)-64;
