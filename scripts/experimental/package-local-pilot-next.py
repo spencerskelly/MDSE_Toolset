@@ -78,11 +78,14 @@ def main():
     scaffold["Intake/Incoming/"]=b""
     h=scaffold["START HERE.txt"].decode()
     h=h.replace(om["release"],release,1).replace(om["sourceCommit"]+" (consolidated main)",commit+" (paired CI candidate)",1).replace("Node.js 22+","Node.js 22.18+").replace("Toolset is the original validated operational archive's file tree, unchanged.","Toolset is the exact paired development CI operational archive's file tree.")
+    h+="\nIT APPROVAL\nCMD launchers require approved Node.js 22.18+. Obsidian and plugins require separate IT review. Do not bypass workstation application controls. With IT permission, the offline Importer HTML may be inspected in an approved browser without Node.js; this does not initialize or qualify the complete vault. Read Toolset/README_IT.md and PilotTools/README.md.\n"
     h+="\nINTAKE PILOT\nRun START-INTAKE-PILOT.cmd after creating the new vault. In Workbench use My work > Intake review, select the new JSON in Intake/Pilot/Reviews. Windows desktop/package smoke remains unqualified; evaluation only. Existing workspace? Use the separate UPDATE archive, never extract this starter over it.\n"
     scaffold["START HERE.txt"]=h.encode();scaffold["START-INTAKE-PILOT.cmd"]=START
     update=f"""MDSE {release} | EXISTING LOCAL EVALUATION WORKSPACE ONLY
 CI paired source: {commit}
 Synthetic/disposable evaluation only. Not qualified for native Windows/desktop use.
+Approved Node.js and launcher execution are required. If IT approval is pending, stop;
+do not bypass workstation controls. Read Toolset/README_IT.md and PilotTools/README.md.
 
 1. Extract this archive to a NEW separate short nonsynced folder. Do NOT extract
    into an existing workspace. There is no blank-vault initializer here.

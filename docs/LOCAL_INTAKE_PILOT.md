@@ -222,3 +222,54 @@ or vault changes, release or file action. The new optional metadataReview
 evidence field is additive for the updated register reader; older companions
 may safely refuse these journals. Keep using the matching updated companion
 after recording metadata; do not downgrade or rewrite the register.
+
+### Migration progress and exceptions
+
+Open the refreshed private Review HTML and select **Migration progress**.
+This is another view of the same queue/register snapshot, not an additional
+register. Counts refer to distinct named locations (case-insensitive root and
+relative path), including reported-only leads and current observations; they
+are not counts of engineering parts, documents or revisions. The exclusive
+stage is the first outstanding gate: reported only, incomplete access,
+inventory discrepancy, identity/protection review, technical review open,
+or technical review complete. A location can also list several issues.
+Recorded imported locations, current receipt-linked locations, historical
+observations, documents/revisions, protection and recorded disposition are
+separate counts. Technical review complete is a reviewed scope assertion
+only, not verified file cleanup or overall migration closeout. Stale
+disposition records remain evidence and cannot indicate current execution.
+No percentage assumes the register contains every source; new discoveries
+can add to the denominator. The overview does not poll AI or access remote
+file locations. Refresh after recording any changes. Earlier Review HTML
+snapshots remain readable; this new overview is in the companion HTML only
+until the next paired Workbench integration.
+
+### If IT approval is pending
+
+Do not bypass application controls, script policy, endpoint security or
+plugin restrictions. The CMD launchers invoke Node.js (22.18+; 24 LTS
+recommended) for first-time vault setup, integrity checks, private register,
+queue and refresh; running another shell or renaming a launcher is not an
+alternative approval. No npm install, Git or native Windows provider is
+required for the synthetic local pilot, but full vault review uses approved
+Obsidian and reviewed MDSE plugins. Native Windows durability and managed
+Git remain separate qualification gates.
+
+With IT permission to open the supplied offline HTML, inspect
+`Toolset/offline/mdse_importer.html` in approved Chrome/Edge and explore its
+UI using disposable synthetic files only. Do not grant a real vault or
+company folder write access. This does not initialize the intended
+198-folder starter, exercise its plugins, run the companion or qualify
+Windows writes. Existing generated Review HTML can be inspected in an
+approved browser without running the launcher; refresh still requires
+the approved companion runtime.
+
+For IT review provide the exact candidate package, source commit and
+SHA-256, Toolset/README_IT.md, manifest and this pilot guide. Ask IT to
+review the approved Node.js executable, CMD/MJS entry points, Obsidian
+and community plugin trust, browser local file permissions, offline
+operation, and restricted synthetic workspace. Use existing enterprise
+deployment controls; do not request blanket policy exceptions or
+administrator access. If any prerequisite is unavailable, record
+the blocked stage and wait for IT; code and synthetic development
+verification can continue separately.

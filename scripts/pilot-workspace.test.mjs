@@ -37,3 +37,16 @@ test("unified projection reuses recorded queue and register, preserves historica
  assert.equal(p.authorizesVaultWrite,false);assert.equal(p.authorizesAIExecution,false);assert.equal(inspectRegister(register).head,before.head);
  const page=renderPilotPage(p);assert.ok(page.includes("pilot-snapshot"));assert.ok(!page.includes("Synthetic </script>"));assert.ok(page.includes("\\u003c/script\\u003e"));assert.ok(!page.includes(vault));assert.ok(!page.includes(req.queue));
 });
+
+test("migration overview counts distinct current locations, not historical records or assertions; technical review is separate from disposition",async t=>{
+ const {req,register}=fixture(t);
+ const inv=(id,relativePath,opts={})=>evt(id,"inventory",{root:"documents",relativePath,reportSha256:hash,sourceId:"synthetic",sheetRow:2,reportedAccess:"located",reportedSha256:null,reportedSize:null,family:null,sourceIdentity:null,...opts});
+ const assessment=(id,o,sha=hash)=>evt(id,"source-assessment",{observationId:o,sourceSha256:sha,scope:"entire-source",basis:"Synthetic review",items:[{locator:"All",disposition:"already-present",reference:"Checked target",reason:"Reviewed"}]},"2026-01-03T00:00:00.000Z");
+ const observation=(id,relativePath,opts={})=>evt(id,"observe",{root:"documents",relativePath,revisionId:"REV",access:"full",sha256:hash,size:10,official:"no",restricted:"no",lastOpenedAt:null,lastOpenEvidence:null,...opts});
+ appendEvents(register,[inv("I1","a.pdf",{reportedSha256:hash}),inv("I2","missing.pdf"),inv("I3","missing.pdf",{sheetRow:3}),observation("PARTIAL","partial.pdf",{access:"partial",sha256:null,size:null}),observation("UNKNOWN","unknown.pdf",{revisionId:null,official:"unknown"}),assessment("A2","O2"),assessment("A3","O3","b".repeat(64)),evt("P2","processed",{observationId:"O2",stage:"imported",reference:"Synthetic recorded import"}),evt("RETAIN","disposition",{observationId:"O2",targetObservationId:null,action:"retain",basis:"reviewed",reference:"Synthetic retained advice",approvedBy:null})]);
+ const before=inspectRegister(register).head,p=(await preparePilotWorkspace(req,at)).register.migrationProgress;
+ assert.equal(p.identifiedLocations,6);assert.deepEqual(p.stages,{"inventory-discrepancy":1,"technical-review-complete":1,"technical-review-open":1,"access-held":1,"identity-protection-review":1,"reported-only":1});
+ assert.equal(p.historicalObservations,1);assert.equal(p.documents,1);assert.equal(p.revisions,1);assert.equal(p.byRoot[0].identifiedLocations,6);
+ assert.equal(p.rows.find(x=>x.observationId==="O3").protectedLocation,true);assert.equal(p.rows.find(x=>x.observationId==="O3").state,"inventory-discrepancy");
+ assert.equal(p.recordedImportedLocations,1);assert.equal(p.receiptLinkedLocations,0);assert.equal(p.dispositionRecords.retain,1);assert.equal(p.authorizesFileAction,false);assert.equal(inspectRegister(register).head,before);
+});

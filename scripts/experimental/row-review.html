@@ -70,6 +70,8 @@ $("search").oninput=$("filter").onchange=()=>{state.page=0;render();};$("prev").
   $("pilotPanel").hidden=false;$("reviewer").value=p.reviewer;
   $("pilotMeta").textContent="Reviewer: "+p.reviewer+" · Prepared "+p.at+" · Register sequence "+p.register.sequence;
   const metrics=[["Assigned batches",p.queue.batches.length],["Reported locations",p.register.counts.inventoryLocations],["Observed locations",p.register.counts.locations],["Source reviews complete",p.register.counts.reviewedCompleteCurrent],["Outgoing events",p.register.outgoing.length],["Office sessions",p.office.length]];
+  const progress=p.register.migrationProgress;
+  if(progress)metrics.push(["Identified distinct locations",progress.identifiedLocations],["Technical review complete (all checks)",progress.stages["technical-review-complete"]??0],["Current receipt-linked locations",progress.receiptLinkedLocations]);
   for(const [label,num] of metrics){const box=el("div");box.className="metric";box.append(el("strong",String(num)),el("span",label));$("pilotMetrics").append(box);}
   const pathOf=r=>r.root+"/"+r.relativePath;
   const tabs=[
@@ -80,6 +82,11 @@ $("search").oninput=$("filter").onchange=()=>{state.page=0;render();};$("prev").
    {name:"Office edit review",guide:"The existing Excel/Word comparison and native planners re-read the selected local vault during preparation. Review conflicts and proposals here, then use the existing Workbench editor and change process. No apply action is provided.",rows:p.office.flatMap(o=>o.state==="held"?[{title:o.label,status:"held",detail:o.reason,data:o}]:[{title:o.label,status:"preview summary",detail:Object.entries(o.counts).map(([k,v])=>k+": "+v).join(" · "),data:{label:o.label,kind:o.kind,sessionSha256:o.sessionSha256,artifactSha256:o.artifactSha256,counts:o.counts,nativePreviews:o.nativePreviews}},...o.changes.map(c=>({title:o.label+" · "+c.field+" · "+c.uid,status:c.state,detail:"Route: "+c.route,data:c}))])},
    {name:"Import receipt links",guide:"Current/historical evidence is not an import-completion assertion. Use native Importer or Workbench Engineering imports to inspect and reconcile authoritative receipts.",rows:p.register.receiptLinks.map(r=>({title:r.id,status:r.currentObservation?"current source observation":"historical source observation",detail:r.observationId,data:r}))}
   ];
+  if(progress)tabs.push({name:"Migration progress",guide:"Each identified location is counted once; stages are exclusive. Technical review complete is not migration closeout. Protection, recorded import, receipt linkage and dispositions are separate evidence, not authorization or live link verification.",rows:[
+   {title:"All identified locations",status:"Summary",detail:Object.entries(progress.stages).map(([k,v])=>k+": "+v).join(" · "),data:{...progress,rows:undefined,byRoot:undefined}},
+   ...progress.byRoot.map(r=>({title:r.root,status:"Root summary",detail:Object.entries(r.stages).map(([k,v])=>k+": "+v).join(" · "),data:r})),
+   ...progress.rows.map(r=>({title:pathOf(r),status:r.state,detail:[...r.issues,r.protectedLocation?"Protected or unknown — hold file action":null,r.receiptLinked?"Receipt linked":null,r.disposition?"Recorded disposition: "+r.disposition:null].filter(Boolean).join(" · "),data:r}))
+  ]});
   let tab=0,page=0;
   function refreshPilot(){
    const q=$("pilotSearch").value.toLowerCase(),t=tabs[tab],rows=t.rows.filter(r=>!q||JSON.stringify(r).toLowerCase().includes(q)),pages=Math.max(1,Math.ceil(rows.length/40));

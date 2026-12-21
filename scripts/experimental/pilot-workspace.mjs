@@ -22,6 +22,31 @@ function sourceRow(o,revisions,documents){
   document:doc?{documentId:doc.documentId,number:doc.number,title:doc.title,kind:doc.kind}:null,revision:rev?{revisionId:rev.revisionId,literal:rev.literal,state:rev.state}:null,
   sourceReview:o.sourceReview??null,linkedReceiptIds:o.linkedReceiptIds??[],processing:o.processing??[],matchingImportedObservations:o.matchingImportedObservations??[],hasPriorObservation:o.hasPriorObservation??false};
 }
+// One location is counted once, not one row per inventory assertion or historical version.
+// A completed technical review is not evidence that physical disposition is complete.
+export function projectMigrationProgress(register){
+ const byObservation=new Map(register.inventory.filter(x=>x.verifiedObservation).map(x=>[x.verifiedObservation,x]));
+ const historical=new Map(register.historicalObservations.map(x=>[x.id,x]));
+ const issuedKeys=new Set(register.outgoing.flatMap(e=>e.data.observations.map(id=>historical.get(id)?.key)));
+ const latestDisposition=new Map();
+ for(const e of register.dispositions)latestDisposition.set(e.data.observationId,e.stale?"stale-record":e.data.action);
+ const rows=register.locations.map(o=>{
+  const d=o.data,inventory=byObservation.get(o.id),issues=[];
+  if(d.access!=="full")issues.push("source-access-incomplete");
+  if(inventory?.reviewRequired)issues.push("inventory-discrepancy");
+  if(!d.revisionId)issues.push("identity-required");
+  if(d.official==="unknown"||d.restricted==="unknown")issues.push("protection-evidence-required");
+  if(o.sourceReview.state!=="reviewed-complete")issues.push(o.sourceReview.state==="not-assessed"?"assessment-required":"assessment-open");
+  const protectedLocation=d.official!=="no"||d.restricted!=="no"||issuedKeys.has(historical.get(o.id)?.key);
+  const state=d.access!=="full"?"access-held":inventory?.reviewRequired?"inventory-discrepancy":!d.revisionId||d.official==="unknown"||d.restricted==="unknown"?"identity-protection-review":o.sourceReview.state!=="reviewed-complete"?"technical-review-open":"technical-review-complete";
+  return {root:d.root,relativePath:d.relativePath,observationId:o.id,state,issues,protectedLocation,receiptLinked:o.linkedReceiptIds.length>0,importedRecorded:o.processing.some(p=>p.stage==="imported"),sourceReview:o.sourceReview.state,disposition:latestDisposition.get(o.id)??null};
+ });
+ for(const r of register.inventory.filter(x=>!x.verifiedObservation))rows.push({root:r.root,relativePath:r.relativePath,observationId:null,state:"reported-only",issues:["source-observation-required",...(r.reviewRequired?["inventory-discrepancy"]:[])],protectedLocation:true,receiptLinked:false,importedRecorded:false,sourceReview:null,disposition:null});
+ const roots=new Map();
+ for(const r of rows){const list=roots.get(r.root.toLowerCase())??[];list.push(r);roots.set(r.root.toLowerCase(),list);}
+ const counts=a=>({identifiedLocations:a.length,stages:countBy(a,x=>x.state),receiptLinkedLocations:a.filter(x=>x.receiptLinked).length,recordedImportedLocations:a.filter(x=>x.importedRecorded).length,protectedOrUnknownLocations:a.filter(x=>x.protectedLocation).length,dispositionRecords:countBy(a.filter(x=>x.disposition),x=>x.disposition)});
+ return {...counts(rows),documents:register.counts.documents,revisions:register.counts.revisions,historicalObservations:register.counts.observations-register.counts.locations,byRoot:[...roots.values()].map(a=>({root:a[0].root,...counts(a)})),rows,authorizesFileAction:false};
+}
 export function projectRegister(register){
  const docs=new Map(register.documents.map(d=>[d.documentId,d])),revs=new Map(register.revisions.map(r=>[r.revisionId,r]));
  const observed=new Map(register.historicalObservations.map(o=>[o.id,o])),current=new Map(register.locations.map(o=>[o.id,o]));
@@ -29,7 +54,7 @@ export function projectRegister(register){
  const event=e=>({id:e.id,actor:e.actor,at:e.at,revisionId:e.data.revisionId,stakeholder:e.data.stakeholder,eventDate:e.data.eventDate,baseline:e.data.baseline,evidence:e.data.evidence,status:e.data.status,
   artifacts:e.data.observations.map(id=>({...sourceRow(current.get(id)??observed.get(id),revs,docs),currentObservation:current.has(id)}))});
  return {sequence:register.sequence,head:register.head,counts:register.counts,
-  sources:locations,inventory,sourceReviewCounts:countBy(locations,x=>x.sourceReview.state),
+  sources:locations,inventory,migrationProgress:projectMigrationProgress(register),sourceReviewCounts:countBy(locations,x=>x.sourceReview.state),
   duplicates:register.exactDuplicateCandidates.map(ids=>({observationIds:ids,members:ids.map(id=>sourceRow(current.get(id),revs,docs)),authorizesFileAction:false})),
   receiptLinks:register.receiptLinks.map(e=>({id:e.id,observationId:e.data.observationId,currentObservation:e.currentObservation,evidence:e.data})),
   dispositions:register.dispositions.map(e=>({id:e.id,actor:e.actor,at:e.at,stale:e.stale,...e.data,source:sourceRow(current.get(e.data.observationId)??observed.get(e.data.observationId),revs,docs),target:e.data.targetObservationId?sourceRow(current.get(e.data.targetObservationId)??observed.get(e.data.targetObservationId),revs,docs):null})),
