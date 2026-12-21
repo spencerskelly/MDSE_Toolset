@@ -34,18 +34,27 @@ const normalizeHeader=v=>String(v??"").trim();
 const relPath=v=>clean(v)&&v.length<=2000&&v.split("/").every(x=>x&&x!=="."&&x!==".."&&!/[\\:\x00-\x1f]/.test(x));
 // Reuse importer reader only after checking actual decompressed sizes and worksheet coordinate bounds.
 // No archive entry is extracted to disk, no formulas/macros/links executed or fetched.
-export function boundedWorkbook(bytes,allSheets=false,strictEdit=false){
+export function* boundedOfficeParts(bytes){
  fail(Buffer.isBuffer(bytes)&&bytes.length>0&&bytes.length<=maxFile,"Unsupported workbook size");
- const entries=zipDirectory(bytes);fail(entries.size>0&&entries.size<=2000,"Workbook ZIP entry count");
- let total=0;const xml=new Map();
+ const entries=zipDirectory(bytes);fail(entries.size>0&&entries.size<=2000,"Office ZIP entry count");
+ let end=-1;for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(bytes.readUInt32LE(i)===0x06054b50){end=i;break;}
+ fail(end>=0&&bytes.readUInt16LE(end+10)===entries.size&&bytes.readUInt16LE(end+8)===entries.size&&bytes.readUInt16LE(end+4)===0&&bytes.readUInt16LE(end+6)===0,"Duplicate or unsupported Office ZIP inventory");
+ let total=0;
  for(const [name,e] of entries){
   const directory=name.endsWith("/");
   fail(relPath(directory?name.slice(0,-1):name)&&(!directory||e.usize===0)&&e.usize<=maxEntry&&Number.isSafeInteger(e.local)&&e.local>=0&&e.local+30<=bytes.length&&[0,8].includes(e.method),"Unsafe ZIP member");
   fail(bytes.readUInt32LE(e.local)===0x04034b50&&bytes.readUInt16LE(e.local+8)===e.method&&!(bytes.readUInt16LE(e.local+6)&1),"Unsupported ZIP local entry");
-  const start=e.local+30+bytes.readUInt16LE(e.local+26)+bytes.readUInt16LE(e.local+28);
+  const nameEnd=e.local+30+bytes.readUInt16LE(e.local+26),start=nameEnd+bytes.readUInt16LE(e.local+28);
+  fail(nameEnd<=bytes.length&&bytes.subarray(e.local+30,nameEnd).toString("utf8")===name,"Office ZIP local name differs");
   fail(start<=bytes.length&&start+e.csize<=bytes.length,"Truncated ZIP member");
   const zipped=bytes.subarray(start,start+e.csize),raw=e.method===0?zipped:inflateRawSync(zipped,{maxOutputLength:maxEntry});
   fail(raw.length===e.usize,"ZIP member size mismatch");total+=raw.length;fail(total<=maxExpanded,"Workbook expanded size exceeds limit");
+  yield [name,raw];
+ }
+}
+export function boundedWorkbook(bytes,allSheets=false,strictEdit=false){
+ const xml=new Map();
+ for(const [name,raw] of boundedOfficeParts(bytes)){
   if(strictEdit)fail(!/externalLinks|vbaProject|embeddings|activeX|connections\.xml/i.test(name),"Linked or active workbook content unsupported");
   if(strictEdit&&/\.(xml|rels)$/.test(name))fail(!/<!DOCTYPE|<!ENTITY|TargetMode\s*=\s*["']External/i.test(raw.toString("utf8")),"Unsupported XML or external relationship");
   if(name==="xl/workbook.xml"||name==="xl/_rels/workbook.xml.rels"||/^xl\/worksheets\/[^/]+\.xml$/.test(name)){

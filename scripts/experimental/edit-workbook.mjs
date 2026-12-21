@@ -105,8 +105,8 @@ export async function previewVaultWorkbook(vault,session,bytes,actor,reviewedSes
  }
  return {...p,schema:"mdse-local-edit-workbook-preview/0.1",sessionSha256,workbookSha256:hash(bytes),currentIdentities:s.identities,nativePreviews,authorizesVaultWrite:false};
 }
-function readPrivate(p,max=limit){const a=path.resolve(p),st=fs.lstatSync(a);check(st.isFile()&&st.size<=max&&fs.realpathSync.native(a)===a,"Select canonical regular private file");const bytes=fs.readFileSync(a),after=fs.lstatSync(a);check(st.size===bytes.length&&st.size===after.size&&st.ino===after.ino&&st.dev===after.dev&&st.mtimeMs===after.mtimeMs&&st.ctimeMs===after.ctimeMs,"File changed during read");return bytes;}
-function privateFolder(vault,p){const a=path.resolve(p),root=fs.realpathSync.native(vault);check(separate(root,a)&&separate(repo,a),"Private exchange folder must be outside vault and repository");return a;}
+export function readPrivate(p,max=limit){const a=path.resolve(p),st=fs.lstatSync(a);check(st.isFile()&&st.size<=max&&fs.realpathSync.native(a)===a,"Select canonical regular private file");const bytes=fs.readFileSync(a),after=fs.lstatSync(a);check(st.size===bytes.length&&st.size===after.size&&st.ino===after.ino&&st.dev===after.dev&&st.mtimeMs===after.mtimeMs&&st.ctimeMs===after.ctimeMs,"File changed during read");return bytes;}
+export function privateFolder(vault,p){const a=path.resolve(p),root=fs.realpathSync.native(vault);check(separate(root,a)&&separate(repo,a),"Private exchange folder must be outside vault and repository");return a;}
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href)try{
  const [cmd,...a]=process.argv.slice(2);
  if(cmd==="export"&&a.length===3){
