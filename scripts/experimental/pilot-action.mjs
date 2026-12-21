@@ -8,7 +8,8 @@ import {createInterface} from "node:readline/promises";
 import {pathToFileURL} from "node:url";
 import {openPilotConfig,verifyPilotCompanion,startPilot} from "./pilot-start.mjs";
 import {inspectIntakeSnapshot,verifyIntakeActionRequest} from "../../tools/workbench/src/intake_snapshot.ts";
-import {inspectRegister} from "./document-register.mjs";
+import {inspectRegister,previewLocalSource,observeLocalSource} from "./document-register.mjs";
+import {previewManagedReceipt,recordManagedReceipt} from "./managed-receipt.mjs";
 import {enqueue,prepareNext,submit,review,inbox} from "./intake-queue.mjs";
 import {workspaceVaultUid} from "../../tools/core/src/workspace_coordination.ts";
 import {readPrivate} from "./edit-workbook.mjs";
@@ -85,11 +86,68 @@ export async function findIntakeActionSnapshot(workspace,requestPath){
  return null;
 }
 const clean=x=>x.trim().replace(/^"|"$/g,"");
+// Explicit source observation in the same launcher. The register root label
+// is chosen by the engineer to match the existing catalog; it is not guessed.
+async function guidedObserveSource(root,{ask,report}){
+ const {p,req}=openPilotConfig(root),at=new Date().toISOString();
+ const folder=clean(await ask("Local source folder (Documents, Drawings, Datasheets, Design Files, Validation, Source Archive or Intake/Incoming): "));
+ check(["Documents","Drawings","Datasheets","Design Files","Validation","Source Archive","Intake/Incoming"].includes(folder),"Select an approved local source folder");
+ const source=real(path.join(root,folder));
+ const rootLabel=clean(await ask("Register root label (use the existing catalog label): "));
+ const relativePath=clean(await ask("Exact source filename relative to that folder: "));
+ check(relativePath&&relativePath.split("/").every(s=>s&&s!=="."&&s!==".."&&!/[\\:<>|?*"\x00-\x1f]/.test(s)),"Select one safe relative filename");
+ fileUnder(path.join(source,relativePath),source,512*1024*1024);
+ const preview=previewLocalSource(p.register,rootLabel,source,relativePath,req.reviewer,at);
+ report(JSON.stringify(preview,null,2));
+ const response=await ask("Close other writers. Record this observed source version? Type APPLY to confirm: ");
+ if(response.trim()!=="APPLY"){report("Cancelled. No observation or refresh performed.");return {state:"cancelled"};}
+ const current=openPilotConfig(root);
+ check(current.req.reviewer===req.reviewer&&current.p.register===p.register,"Workspace or reviewer changed");
+ const result=observeLocalSource(p.register,rootLabel,source,relativePath,req.reviewer,at,preview);
+ report(JSON.stringify({state:"source-observation-completed",...result},null,2));
+ return refreshAfterAction(root,result,report);
+}
+// Use the existing native receipt reader and register writer. The operator
+// selects an exact source observation rather than inferring identity from a
+// filename, and cannot mark the whole document imported with this action.
+async function guidedReceiptLink(root,{ask,report}){
+ const {p,req}=openPilotConfig(root),at=new Date().toISOString();
+ const fingerprint=clean(await ask("Native import receipt ID or managed package fingerprint: "));
+ const preview=await previewManagedReceipt(p.register,p.vault,fingerprint,at);
+ report(JSON.stringify(preview,null,2));
+ check(!preview.holds.length&&preview.history.state==="applied","Receipt evidence held; inspect the native import");
+ const candidates=preview.sourceMatches.filter(s=>!s.ambiguous).flatMap(s=>s.observations.map(o=>({...o,sourceIndex:s.sourceIndex})));
+ check(candidates.length>0,"No verified source observation matches the receipt bytes; observe the original source first");
+ const observation=clean(await ask("Exact observation ID from the preview (blank cancels): "));
+ if(!observation){report("Cancelled. No link or refresh performed.");return {state:"cancelled"};}
+ check(candidates.filter(o=>o.observationId===observation).length===1,"Select one uniquely matching observed source version");
+ const response=await ask("Close other writers. Link this receipt to the selected source version only? Type APPLY to confirm: ");
+ if(response.trim()!=="APPLY"){report("Cancelled. No link or refresh performed.");return {state:"cancelled"};}
+ // Reopen the original local configuration after the confirmation; receipt
+ // writer independently recomputes the exact reviewed preview and head.
+ const current=openPilotConfig(root);
+ check(current.req.reviewer===req.reviewer&&current.p.vault===p.vault&&current.p.register===p.register,"Workspace or reviewer changed");
+ const result=await recordManagedReceipt(p.register,p.vault,fingerprint,at,observation,req.reviewer,preview.previewSha256);
+ report(JSON.stringify({state:"receipt-link-completed",...result},null,2));
+ return refreshAfterAction(root,result,report);
+}
+async function refreshAfterAction(root,result,report){
+ try{
+  const refresh=await startPilot(root);
+  report(JSON.stringify({state:"review-refreshed",...refresh},null,2));
+  return {state:"completed",result,refresh};
+ }catch(e){
+  report("Action completed; review refresh held. Run the refresh launcher separately. Do not repeat the action. "+(e instanceof Error?e.message:"Refresh error"));
+  return {state:"completed-refresh-held",result};
+ }
+}
 export async function guidedIntakeAction({ask,report}){
  const workspace=clean(await ask("Existing local MDSE workspace folder: "));
  check(workspace&&path.isAbsolute(workspace),"Select an absolute existing workspace path");
  const root=real(workspace);openPilotConfig(root); // refuses blank workspace
- const name=clean(await ask("Action request filename in Intake/Returns (or absolute path): "));
+ const name=clean(await ask("Action request filename in Intake/Returns (or absolute path), OBSERVE to register a source, or RECEIPT to reconcile an import: "));
+ if(name==="OBSERVE")return guidedObserveSource(root,{ask,report});
+ if(name==="RECEIPT")return guidedReceiptLink(root,{ask,report});
  check(name,"Select one explicit private request");
  const request=path.isAbsolute(name)?name:path.join(root,"Intake","Returns",name);
  let snapshot=await findIntakeActionSnapshot(root,request);
@@ -104,15 +162,8 @@ export async function guidedIntakeAction({ask,report}){
  if(response.trim()!=="APPLY"){report("Cancelled. No action or refresh performed.");return {state:"cancelled"};}
  const result=await runIntakeAction(root,snapshot,request,preview.binding);
  report(JSON.stringify({state:"action-completed",...result},null,2));
- // Never repeat a completed action if the subsequent read-only projection fails.
- try{
-  const refresh=await startPilot(root);
-  report(JSON.stringify({state:"review-refreshed",...refresh},null,2));
-  return {state:"completed",result,refresh};
- }catch(e){
-  report("Action completed; review refresh held. Run the refresh launcher separately. Do not repeat the action. "+(e instanceof Error?e.message:"Refresh error"));
-  return {state:"completed-refresh-held",result};
- }
+ // Never repeat a completed action if the subsequent projection fails.
+ return refreshAfterAction(root,result,report);
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href)try{
  verifyPilotCompanion(path.resolve(import.meta.dirname,"../.."));

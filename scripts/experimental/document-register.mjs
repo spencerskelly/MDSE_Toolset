@@ -236,7 +236,7 @@ export function sourceAssessmentTemplate(register,observationId,actor,at){
  fail(o?.data.access==="full"&&id(actor)&&date(at),"Verified source observation and reviewer required");
  return [{id:"assessment-"+randomUUID(),type:"source-assessment",actor,at,data:{observationId,sourceSha256:o.data.sha256,scope:"partial",basis:"",items:[]}}];
 }
-export function observeLocalSource(register,rootLabel,sourceFolder,relativePath,actor,at){
+export function previewLocalSource(register,rootLabel,sourceFolder,relativePath,actor,at){
  fail(id(rootLabel)&&id(actor)&&date(at)&&ref(relativePath),"Explicit source root, relative path, actor and UTC date required");
  const r=rootDir(register),source=rootDir(sourceFolder),repo=fs.realpathSync.native(path.resolve(import.meta.dirname,"../.."));
  fail(!inside(source,r)&&!inside(r,source)&&!inside(repo,source)&&!inside(source,repo),"Use a separate private source folder");
@@ -249,9 +249,15 @@ export function observeLocalSource(register,rootLabel,sourceFolder,relativePath,
  }finally{fs.closeSync(fd);}
  const after=fs.lstatSync(p);fail(after.dev===before.dev&&after.ino===before.ino&&after.size===before.size&&n===before.size&&after.mtimeMs===before.mtimeMs&&after.ctimeMs===before.ctimeMs&&fs.realpathSync.native(p)===p,"Source changed during read");
  const sha256=h.digest("hex"),state=inspectRegister(r),old=state.locations.find(o=>o.data.root===rootLabel&&o.data.relativePath===relativePath);
+ return {rootLabel,sourceFolder:source,relativePath,actor,at,sha256,size:n,registerHead:state.head,prior:old?{id:old.id,data:old.data}:null,authorizesFileAction:false};
+}
+export function observeLocalSource(register,rootLabel,sourceFolder,relativePath,actor,at,expectedPreview=null){
+ const p=previewLocalSource(register,rootLabel,sourceFolder,relativePath,actor,at);
+ fail(!expectedPreview||json(p)===json(expectedPreview),"Source or register changed after observation preview");
+ const {sha256,size:n,prior:old}=p,r=rootDir(register);
  if(old?.data.access==="full"&&old.data.sha256===sha256&&old.data.size===n)return {written:0,observationId:old.id,sha256};
  const observation={id:"obs-"+randomUUID(),type:"observe",actor,at,data:{root:rootLabel,relativePath,revisionId:null,access:"full",sha256,size:n,official:old?.data.official??"unknown",restricted:old?.data.restricted??"unknown",lastOpenedAt:null,lastOpenEvidence:null}};
- return {...appendEvents(r,[observation],state.head),observationId:observation.id,sha256};
+ return {...appendEvents(r,[observation],p.registerHead),observationId:observation.id,sha256};
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){

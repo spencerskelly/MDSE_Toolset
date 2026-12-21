@@ -8,6 +8,8 @@ import {startPilot,openPilotConfig} from "./experimental/pilot-start.mjs";
 import {runIntakeAction,guidedIntakeAction,findIntakeActionSnapshot} from "./experimental/pilot-action.mjs";
 import {inspectIntakeSnapshot,createIntakeActionRequest} from "../tools/workbench/src/intake_snapshot.ts";
 import {inbox} from "./experimental/intake-queue.mjs";
+import {inspectRegister,observeLocalSource} from "./experimental/document-register.mjs";
+import {renderImportReceipt,importReceiptLine,importReceiptSha256} from "../tools/core/src/import_receipt.ts";
 const uid="20260101000000000abcdefghijklm",owner="engineer",json=x=>JSON.stringify(x,null,2)+"\n";
 async function fixture(t){
  const root=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),"mdse-action-")));t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
@@ -96,4 +98,59 @@ test("manual launcher holds returned AI bytes altered after preview",async t=>{
   fs.appendFileSync(returned,"\n");return "APPLY";
  },report:()=>{}}),/changed after confirmation preview/);
  assert.equal(inbox(f.p.queue,owner)[0].state,"awaiting-ai");
+});
+
+test("guided receipt reconciliation links verified source only and stays idempotent across refresh",async t=>{
+ const f=await fixture(t),at="2026-01-01T00:00:00.000Z",id="IMP-260101-000000-engineer";
+ const {observationId,sha256}=observeLocalSource(f.p.register,"Documents",path.join(f.root,"Documents"),"sample.txt",owner,at);
+ const report="99_System/11_Import/BOM Update synthetic.md";
+ const raw=renderImportReceipt({schema:3,importId:id,actor:owner,at,tool:"0.20.126",vaultMode:"unspecified",sources:[{kind:"bom",name:"sample.txt",sha256}],written:["BOM/Parts/Sample.md",report],held:[],entries:[{path:"BOM/Parts/Sample.md",uid,field:"note",action:"created",previous:null,imported:null,previousSource:null,at:null,detail:"New file"}]});
+ const put=(rel,body)=>{const p=path.join(f.p.vault,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,body);};
+ put("_ops/ImportReceipts/"+id+".json",raw);put(report,"# Synthetic\n"+importReceiptLine(id,importReceiptSha256(raw))+"\n");
+ const run=async(confirmation,obs=observationId,onConfirm=()=>{})=>{
+  const answers=[f.root,"RECEIPT",id,obs],reports=[];
+  const done=await guidedIntakeAction({ask:async()=>{if(answers.length)return answers.shift();onConfirm();return confirmation;},report:s=>reports.push(s)});
+  assert.match(reports[0],/local-run-record-only/);
+  return done;
+ };
+ assert.equal((await run("CANCEL")).state,"cancelled");
+ assert.equal(inspectRegister(f.p.register).counts.receiptLinks,0);
+ await assert.rejects(run("APPLY","not-an-observation"),/uniquely matching/);
+ await assert.rejects(run("APPLY",observationId,()=>{put(report,"Changed report");}),/Preview changed or transaction held/);
+ assert.equal(inspectRegister(f.p.register).counts.receiptLinks,0);
+ put(report,"# Synthetic\n"+importReceiptLine(id,importReceiptSha256(raw))+"\n");
+ const done=await run("APPLY");assert.equal(done.result.written,1);
+ const fresh=await inspectIntakeSnapshot(fs.readFileSync(done.refresh.jsonFile,"utf8"),uid);
+ assert.equal(fresh.groups.find(g=>g.label==="Import receipt links").rows.length,1);
+ assert.equal(inspectRegister(f.p.register).counts.importedCurrent,0);
+ assert.equal(inspectRegister(f.p.register).counts.reviewedCompleteCurrent,0);
+ const again=await run("APPLY");assert.equal(again.result.written,0);
+ assert.equal(inspectRegister(f.p.register).counts.receiptLinks,1);
+ assert.equal(fs.readFileSync(path.join(f.p.vault,"BOM/Parts/Sample.md"),"utf8"),f.note);
+ // Rewritten same-ID receipt and matching report witness may not replace the
+ // previously linked evidence.
+ const changed=raw.replace('"detail": "New file"','"detail": "Different evidence"');
+ assert.notEqual(changed,raw);
+ put("_ops/ImportReceipts/"+id+".json",changed);put(report,"# Synthetic\n"+importReceiptLine(id,importReceiptSha256(changed))+"\n");
+ await assert.rejects(run("APPLY"),/Previously linked receipt evidence changed/);
+ assert.equal(inspectRegister(f.p.register).counts.receiptLinks,1);
+});
+test("guided observation reads exact source and preserves prior version; stale preview is held",async t=>{
+ const f=await fixture(t),file=path.join(f.root,"Documents/sample.txt");
+ const run=async(confirmation,onConfirm=()=>{})=>{
+  const answers=[f.root,"OBSERVE","Documents","Documents","sample.txt"],reports=[];
+  const done=await guidedIntakeAction({ask:async()=>{if(answers.length)return answers.shift();onConfirm();return confirmation;},report:s=>reports.push(s)});
+  assert.match(reports[0],/sha256/);return done;
+ };
+ assert.equal((await run("CANCEL")).state,"cancelled");
+ assert.equal(inspectRegister(f.p.register).counts.observations,0);
+ await assert.rejects(run("APPLY",()=>fs.writeFileSync(file,"changed during preview")),/changed after observation preview/);
+ assert.equal(inspectRegister(f.p.register).counts.observations,0);
+ const first=await run("APPLY");assert.equal(first.result.written,1);
+ assert.equal((await run("APPLY")).result.written,0);
+ fs.writeFileSync(file,"new version");
+ const second=await run("APPLY");assert.notEqual(second.result.observationId,first.result.observationId);
+ const reg=inspectRegister(f.p.register);assert.equal(reg.counts.observations,2);assert.equal(reg.counts.locations,1);
+ assert.equal(reg.locations[0].id,second.result.observationId);
+ assert.equal(reg.counts.importedCurrent,0);assert.equal(fs.readFileSync(file,"utf8"),"new version");
 });

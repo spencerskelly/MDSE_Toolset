@@ -80,3 +80,37 @@ prepared context and source copies before manually passing them to an approved
 AI account. The workflow never uploads data or reads AI accounts, and does not
 apply model changes, delete files or release documents. Apply approved engineering
 data only through the existing governed Importer/change workflow.
+
+### Register and reconcile completed native imports
+
+Use the same `RUN-INTAKE-ACTION.cmd` with the original local workspace:
+
+1. Enter `OBSERVE` instead of a request filename. Choose an approved local
+   source folder, the existing register root label (do not invent a new label
+   for a known location), and an exact relative filename. Inspect its observed
+   SHA-256 digest and previous version, then type `APPLY` to record it.
+   This reads the file, never edits it. Rechecking unchanged bytes reuses
+   the observation; changed bytes produce a distinct historical version.
+2. Use the existing native Importer or governed Workbench approval path.
+   For original BOMs, the context-bound native package handoff currently
+   permits dependency-closed new identities only. Existing controlled
+   revisions still require the existing redline/ECO impact review; a source
+   observation or accepted AI proposal is not an engineering approval.
+3. Enter `RECEIPT` in the same launcher. Supply the native local import ID
+   or managed package fingerprint from the existing import history. Review
+   the native receipt, current target locations/UIDs, coverage and exact
+   byte-matched observations. Choose the observation ID and type `APPLY`.
+   Inventory-only assertions are not sufficient. Canceled or changed
+   previews produce no register link. Repeating an unchanged receipt link
+   does not duplicate it; a rewritten same-ID receipt is held.
+4. Open the refreshed Review JSON in Workbench. Receipt links show evidence
+   of the actual import, not proof that every source record was imported.
+   Use the separate existing whole-source assessment before marking review
+   complete; held/unresolved items remain open. No file is replaced, moved,
+   archived or deleted by these operations.
+
+Observation is scoped to approved folders within the original isolated pilot
+workspace. The current launcher does not discover arbitrary external server
+paths, authenticate reviewer labels, or automate imports. Native managed/Git
+vault operation remains outside the local pilot even though the underlying
+receipt reader supports managed history.

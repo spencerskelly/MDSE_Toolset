@@ -88,6 +88,18 @@ export async function recordManagedReceipt(register,vaultRoot,fingerprint,at,obs
  const matches=p.sourceMatches.filter(s=>!s.ambiguous&&s.observations.some(o=>o.observationId===observationId));
  check(matches.length===1,"Source observation does not uniquely match actual receipt bytes");
  const s=matches[0],o=s.observations.find(x=>x.observationId===observationId);
+ // Reconciliation can be repeated after each import or review refresh. Preserve
+ // the original evidence for this exact observation and receipt instead of
+ // appending a new link merely because the register head or timestamp changed.
+ const state=inspectRegister(register);
+ check(state.head===p.registerHead,"Register changed; regenerate receipt preview");
+ const prior=state.receiptLinks.filter(e=>e.data.observationId===observationId&&e.data.sourceIndex===s.sourceIndex&&(e.data.packageFingerprint===fingerprint||e.data.importId===fingerprint));
+ if(prior.length){
+  const evidence=x=>json([...x].sort((a,b)=>a.path.localeCompare(b.path)));
+  check(prior.every(e=>e.data.sourceSha256===s.sha256&&evidence(e.data.receiptEvidence)===evidence(p.receiptEvidence)),"Previously linked receipt evidence changed; retain history and review");
+  return {written:0,existingReceiptLinkIds:prior.map(e=>e.id),currentObservation:o.current,marksImported:false};
+ }
+
  if(p.schema==="mdse-register-local-receipt-preview/0.1"){
   const data={observationId,sourceIndex:s.sourceIndex,sourceSha256:s.sha256,importId:fingerprint,previewSha256,receiptEvidence:p.receiptEvidence,reportWitnesses:p.reportWitnesses,coverage:p.coverage,writtenCount:p.writtenCount,heldCount:p.heldCount,targets:p.targets};
   const event={id:"local-receipt-"+hash(json([fingerprint,observationId,previewSha256])).slice(0,48),type:"local-receipt-linked",actor,at,data};
