@@ -61,7 +61,7 @@ export function mountImportReview(root:HTMLElement,host:ImportReviewHost,initial
  add("p","Open the supplied approved tools/importer/dist/mdse_importer.html outside Obsidian. Use the same target vault; do not use browser Apply for an enrolled Git workspace.",guidance);
  if(host.openDocuments){const actions=add("details");add("summary","Document and drawing intake",actions);for(const [mode,label] of [["vault","Scan vault-wide"],["part","Scan selected part"],["eco","Scan selected ECO"],["inventory","Review document inventory / duplicates"],["history","Document reconciliation history"]] as const){const b=add("button",label,actions);b.onclick=()=>{if(!busy&&!disposed)host.openDocuments!(mode);};}}
  let intakeView:{destroy():void}|undefined;
- if(host.intakeVaultUid){const intake=add("details");intake.open=initialId==="intake";add("summary","Private intake review — register and AI queue",intake);const view=add("div","",intake);intakeView=mountIntakeSnapshot(view,()=>host.intakeVaultUid!());}
+ if(host.intakeVaultUid){const intake=add("details") as HTMLDetailsElement;intake.open=initialId==="intake";add("summary","Private intake review — register and AI queue",intake);const view=add("div","",intake);intakeView=mountIntakeSnapshot(view,()=>host.intakeVaultUid!());}
  add("h4","2 · Select exported package");
  const input=add("input") as HTMLInputElement;input.type="file";input.accept=".json,application/json";
  const status=add("p");status.setAttribute("role","status");const history=add("button","Import history and reconciliation") as HTMLButtonElement;const historyBody=add("div");const body=add("div");let disposed=false,epoch=0,busy=false;

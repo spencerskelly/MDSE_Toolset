@@ -53,10 +53,11 @@ export function mountIntakeSnapshot(root:HTMLElement,readVaultUid:()=>Promise<st
  function draw(){
   body.replaceChildren();if(!data)return;
   const g=data.groups[Number(select.value)]??data.groups[0],query=filter.value.trim().toLowerCase();
+  if(!g)return;
   const matches=g.rows.filter(r=>!query||JSON.stringify(r).toLowerCase().includes(query));
   add("p",matches.length+" matching records",body);
   for(const r of matches.slice(0,limit)){
-   const d=add("details","",body);add("summary",intakeRowTitle(r)+(intakeString(r.state)?" · "+intakeString(r.state):""),d);
+   const d=add("details","",body) as HTMLDetailsElement;add("summary",intakeRowTitle(r)+(intakeString(r.state)?" · "+intakeString(r.state):""),d);
    const pre=add("pre","",d);pre.style.whiteSpace="pre-wrap";pre.style.overflowWrap="anywhere";
    d.ontoggle=()=>{if(d.open)pre.textContent=JSON.stringify(r,null,2);};
   }

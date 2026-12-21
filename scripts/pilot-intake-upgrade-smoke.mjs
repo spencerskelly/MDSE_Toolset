@@ -1,0 +1,70 @@
+// Synthetic continuity test using an explicitly trusted clean extracted 0.20.126
+// local pilot starter. Never run against a working engineering workspace.
+// Uses the existing Importer planner/transaction with a fixture compare-write
+// host, not the Windows native deployment host.
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import assert from "node:assert/strict";
+import {execFileSync} from "node:child_process";
+import {pathToFileURL} from "node:url";
+import {createHash} from "node:crypto";
+import {buildBaseVault,allPayloads} from "../tools/base-vault/src/base_vault.ts";
+import {assertCompatibleVaultUpdate,applyVaultDeployment} from "../tools/importer/src/vault_update.ts";
+import {createVaultCheckpoint,verifyPreservedVaultData,vaultCheckpointInventory} from "./vault-checkpoint.mjs";
+import {startPilot} from "./experimental/pilot-start.mjs";
+import {inspectRegister} from "./experimental/document-register.mjs";
+import {inbox} from "./experimental/intake-queue.mjs";
+import {inspectIntakeSnapshot} from "../tools/workbench/src/intake_snapshot.ts";
+import {workspaceVaultUid} from "../tools/core/src/workspace_coordination.ts";
+const [starter,...extra]=process.argv.slice(2);
+assert(starter&&!extra.length,"Usage: node scripts/pilot-intake-upgrade-smoke.mjs TRUSTED-EXTRACTED-CLEAN-STARTER");
+const source=fs.realpathSync.native(starter),root=process.cwd(),readJson=p=>JSON.parse(fs.readFileSync(p,"utf8"));
+assert.equal(readJson(path.join(source,"Toolset/package-manifest.json")).release,"0.20.126");
+assert(!fs.existsSync(path.join(source,"Vault")),"Use a blank extracted starter, not an existing workspace");
+assert.deepEqual(fs.readdirSync(path.join(source,"Intake")),[],"Use a clean synthetic evaluation starter");
+const starterBefore=vaultCheckpointInventory(source),temp=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),"mdse-intake-upgrade-"))),work=path.join(temp,"workspace");
+let passed=false;
+try{
+ fs.cpSync(source,work,{recursive:true,errorOnExist:true,force:false});
+ const node=(rel,args)=>execFileSync(process.execPath,[path.join(work,rel),...args],{cwd:work,encoding:"utf8"});
+ node("Setup/initialize-local-vault.mjs",["--name","Synthetic Pilot","--author","Pilot Engineer"]);
+ node("PilotTools/scripts/experimental/pilot-start.mjs",[work,"pilot-engineer"]);
+ const oldImport=rel=>import(pathToFileURL(path.join(work,"PilotTools/scripts/experimental",rel)).href);
+ const oldR=await oldImport("document-register.mjs"),oldQ=await oldImport("intake-queue.mjs");
+ const vault=path.join(work,"Vault"),intake=path.join(work,"Intake"),pilot=path.join(intake,"Pilot"),queue=path.join(pilot,"Queue"),register=path.join(pilot,"Register"),src=path.join(work,"Documents");
+ const actor="pilot-engineer",at="2026-01-01T00:00:00.000Z",hash=b=>createHash("sha256").update(b).digest("hex"),bytes=Buffer.from("synthetic source version");
+ fs.writeFileSync(path.join(src,"example.txt"),bytes);fs.writeFileSync(path.join(src,"copy.txt"),bytes);fs.writeFileSync(path.join(src,"pending.txt"),"synthetic pending");
+ oldQ.enqueue(queue,src,actor,["example.txt","copy.txt"]);oldQ.prepareNext(queue,actor);oldQ.enqueue(queue,src,actor,["pending.txt"]);
+ const evt=(id,type,data)=>({id,type,actor,at,data});
+ const obs=(id,relativePath)=>evt(id,"observe",{root:"documents",relativePath,revisionId:"REV",access:"full",sha256:hash(bytes),size:bytes.length,official:"no",restricted:"no",lastOpenedAt:null,lastOpenEvidence:null});
+ oldR.appendEvents(register,[evt("D","document",{documentId:"DOC",number:"SYNTHETIC",title:"Synthetic document",kind:"drawing"}),evt("R","revision",{revisionId:"REV",documentId:"DOC",literal:"A",state:"review",releaseEvidence:null}),obs("O1","example.txt"),obs("O2","copy.txt"),evt("OUT","outgoing",{revisionId:"REV",observations:["O1"],stakeholder:"synthetic stakeholder",eventDate:at,baseline:"retained",evidence:"synthetic issue",status:"shared"})]);
+ node("PilotTools/scripts/experimental/pilot-start.mjs",[work]);
+ const note="BOM/Parts/Pilot retained.md",noteBytes=Buffer.from("---\ntype: Object\nsubtype: part\nuid: 20260101000000000abcdefghijklm\npartNumber: SYNTHETIC\n---\n# Retained\n");
+ const privateSettings=".obsidian/plugins/mdse-workbench/data.json";
+ fs.mkdirSync(path.dirname(path.join(vault,note)),{recursive:true});fs.writeFileSync(path.join(vault,note),noteBytes);fs.writeFileSync(path.join(vault,privateSettings),'{"syntheticPreference":"retain"}');
+ const marker=fs.readFileSync(path.join(vault,".vault.yaml"),"utf8"),uid=workspaceVaultUid(marker);assert(uid);
+ const r0=oldR.inspectRegister(register),q0=oldQ.inbox(queue,actor),i0=vaultCheckpointInventory(intake),s0=vaultCheckpointInventory(src);
+ const checkpoint=createVaultCheckpoint(vault,path.join(temp,"vault-checkpoint"));
+ const base=buildBaseVault({root,release:readJson(path.join(root,"package.json")).version,classes:readJson(path.join(root,"tools/core/src/classes.json")),plugins:allPayloads(root)});
+ const locate=rel=>{assert(rel.split("/").every(p=>p&&p!=="."&&p!==".."&&!p.includes("\\")));return path.join(vault,...rel.split("/"));};
+ const read=async rel=>{try{return fs.readFileSync(locate(rel),"utf8");}catch(e){if(e.code==="ENOENT")return null;throw e;}};
+ const write=(rel,data,flag)=>{const p=locate(rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,data,{flag});};
+ const host={read,record:async(p,v)=>write(p,v,"wx"),compareWrite:async(p,b,a)=>{assert.equal(await read(p),b);write(p,a,b===null?"wx":"w");}};
+ const runDate="2026-12-20T12:00:00",plan=await assertCompatibleVaultUpdate({base,read,runDate});assert.equal(plan.status,"WRITE_READY");
+ const targets=new Set(plan.files.map(x=>x.path));assert(!targets.has(note)&&!targets.has(privateSettings));
+ const receipt=await applyVaultDeployment(host,base,runDate,plan,{id:"TX-123-0123456789abcdef",actor:"pilot",context:"Synthetic intake compatibility",capability:"fixture compare/readback",at});
+ assert.equal(receipt.state,"completed");
+ verifyPreservedVaultData(vault,checkpoint,targets);
+ assert.equal(workspaceVaultUid(await read(".vault.yaml")),uid);
+ assert.equal((await assertCompatibleVaultUpdate({base,read,runDate})).status,"NO_CHANGES");
+ assert.deepEqual(vaultCheckpointInventory(intake),i0);assert.deepEqual(vaultCheckpointInventory(src),s0);
+ const v0=vaultCheckpointInventory(vault),next=await startPilot(work),view=await inspectIntakeSnapshot(fs.readFileSync(next.jsonFile,"utf8"),uid);
+ assert.equal(view.sequence,r0.sequence);assert.equal(view.groups[0].rows.length,2);
+ assert.equal(view.groups.find(g=>g.label==="Duplicate candidates").rows.length,1);assert.equal(view.groups.find(g=>g.label==="Outgoing documents").rows.length,1);
+ assert.equal(inspectRegister(register).head,r0.head);assert.deepEqual(inbox(queue,actor),q0);assert.deepEqual(vaultCheckpointInventory(vault),v0);
+ const i1=new Map(vaultCheckpointInventory(intake).map(r=>[r.path,r]));for(const row of i0)assert.deepEqual(i1.get(row.path),row);
+ assert.equal(i1.size,i0.length+2);assert.deepEqual(vaultCheckpointInventory(src),s0);assert.deepEqual(vaultCheckpointInventory(source),starterBefore);
+ console.log(JSON.stringify({passed:true,oldRelease:"0.20.126",newRelease:readJson(path.join(root,"package.json")).version,protectedVaultEntries:checkpoint.manifest.files.filter(r=>!targets.has(r.path)).length,privateIntakeEntries:i0.length,queuedBatches:q0.length,registerSequence:r0.sequence,sourceFilesPreserved:true,desktopQualified:false,productionApproved:false}));
+ passed=true;
+}finally{if(passed)fs.rmSync(temp,{recursive:true,force:true});else console.error("Retained synthetic failure fixture for investigation");}
