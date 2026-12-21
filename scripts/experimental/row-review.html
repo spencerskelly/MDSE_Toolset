@@ -7,12 +7,25 @@
 <title>MDSE · Engineering intake review</title>
 <style>
 :root{font:15px system-ui,sans-serif;color:#172b38;background:#f2f5f7}*{box-sizing:border-box}body{margin:0}header{background:#162f3e;color:white;padding:18px 3vw}header h1{font-size:22px;margin:0}header p{margin:6px 0 0;color:#c2d5df}main{max-width:1420px;margin:auto;padding:22px}section,aside{background:white;border:1px solid #d5dee3;border-radius:8px;padding:18px;margin-bottom:16px}h2{font-size:17px;margin:0 0 12px}label{display:block;margin:8px 0;font-weight:600}input,select,textarea,button{font:inherit;max-width:100%;padding:8px;border:1px solid #aabcc6;border-radius:5px}textarea{width:100%;resize:vertical;min-height:80px}button{background:#17627b;color:white;border:0;cursor:pointer}button:disabled{background:#9aaeb8;cursor:not-allowed}button.secondary{background:#e3edf1;color:#243d4a}.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.layout{display:grid;grid-template-columns:minmax(300px,1fr) minmax(320px,1.4fr);gap:16px}#list{list-style:none;padding:0;max-height:540px;overflow:auto}#list button{display:block;text-align:left;color:#172b38;width:100%;background:#fff;border:1px solid #d6e0e5;margin:4px 0}#list button[aria-current=true]{background:#e0edf4;border-color:#17627b}.muted{color:#5b7180}.held{color:#a14d12}dl{display:grid;grid-template-columns:minmax(100px,175px) 1fr;gap:7px;margin:8px 0}dt{font-size:13px;font-weight:600;color:#526675}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere}#message{color:#a32a28;min-height:1.4em}#count{font-weight:600} [hidden]{display:none!important}@media(max-width:800px){.layout{grid-template-columns:1fr}}
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;margin:14px 0}.metric{padding:10px 12px;background:#f2f5f7;border:1px solid #d5dee3;border-radius:6px}.metric strong{display:block;font-size:22px}.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.tabs button[aria-selected=true]{background:#162f3e;color:white}.snapshot-list{padding:0;list-style:none;max-height:520px;overflow:auto}.snapshot-list li{border-top:1px solid #d5dee3;padding:10px 0}.snapshot-list summary{cursor:pointer;font-weight:600;overflow-wrap:anywhere}.snapshot-list p{margin:6px 0;overflow-wrap:anywhere}.snapshot-list pre{font-size:13px;max-height:340px;overflow:auto;background:#f2f5f7;padding:8px}.snapshot-status{margin-left:8px;font-weight:400;color:#526675}
 </style>
 </head>
 <body>
 <header><h1>MDSE · Engineering intake review</h1><p>Local review only. No AI connection, vault write or file operation.</p></header>
 <main>
-<section><h2>Open a review session</h2>
+<section id="pilotPanel" hidden>
+<h2>Private pilot workspace</h2>
+<p id="pilotMeta" class="muted" role="status"></p>
+<p class="muted">Recorded register and queue state at preparation time; Office previews are read-only observations of the vault at preparation. Rebuild this page before relying on current state. This private page may contain organization-wide source records; reviewer labels are not an access boundary.</p>
+<div class="summary-grid" id="pilotMetrics"></div>
+<div class="tabs" role="tablist" aria-label="Pilot review categories" id="pilotTabs"></div>
+<div class="bar"><input id="pilotSearch" type="search" aria-label="Filter pilot records" placeholder="Filter record, file or status"><button class="secondary" id="pilotPrev">Previous</button><span id="pilotPage"></span><button class="secondary" id="pilotNext">Next</button></div>
+<p id="pilotGuidance" class="muted"></p>
+<ul id="pilotList" class="snapshot-list"></ul>
+</section>
+<div id="pilotError" role="alert" hidden></div>
+<script type="application/json" id="pilot-snapshot"></script>
+<section><h2>Review returned AI workbook rows</h2>
 <div class="bar"><label>Review plan <input type="file" id="planFile" accept=".json"></label><label>Assignment <input type="file" id="assignmentFile" accept=".json"></label><label>Reviewer <input id="reviewer" autocomplete="off" placeholder="Assigned label"></label><button id="open">Open assigned rows</button></div>
 <div class="bar"><label>Resume draft <input type="file" id="resume" accept=".json" disabled></label><button id="export" disabled>Save decision draft</button><span id="count"></span></div>
 <p class="muted">Check your approved AI account separately for completed tasks. Use the returned review report to prepare a new plan. Context-bound plans require a fresh local context check before recording or collecting decisions. This page does not upload files. The full plan still contains all families; assignment is workflow routing, not an access boundary. Save your row decisions and draft before closing or switching sessions.</p>
@@ -48,5 +61,38 @@ $("save").onclick=()=>{try{const r=state.current,action=$("action").value,commen
 $("resume").onchange=async()=>{try{const d=await file($("resume")),base=draft();assert(d.schema===base.schema&&d.planSha256===base.planSha256&&d.assignmentSha256===base.assignmentSha256&&d.reviewer===base.reviewer&&Array.isArray(d.decisions),"Draft is from another session.");const byId=new Map(state.rows.map(r=>[r.id,r])),seen=new Map();for(const x of d.decisions){assert(byId.has(x.rowId)&&!seen.has(x.rowId)&&["accept-proposal","confirm-match","revise","hold","reject"].includes(x.action)&&typeof x.comment==="string"&&x.comment.length<=10000&&(x.action==="accept-proposal"?byId.get(x.rowId).status==="candidate":x.action==="confirm-match"?byId.get(x.rowId).status==="match"&&x.comment.trim():x.comment.trim()),"Invalid decision in draft.");seen.set(x.rowId,{rowId:x.rowId,action:x.action,comment:x.comment});}assert(allowLeaveRow(),"Draft not loaded.");assert(!state.decisions.size||confirm("Replace current decisions with this draft?"),"Draft not loaded.");state.decisions=seen;clearDetails();render();say("");}catch(e){say(e.message);}finally{$("resume").value="";}};
 $("export").onclick=()=>{if(rowDirty()){say("Save the current row decision before exporting.");return;}const url=URL.createObjectURL(new Blob([JSON.stringify(draft(),null,2)+"\n"],{type:"application/json"})),a=el("a");a.href=url;a.download="mdse-row-decisions-"+state.reviewer+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $("search").oninput=$("filter").onchange=()=>{state.page=0;render();};$("prev").onclick=()=>{state.page--;render();};$("next").onclick=()=>{state.page++;render();};
+// Render only the verified local projection; no API calls or new persistent workflow state.
+(async()=>{
+ const raw=$("pilot-snapshot").textContent;if(!raw.trim())return;
+ try{
+  const p=JSON.parse(raw);await verify(p,"snapshotSha256","mdse-pilot-workspace/0.1");
+  assert(p.authorizesVaultWrite===false&&p.authorizesFileAction===false&&p.authorizesRelease===false&&p.authorizesAIExecution===false,"Invalid review-only projection");
+  $("pilotPanel").hidden=false;$("reviewer").value=p.reviewer;
+  $("pilotMeta").textContent="Reviewer: "+p.reviewer+" · Prepared "+p.at+" · Register sequence "+p.register.sequence;
+  const metrics=[["Assigned batches",p.queue.batches.length],["Reported locations",p.register.counts.inventoryLocations],["Observed locations",p.register.counts.locations],["Source reviews complete",p.register.counts.reviewedCompleteCurrent],["Outgoing events",p.register.outgoing.length],["Office sessions",p.office.length]];
+  for(const [label,num] of metrics){const box=el("div");box.className="metric";box.append(el("strong",String(num)),el("span",label));$("pilotMetrics").append(box);}
+  const pathOf=r=>r.root+"/"+r.relativePath;
+  const tabs=[
+   {name:"My AI queue",guide:"Check your approved AI account separately for awaiting-AI batches. Prepare queued batches and stage results using the existing intake queue. No AI status was polled.",rows:p.queue.batches.map(r=>({title:r.batchId,status:r.state,detail:r.files+" source file(s)",data:r}))},
+   {name:"Document register",guide:"Observed file versions and reported-only inventory are distinct. Source review completion is not proof that every field is current. Use existing receipt and source-assessment commands.",rows:[...p.register.sources.map(r=>({title:pathOf(r),status:r.sourceReview?.state??"not-assessed",detail:[r.document?.title,r.revision?.literal?"Revision "+r.revision.literal:null,"Access: "+r.access,"Official: "+r.official,"Restricted: "+r.restricted].filter(Boolean).join(" · "),data:r})),...p.register.inventory.filter(r=>!r.verifiedObservation||r.reviewRequired||r.changedReportedContent).map(r=>({title:pathOf(r),status:r.reviewRequired?"inventory discrepancy":r.verifiedObservation?"reported content changed":"reported only",detail:"Reported access: "+r.reportedAccess,data:r}))]},
+   {name:"Duplicates and disposition",guide:"Matching recorded fingerprints are candidates only. Official, restricted or unknown protections and historical dispositions remain subject to existing review. No action on source files is authorized.",rows:[...p.register.duplicates.map(r=>({title:r.members.length+" matching recorded fingerprints",status:"candidate",detail:r.members.map(pathOf).join(" · "),data:r})),...p.register.dispositions.map(r=>({title:pathOf(r.source),status:r.stale?"stale disposition":r.action,detail:r.target?"Target: "+pathOf(r.target):"No target",data:r}))]},
+   {name:"Incoming and outgoing",guide:"Distribution is a manually recorded event, not independent delivery confirmation. Artifact observations preserve historical exact file versions and baseline evidence.",rows:[...p.register.incoming.map(r=>({title:r.stakeholder+" · "+r.eventDate,status:"Incoming · "+r.status,detail:r.artifacts.map(pathOf).join(" · "),data:r})),...p.register.outgoing.map(r=>({title:r.stakeholder+" · "+r.eventDate,status:"Outgoing · "+r.status,detail:r.artifacts.map(pathOf).join(" · "),data:r}))]},
+   {name:"Office edit review",guide:"The existing Excel/Word comparison and native planners re-read the selected local vault during preparation. Review conflicts and proposals here, then use the existing Workbench editor and change process. No apply action is provided.",rows:p.office.flatMap(o=>o.state==="held"?[{title:o.label,status:"held",detail:o.reason,data:o}]:[{title:o.label,status:"preview summary",detail:Object.entries(o.counts).map(([k,v])=>k+": "+v).join(" · "),data:{label:o.label,kind:o.kind,sessionSha256:o.sessionSha256,artifactSha256:o.artifactSha256,counts:o.counts,nativePreviews:o.nativePreviews}},...o.changes.map(c=>({title:o.label+" · "+c.field+" · "+c.uid,status:c.state,detail:"Route: "+c.route,data:c}))])},
+   {name:"Import receipt links",guide:"Current/historical evidence is not an import-completion assertion. Use native Importer or Workbench Engineering imports to inspect and reconcile authoritative receipts.",rows:p.register.receiptLinks.map(r=>({title:r.id,status:r.currentObservation?"current source observation":"historical source observation",detail:r.observationId,data:r}))}
+  ];
+  let tab=0,page=0;
+  function refreshPilot(){
+   const q=$("pilotSearch").value.toLowerCase(),t=tabs[tab],rows=t.rows.filter(r=>!q||JSON.stringify(r).toLowerCase().includes(q)),pages=Math.max(1,Math.ceil(rows.length/40));
+   page=Math.min(page,pages-1);$("pilotPage").textContent=(page+1)+" / "+pages+" · "+rows.length+" records";
+   $("pilotPrev").disabled=page===0;$("pilotNext").disabled=page>=pages-1;$("pilotGuidance").textContent=t.guide;
+   $("pilotList").replaceChildren();
+   for(const r of rows.slice(page*40,page*40+40)){const li=el("li"),details=el("details"),summary=el("summary",r.title),status=el("span",r.status);status.className="snapshot-status";summary.append(status);details.append(summary,el("p",r.detail));const pre=el("pre");details.addEventListener("toggle",()=>{if(details.open)pre.textContent=JSON.stringify(r.data,null,2);});details.append(pre);li.append(details);$("pilotList").append(li);}
+   if(!rows.length)$("pilotList").append(el("li","No records in this view."));
+  }
+  tabs.forEach((t,i)=>{const b=el("button",t.name+" ("+t.rows.length+")");b.className="secondary";b.setAttribute("role","tab");b.setAttribute("aria-selected",String(i===0));b.onclick=()=>{tab=i;page=0;$("pilotSearch").value="";for(const [j,x] of [...$("pilotTabs").children].entries())x.setAttribute("aria-selected",String(j===i));refreshPilot();};$("pilotTabs").append(b);});
+  $("pilotSearch").oninput=()=>{page=0;refreshPilot();};$("pilotPrev").onclick=()=>{page--;refreshPilot();};$("pilotNext").onclick=()=>{page++;refreshPilot();};refreshPilot();
+ }catch(e){$("pilotPanel").hidden=true;$("pilotError").hidden=false;$("pilotError").textContent="Pilot snapshot held: "+e.message;}
+})();
+
 </script>
 </body></html>
