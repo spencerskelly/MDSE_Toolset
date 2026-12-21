@@ -48,7 +48,18 @@ the selected current notes at preparation; no AI is called.
 Save the downloaded action request under the original workspace's
 `Intake/Returns` (create this private folder if needed). Returned AI JSON and
 the existing individual-review decision JSON also belong there. Inspect the
-action request, then with other writers stopped and the matching companion only:
+action request. With other writers stopped and the matching companion only,
+double-click `RUN-INTAKE-ACTION.cmd`, enter the original absolute workspace
+folder and selected request filename. The launcher finds the exact bound
+original Review among recent retained reviews (or prompts for its filename),
+shows the action and file digests, and requires the literal `APPLY`.
+Anything else cancels without mutation. The request and returned file binding
+are checked again after confirmation. Source bytes are read at execution;
+scoped vault context is captured at preparation. The launcher refreshes the
+review after successful execution. If only refresh fails, do not rerun the
+action; use the refresh launcher separately.
+
+For explicit command-line use instead:
 
 ```
 node PilotTools/scripts/experimental/pilot-action.mjs "WORKSPACE" "ORIGINAL-REVIEW.json" "PRIVATE-REQUEST.json" --confirmed
@@ -63,7 +74,7 @@ context before accepting returns/reviews. A held or interrupted action is not
 automatically retried. Use the existing review decision draft workflow for
 individual dispositions; this action only records its separately reviewed JSON.
 
-After a successful action regenerate a Review snapshot using the existing
+After a successful explicit command-line action regenerate a Review snapshot using the existing
 launcher; select the new JSON before drafting another action. Inspect the
 prepared context and source copies before manually passing them to an approved
 AI account. The workflow never uploads data or reads AI accounts, and does not

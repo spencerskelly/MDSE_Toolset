@@ -30,6 +30,7 @@ try{
 '''
 START=b'@echo off\r\nnode "%~dp0PilotTools\\scripts\\experimental\\pilot-start.mjs" "%~dp0."\r\nif errorlevel 1 (\r\n pause\r\n exit /b 1\r\n)\r\nstart "" "%~dp0Intake\\Pilot\\Reviews"\r\npause\r\n'
 REFRESH_CMD=b'@echo off\r\nnode "%~dp0PilotTools\\refresh-existing.mjs"\r\nif errorlevel 1 (\r\n pause\r\n exit /b 1\r\n)\r\npause\r\n'
+ACTION_CMD=b'@echo off\r\nnode "%~dp0PilotTools\\scripts\\experimental\\pilot-action.mjs" --guided\r\nif errorlevel 1 (\r\n pause\r\n exit /b 1\r\n)\r\npause\r\n'
 
 def git_blob(b):return hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()
 def load_archive(p):
@@ -107,9 +108,15 @@ The refresh can be evaluated separately; it does not install new plugins or
 make changes to engineering records. Use the NEW starter only for a disposable
 blank vault. Keep Git disabled for local evaluation.
 """
+    launchers={}
+    if "scripts/experimental/pilot-action.mjs" in companion:
+        launchers["RUN-INTAKE-ACTION.cmd"]=ACTION_CMD
+        steps="\nGUIDED ACTION: Save the Workbench action request under the ORIGINAL workspace Intake/Returns. Run RUN-INTAKE-ACTION.cmd, enter the original workspace and the request filename, inspect the preview, and type APPLY only when ready. The launcher refreshes the review after a successful action. No AI is called.\n"
+        scaffold["START HERE.txt"]+=steps.encode()
+        update+=steps
     a.out.mkdir(parents=True,exist_ok=True)
     fresh_name=f"MDSE_{release}_Local_Intake_Starter";update_name=f"MDSE_{release}_Local_Intake_Update"
-    zipout(a.out/(fresh_name+".zip"),fresh_name,{**scaffold,**common})
-    zipout(a.out/(update_name+".zip"),update_name,{**common,"START HERE.txt":update.encode(),"REFRESH-EXISTING-INTAKE.cmd":REFRESH_CMD})
+    zipout(a.out/(fresh_name+".zip"),fresh_name,{**scaffold,**common,**launchers})
+    zipout(a.out/(update_name+".zip"),update_name,{**common,**launchers,"START HERE.txt":update.encode(),"REFRESH-EXISTING-INTAKE.cmd":REFRESH_CMD})
     print(f"Two evaluation ZIPs: {len(runtime)-1} exact runtime files, {len(companion)-1} companion files each")
 if __name__=="__main__":main()
