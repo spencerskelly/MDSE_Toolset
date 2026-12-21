@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {createHash} from "node:crypto";
 import {inspectImportHistory,reviewImportHistory,IMPORT_HISTORY_ROOT} from "../../tools/core/src/import_history.ts";
+import {validateImportReceipt,importReceiptLine,importReceiptPath} from "../../tools/core/src/import_receipt.ts";
 import {importPackageHash} from "../../tools/core/src/import_package.ts";
 import MDSE from "../../tools/core/src/mdse_core.js";
 import {readLocalVault} from "./import-preview.mjs";
@@ -16,7 +17,7 @@ const validTime=x=>typeof x==="string"&&Number.isFinite(Date.parse(x))&&new Date
 const token=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,100}$/.test(x);
 const uid=x=>typeof x==="string"&&/^\d{17}[a-z-]{13}$/.test(x);
 function readEvidence(root,fingerprint){
- const names=[".intent.json",".json",".reconciliation.json",".resolution.json"].map(s=>fingerprint+s);
+ const names=/^IMP-/.test(fingerprint)?[fingerprint+".json"]:[".intent.json",".json",".reconciliation.json",".resolution.json"].map(s=>fingerprint+s);
  const cache=new Map(),hashes=new Map();
  let total=0;
  const read=async rel=>{
@@ -41,7 +42,8 @@ function readEvidence(root,fingerprint){
 }
 function outside(a,b){const r=path.relative(a,b);return path.isAbsolute(r)||r===".."||r.startsWith(".."+path.sep);}
 export async function previewManagedReceipt(register,vaultRoot,fingerprint,at){
- check(digest(fingerprint)&&validTime(at),"Structured package fingerprint and UTC date required");
+ if(/^IMP-\d{6}-\d{6}-[a-z][a-z-]{2,39}$/.test(fingerprint))return previewLocalReceipt(register,vaultRoot,fingerprint,at);
+ check(digest(fingerprint)&&validTime(at),"Structured package fingerprint or local import ID and UTC date required");
  const vault=readLocalVault(vaultRoot),registerRoot=fs.realpathSync.native(register);
  check(outside(vault.root,registerRoot)&&outside(registerRoot,vault.root),"Use a separate private register outside the vault");
  const reg=inspectRegister(registerRoot),store=readEvidence(vault.root,fingerprint);
@@ -86,8 +88,52 @@ export async function recordManagedReceipt(register,vaultRoot,fingerprint,at,obs
  const matches=p.sourceMatches.filter(s=>!s.ambiguous&&s.observations.some(o=>o.observationId===observationId));
  check(matches.length===1,"Source observation does not uniquely match actual receipt bytes");
  const s=matches[0],o=s.observations.find(x=>x.observationId===observationId);
+ if(p.schema==="mdse-register-local-receipt-preview/0.1"){
+  const data={observationId,sourceIndex:s.sourceIndex,sourceSha256:s.sha256,importId:fingerprint,previewSha256,receiptEvidence:p.receiptEvidence,reportWitnesses:p.reportWitnesses,coverage:p.coverage,writtenCount:p.writtenCount,heldCount:p.heldCount,targets:p.targets};
+  const event={id:"local-receipt-"+hash(json([fingerprint,observationId,previewSha256])).slice(0,48),type:"local-receipt-linked",actor,at,data};
+  return {...appendEvents(register,[event],p.registerHead),currentObservation:o.current,marksImported:false};
+ }
  const data={observationId,sourceIndex:s.sourceIndex,sourceSha256:s.sha256,packageFingerprint:fingerprint,txId:p.history.txId,previewSha256,receiptEvidence:p.receiptEvidence,coverage:p.coverage,historicalCounts:p.historicalCounts,currentCounts:p.currentCounts,targets:p.targets};
  const event={id:"receipt-"+hash(json([fingerprint,observationId,previewSha256])).slice(0,48),type:"receipt-linked",actor,at,data};
  // An obsolete source observation remains historical; this never marks a new version imported.
  return {...appendEvents(register,[event],p.registerHead),currentObservation:o.current,marksImported:false};
+}
+
+// Schema 3 local importer records are written last, but are NOT managed
+// transaction receipts. Bind the original receipt and its retained run report.
+async function previewLocalReceipt(register,vaultRoot,importId,at){
+ check(validTime(at),"UTC date required");
+ const vault=readLocalVault(vaultRoot),registerRoot=fs.realpathSync.native(register);
+ check(outside(vault.root,registerRoot)&&outside(registerRoot,vault.root),"Use a separate private register outside the vault");
+ const reg=inspectRegister(registerRoot),store=readEvidence(vault.root,importId);
+ const entry=(await inspectImportHistory(store)).find(e=>e.fingerprint===importId);
+ check(entry,"Local import receipt not found");
+ const result={schema:"mdse-register-local-receipt-preview/0.1",at,registerHead:reg.head,fingerprint:importId,history:entry,receiptEvidence:[],reportWitnesses:[],sourceMatches:[],targets:[],writtenCount:0,heldCount:0,coverage:"local-run-record-only",holds:[],authorizesVaultWrite:false,authorizesFileAction:false,authorizesRelease:false,marksImported:false};
+ if(entry.state!=="applied")result.holds.push("local-import-record-invalid");
+ else{
+  const receiptPath=importReceiptPath(importId),raw=await store.read(receiptPath),r=validateImportReceipt(raw,importId),receiptHash=store.hashes.get(receiptPath);
+  // Only the standalone local receipt is supported here. No Git or SharePoint
+  // enrollment/transaction evidence is inferred from a local schema-3 record.
+  if(r.vaultMode!=="unspecified")result.holds.push("not-standalone-local-import");
+  if(!r.sources.length||r.sources.length>20)result.holds.push("invalid-source-identities");
+  const safe=p=>typeof p==="string"&&!p.startsWith("/")&&!p.includes("\\")&&p.split("/").every(x=>x&&!x.startsWith(".")&&!/[<>:"|?*\x00-\x1f]/.test(x));
+  if([...r.written,...r.held,...r.entries.map(e=>e.path)].some(p=>!safe(p)))result.holds.push("unsafe-local-receipt-path");
+  result.writtenCount=r.written.length;result.heldCount=r.held.length;
+  const line=importReceiptLine(importId,receiptHash);
+  for(const p of r.written)if(/^99_System\/11_Import\/[^/]+\.md$/i.test(p)&&vault.files.get(p)?.split(/\r?\n/).includes(line))result.reportWitnesses.push({path:p,sha256:vault.noteHashes.get(p)});
+  if(!result.reportWitnesses.length)result.holds.push("retained-import-report-witness-unavailable");
+  if(!result.holds.length){
+   const currentIds=new Set(reg.locations.map(o=>o.id));
+   for(const [i,s] of r.sources.entries())result.sourceMatches.push({sourceIndex:i,kind:s.kind,name:s.name,sha256:s.sha256,ambiguous:r.sources.filter(x=>x.sha256===s.sha256).length!==1,observations:reg.historicalObservations.filter(o=>o.data.access==="full"&&o.data.sha256===s.sha256).map(o=>({observationId:o.id,revisionId:o.data.revisionId,current:currentIds.has(o.id),root:o.data.root,relativePath:o.data.relativePath})),reportedOnly:reg.inventoryAssertions.filter(o=>o.data.reportedSha256===s.sha256).map(o=>o.id)});
+   const byPath=new Map();
+   for(const e of r.entries){const v=byPath.get(e.path)??[];v.push(e);byPath.set(e.path,v);}
+   for(const p of [...new Set([...r.written,...r.held,...byPath.keys()])].filter(p=>/\.md$/i.test(p)&&!/^99_System\//i.test(p))){
+    const prior=[...new Set((byPath.get(p)??[]).map(e=>e.uid).filter(uid))],rawNote=vault.files.get(p);let currentUid=null;
+    try{const n=MDSE.parse(rawNote??"");if(uid(n.meta.uid)&&n.keys.filter(k=>k==="uid").length===1)currentUid=n.meta.uid;}catch{}
+    result.targets.push({path:p,recordedState:r.held.includes(p)?"held":r.written.includes(p)?"written":"review-only",historicalUid:prior.length===1?prior[0]:null,currentUid,currentSha256:vault.noteHashes.get(p)??null,currentIdentityMatches:prior.length===1&&prior[0]===currentUid});
+   }
+  }
+ }
+ result.receiptEvidence=[...store.hashes].map(([path,sha256])=>({path,sha256}));
+ return {...result,previewSha256:hash(json(result))};
 }

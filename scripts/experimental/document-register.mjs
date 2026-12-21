@@ -32,7 +32,7 @@ function open(location){
  fail(safeRead(path.join(r,"register.json")).schema===schema,"Unknown register schema");
  rootDir(path.join(r,"events"));return r;
 }
-function empty(){return {documents:new Map(),revisions:new Map(),locations:new Map(),observations:new Map(),processing:new Map(),communications:new Map(),dispositions:new Map(),inventory:new Map(),receiptLinks:new Map(),events:new Map()};}
+function empty(){return {documents:new Map(),revisions:new Map(),locations:new Map(),observations:new Map(),processing:new Map(),communications:new Map(),dispositions:new Map(),inventory:new Map(),receiptLinks:new Map(),sourceAssessments:new Map(),events:new Map()};}
 function eventApply(s,e){
  fields(e,["id","type","actor","at","data"]);
  fail(id(e.id)&&id(e.actor)&&date(e.at)&&!s.events.has(e.id),"Invalid or duplicate event identity");
@@ -85,6 +85,29 @@ function eventApply(s,e){
   const counts=c=>c===null||c&&Object.keys(c).length===5&&["present","missing","differs","held","by-rule"].every(k=>Number.isSafeInteger(c[k])&&c[k]>=0);
   fail(counts(d.historicalCounts)&&counts(d.currentCounts)&&Array.isArray(d.targets)&&d.targets.length<=25000&&d.targets.every(t=>t&&ref(t.path)&&digest(t.afterHash)&&(t.currentSha256===null||digest(t.currentSha256))&&["before","after","other"].includes(t.currentState)&&[t.currentUid,t.historicalWitnessUid].every(u=>u===null||typeof u==="string"&&/^\d{17}[a-z-]{13}$/.test(u))&&Array.isArray(t.currentWitnessLocations)&&t.currentWitnessLocations.every(w=>w&&ref(w.path)&&typeof w.unambiguousField==="boolean")&&typeof t.identityVerifiedAtPath==="boolean"&&t.identityVerifiedAtPath===(t.currentState==="after"&&t.currentUid!==null)),"Invalid receipt target or coverage record");
   s.receiptLinks.set(e.id,e);
+ }else if(kind==="local-receipt-linked"){
+  fields(d,["observationId","sourceIndex","sourceSha256","importId","previewSha256","receiptEvidence","reportWitnesses","coverage","writtenCount","heldCount","targets"]);
+  const o=s.observations.get(d.observationId);
+  fail(o?.data.access==="full"&&o.data.sha256===d.sourceSha256&&digest(d.sourceSha256)&&digest(d.previewSha256)&&Number.isInteger(d.sourceIndex)&&d.sourceIndex>=0&&d.sourceIndex<20&&/^IMP-\d{6}-\d{6}-[a-z][a-z-]{2,39}$/.test(d.importId),"Local receipt needs verified source identity");
+  fail(d.coverage==="local-run-record-only"&&Array.isArray(d.receiptEvidence)&&d.receiptEvidence.length===1&&d.receiptEvidence[0].path==="_ops/ImportReceipts/"+d.importId+".json"&&digest(d.receiptEvidence[0].sha256)&&Array.isArray(d.reportWitnesses)&&d.reportWitnesses.length>0&&d.reportWitnesses.every(w=>w&&ref(w.path)&&/^99_System\/11_Import\/[^/]+\.md$/i.test(w.path)&&digest(w.sha256)),"Incomplete local receipt evidence");
+  fail([d.writtenCount,d.heldCount].every(n=>Number.isSafeInteger(n)&&n>=0)&&Array.isArray(d.targets)&&d.targets.length<=50000&&d.targets.every(t=>t&&ref(t.path)&&["held","written","review-only"].includes(t.recordedState)&&[t.historicalUid,t.currentUid].every(u=>u===null||typeof u==="string"&&/^\d{17}[a-z-]{13}$/.test(u))&&(t.currentSha256===null||digest(t.currentSha256))&&t.currentIdentityMatches===(t.historicalUid!==null&&t.historicalUid===t.currentUid)),"Invalid local receipt targets");
+  s.receiptLinks.set(e.id,e);
+ }else if(kind==="source-assessment"){
+  fields(d,["observationId","sourceSha256","scope","items","basis"]);
+  const o=s.observations.get(d.observationId),prior=s.sourceAssessments.get(d.observationId)??[];
+  fail(o?.data.access==="full"&&o.data.sha256===d.sourceSha256&&digest(d.sourceSha256)&&["entire-source","partial"].includes(d.scope)&&text(d.basis)&&e.at>=o.at&&(!prior.length||e.at>=prior.at(-1).at),"Source assessment needs exact verified version and review basis");
+  fail(Array.isArray(d.items)&&d.items.length>0&&d.items.length<=50000,"Explicit source review items required");
+  const locators=new Set();
+  for(const item of d.items){
+   fields(item,["locator","disposition","reference","reason"]);
+   fail(text(item.locator)&&!locators.has(item.locator)&&["imported","already-present","retain-reference","not-applicable","deferred","unresolved"].includes(item.disposition)&&text(item.reason),"Invalid or duplicate source review item");
+   locators.add(item.locator);
+   if(item.disposition==="imported")fail(s.receiptLinks.get(item.reference)?.data.observationId===o.id,"Imported item needs linked receipt for this exact observation");
+   else if(item.disposition==="retain-reference")fail(s.observations.get(item.reference)?.data.access==="full","Reference-only item needs verified retained artifact observation");
+   else if(item.disposition==="already-present")fail(text(item.reference),"Already-present item needs reviewed target/value evidence");
+   else fail(item.reference===null||text(item.reference),"Invalid review reference");
+  }
+  s.sourceAssessments.set(o.id,[...prior,e]);
  }else if(kind==="incoming"||kind==="outgoing"){
   fields(d,["revisionId","observations","stakeholder","eventDate","baseline","evidence","status"]);
   fail(s.revisions.has(d.revisionId)&&Array.isArray(d.observations)&&d.observations.length>0&&new Set(d.observations).size===d.observations.length&&d.observations.every(x=>s.observations.get(x)?.data.revisionId===d.revisionId)&&text(d.stakeholder)&&date(d.eventDate)&&d.eventDate<=e.at&&text(d.evidence),"Documentation event requires applicable artifacts and evidence");
@@ -154,10 +177,17 @@ export function inspectRegister(location){
    if(history.some(x=>x.data.stage==="imported")){const list=byContentRevision.get(k)??[];list.push(o.id);byContentRevision.set(k,list);}
   }
  }
+ const assessmentState=o=>{
+  const a=s.sourceAssessments.get(o.id)?.at(-1);
+  if(!a)return {state:"not-assessed",assessmentId:null,openItems:null};
+  const openItems=a.data.items.filter(i=>["deferred","unresolved"].includes(i.disposition)).length;
+  const staleReferences=a.data.items.filter(i=>i.disposition==="retain-reference"&&s.locations.get(s.observations.get(i.reference)?.key)?.id!==i.reference).length;
+  return {state:a.data.scope==="entire-source"&&!openItems&&!staleReferences?"reviewed-complete":"review-open",assessmentId:a.id,openItems,staleReferences};
+ };
  const locations=[...s.locations.values()].map(o=>{
   const d=o.data;if(d.sha256){const g=exact.get(d.sha256)??[];g.push(o.id);exact.set(d.sha256,g);}
   const processing=s.processing.get(o.id)??[];
-  return {...o,linkedReceiptIds:receiptByObservation.get(o.id)??[],processing:processing.map(x=>({stage:x.data.stage,reference:x.data.reference})),matchingImportedObservations:(d.sha256&&d.revisionId?byContentRevision.get(json([d.sha256,d.revisionId]))??[]:[]).filter(i=>i!==o.id),hasPriorObservation:observationCounts.get(s.observations.get(o.id).key)>1};
+  return {...o,sourceReview:assessmentState(o),linkedReceiptIds:receiptByObservation.get(o.id)??[],processing:processing.map(x=>({stage:x.data.stage,reference:x.data.reference})),matchingImportedObservations:(d.sha256&&d.revisionId?byContentRevision.get(json([d.sha256,d.revisionId]))??[]:[]).filter(i=>i!==o.id),hasPriorObservation:observationCounts.get(s.observations.get(o.id).key)>1};
  });
  const inventoryLocations=new Map();
  for(const o of s.inventory.values()){
@@ -176,10 +206,11 @@ export function inspectRegister(location){
  });
  return {schema,sequence:seq,head:previous,inventory,inventoryAssertions:[...s.inventory.values()],documents:[...s.documents.values()],revisions:[...s.revisions.values()],locations,
   historicalObservations:[...s.observations.values()],exactDuplicateCandidates:[...exact.values()].filter(x=>x.length>1),
+  sourceAssessments:[...s.sourceAssessments.values()].flat(),
   receiptLinks:[...s.receiptLinks.values()].map(e=>({...e,currentObservation:s.locations.get(s.observations.get(e.data.observationId).key)?.id===e.data.observationId})),
   incoming:[...s.communications.values()].filter(e=>e.type==="incoming"),outgoing:[...s.communications.values()].filter(e=>e.type==="outgoing"),
   dispositions:[...s.dispositions.values()].map(e=>({...e,stale:[e.data.observationId,e.data.targetObservationId].filter(Boolean).some(i=>{const o=s.observations.get(i);return !o||s.locations.get(o.key)?.id!==i;})})),
-  counts:{inventoryLocations:inventory.length,inventoryAssertions:s.inventory.size,inventoryOnlyLocations:inventory.filter(x=>!x.verifiedObservation).length,documents:s.documents.size,revisions:s.revisions.size,locations:s.locations.size,observations:s.observations.size,receiptLinks:s.receiptLinks.size,importedCurrent:locations.filter(x=>x.processing.some(y=>y.stage==="imported")).length,events:s.events.size}};
+  counts:{inventoryLocations:inventory.length,inventoryAssertions:s.inventory.size,inventoryOnlyLocations:inventory.filter(x=>!x.verifiedObservation).length,documents:s.documents.size,revisions:s.revisions.size,locations:s.locations.size,observations:s.observations.size,receiptLinks:s.receiptLinks.size,reviewedCompleteCurrent:locations.filter(x=>x.sourceReview.state==="reviewed-complete").length,importedCurrent:locations.filter(x=>x.processing.some(y=>y.stage==="imported")).length,events:s.events.size}};
 }
 export function manifestObservations(manifest,root,actor,at){
  fail(manifest?.schema==="mdse-intake-ai/0.1"&&id(manifest.batchId)&&id(root)&&id(actor)&&date(at)&&Array.isArray(manifest.files),"Invalid intake manifest");
@@ -199,16 +230,42 @@ export function verifyPreparedManifest(manifestPath){
  }
  return manifest;
 }
+
+export function sourceAssessmentTemplate(register,observationId,actor,at){
+ const o=inspectRegister(register).historicalObservations.find(o=>o.id===observationId);
+ fail(o?.data.access==="full"&&id(actor)&&date(at),"Verified source observation and reviewer required");
+ return [{id:"assessment-"+randomUUID(),type:"source-assessment",actor,at,data:{observationId,sourceSha256:o.data.sha256,scope:"partial",basis:"",items:[]}}];
+}
+export function observeLocalSource(register,rootLabel,sourceFolder,relativePath,actor,at){
+ fail(id(rootLabel)&&id(actor)&&date(at)&&ref(relativePath),"Explicit source root, relative path, actor and UTC date required");
+ const r=rootDir(register),source=rootDir(sourceFolder),repo=fs.realpathSync.native(path.resolve(import.meta.dirname,"../.."));
+ fail(!inside(source,r)&&!inside(r,source)&&!inside(repo,source)&&!inside(source,repo),"Use a separate private source folder");
+ const p=path.join(source,...relativePath.split("/"));fail(fs.realpathSync.native(p)===p,"Source alias held");
+ const before=fs.lstatSync(p);fail(before.isFile()&&!before.isSymbolicLink()&&before.size<=512*1024*1024,"Unsafe source or exceeds 512 MiB");
+ const fd=fs.openSync(p,"r"),h=createHash("sha256"),buf=Buffer.alloc(1024*1024);let n=0;
+ try{
+  const opened=fs.fstatSync(fd);fail(opened.dev===before.dev&&opened.ino===before.ino&&opened.size===before.size,"Source changed before read");
+  for(let got;(got=fs.readSync(fd,buf,0,buf.length,null))>0;){n+=got;fail(n<=before.size,"Source grew during read");h.update(buf.subarray(0,got));}
+ }finally{fs.closeSync(fd);}
+ const after=fs.lstatSync(p);fail(after.dev===before.dev&&after.ino===before.ino&&after.size===before.size&&n===before.size&&after.mtimeMs===before.mtimeMs&&after.ctimeMs===before.ctimeMs&&fs.realpathSync.native(p)===p,"Source changed during read");
+ const sha256=h.digest("hex"),state=inspectRegister(r),old=state.locations.find(o=>o.data.root===rootLabel&&o.data.relativePath===relativePath);
+ if(old?.data.access==="full"&&old.data.sha256===sha256&&old.data.size===n)return {written:0,observationId:old.id,sha256};
+ const observation={id:"obs-"+randomUUID(),type:"observe",actor,at,data:{root:rootLabel,relativePath,revisionId:null,access:"full",sha256,size:n,official:old?.data.official??"unknown",restricted:old?.data.restricted??"unknown",lastOpenedAt:null,lastOpenEvidence:null}};
+ return {...appendEvents(r,[observation],state.head),observationId:observation.id,sha256};
+}
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
  try{const [cmd,register,...a]=process.argv.slice(2);let v;
   if(cmd==="init"&&a.length===0)v=initRegister(register);
   else if(cmd==="append"&&a.length===1)v=appendEvents(register,read(a[0]));
   else if(cmd==="inspect"&&a.length===0)v=inspectRegister(register);
   else if(cmd==="intake-manifest"&&a.length===4)v=appendEvents(register,manifestObservations(verifyPreparedManifest(a[0]),a[1],a[2],a[3]));
+  else if(cmd==="assessment-template"&&a.length===3)v=sourceAssessmentTemplate(register,...a);
+  else if(cmd==="observe-local"&&a.length===5)v=observeLocalSource(register,...a);
   else if(cmd==="receipt-preview"&&a.length===3){const {previewManagedReceipt}=await import("./managed-receipt.mjs");v=await previewManagedReceipt(register,a[0],a[1],a[2]);}
   else if(cmd==="receipt-link"&&a.length===6){const {recordManagedReceipt}=await import("./managed-receipt.mjs");v=await recordManagedReceipt(register,...a);}
   else if(cmd==="event-id"&&!register)v=randomUUID();
-  else throw Error("Usage: init REGISTER | append REGISTER EVENTS.json | inspect REGISTER | intake-manifest REGISTER MANIFEST ROOT ACTOR ISO-DATE | receipt-preview REGISTER VAULT FINGERPRINT UTC | receipt-link REGISTER VAULT FINGERPRINT UTC OBSERVATION ACTOR PREVIEW-DIGEST | event-id");
+  else throw Error("Usage: init REGISTER | append REGISTER EVENTS.json | inspect REGISTER | intake-manifest REGISTER MANIFEST ROOT ACTOR ISO-DATE | assessment-template REGISTER OBSERVATION ACTOR UTC | observe-local REGISTER ROOT SOURCE-FOLDER RELATIVE-PATH ACTOR UTC | receipt-preview REGISTER VAULT FINGERPRINT UTC | receipt-link REGISTER VAULT FINGERPRINT UTC OBSERVATION ACTOR PREVIEW-DIGEST | event-id");
   if(v!==undefined)console.log(json(v));
  }catch(e){console.error(e.message);process.exitCode=1;}
 }
