@@ -146,15 +146,28 @@ function replay(r){
  }
  return {s,seq,previous};
 }
+// Shared validation for read-only previews and the locked append. No second
+// schema or bypass of historical register rules.
+function validateAppend(s,events){
+ fail(Array.isArray(events)&&events.length>0&&events.length<=10000,"Expected 1–10000 events");
+ const fresh=[];for(const e of events){
+  const prior=s.events.get(e?.id);
+  if(prior){fail(json(prior)===json(e),"Event ID reused with different content");continue;}
+  eventApply(s,e);fresh.push(e);
+ }
+ return fresh;
+}
+export function previewRegisterEvents(location,events,expectedHead=undefined){
+ const {s,previous}=replay(open(location));
+ fail(expectedHead===undefined||previous===expectedHead,"Register changed; review fresh preview");
+ const fresh=validateAppend(s,events);
+ return {head:previous,pending:fresh.length,unchanged:events.length-fresh.length,authorizesFileAction:false};
+}
 export function appendEvents(location,events,expectedHead=undefined){
  const r=open(location),lock=path.join(r,".append-lock");fs.mkdirSync(lock,{mode:0o700});
  try{
-  const {s,seq,previous}=replay(r);fail(expectedHead===undefined||previous===expectedHead,"Register changed; review fresh receipt preview");fail(Array.isArray(events)&&events.length>0&&events.length<=10000,"Expected 1–10000 events");
-  const fresh=[];for(const e of events){
-   const prior=s.events.get(e?.id);
-   if(prior){fail(json(prior)===json(e),"Event ID reused with different content");continue;}
-   eventApply(s,e);fresh.push(e);
-  }
+  const {s,seq,previous}=replay(r);fail(expectedHead===undefined||previous===expectedHead,"Register changed; review fresh receipt preview");
+  const fresh=validateAppend(s,events);
   if(!fresh.length)return {written:0,unchanged:events.length};
   const body={schema,sequence:seq+1,previous,events:fresh},record={...body,sha256:hash(json(body))};
   const p=path.join(r,"events",String(seq+1).padStart(9,"0")+".json");

@@ -74,6 +74,8 @@ def main():
     for key,oldv,newv in [("expectedCommit",om["sourceCommit"],commit),("expectedRelease",om["release"],release)]:
         oldline=f"const {key}='{oldv}';".encode();require(init.count(oldline)==1,"Initializer pin missing");init=init.replace(oldline,f"const {key}='{newv}';".encode())
     scaffold["Setup/initialize-local-vault.mjs"]=init
+    scaffold["Intake/Returns/"]=b""
+    scaffold["Intake/Incoming/"]=b""
     h=scaffold["START HERE.txt"].decode()
     h=h.replace(om["release"],release,1).replace(om["sourceCommit"]+" (consolidated main)",commit+" (paired CI candidate)",1).replace("Node.js 22+","Node.js 22.18+").replace("Toolset is the original validated operational archive's file tree, unchanged.","Toolset is the exact paired development CI operational archive's file tree.")
     h+="\nINTAKE PILOT\nRun START-INTAKE-PILOT.cmd after creating the new vault. In Workbench use My work > Intake review, select the new JSON in Intake/Pilot/Reviews. Windows desktop/package smoke remains unqualified; evaluation only. Existing workspace? Use the separate UPDATE archive, never extract this starter over it.\n"
@@ -111,7 +113,7 @@ blank vault. Keep Git disabled for local evaluation.
     launchers={}
     if "scripts/experimental/pilot-action.mjs" in companion:
         launchers["RUN-INTAKE-ACTION.cmd"]=ACTION_CMD
-        steps="\nGUIDED ACTION: Save the Workbench action request under the ORIGINAL workspace Intake/Returns. Run RUN-INTAKE-ACTION.cmd, enter the original workspace and the request filename, inspect the preview, and type APPLY only when ready. The launcher refreshes the review after a successful action. Enter OBSERVE to register an exact source version RECEIPT to reconcile a completed native import to an observed version, or PROPOSALS to prepare reviewed data for native impact review. No AI is called.\n"
+        steps="\nGUIDED ACTION: Save the Workbench action request under the ORIGINAL workspace Intake/Returns (create this private folder if absent). Run RUN-INTAKE-ACTION.cmd, enter the original workspace and the request filename, inspect the preview, and type APPLY only when ready. The launcher refreshes the review after a successful action. Enter OBSERVE to register an exact source version, RECEIPT to reconcile a completed native import to an observed version, PROPOSALS to prepare reviewed data for native impact review, ASSESS to review source coverage, or DISPOSITION to record retention advice. No AI is called.\n"
         scaffold["START HERE.txt"]+=steps.encode()
         update+=steps
     a.out.mkdir(parents=True,exist_ok=True)

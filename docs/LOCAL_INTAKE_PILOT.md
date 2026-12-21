@@ -145,3 +145,43 @@ to actual model changes; the workbook is **not** an approved import package,
 and the local reviewer label is not authenticated authorization. Retain the
 private proposal report for provenance. No automatic vault write, receipt,
 source completion, AI call or document disposal results from this handoff.
+
+### Complete source review and recommend file retention
+
+Use the same RUN-INTAKE-ACTION.cmd and original local workspace.
+
+- **ASSESS:** select the current verified source observation, choose entire-source
+  or partial scope, explain the coverage review, then record each relevant
+  section/page/row range and its disposition. An imported item needs the
+  exact linked receipt ID for that source version; already-present needs the
+  reviewed target/value evidence; retain-reference needs a verified retained
+  observation. Deferred and unresolved sections stay open. A changed retained
+  reference reopens the review. The preview distinguishes reviewed-complete
+  from review-open. Type APPLY only after comparing the original document
+  against the existing model and all required source sections. This is an
+  explicit engineer assessment, not automatic proof that all content was read.
+  The interactive prompt supports up to 99 completed items; for larger reviews
+  use the existing register assessment-template and validated append route.
+- **DISPOSITION:** select a current observation and review its eligible
+  recommendations; retain is always available. Link or archive candidates
+  require entire-source review complete, known nonofficial/unrestricted
+  source, matching established revision and a distinct current unrestricted
+  exact-byte target. Existing issued locations are held, and archive candidates
+  require evidenced last-open date older than two years and matching bytes
+  already at the target. Source/target recommendations that could form a
+  canonical link chain are held. Enter the review evidence and proposed
+  retained location, then confirm APPLY to record the candidate, not perform
+  the file action. Unknown protection, identity, history, different bytes,
+  or missing last-open evidence cannot be resolved by file dates or AI guesses.
+  Nonidentical reviewed-equivalence evidence remains a separate expert route.
+  A new observation supersedes its earlier recommendations.
+
+The recommendation is based on the register's recorded observations, not a
+live server read or authentication. Confirm current bytes, access rights, exact
+canonical path, retention policy, link behavior and recoverable original with
+the responsible owners before any real action. Archive targets need separate
+approval. This launcher cannot verify a replacement link, move or delete
+files, or approve disposal. Unknown status from OBSERVE remains unknown;
+document/revision and protection evidence must be established in the existing
+register before a non-retain recommendation. No ECO is required to record the
+review or recommendation; engineering changes still use their governing path.

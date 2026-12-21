@@ -13,6 +13,7 @@ import {previewManagedReceipt,recordManagedReceipt} from "./managed-receipt.mjs"
 import {enqueue,prepareNext,submit,review,inbox} from "./intake-queue.mjs";
 import {workspaceVaultUid} from "../../tools/core/src/workspace_coordination.ts";
 import {readPrivate} from "./edit-workbook.mjs";
+import {closeoutChoices,prepareSourceAssessment,prepareSourceDisposition,recordSourceCloseout} from "./source-closeout.mjs";
 import {prepareReviewedProposals,saveReviewedProposals} from "./reviewed-proposals.mjs";
 const check=(v,m)=>{if(!v)throw Error(m);};
 const json=x=>JSON.stringify(x),sha=b=>createHash("sha256").update(b).digest("hex");
@@ -157,11 +158,51 @@ async function guidedProposalHandoff(root,{ask,report}){
  report(JSON.stringify({state:"proposal-handoff-prepared",...result},null,2));
  return {state:"completed",result};
 }
+async function guidedCloseout(root,mode,{ask,report}){
+ const {p,req}=openPilotConfig(root),at=new Date().toISOString();
+ const state=inspectRegister(p.register);
+ report(JSON.stringify(state.locations.map(o=>({id:o.id,root:o.data.root,relativePath:o.data.relativePath,review:o.sourceReview.state,access:o.data.access})),null,2));
+ const id=clean(await ask("Exact current source observation ID (blank cancels): "));
+ if(!id)return {state:"cancelled"};
+ const choices=closeoutChoices(p.register,id,req.reviewer,at);
+ report(JSON.stringify(choices,null,2));
+ let prepared;
+ if(mode==="ASSESS"){
+  check(choices.source.data.access==="full","Full observed source required");
+  const scope=clean(await ask("Scope (entire-source or partial): "));
+  const basis=clean(await ask("Review basis and how source coverage was checked: "));
+  const items=[];
+  for(let i=0;i<100;i++){
+   const locator=clean(await ask("Source section, page, row or cell range (blank finishes): "));
+   if(!locator)break;
+   const disposition=clean(await ask("Item disposition (imported, already-present, retain-reference, not-applicable, deferred, unresolved): "));
+   const reference=clean(await ask("Receipt link ID, reviewed target evidence or retained observation ID as applicable (blank if not applicable): "))||null;
+   const reason=clean(await ask("Item review reason: "));
+   items.push({locator,disposition,reference,reason});
+  }
+  check(items.length<100,"Interactive item limit reached; use the existing source assessment JSON template for larger review sets");
+  prepared=prepareSourceAssessment(p.register,id,req.reviewer,at,scope,basis,items,choices.head);
+ }else{
+  const action=clean(await ask("Disposition from eligible choices (retain, duplicate-link-candidate, archive-candidate): "));
+  const target=action==="retain"?null:clean(await ask("Exact eligible target observation ID: "));
+  const reference=clean(await ask("Recorded review evidence and planned retention/link location; recommendation only: "));
+  prepared=prepareSourceDisposition(p.register,id,req.reviewer,at,action,target,reference,choices.head);
+ }
+ report(JSON.stringify(prepared,null,2));
+ const response=await ask("Close other writers. Record this review only (no file action)? Type APPLY to confirm: ");
+ if(response.trim()!=="APPLY"){report("Cancelled. No review recorded.");return {state:"cancelled"};}
+ const current=openPilotConfig(root);
+ check(current.req.reviewer===req.reviewer&&current.p.register===p.register,"Workspace or reviewer changed");
+ const result=recordSourceCloseout(p.register,prepared);
+ report(JSON.stringify({state:"source-closeout-recorded",...result,authorizesFileAction:false},null,2));
+ return refreshAfterAction(root,result,report);
+}
 export async function guidedIntakeAction({ask,report}){
  const workspace=clean(await ask("Existing local MDSE workspace folder: "));
  check(workspace&&path.isAbsolute(workspace),"Select an absolute existing workspace path");
  const root=real(workspace);openPilotConfig(root); // refuses blank workspace
- const name=clean(await ask("Action request filename in Intake/Returns (or absolute path), OBSERVE to register a source, RECEIPT to reconcile an import, or PROPOSALS for reviewed data: "));
+ const name=clean(await ask("Action request filename in Intake/Returns (or absolute path), OBSERVE to register a source, RECEIPT to reconcile an import, PROPOSALS for reviewed data, ASSESS for source coverage, or DISPOSITION for retention advice: "));
+ if(name==="ASSESS"||name==="DISPOSITION")return guidedCloseout(root,name,{ask,report});
  if(name==="PROPOSALS")return guidedProposalHandoff(root,{ask,report});
  if(name==="OBSERVE")return guidedObserveSource(root,{ask,report});
  if(name==="RECEIPT")return guidedReceiptLink(root,{ask,report});
