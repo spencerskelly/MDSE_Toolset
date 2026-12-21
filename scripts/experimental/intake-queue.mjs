@@ -164,14 +164,33 @@ export function inbox(queue,owner){
  requireThat(token(owner),"Reviewer required");
  return batches(queueRoot(queue)).filter(x=>x.m.owner===owner).map(({p,m})=>({batchId:m.id,files:m.files.length,state:fs.existsSync(path.join(p,"decision.json"))?"review-recorded":fs.existsSync(path.join(p,"context-hold.json"))?"context-held":fs.existsSync(path.join(p,"result.json"))?"awaiting-review":fs.existsSync(path.join(p,"ai","ready.json"))?"awaiting-ai":fs.existsSync(path.join(p,"ai"))?"preparation-held":"queued",folder:p}));
 }
+function validateDecisions(decisions,ids){
+ requireThat(Array.isArray(decisions),"Review decisions required");
+ const seen=new Set();
+ for(const x of decisions){requireThat(ids.has(x.id)&&!seen.has(x.id)&&["accept-proposal","reject","revise","hold"].includes(x.action)&&typeof x.comment==="string","Invalid decision");seen.add(x.id);}
+ requireThat(seen.size===ids.size,"Review every item explicitly");
+}
+// Read-only handoff: revalidate the retained review, sources and scoped vault
+// context. Unlike submit/review this does not create a context-hold record.
+export function readReviewedBatch(queue,batch,owner,vaultRoot){
+ const q=queueRoot(queue);requireThat(/^batch-[0-9a-f-]{36}$/.test(batch)&&token(owner),"Invalid batch or reviewer");
+ const p=dir(path.join(q,batch)),batchBytes=file(p,"batch.json"),resultBytes=file(p,"result.json"),decisionBytes=file(p,"decision.json");
+ const result=JSON.parse(resultBytes),decision=JSON.parse(decisionBytes),v=validateResult(p,result);
+ requireThat(encode(JSON.parse(batchBytes))===encode(v.m),"Batch changed during read");
+ requireThat(v.m.id===batch&&v.m.owner===owner&&decision.schema==="mdse-intake-review/0.1"&&decision.batchId===batch&&decision.reviewer===owner&&decision.resultSha256===hash(resultBytes)&&decision.authorizesImport===false&&decision.authorizesDeletion===false,"Retained decision or reviewer mismatch");
+ validateDecisions(decision.decisions,v.ids);
+ requireThat(v.context&&v.m.context.vaultRoot===vaultRoot&&!fs.existsSync(path.join(p,"context-hold.json")),"Context-bound reviewed batch for this vault required");
+ const root=dir(v.m.sourceRoot),config=validateContextConfig(v.m.context,q,root);
+ requireThat(contextDigest(captureVaultContext(config))===v.contextSha256,"Selected vault context changed; obtain fresh review");
+ for(const f of v.m.files)requireThat(hash(file(root,f.relativePath))===f.sha256,"Original source changed; obtain fresh review");
+ return {batchId:batch,owner,context:v.context,approvedRoots:config.approvedRoots,result,decision,sourceRoot:v.m.sourceRoot,sourceFiles:v.m.files,binding:{batchSha256:hash(batchBytes),resultSha256:hash(resultBytes),decisionSha256:hash(decisionBytes),contextSha256:v.contextSha256,manifestSha256:result.manifestSha256}};
+}
 export function review(queue,batch,owner,decisionFile){
  const q=queueRoot(queue);requireThat(/^batch-[0-9a-f-]{36}$/.test(batch)&&token(owner),"Invalid batch or reviewer");
  const p=dir(path.join(q,batch)),result=read(path.join(p,"result.json")),validated=validateResult(p,result),{m,ids}=validated,d=read(decisionFile);
  requireThat(owner===m.owner&&d?.batchId===batch&&Array.isArray(d.decisions),"Reviewer/batch mismatch");
  requireThat(d.resultSha256===hash(fs.readFileSync(path.join(p,"result.json"))),"Decision is not bound to exact result");
- const seen=new Set();
- for(const x of d.decisions){requireThat(ids.has(x.id)&&!seen.has(x.id)&&["accept-proposal","reject","revise","hold"].includes(x.action)&&typeof x.comment==="string","Invalid decision");seen.add(x.id);}
- requireThat(seen.size===ids.size,"Review every item explicitly");
+ validateDecisions(d.decisions,ids);
  requireThat(!fs.existsSync(path.join(p,"context-hold.json"))&&freshness(q,p,validated),"Selected vault context changed; renew context batch before review");
  // A local reviewer label is not authenticated identity; decisions are proposals only.
  write(path.join(p,"decision.json"),{schema:"mdse-intake-review/0.1",batchId:batch,reviewer:owner,reviewedAt:new Date().toISOString(),resultSha256:d.resultSha256,decisions:d.decisions,authorizesImport:false,authorizesDeletion:false});

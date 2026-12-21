@@ -114,3 +114,34 @@ workspace. The current launcher does not discover arbitrary external server
 paths, authenticate reviewer labels, or automate imports. Native managed/Git
 vault operation remains outside the local pilot even though the underlying
 receipt reader supports managed history.
+
+### Reviewed AI proposals to governed edits
+
+After collecting and explicitly reviewing a contextual AI result, enter
+`PROPOSALS` in the same local action launcher and select the reviewed batch.
+The companion rechecks the exact saved result and decision, original source
+bytes, prepared source copies and current scoped vault context. It locates
+supported existing part fields only by exact contextual note UID (or unique
+scoped PN with a single exact referenced note). No revision is inferred.
+
+The preview dispositions include accepted, rejected/held, conflicting,
+unsupported and already-current candidates. Only accepted, unambiguous
+existing fields supported by the native part-field editor are offered for
+native impact review. New identities, relationships, requirements, arbitrary
+fields, controlled release and file actions remain on their respective
+existing workflows; they are not silently converted into property edits.
+Multiple accepted values for one field and unresolved source conflicts are
+held. Native planner holds can withhold the entire workbook.
+
+Type `APPLY` to save a new private Proposal folder in Intake/Returns with
+review.json, and, if supported, session.json, working.xlsx and office-entry.json.
+The worksheet uses the existing typed Excel round-trip format. The last file
+is an explicit entry for the existing `office` list in Intake/Pilot/request.json
+if the engineer wants its live preview in Workbench (review before adding it;
+do not overwrite other entries). Alternatively use the existing workbook
+preview command. Review any held rows alongside the native preview. The
+existing Workbench part edit and redline/ECO process remain the only route
+to actual model changes; the workbook is **not** an approved import package,
+and the local reviewer label is not authenticated authorization. Retain the
+private proposal report for provenance. No automatic vault write, receipt,
+source completion, AI call or document disposal results from this handoff.

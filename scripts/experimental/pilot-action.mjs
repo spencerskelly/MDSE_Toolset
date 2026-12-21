@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Explicit single-operator intake action adapter. Only existing private queue
-// functions mutate; no vault, register, source, AI, release or deletion action.
+// and register functions mutate; no engineering vault, source, AI, release or deletion action.
 import fs from "node:fs";
 import path from "node:path";
 import {createHash} from "node:crypto";
@@ -13,6 +13,7 @@ import {previewManagedReceipt,recordManagedReceipt} from "./managed-receipt.mjs"
 import {enqueue,prepareNext,submit,review,inbox} from "./intake-queue.mjs";
 import {workspaceVaultUid} from "../../tools/core/src/workspace_coordination.ts";
 import {readPrivate} from "./edit-workbook.mjs";
+import {prepareReviewedProposals,saveReviewedProposals} from "./reviewed-proposals.mjs";
 const check=(v,m)=>{if(!v)throw Error(m);};
 const json=x=>JSON.stringify(x),sha=b=>createHash("sha256").update(b).digest("hex");
 function real(p){const a=path.resolve(p);check(fs.realpathSync.native(a)===a,"Canonical private path required");return a;}
@@ -141,11 +142,27 @@ async function refreshAfterAction(root,result,report){
   return {state:"completed-refresh-held",result};
  }
 }
+async function guidedProposalHandoff(root,{ask,report}){
+ const {p,req}=openPilotConfig(root);
+ const batches=inbox(p.queue,req.reviewer).filter(x=>x.state==="review-recorded");
+ report(JSON.stringify(batches.map(({batchId,files,state})=>({batchId,files,state})),null,2));
+ const batch=clean(await ask("Exact reviewed batch ID: "));
+ check(batches.some(b=>b.batchId===batch),"Select an assigned reviewed batch");
+ const prepared=await prepareReviewedProposals(p.queue,batch,req.reviewer,p.vault);
+ report(JSON.stringify(prepared.review,null,2));
+ const response=await ask("Close other writers. Save private proposal review and any validated native workbook? Type APPLY to confirm: ");
+ if(response.trim()!=="APPLY"){report("Cancelled. No handoff saved.");return {state:"cancelled"};}
+ const current=openPilotConfig(root);check(current.req.reviewer===req.reviewer&&current.p.queue===p.queue&&current.p.vault===p.vault,"Workspace or reviewer changed");
+ const result=await saveReviewedProposals(p.queue,batch,req.reviewer,p.vault,path.join(root,"Intake","Returns"),prepared);
+ report(JSON.stringify({state:"proposal-handoff-prepared",...result},null,2));
+ return {state:"completed",result};
+}
 export async function guidedIntakeAction({ask,report}){
  const workspace=clean(await ask("Existing local MDSE workspace folder: "));
  check(workspace&&path.isAbsolute(workspace),"Select an absolute existing workspace path");
  const root=real(workspace);openPilotConfig(root); // refuses blank workspace
- const name=clean(await ask("Action request filename in Intake/Returns (or absolute path), OBSERVE to register a source, or RECEIPT to reconcile an import: "));
+ const name=clean(await ask("Action request filename in Intake/Returns (or absolute path), OBSERVE to register a source, RECEIPT to reconcile an import, or PROPOSALS for reviewed data: "));
+ if(name==="PROPOSALS")return guidedProposalHandoff(root,{ask,report});
  if(name==="OBSERVE")return guidedObserveSource(root,{ask,report});
  if(name==="RECEIPT")return guidedReceiptLink(root,{ask,report});
  check(name,"Select one explicit private request");
