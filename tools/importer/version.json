@@ -1,6 +1,12 @@
 {
-  "version": "0.20.124",
+  "version": "0.20.125",
   "history": [
+    {
+      "version": "0.20.125",
+      "date": "2026-12-20",
+      "status": "candidate",
+      "summary": "Bundle Workbench private intake snapshot review in existing Engineering imports and My work; no new writer."
+    },
     {
       "version": "0.20.124",
       "date": "2026-12-19",

@@ -12,6 +12,6 @@ test("starter creates private queue/register once, refreshes review without writ
  const a=await startPilot(root,"pilot-engineer"),{p}=openPilotConfig(root,"pilot-engineer");
  appendEvents(p.register,[{id:"synthetic-doc",type:"document",actor:"pilot-engineer",at:"2026-01-01T00:00:00.000Z",data:{documentId:"S",number:"S",title:"Synthetic",kind:"drawing"}}]);
  const head=inspectRegister(p.register).head,b=await startPilot(root);
- assert.notEqual(a.file,b.file);assert.ok(fs.existsSync(a.file)&&fs.existsSync(b.file));assert.equal(inspectRegister(p.register).head,head);assert.equal(fs.readFileSync(path.join(v,".vault.yaml"),"utf8"),marker);
+ assert.notEqual(a.file,b.file);const snap=JSON.parse(fs.readFileSync(a.jsonFile,"utf8"));assert.equal(snap.vaultUid,"20260101000000000abcdefghijklm");assert.equal(snap.authorizesVaultWrite,false);assert.ok(fs.existsSync(a.file)&&fs.existsSync(b.file));assert.equal(inspectRegister(p.register).head,head);assert.equal(fs.readFileSync(path.join(v,".vault.yaml"),"utf8"),marker);
  assert.throws(()=>openPilotConfig(root,"other-engineer"),/reviewer changed/);fs.mkdirSync(path.join(v,".git"));await assert.rejects(startPilot(root),/Managed/);
 });

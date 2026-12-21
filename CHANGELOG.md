@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.127 — Read-only intake integration (2026-12-20)
+
+- Existing Engineering imports and My work expose a vault-UID-bound, checksummed private intake snapshot. No AI calls, new register, file actions, or vault writes.
+- Workbench 0.17.83; Importer 0.20.125; Testbench 0.2.48 (shared bundled source version); candidate only, not deployed.
+
 ### Candidate toolset 0.20.126 — Windows checkpoint package path correction (2026-12-19)
 
 - Use canonical fixture paths in the extracted Windows package smoke; clarify checkpoint alias refusal. Strict no-redirect policy unchanged. Historical 0.20.120 to 0.20.125 upgrade passed with 38 protected files.
@@ -768,3 +773,4 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 - `governance/RULESET.md` is the single ruleset: 327 rules (100 Active, 3 Proposed, 3 Check, 221 Unreviewed) and 38 retired.
 - Carried with their tests: core note-format library, QEAX reader, single-file importer build, Python oracles, Golden Charger and Sample Instrument fixtures, schemas, EA family mapping, AI-CR-01.
 - Decisions D-0000 to D-0014 recorded.
+

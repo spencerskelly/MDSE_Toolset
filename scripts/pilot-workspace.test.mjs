@@ -8,6 +8,7 @@ import {init,enqueue} from "./experimental/intake-queue.mjs";
 import {buildIndex} from "../tools/workbench/src/index.ts";
 import {planAddElement} from "../tools/workbench/src/edit.ts";
 import {prepareVaultWord} from "./experimental/edit-word.mjs";
+import {inspectIntakeSnapshot} from "../tools/workbench/src/intake_snapshot.ts";
 import {preparePilotWorkspace,renderPilotPage} from "./experimental/pilot-workspace.mjs";
 const at="2026-01-01T00:00:00.000Z",hash="a".repeat(64);
 const classes=JSON.parse(fs.readFileSync(new URL("../tools/core/src/classes.json",import.meta.url),"utf8"));
@@ -31,7 +32,7 @@ function fixture(t){
 }
 test("unified projection reuses recorded queue and register, preserves historical issue and independent Office preview",async t=>{
  const {req,register,vault}=fixture(t),before=inspectRegister(register),p=await preparePilotWorkspace(req,at);
- assert.equal(p.queue.batches.length,1);assert.equal(p.queue.batches[0].state,"queued");assert.equal(p.register.outgoing[0].artifacts[0].observationId,"O1");assert.equal(p.register.outgoing[0].artifacts[0].currentObservation,false);
+ assert.equal(p.vaultUid,"20260101000000000abcdefghijklm");const view=await inspectIntakeSnapshot(JSON.stringify(p),p.vaultUid);assert.equal(view.groups[0].rows.length,1);assert.equal(view.groups.find(g=>g.label==="Outgoing documents").rows.length,1);assert.equal(p.queue.batches.length,1);assert.equal(p.queue.batches[0].state,"queued");assert.equal(p.register.outgoing[0].artifacts[0].observationId,"O1");assert.equal(p.register.outgoing[0].artifacts[0].currentObservation,false);
  assert.deepEqual(p.register.duplicates[0].observationIds,["O2","O4"]);assert.equal(p.register.counts.reviewedCompleteCurrent,0);assert.equal(p.office[0].counts.unchanged,1);assert.equal(p.office[1].state,"held");
  assert.equal(p.authorizesVaultWrite,false);assert.equal(p.authorizesAIExecution,false);assert.equal(inspectRegister(register).head,before.head);
  const page=renderPilotPage(p);assert.ok(page.includes("pilot-snapshot"));assert.ok(!page.includes("Synthetic </script>"));assert.ok(page.includes("\\u003c/script\\u003e"));assert.ok(!page.includes(vault));assert.ok(!page.includes(req.queue));

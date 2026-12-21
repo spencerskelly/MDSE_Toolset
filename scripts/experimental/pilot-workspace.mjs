@@ -8,6 +8,7 @@ import {createHash} from "node:crypto";
 import {inbox} from "./intake-queue.mjs";
 import {inspectRegister} from "./document-register.mjs";
 import {readPrivate,privateFolder,previewVaultWorkbook} from "./edit-workbook.mjs";
+import {workspaceVaultUid} from "../../tools/core/src/workspace_coordination.ts";
 import {previewVaultWord} from "./edit-word.mjs";
 const json=x=>JSON.stringify(x,null,2)+"\n",sha=x=>createHash("sha256").update(x).digest("hex");
 const check=(x,m)=>{if(!x)throw Error(m);},token=x=>typeof x==="string"&&/^[A-Za-z0-9_-]{1,100}$/.test(x);
@@ -38,6 +39,8 @@ export async function preparePilotWorkspace(req,at=new Date().toISOString()){
  check(req?.schema==="mdse-pilot-workspace-request/0.1"&&Object.keys(req).every(k=>["schema","reviewer","register","queue","vault","office"].includes(k))&&token(req.reviewer)&&Number.isFinite(Date.parse(at)),"Explicit private workspace request and reviewer required");
  const register=privatePath(req.register),queue=privatePath(req.queue),vault=privatePath(req.vault);
  check([register,queue,vault].every((a,i,all)=>all.every((b,j)=>i===j||!inside(a,b)&&!inside(b,a))),"Keep register, queue and vault separate");
+ const marker=path.join(vault,".vault.yaml"),identity=readPrivate(marker).toString("utf8"),vaultUid=workspaceVaultUid(identity);
+ check(vaultUid,"Initialized vault identity required");
  const before=inspectRegister(register),queueBefore=inbox(queue,req.reviewer).map(({batchId,files,state})=>({batchId,files,state}));
  const office=[];check(Array.isArray(req.office)&&req.office.length<=20,"Select up to 20 returned Office sessions");
  const seen=new Set();
@@ -53,8 +56,9 @@ export async function preparePilotWorkspace(req,at=new Date().toISOString()){
   }catch(e){office.push({label:o.label,kind:o.kind,state:"held",sessionSha256:o.sessionSha256,reason:String(e.message).slice(0,1000),authorizesVaultWrite:false});}
  }
  const after=inspectRegister(register),queueAfter=inbox(queue,req.reviewer).map(({batchId,files,state})=>({batchId,files,state}));
+ check(readPrivate(marker).toString("utf8")===identity,"Vault identity changed; prepare again");
  check(before.head===after.head&&json(queueBefore)===json(queueAfter),"Register or recorded queue changed; prepare again");
- const body={schema,at,reviewer:req.reviewer,queue:{batches:queueBefore,counts:countBy(queueBefore,x=>x.state)},register:projectRegister(after),office,authorizesVaultWrite:false,authorizesFileAction:false,authorizesRelease:false,authorizesAIExecution:false};
+ const body={schema,at,reviewer:req.reviewer,vaultUid,queue:{batches:queueBefore,counts:countBy(queueBefore,x=>x.state)},register:projectRegister(after),office,authorizesVaultWrite:false,authorizesFileAction:false,authorizesRelease:false,authorizesAIExecution:false};
  const snapshot={...body,snapshotSha256:sha(json(body))};
  check(Buffer.byteLength(json(snapshot))<=24*1024*1024,"Pilot snapshot exceeds display limit; use existing register review");
  return snapshot;

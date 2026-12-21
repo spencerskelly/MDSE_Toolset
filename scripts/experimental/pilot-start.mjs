@@ -42,8 +42,10 @@ export function openPilotConfig(workspace,reviewer){
 export async function startPilot(workspace,reviewer){
  const {p,req}=openPilotConfig(workspace,reviewer),snapshot=await preparePilotWorkspace(req);
  const file=path.join(p.reviews,"Review-"+new Date().toISOString().replace(/[:.]/g,"-")+"-"+randomUUID()+".html");
+ const jsonFile=file.replace(/\.html$/,".json");
+ fs.writeFileSync(jsonFile,json(snapshot),{flag:"wx",mode:0o600});
  fs.writeFileSync(file,renderPilotPage(snapshot),{flag:"wx",mode:0o600});
- return {file,request:p.request,reviewer:req.reviewer,snapshotSha256:snapshot.snapshotSha256,authorizesVaultWrite:false};
+ return {file,jsonFile,request:p.request,reviewer:req.reviewer,snapshotSha256:snapshot.snapshotSha256,authorizesVaultWrite:false};
 }
 export function verifyPilotCompanion(dir){
  const root=canonical(dir),m=JSON.parse(fs.readFileSync(path.join(root,"pilot-manifest.json"),"utf8"));
@@ -60,5 +62,5 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1]
  const self=path.resolve(import.meta.dirname,"../..");verifyPilotCompanion(self);
  let owner=reviewer;const root=localRoot(workspace),p=paths(root);
  if(!exists(p.pilot)&&!owner){const rl=createInterface({input:process.stdin,output:process.stdout});try{owner=(await rl.question("Evaluation reviewer label (letters/numbers/hyphens): ")).trim();}finally{rl.close();}}
- const result=await startPilot(root,owner);console.log(json(result));console.log("Open the new Review HTML in Intake/Pilot/Reviews. Refresh by running this launcher again.");
+ const result=await startPilot(root,owner);console.log(json(result));console.log("Open the new Review HTML in Intake/Pilot/Reviews. Select the matching JSON in Workbench Engineering imports (if supported). Refresh by running this launcher again.");
 }catch(e){console.error("Pilot stopped: "+e.message);process.exitCode=1;}
