@@ -33,7 +33,33 @@ test("file selection uses only text, and a failed replacement clears previous pr
  const raw=await snapshot(body);file.files=[{size:raw.length,text:async()=>raw}];await file.onchange();
  const all=(e:Element):string=>[e.textContent,...e.children.map(all)].join(" ");
  assert.match(all(root),/F1 · queued/);assert.match(all(root),/Snapshot only/);
+ const current=await snapshot(withProgress(progress));file.files=[{size:current.length,text:async()=>current}];await file.onchange();
+ assert.match(all(root),/2 identified · 1 technically reviewed · 1 receipt-linked/);
+ assert.match(all(root),/Protected or unknown: 2/);
+ const select=root.children.find(e=>e.tag==="select")!;select.value="10";select.onchange();
+ assert.match(all(root),/missing.pdf · Reported only/);assert.match(all(root),/source-observation-required/);
  file.files=[{size:raw.length,text:async()=>raw.replace("queued","approved")}];await file.onchange();
- assert.match(all(root),/checksum mismatch/);assert.doesNotMatch(all(root),/F1/);
+ assert.match(all(root),/checksum mismatch/);assert.doesNotMatch(all(root),/F1|missing.pdf|technically reviewed/);
  controller.destroy();assert.equal(root.children.length,0);
+});
+
+const migrationRows=[
+ {root:"documents",relativePath:"example.pdf",observationId:"OBS",state:"technical-review-complete",issues:[],protectedLocation:true,receiptLinked:true,importedRecorded:false,sourceReview:"reviewed-complete",disposition:"retain"},
+ {root:"documents",relativePath:"missing.pdf",observationId:null,state:"reported-only",issues:["source-observation-required"],protectedLocation:true,receiptLinked:false,importedRecorded:false,sourceReview:null,disposition:null}
+];
+const migrationTotals={identifiedLocations:2,stages:{"technical-review-complete":1,"reported-only":1},receiptLinkedLocations:1,recordedImportedLocations:0,protectedOrUnknownLocations:2,dispositionRecords:{retain:1}};
+const progress={...migrationTotals,documents:1,revisions:1,historicalObservations:0,byRoot:[{root:"documents",...migrationTotals}],rows:migrationRows,authorizesFileAction:false};
+const withProgress=(p:unknown)=>({...body,register:{...body.register,migrationProgress:p}});
+test("migration view shows reviewed technical scope independently of receipt and disposition",async()=>{
+ const d=await inspectIntakeSnapshot(await snapshot(withProgress(progress)),uid);
+ assert.equal(d.groups[0].label,"Assigned AI batches");assert.equal(d.groups[0].rows[0].batchId,"F1");
+ assert.equal(d.groups.find(g=>g.label==="Migration overview")?.rows[0].identifiedLocations,2);
+ assert.equal(d.groups.find(g=>g.label==="Migration locations")?.rows[0].disposition,"retain");
+});
+test("migration snapshot with inconsistent totals, duplicate locations, or action authority is held",async()=>{
+ for(const p of [{...progress,identifiedLocations:3},{...progress,byRoot:[]},{...progress,authorizesFileAction:true},
+  {...progress,rows:[migrationRows[0],{...migrationRows[1],relativePath:"EXAMPLE.PDF"}]},
+  {...progress,receiptLinkedLocations:2},{...progress,dispositionRecords:{retain:2}}]){
+  await assert.rejects(inspectIntakeSnapshot(await snapshot(withProgress(p)),uid),/migration/i);
+ }
 });

@@ -1,6 +1,12 @@
 {
-  "version": "0.20.126",
+  "version": "0.20.127",
   "history": [
+    {
+      "version": "0.20.127",
+      "date": "2026-12-21",
+      "status": "candidate",
+      "summary": "Bundle migration progress and location exception review in Workbench, using existing private snapshots; no additional writer."
+    },
     {
       "version": "0.20.126",
       "date": "2026-12-20",

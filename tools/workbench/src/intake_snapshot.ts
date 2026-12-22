@@ -10,6 +10,51 @@ const intakeRows=(v:unknown):IntakeRow[]=>{
  if(!Array.isArray(v)||!v.every(intakeObject))throw Error("Invalid intake projection rows");
  return v;
 };
+const migrationStages={
+ "reported-only":"Reported only","access-held":"Access held","inventory-discrepancy":"Inventory discrepancy",
+ "identity-protection-review":"Identity / protection review","technical-review-open":"Technical review open",
+ "technical-review-complete":"Technical review complete"
+} as const;
+const migrationStage=(v:unknown):v is keyof typeof migrationStages=>typeof v==="string"&&Object.hasOwn(migrationStages,v);
+const count=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
+function migrationGroups(value:unknown):IntakeGroup[]{
+ if(value===undefined)return []; // Retained pre-progress snapshots are still readable.
+ if(!intakeObject(value)||value.authorizesFileAction!==false)throw Error("Invalid migration progress");
+ const rows=intakeRows(value.rows),roots=intakeRows(value.byRoot),seen=new Set<string>(),byRoot=new Map<string,IntakeRow[]>();
+ for(const r of rows){
+  if(typeof r.root!=="string"||!r.root||typeof r.relativePath!=="string"||!r.relativePath||!migrationStage(r.state)||
+   !Array.isArray(r.issues)||!r.issues.every(x=>typeof x==="string")||
+   !["protectedLocation","receiptLinked","importedRecorded"].every(k=>typeof r[k]==="boolean")||
+   ![null,"retain","duplicate-link-candidate","archive-candidate","link-verified","stale-record"].includes(r.disposition as string|null))throw Error("Invalid migration location");
+  const root=r.root.toLowerCase(),key=JSON.stringify([root,r.relativePath.toLowerCase()]);
+  if(seen.has(key))throw Error("Duplicate migration location");
+  seen.add(key);const group=byRoot.get(root)??[];group.push(r);byRoot.set(root,group);
+ }
+ function summary(s:IntakeRow,members:IntakeRow[],label:string){
+  if(s.identifiedLocations!==members.length||!intakeObject(s.stages)||
+   Object.keys(s.stages).some(k=>!migrationStage(k))||
+   Object.keys(migrationStages).some(k=>((s.stages as IntakeRow)[k]!==undefined&&!count((s.stages as IntakeRow)[k]))||
+    ((s.stages as IntakeRow)[k]??0)!==members.filter(r=>r.state===k).length)||
+   s.receiptLinkedLocations!==members.filter(r=>r.receiptLinked===true).length||
+   s.recordedImportedLocations!==members.filter(r=>r.importedRecorded===true).length||
+   s.protectedOrUnknownLocations!==members.filter(r=>r.protectedLocation===true).length||
+   !intakeObject(s.dispositionRecords))throw Error("Inconsistent migration progress totals");
+  const dispositions=s.dispositionRecords;
+  const expected=new Map<string,number>();
+  for(const r of members)if(typeof r.disposition==="string")expected.set(r.disposition,(expected.get(r.disposition)??0)+1);
+  if(Object.keys(dispositions).length!==expected.size||[...expected].some(([k,v])=>dispositions[k]!==v))throw Error("Inconsistent migration dispositions");
+  return {label,identifiedLocations:s.identifiedLocations,stages:s.stages,receiptLinkedLocations:s.receiptLinkedLocations,recordedImportedLocations:s.recordedImportedLocations,protectedOrUnknownLocations:s.protectedOrUnknownLocations,dispositionRecords:dispositions};
+ }
+ const overall=summary(value,rows,"All identified locations");
+ if(![value.documents,value.revisions,value.historicalObservations].every(count))throw Error("Invalid migration history totals");
+ const summaries:IntakeRow[]=[{...overall,documents:value.documents,revisions:value.revisions,historicalObservations:value.historicalObservations}];
+ for(const r of roots){
+  if(typeof r.root!=="string"||!byRoot.has(r.root.toLowerCase()))throw Error("Invalid migration root summary");
+  const key=r.root.toLowerCase();summaries.push(summary(r,byRoot.get(key)!,r.root));byRoot.delete(key);
+ }
+ if(byRoot.size)throw Error("Missing migration root summary");
+ return [{label:"Migration overview",rows:summaries},{label:"Migration locations",rows}];
+}
 export async function inspectIntakeSnapshot(raw:string,vaultUid:string|null){
  if(!vaultUid||!/^\d{17}[a-z-]{13}$/.test(vaultUid))throw Error("Initialized current vault identity required");
  if(new TextEncoder().encode(raw).length>INTAKE_SNAPSHOT_LIMIT)throw Error("Intake snapshot exceeds display limit");
@@ -31,7 +76,8 @@ export async function inspectIntakeSnapshot(raw:string,vaultUid:string|null){
   {label:"Incoming documents",rows:intakeRows(r.incoming)},
   {label:"Outgoing documents",rows:intakeRows(r.outgoing)},
   {label:"Office previews",rows:intakeRows(body.office)},
-  {label:"Import receipt links",rows:intakeRows(r.receiptLinks)}
+  {label:"Import receipt links",rows:intakeRows(r.receiptLinks)},
+  ...migrationGroups(r.migrationProgress)
  ];
  return {reviewer:intakeString(body.reviewer),at:intakeString(body.at),sequence:Number(r.sequence),vaultUid,snapshotSha256,registerHead:r.head,queue:groups[0]!.rows,groups};
 }
@@ -124,10 +170,22 @@ export function mountIntakeSnapshot(root:HTMLElement,readVaultUid:()=>Promise<st
   body.replaceChildren();if(!data)return;
   const g=data.groups[Number(select.value)]??data.groups[0],query=filter.value.trim().toLowerCase();
   if(!g)return;
-  const matches=g.rows.filter(r=>!query||JSON.stringify(r).toLowerCase().includes(query));
+  const migration=g.label==="Migration overview"||g.label==="Migration locations";
+  if(migration)add("p","Distinct recorded locations, not parts or a complete server inventory. Technical review completion is not physical disposition or release approval.",body);
+  const matches=g.rows.filter(r=>!query||JSON.stringify(r).toLowerCase().includes(query)||(migrationStage(r.state)&&migrationStages[r.state].toLowerCase().includes(query)));
   add("p",matches.length+" matching records",body);
   for(const r of matches.slice(0,limit)){
-   const d=add("details","",body) as HTMLDetailsElement;add("summary",intakeRowTitle(r)+(intakeString(r.state)?" · "+intakeString(r.state):""),d);
+   const d=add("details","",body) as HTMLDetailsElement;add("summary",intakeRowTitle(r)+(intakeString(r.state)?" · "+(migration&&migrationStage(r.state)?migrationStages[r.state]:intakeString(r.state)):""),d);
+   if(g.label==="Migration overview"&&intakeObject(r.stages)){
+    d.open=true;
+    const stages=r.stages;
+    add("p",String(r.identifiedLocations)+" identified · "+(stages["technical-review-complete"]??0)+" technically reviewed · "+String(r.receiptLinkedLocations)+" receipt-linked",d);
+    const list=add("ul","",d);
+    for(const [k,label] of Object.entries(migrationStages))add("li",label+": "+(stages[k]??0),list);
+    add("p","Recorded imported: "+String(r.recordedImportedLocations)+" · Protected or unknown: "+String(r.protectedOrUnknownLocations),d);
+   }else if(g.label==="Migration locations"){
+    add("p",[...((r.issues as string[])??[]),r.protectedLocation?"Protected or unknown — hold file action":null,r.receiptLinked?"Receipt linked":null,r.disposition?"Recorded disposition: "+String(r.disposition):null].filter(Boolean).join(" · ")||"No recorded exception",d);
+   }
    const pre=add("pre","",d);pre.style.whiteSpace="pre-wrap";pre.style.overflowWrap="anywhere";
    d.ontoggle=()=>{if(d.open)pre.textContent=JSON.stringify(r,null,2);};
   }
@@ -144,7 +202,8 @@ export function mountIntakeSnapshot(root:HTMLElement,readVaultUid:()=>Promise<st
    if(closed||request!==epoch)return;data=snapshot;
    status.textContent="Prepared "+snapshot.at+" · Reviewer "+snapshot.reviewer+" · Register sequence "+snapshot.sequence+" · Snapshot only";
    for(const [i,g] of snapshot.groups.entries()){const o=add("option",g.label+" ("+g.rows.length+")",select) as HTMLOptionElement;o.value=String(i);}
-   select.value="0";filter.hidden=select.hidden=false;limit=40;draw();drawActions();
+   const overview=snapshot.groups.findIndex(g=>g.label==="Migration overview");
+   select.value=String(overview>=0?overview:0);filter.hidden=select.hidden=false;limit=40;draw();drawActions();
   }catch(e){if(!closed&&request===epoch)status.textContent="Snapshot held: "+(e instanceof Error?e.message:"Invalid file");}
  };
  filter.oninput=select.onchange=()=>{limit=40;draw();};

@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.129 — Workbench migration progress (2026-12-21)
+
+- Existing intake review opens a validated, read-only location progress overview and searchable exception details, with old snapshot support; no new writer, automatic AI or file action.
+- Workbench 0.17.85; Importer 0.20.127; Testbench 0.2.50 (shared bundled source version); candidate only.
+
 ### Candidate toolset 0.20.128 — Guided private intake action drafts (2026-12-20)
 
 - Workbench Engineering imports drafts explicit scoped queue, preparation, manual returned JSON and reviewed decision actions against a private snapshot. Local companion checks current state and reuses existing queue functions; no vault writer or AI calls.

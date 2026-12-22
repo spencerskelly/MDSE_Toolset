@@ -241,8 +241,13 @@ disposition records remain evidence and cannot indicate current execution.
 No percentage assumes the register contains every source; new discoveries
 can add to the denominator. The overview does not poll AI or access remote
 file locations. Refresh after recording any changes. Earlier Review HTML
-snapshots remain readable; this new overview is in the companion HTML only
-until the next paired Workbench integration.
+snapshots remain readable. In the paired 0.20.129 candidate, select the same
+Review JSON in Workbench intake review: **Migration overview** opens by
+default when present, with root totals and **Migration locations** for
+searchable exceptions. Older snapshots still open on assigned batches.
+Refresh the companion snapshot when records change; Workbench verifies
+location uniqueness and reconciles projected counts, not the real server.
+No additional write or approval action is exposed.
 
 ### If IT approval is pending
 
