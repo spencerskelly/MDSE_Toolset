@@ -2,6 +2,25 @@
 
 Recorded after completion of the combined development and native investigation at `9834dee61598108c94d0da2fb526eff2afe8038f`. This is a development handoff, not release authorization. Check live refs and runs when resuming.
 
+## Current working handoff — 0.20.129 (supersedes older branch directions below)
+
+Live repository inspection: protected main `ee0a365abb02b060f1ec7f198a1b07469f976497`; open draft PR #11, `work/engineering-intake-queue` at `88c4dc15f4103cd85fe96e312375e39cd1a2ef06`. Its [development validation](https://github.com/spencerskelly/MDSE_Toolset/actions/runs/50939187131) passed. The earlier lifecycle branches and PR #7 are historical; do not recreate or merge them merely because this checkpoint's older entries refer to them. Preserve main and the current draft PR. The paired 0.20.129 evaluation artifact has source `692098a711fcbc5374ba5e1013776b343f5c17c9`; this is not production approval.
+
+### Focused sequence toward data-ready operation
+
+| Workstream | Current disposition | Next focused increment |
+| --- | --- | --- |
+| Lifecycle, redline and Windows host (#2, #3, #8) | Guarded native paths and synthetic recovery checks; desktop trust/qualification pending | Actual approved Windows/Obsidian redline and recovery exercise; no weaker fallback |
+| Local starter and continuity (#8) | 0.20.129 preinitialized evaluation with candidate folder scaffold, backup/restore and separate software payload; portability supplement outside the runtime | Verify populated workspace relocations and upgrade on approved Windows; enroll same UID and preserve external sources/private drafts |
+| Data-ready BOM and model structure | Legacy BOM routing retained; candidate hybrid profile and classification review exist; abstract library incomplete | Read-only placement crosswalk; review representative BOM type/subtype and identity coverage privately, then approve migration/import routing; populate reusable definitions separately |
+| Engineering intake (#11) | Private register, queue, manual AI return, Office preview, source/receipt reconciliation and migration progress exist in development branch | Integrate source collection evidence with verified existing register; qualify supported mappings, stale conflicts and source completion |
+| Managed collaboration (#4, #6) | Both provider observations and administrative enrollment exist; real authenticated desktop authority pending | IT host/account policy, two-user negative tests and real private pilot; no public data |
+| Package/IT documentation (#5, #9) | Paired evaluation packages; PCBA review kit omitted; enhancement writer incomplete; some docs stale | Reconcile user/setup guide and exact inventory, review safe kit distribution and tested enhancement field support |
+
+Data collection and future updates take precedence over additional standalone experiments. Keep source files and private review output outside the public repo. Do not activate a folder profile, move existing part notes, change UID/CL1 semantics, or waive joins/approval/Windows holds until the explicit mapping and actual acceptance are reviewed.
+
+First increment: extend the existing BOM review to hold malformed same-PN/UID records, and add a narrow read-only projection against the candidate hybrid folder profile. See [Engineering imports](ENGINEERING_IMPORTS.md). No runtime, schema, active routing or approval changes. Further updates should be bounded and validate only affected behavior locally before one coherent development push; qualification remains separate.
+
 ## Repository boundaries
 
 - Independent toolset: `spencerskelly/MDSE_Toolset`. Public: synthetic data and generic definitions only; no private engineering evidence, vaults, documents, credentials, private identifiers or raw operational logs. Existing MDSE_v2 is historical source; engineering evidence stays in Engineering_Data / approved private storage.

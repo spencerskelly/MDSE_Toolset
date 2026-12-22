@@ -19,3 +19,17 @@ D-0191 / BOM-079 requires cross-import retention of observed differences even wh
 ## Vault-first Importer (0.20.65 candidate)
 
 After author identification, select the working vault (read/write or read-only), or leave new ZIP mode selected. Select Import / reconcile data or Maintain toolset. The directory handle is retained in the current open Importer tab; successive BOM selections and Clear sources do not change it. Changing vault, source or author invalidates previous previews/decisions; preserve any needed report or package first. Existing contents are reread for each operation. Read-only folder access never uses a previous writable handle. File inventory fallback is not a live reconciliation target. ZIP mode is explicit. Existing vault toolset updates are optional and off by default; the separate maintenance route remains available. Browser reload, close, new HTML version or revoked permission may require selecting the folder again. This is session context only, not persistent authorization. No change to import translation, approval rules, discrepancy persistence (BOM-079 remains pending), or managed-vault write guards.
+
+
+## Candidate hybrid placement review (maintainer / private pilot)
+
+The `workspace-layout.0.2.candidate.json` profile is not active BOM routing. Existing notes retain their path and UID. From the source checkout, with approved Node 22+ and the vault closed to other writers:
+
+```
+node scripts/review-bom-classification.mjs "VAULT_PATH"
+node scripts/review-hybrid-placement.mjs "VAULT_PATH"
+```
+
+Both commands are read-only and print private JSON containing PN, existing paths and UID values; redirect to an approved private review file outside the repository. The original classifier now accounts for the visible identity of unresolved notes before reporting uniqueness. The second command projects only unambiguous, explicitly paired recorded type/subtype candidates and recognized product families against existing candidate profile directories. It holds unresolved notes, identity/folder conflicts and ambiguous physical/module/document categories. It preserves master and CL1 revision grouping, does not propose file moves, and makes no authoritative classification. A suggestion is not an accepted destination; source evidence, approved taxonomy, links, containment and identity across the entire vault still require review. It scans legacy BOM/Parts only, not existing Structures, Concepts, or historical archives. No release package or runtime changes are implied.
+
+Next: collect private review findings from representative sources, reconcile conflicting type/subtype and family mappings, then implement the approved import routing and separate reviewed existing-note migration. Do not apply a bulk move or import duplicate part definitions into the new tree.
