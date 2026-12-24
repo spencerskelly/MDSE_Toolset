@@ -45,23 +45,40 @@ A request is the optional initiation of a work-bearing workflow, not a separate 
 
 | Input | Treatment |
 | --- | --- |
-| Task and context | S task type; prefill selected item/revision as an asserted context, confirm it or describe an unresolved target. An unresolved description may be submitted for clarification; no engineering operation until exact target and source are resolved. |
+| Task and context | S task type; prefill selected item/revision as an asserted context. The requester may provide PN, revision, part/document description or other known task inputs. An unresolved description may be submitted for clarification; no engineering operation until exact target and source are resolved. |
 | Requested outcome and reason | C concise description of what should be done and why; combine in one prompt when enough. Preserve evidence/constraints and the requester's words. |
 | Urgency | C request urgency, proposed choices **Routine**, **Time-sensitive**, **Urgent**. Default shown as Routine and confirmed on submission; require reason when elevated. Urgency communicates timing, not technical severity, risk acceptance, permission or an escalation guarantee. |
 | Needed by | V requested date, K if an actual time constraint applies; distinguish a requested date from an accepted commitment. Urgent risks may require separate escalation per approved policy; the tool does not replace that process. |
+| Known task details | V expose relevant editable work-item fields on demand (e.g. marked drawing/sheet, known location or desired change); K only when required to place that request, not just because execution will eventually require it. Use the same field meanings and prefill mapping, not a duplicate form. |
 | Evidence and affected context | V attachment/link and relevant source; K when required to substantiate the request. Keep referenced files in authorized storage; no duplicate upload or invented source facts. |
 | Requested by and when | S authenticated actor when available and record timestamp; show identity limitations, never infer authority from editable text. |
 | Assigned to | V requested assignee/team; route unassigned to the applicable triage queue. Confirm accountable owner on acceptance, not necessarily on submission. |
 
-Only request outcome/reason, context (or explicit unresolved description) and urgency require ordinary requester judgment. Show relevant tools such as Find part/drawing or attach approved evidence, not execution-specific sections.
+Only request outcome/reason, context (or explicit unresolved description) and urgency require ordinary requester judgment. Show relevant tools such as Find part/drawing or attach approved evidence, not full execution-specific sections. A compact **Known details** expansion lets the requester supply any request-eligible task fields they know; unknown values stay unknown. Do not ask for official descriptions when there is a verified reference: show the current authoritative value, with an optional separate requester description in their own words.
 
 ### Request-to-work handoff
 
 - Submit request to an authorized visible queue; a local-only or unsaved request is clearly labelled and remains unpublished until actual permitted publication. Do not claim another engineer received it merely because it exists locally.
 - In **My work**, show incoming/assigned work, my active tasks, requests I raised and awaiting review. Use task, description, asserted context, urgency/needed-by, owner and actual state; sort/filter without implying assignments from unobserved branches. Triage may accept, ask for clarification, decline/withdraw with reason, or assign/reassign under authorized policy.
-- **Accept & start** (or accept for later) on the same linked task. Prefill request context, evidence and reason; resolve uncertain target, confirm scope, ownership and any date commitment. Never silently overwrite request details or the selected revision. Track changes/clarifications and preserve original request provenance. One request maps to one execution task by default; if multiple deliverables require separate tasks, link each explicitly and show outstanding outcomes rather than clone the request.
+- **Accept & start** (or accept for later) on the same linked task. Seed editable work-item inputs from the submitted request; resolve uncertain target, confirm scope, ownership and any date commitment. The engineer may correct or add work-item values, with provenance for material changes. The original request is retained verbatim and separately visible, not modified to match the work item. A material change in requested scope requires confirmation/clarification under the applicable review policy; verify any new target/revision before engineering action. One request maps to one execution task by default; if multiple deliverables require separate tasks, link each explicitly and show outstanding outcomes rather than clone the request.
 - Resume the normal task at its first incomplete applicable step. The requester sees actual progress and resulting evidence according to access. A delivered requested outcome (e.g. a prepared draft redline) is not necessarily closed engineering lifecycle, authorization or published release.
 - Keep requested, accepted, in progress, needs clarification, declined/withdrawn and delivered distinguishable from saved/draft, verified, approved and released work. These are conceptual UI states, not new persisted status values. Verify existing flow/Issue, draft, assignment and shared publication contracts before choosing the storage model. Protect against duplicate claims and stale handoffs; no automatic overwrite, merge, notification or approval.
+
+### Three kinds of information
+
+| Record / value | Ownership and behavior |
+| --- | --- |
+| Original request | Preserve exactly what the requester submitted, including original descriptions, spellings, asserted PN/revision, optional inputs, evidence references, urgency and submission identity/time. A later clarification or correction is additional traceable history, never a silent replacement. Draft before submission remains editable. |
+| Work-item input | Seed matching task fields from submitted values and label them requested/unverified until checked. Engineer may refine them; maintain the linked original and show meaningful differences. Edits to the work item do not rewrite the request or update the part master. |
+| Authoritative references | When target is resolved, display PN/revision and released descriptions/properties from the authoritative part/model/source using stable identity and the appropriate revision. Read-only in the request/work item; refresh the displayed official description as the authority changes. Correct target selection through a deliberate retarget/revalidation. Never reinterpret a pinned revision as latest, and preserve historical approved/submitted evidence. |
+
+This separates a user's description of a part (useful search language) from the official part description. A proposed new description is a proposal field, not an editable copy of the official field.
+
+Request fields are a compact, optional subset of the chosen task's editable inputs; the reviewed definition specifies which are request-eligible, request-only, execution-only, or derived/verified. Preserve exact submitted values even if the task definition later changes; map known values by stable field identity and preserve unmapped data in the request. Do not auto-promote a requester assertion to approved engineering metadata. See the [data contract](05_Data_Contract.md#request-provenance-and-authoritative-context).
+
+### Find work by the language people used
+
+Search current authorized parts, aliases/former names, and the original wording of requests and their retained clarifications/work items. Show the canonical current name, PN/revision and match reason (e.g. **Matched original request: "fan tray"**). Prioritize exact PN/ID and canonical or approved alias matches; surface a verified linked part alongside matching historical requests and identify the match as request-derived. The user can open the request and follow its verified link to the actual part/task. Unresolved requests remain searchable as requests, not guessed part associations. Historical terms are search evidence, not automatically written as aliases. Offer an engineer-reviewed synonym/alias addition through the governed part editor when justified. Both the request and linked part must be visible to the actor before exposing a request-derived part match or excerpt. Search respects source permissions and remains useful offline with explicitly stale/unavailable authority status; no cross-vault or public data exposure.
 
 ## Step and field classification
 
