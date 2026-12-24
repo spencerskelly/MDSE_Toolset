@@ -4,6 +4,8 @@ MDSE enables engineering teams to capture knowledge once, establish traceable pr
 
 Users: engineering, validation, product owners, reviewers, adjacent business stakeholders, IT and software maintainers. Core scope: ingestion and reconciliation of source data, navigation, model editing, configuration and revision traceability, document/redline workflows, verification, controlled collaboration, deployment and maintenance.
 
+Development workspace: the MDSE_Toolset repository is solely for defining, implementing and qualifying the software with public-safe generic material and synthetic fixtures. Obsidian is a documentation editor here, not an operational application. Private engineering records belong exclusively to their authorized systems; private AI work is separate.
+
 Out of scope initially: inventory/production system replacement, mandatory formal certification, unrestricted AI transfer of corporate data, automatic engineering approval. Actual supported capabilities and gaps must be demonstrated, not inferred from intended scope.
 
 ## Model authority and scope
@@ -12,4 +14,4 @@ The toolset manages one engineering vault at a time; cross-vault semantic relati
 
 ## External engineering systems
 
-Target boundary: source CAD/PDM controls its assigned part number and revision; the engineer transcribes them until an approved feed exists. CAD remains external; compare a released drawing or schematic revision with its source CAD revision and flag mismatches. Authoritative BOMs govern supplied part facts and structure; the model governs remaining engineering semantics. The existing MDSE part/ECO allocation behavior must be reconciled against the external PDM authority before altering allocation or release workflows. Inventory and production remain external.
+Target boundary: source CAD/PDM controls its assigned part number and revision; the engineer transcribes them until an approved feed exists. CAD remains external; compare a released drawing or schematic revision with its source CAD revision and flag mismatches. Authoritative BOMs govern supplied part facts and structure; the model governs remaining engineering semantics. A concrete PN is immutable from first assignment; approved PDM/ERP issuance or an approved reserved allocation policy is required before disconnected issuance of permanent PNs. MDSE-owned numbered model IDs follow the distinct provisional-to-published lifecycle in the [data contract](05_Data_Contract.md). Reconcile remaining part/ECO allocation against external authority before release. Inventory and production remain external.

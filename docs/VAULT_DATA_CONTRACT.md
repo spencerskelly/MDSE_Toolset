@@ -9,7 +9,7 @@ This contract says what another tool, another team or a next-generation MDSE vau
 | Part | Contract |
 |---|---|
 | `uid` | Permanent identity of a note. Never changes, never reused. Converters key on it. |
-| `id` | Human identifier (`OBJ-00001`, `REQ-00012`). Unique in a vault. Can be reassigned only by a migration step. |
+| `id` | Active legacy stored numbered identifier (`OBJ-00001`, `REQ-00012`). Unique in a vault. New disconnected claims are provisional until protected publication; established IDs cannot be silently reassigned or reused. Reviewed migration is separate. |
 | `type`, `subtype` | Class of the note, from `tools/core/src/classes.json`. |
 | Frontmatter properties | Keys and meanings in `governance/schemas/properties.json`. A key's meaning changes only with a schema version bump. |
 | `## SysML v2` block | The authority for relationships. Typed usages (`part x : PKG::SYM`) and specialization (`:>`) name other notes by their `primarySymbol`. |
@@ -18,7 +18,9 @@ This contract says what another tool, another team or a next-generation MDSE vau
 | `## Source: EA` section | Written by the importer from the source (provenance). |
 | Import receipts (`_ops/ImportReceipts/`) | Source identity, hash and outcome of each import. |
 
-**Not part of the contract: folder placement.** Where a note sits (`BOM/Parts/Part/Mechanical/…`) is derived from its properties and the current placement rules (D-0208), and it can change between releases. A converter must find notes by `uid`, `type` and properties, never by path. File names of BOM notes are their part numbers and stay unique, so moving a note does not break links.
+The active storage format remains `mdse-vault/0.1`. Exact PN and CL1 are concrete and immutable; UID remains permanent. An offline-only new numbered ID may be reconciled before protected publication against actual target reservations. The proposed escaped PN format is not deployed; no automatic schema relabeling. See the [product data contract](product-definition/05_Data_Contract.md) for definition and migration boundaries.
+
+**Not part of the contract: folder placement.** Where a note sits (`BOM/Parts/Part/Mechanical/…`) is derived from its properties and the current placement rules (D-0208), and it can change between releases. A converter must find notes by `uid`, `type` and properties, never by path. BOM citation filenames remain unique; moves require reviewed link/path reconciliation and must not change UID, PN, revision or semantic relationships.
 
 ## 2. Schema version
 

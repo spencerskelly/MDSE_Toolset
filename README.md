@@ -1,17 +1,19 @@
 # MDSE Toolset
 
-Markdown Systems Engineering (MDSE) — an engineering knowledge, product modeling, lifecycle and verification toolset.
+Markdown Systems Engineering (MDSE) — tools for traceable product modeling, engineering data intake, lifecycle control and verification.
 
-**Status: independent development rebaseline; not a production release.** Source transfer and qualification are pending. No engineering vault data belongs in this repository.
+**Development documentation workspace only.** Open this repository in Obsidian to define and improve MDSE, not to operate it. Never initialize, enroll, import engineering records into, or install the MDSE operational plugins in this repository. No company data, including drafts, documents or private AI inputs/outputs, belongs here. Synthetic fixtures only.
 
 ## Start here
 
-- [Product Definition](docs/product-definition/README.md): current intended behavior and requirements.
-- [Contributing](CONTRIBUTING.md): development, review and verification.
-- [IT and security](docs/IT_SETUP.md): repository, evaluation and deployment controls.
-- [Release process](docs/RELEASE.md): three release deliverables and approval gates.
-- [Baseline transfer](docs/REBASELINE.md): pinned source, scope and acceptance.
+| Work | Read / edit |
+| --- | --- |
+| Define MDSE | [Product Definition](docs/product-definition/README.md) |
+| Clarify instructions and decisions | [Editing and development guide](docs/product-definition/Editing_Guide.md), [AGENTS.md](AGENTS.md) |
+| Resume development | [Current status and next steps](docs/REBASELINE_CHECKPOINT.md) |
+| Change software | [Development workflow](docs/DEVELOPMENT_WORKFLOW.md), [Contributing](CONTRIBUTING.md) |
+| Deploy and qualify | [IT setup](docs/IT_SETUP.md), [Release process](docs/RELEASE.md) |
 
-MDSE_v2 remains historical evidence. Its decisions, history, open decisions and old instructions have no normative authority here. Existing approved engineering data semantics and validated behavior must be preserved. During migration, unresolved requirements or conflicts are tracked as work, not silently discarded.
+The product definition is the intended behavior, not proof of implementation. Read the exact checkout's component versions and the status page before using any candidate instructions. No production release is currently qualified.
 
-This repository is independent of the engineering model repository and supporting document storage. Synthetic fixtures and non-proprietary, non-identifying abstractions only. The owner permits public development during rebaseline; do not commit secrets, corporate engineering records, or reconstructable proprietary derivatives.
+MDSE_v2 is historical evidence, not a second normative definition. Preserve valid inherited engineering semantics and compatibility; resolve conflicts explicitly. The operational engineering vault, external source systems and private AI workspaces are separate from this source repository.
