@@ -1,6 +1,6 @@
 # Workflow catalog and review queue
 
-Review tasks by the user's desired outcome. These are design records, not deployed behavior. Edit the relevant task definition during walkthrough; when agreed, mark the detailed design reviewed and reconcile existing fields, gates, tests and compatible saved flows before implementing. No company data; synthetic examples only.
+Review tasks by the user's desired outcome. For work-bearing tasks, review both direct work and optional request entry through the [common request handoff](../Workflow_Experience.md#request-work-or-start-work). Do not create a duplicate flow ID or copy every execution field into a request form. These are design records, not deployed behavior. Edit the relevant task definition during walkthrough; when agreed, mark the detailed design reviewed and reconcile existing fields, gates, tests and compatible saved flows before implementing. No company data; synthetic examples only.
 
 [Workflow experience](../Workflow_Experience.md) defines the shared interface model. [Requirements](../03_Requirements.md) and [data contract](../05_Data_Contract.md) retain authority. The catalog uses existing flow IDs where present; entries without IDs describe existing capabilities or candidate tasks, not new stored flow types.
 
@@ -8,7 +8,7 @@ Review tasks by the user's desired outcome. These are design records, not deploy
 
 | Order | Start task label | Existing entry / ID | Review focus | Design |
 | --- | --- | --- | --- | --- |
-| First | Create drawing redline | Workbench Flow / RDL | Fast, correct markup; draft vs issue vs disposition | [Review draft](RDL_Create_Redline.md) |
+| First | Create / request drawing redline | Workbench Flow / RDL (request target) | Fast, correct markup; request handoff; draft vs issue vs disposition | [Direction agreed; detail review](RDL_Create_Redline.md) |
 | Next | Import / update BOM | Importer + Workbench Imports | Exact source and target; exceptions before apply | [Review draft](Import_BOM.md) |
 | Next | Find part / inspect model | Workbench search, member/lens views | One context; read-only fast path; no forced flow | Queued |
 | Next | Create new part / assembly | NEW + governed create | Minimum identity and purpose; optional technical detail; PN authority | Queued |
@@ -50,7 +50,7 @@ Source: [flow definitions](../../../tools/workbench/src/flow_defs.ts), [record l
 
 ## Review a task
 
-1. Define the user's actual outcome and start context (including whether it is a quick read-only operation, draft, approved change or release).
+1. Define the user's actual outcome and start context (including whether it is a quick read-only operation, self-started task, request for work, draft, approved change or release).
 2. Walk through common, exception and resume paths. Mark each existing input/gate C, K, V or S; choose the milestone. Identify duplicated data entry or ambiguous defaults.
 3. Agree the shortest safe sequence, exact outputs, next owner and on-demand functions. Sketch the active screen, narrow sidebar first.
 4. Check source authority, actual side effects, holds, permission boundaries, stored field/section compatibility and inherited constraints.

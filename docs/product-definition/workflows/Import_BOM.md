@@ -6,6 +6,10 @@ Status: **review draft** — orchestration and layout target; no new flow ID, fi
 
 An engineer adds a new BOM or reconciles updated supplied BOM data into the correct private engineering vault. One authoritative PN master and applicable CL1 revision/usage; retain source strings, source row disposition and existing model-owned facts. Do not infer missing revisions, change assigned PNs or delete data because a row is absent. Fresh vault creation and planned reconciliation of an existing vault are distinct modes. A toolset update is a separate maintenance task.
 
+## Request or start work
+
+Proposed request entry: **Request BOM import/update** identifies target project/vault (asserted scope), part/assembly or source BOM if available, desired outcome/reason, urgency and requested date if applicable. Attach an authorized source reference or mark it missing; the requester does not have to run the Importer or expose private files outside approved storage. On acceptance, confirm actual vault and exact source before planning. The request is not import approval; carry context/reason into the same import task and retain the original request. Direct import starts without a request. See [request handoff](../Workflow_Experience.md#request-work-or-start-work).
+
 ## Proposed default path
 
 | Step | Critical / conditional | Interface and optional tools |

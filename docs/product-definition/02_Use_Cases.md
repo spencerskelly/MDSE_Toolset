@@ -4,7 +4,7 @@
 |---|---|---|
 | UC-01 | Engineer imports EA/BOM/enhancement data into a new or existing vault | Every source record dispositioned; conflicts reviewable |
 | UC-02 | Engineer finds parts, requirements, definitions and relationships | UID-based navigation and accurate model views |
-| UC-03 | Engineer creates or updates controlled model records | Valid semantics, explicit change and recoverable write |
+| UC-03 | Engineer starts, requests or performs work to create or update controlled model records | Traceable requested outcome/context, urgency and handoff when requested; valid semantics, explicit change and recoverable write |
 | UC-04 | Engineer reviews drawings and creates redlines | Original retained; correct PN/revision/hash association |
 | UC-05 | Validation plans and records testing | Requirement trace and preserved evidence |
 | UC-06 | Engineer submits online or offline change for independent review | Current protected target, conflict-free identity reconciliation, authenticated actor and exact reviewed changes |

@@ -30,7 +30,7 @@ The table identifies candidate behavior, not deployed or qualified functionality
 
 ## Workflow design review
 
-Documentation-only: define a task-first interface with critical/conditional gates, automatic verified context and value-add tools. The [workflow catalog](product-definition/workflows/README.md) inventories the common flow definitions and contains draft redline/BOM walkthroughs. Review before implementing UI or changing any persisted field/section, milestone or approval meaning. No runtime or acceptance change.
+Documentation-only: define a task-first interface with critical/conditional gates, automatic verified context and value-add tools. The [workflow catalog](product-definition/workflows/README.md) inventories the common flow definitions and contains draft redline/BOM walkthroughs. Owner agreed on task-first direction, redline draft before issue/disposition, and lightweight request entry into the same task. Detailed request and redline/BOM mappings are still review designs. Review before implementing UI or changing any persisted field/section, milestone or approval meaning. No runtime or acceptance change.
 
 ## Resume in order
 

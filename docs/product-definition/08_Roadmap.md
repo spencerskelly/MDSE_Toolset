@@ -25,7 +25,7 @@ Priorities are product direction, not release status. See [current checkpoint](.
 | Windows native trust and workspace | IT selects trusted signer, supported workstation, locations, ACLs and recovery policy; unqualified managed writes hold. |
 | Hybrid placement and abstract migration | Approve representative classification/mapping and quantity/port semantics privately before moving existing notes or activating new definitions. |
 | PN storage format migration | Review exact reference graph, version compatibility policy and all readers/writers/gates before an explicit migration; do not activate the candidate schema automatically. |
-| Workflow milestone and field mapping | Review each task in the [workflow catalog](workflows/README.md); distinguish draft preparation, controlled issue, review and closure. Confirm which existing gates apply at which milestone before changing semantics. |
+| Workflow milestone and field mapping | Review each task in the [workflow catalog](workflows/README.md); distinguish optional request/acceptance, direct start, draft preparation, controlled issue, review and closure. Confirm which existing gates apply at which milestone before changing semantics. |
 | PCBA review and package inventory | Confirm safe kit distribution and actual installed versions; omit unapproved material, not required functionality. |
 
 Keep these open until the owner/IT explicitly resolves them. Update the owning definition when approved; no separate narrative decision log is needed.

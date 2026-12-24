@@ -1,12 +1,36 @@
 # Create drawing redline (RDL)
 
-Status: **review draft** — proposed task layout and lifecycle milestones, not a change to current RDL gate logic. Trace UC-04, MDSE-PLM-002, MDSE-PLM-003, MDSE-DAT-002, MDSE-DAT-004, MDSE-UX-001. See [workflow experience](../Workflow_Experience.md) and [redline implementation](../../../tools/workbench/src/redlines.ts). Current implementation/source version matters; do not assume a live writer or release is qualified.
+Status: **direction agreed; detailed design under review** — direct draft preparation and request entry accepted as product direction; proposed step/field mapping and lifecycle details still require review. No change to current RDL gate logic. Trace UC-04, MDSE-PLM-002, MDSE-PLM-003, MDSE-DAT-002, MDSE-DAT-004, MDSE-UX-001. See [workflow experience](../Workflow_Experience.md) and [redline implementation](../../../tools/workbench/src/redlines.ts). Current implementation/source version matters; do not assume a live writer or release is qualified.
 
 ## Task
 
 A designer or reviewer notices a drawing error or proposed change and needs an identifiable, traceable markup without editing the controlled original. Start from a selected part/revision, document view, or Start task. If started from a document, resolve the exact applicable part/revision or hold. Multiple drawings/revisions require explicit selection; never choose latest solely by filename or date.
 
 Primary output: an authorized **draft** working copy, then verified redline evidence associated with the exact baseline and a visible follow-up. Controlled issue to others and incorporation/cancellation are separate review milestones, not automatically completed by a successful export. An RDL draft is not an approved change or released drawing.
+
+## Two entry points, one redline task
+
+| Entry | Engineer / requester experience |
+| --- | --- |
+| **Create redline** | Start the existing task directly with the selected drawing/part context and reason. No separate request, approver, recipient or ECO required merely to work on a permitted draft. |
+| **Request redline** | Describe the desired markup/change, why, relevant drawing/part/revision if known, urgency and requested date if applicable. Optionally reference evidence and preferred assignee. Do not require a markup copy, deviation table, approval or disposition to place the request. |
+
+Example request (synthetic):
+
+```text
+Request drawing redline
+Drawing: EXAMPLE-001 / A01       [Find drawing]
+What needs to change and why?
+  Clarify the drawing note before the next build.
+Urgency: Time-sensitive
+Needed by: [date]                  Optional evidence ▸
+Requested by: [observed actor]     Assign to: Unassigned
+[Save draft]                         [Submit request]
+```
+
+Queue: show request title, selected/asserted baseline, urgency and reason, requested-by/owner and actual state. A person with authorization accepts the work, confirms the correct baseline and scope, then continues directly at the select drawing/reason step with request text already present. If an accepted request names a stale or ambiguous drawing, hold for clarification before copying. Preserve original request evidence; no second RDL record required solely because it originated as a request.
+
+Requested outcome defaults to **prepare a traceable draft redline**; where controlled issue or temporary use is explicitly requested, its applicable subsequent gates still apply. The engineer can deliver draft markup evidence and the requester can see it without falsely closing the deviation/ECO or approving manufacturing use. See [common request handoff](../Workflow_Experience.md#request-work-or-start-work).
 
 ## Proposed default path
 
@@ -44,10 +68,10 @@ Grouped by existing section and field identifiers from `REASON_BLOCKS` and RDL. 
 
 | Existing inputs | Proposed treatment | Justification |
 | --- | --- | --- |
-| rs.type, rs.stmt, r.reason; rs.src | C single reason input for draft; K source evidence if cited; carry both existing required reason fields consistently without asking twice. | Avoid duplicated reason; preserve legacy differing values and ask when they conflict. |
+| rs.type, rs.stmt, r.reason; rs.src | C single reason input for draft; carry accepted request context and reason (if any). K source evidence if cited; carry both existing required reason fields consistently without asking twice. | Avoid duplicated reason; preserve legacy differing values and ask when they conflict. |
 | rs.eco, rs.econo | K if part of an existing/required change; no unconfirmed default ECO. | Draft can be standalone where permitted; existing change association must resolve exactly. |
 | rs.by, r.by; r.part, r.rev, r.status, r.type, r.used; opendev | S actor and exact context, computed where-used/open records with freshness/provenance. | Do not ask users to copy facts; display unresolved source or missing metadata visibly. |
-| r.urg | V unless urgency affects applicable review timing/policy, then K. | Routine draft should not require arbitrary priority. |
+| r.urg | C urgency for a request, V for direct draft unless applicable timing/policy makes it K. Carry request urgency and reason; confirm actual commitment separately. | Routine draft should not require arbitrary priority. Request urgency cannot bypass engineering review. |
 | m.copy, m.link, m.tool; m.fmt, m.stamp, m.stale | C verified copy/link and supported editor; S format, draft label and staleness policy; avoid manually typing tool default or metadata. | Actual draft evidence and safe copy are essential; renderer label is not proof of a physical page stamp. |
 | m.sheets | V if useful; K when location is necessary to apply/review deviations. | Derive from captured annotations where supported; allow correction. |
 | d.summary, items; d.fff, d.applies, d.eff | C summary and actual change evidence; K item-level details, FFF review, affected lot/configuration before applicable issue/disposition. | Do not default effectivity or infer FFF; preserve explicit item decisions. |
@@ -57,7 +81,7 @@ Grouped by existing section and field identifiers from `REASON_BLOCKS` and RDL. 
 
 ## Exceptions and acceptance
 
-- Start from both global task list and drawing/part context; pin correct revision even when another Obsidian note opens. Duplicate or missing source association, wrong revision, stale source, unavailable root, existing conflicting/duplicate working copy or changed destination hold safely.
+- Start from both global task list and drawing/part context, either requesting or performing the work. A request can be clarified/declined before execution; acceptance preserves request provenance, avoids duplicate manual entry and validates stale/ambiguous context. Do not claim the request is shared or assigned until verified. A delivered draft is not a released drawing. In either route, pin correct revision even when another Obsidian note opens. Duplicate or missing source association, wrong revision, stale source, unavailable root, existing conflicting/duplicate working copy or changed destination hold safely.
 - Produce draft and reopen the same working copy; preserve original digest, exact link/evidence, and interrupted editing. Export checks actual copy and destination, retains original and retained work on failure; no blind retry, overwrite or falsely completed receipt. Review completed/reconciled export without duplicating it.
 - Do not expose an unqualified managed write path through this simpler UI. Actual Inkling/desktop, native durability, permissions and protected review still need acceptance. Test against a disposable synthetic vault including interruption, stale source/target, denial and reopen after an upgrade.
 - Confirm optional fields are not demanded on the draft path **only after** approved field/milestone compatibility mapping. Controlled issue cannot proceed without decision/identity/scope; follow-up disposition remains pending until reviewed. Legacy RDL records and existing field/section meaning survive.
@@ -66,7 +90,7 @@ Grouped by existing section and field identifiers from `REASON_BLOCKS` and RDL. 
 
 Review these together before changing runtime:
 
-- Is the normal immediate outcome a marked-up draft plus reason/summary, with issue and final incorporation/cancellation handled as subsequent review work? Recommended: yes; never imply draft is authorized for manufacturing.
+- **Agreed:** normal immediate outcome is a traceable draft markup plus reason/summary, with controlled issue and disposition as subsequent review work. Draft does not authorize manufacturing. Accepting a request must lead into this same path.
 - At which milestone must the accountable follow-up owner/review timing be supplied? Recommended: before handing off the tracked item, not before opening the drawing.
 - Which conditions require row-by-row deviations, lot/effectivity and FFF assessment? Recommended: when a redline is intended to control temporary use or affects a change/disposition; unclear applicability holds that decision.
 - Which functions should be visible beside the markup action? Recommended: original drawing, open redlines, relevant where-used; other model views under Tools.
