@@ -14,6 +14,12 @@
 
 Target: independent local vault clones; a private approved GitHub or GitLab repository controls shared model changes and approvals; SharePoint only for supporting files. User-local state stays local. Development source and its Obsidian documentation workspace are never engineering vaults; they contain no company data.
 
+## Task orchestration
+
+Workbench is the task entry, context and return surface; existing specialist tools retain responsibility for their operations. Context is pinned by stable identity and source/revision, not the active Obsidian note. Task presentation selects applicable steps and opens existing functions with explicit context, capability/preflight, effect and result. Importer retains offline source translation and package planning, Workbench uses the existing review/writer interfaces, Testbench retains test execution/evidence, and external editors operate on verified copies. A capability unavailable in the current host remains held; no simulated success, duplicate writer, or implied permission across components.
+
+Reuse `flow_defs.ts`, `flows.ts`, `flows_ui.ts`, My work, local draft and history infrastructure first. Existing section keys derive from headings, fields and section hashes are persisted, and completion has defined semantics; separate display labels/order from stored identity and qualify any schema/meaning change. Do not introduce a generic workflow engine or new record format just to simplify the interface. See [workflow experience](Workflow_Experience.md).
+
 Initially retain inherited source paths to avoid breaking build-time dependencies. Refactor only after a demonstrated baseline. External interfaces and ownership belong in component READMEs. Changes to implementation preserving contracts do not need a separate decision record.
 
 ## Maintainer and runtime boundaries

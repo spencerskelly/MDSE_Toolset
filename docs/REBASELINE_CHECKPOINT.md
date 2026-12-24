@@ -28,6 +28,10 @@ The table identifies candidate behavior, not deployed or qualified functionality
 | Identity | 0.20.147 PN-format qualification-only preview; 0.20.148 shared consecutive reservations; 0.20.149 detached offline reconciliation with pinned target | PN format still inactive; no legacy ID/PN migration; actual protected runner and approval qualification |
 | Testbench/release | Synthetic run/evidence and package/build validation | Private desktop/phone capture where applicable, full acceptance gates, independent IT build/security and package review |
 
+## Workflow design review
+
+Documentation-only: define a task-first interface with critical/conditional gates, automatic verified context and value-add tools. The [workflow catalog](product-definition/workflows/README.md) inventories the common flow definitions and contains draft redline/BOM walkthroughs. Review before implementing UI or changing any persisted field/section, milestone or approval meaning. No runtime or acceptance change.
+
 ## Resume in order
 
 1. Verify active remote refs/CI and exact candidate hashes; reconcile newer local reviewed source with the current public branch. Preserve both. Screen before publication; never bring engineering evidence into public development.

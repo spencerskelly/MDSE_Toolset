@@ -4,6 +4,8 @@ MDSE enables engineering teams to capture knowledge once, establish traceable pr
 
 Users: engineering, validation, product owners, reviewers, adjacent business stakeholders, IT and software maintainers. Core scope: ingestion and reconciliation of source data, navigation, model editing, configuration and revision traceability, document/redline workflows, verification, controlled collaboration, deployment and maintenance.
 
+Experience goal: engineers start with the outcome they need, execute the shortest safe path and invoke relevant specialist functions in context. Keep critical evidence and controls explicit; progressively disclose optional value-add capabilities. Use [workflow experience](Workflow_Experience.md) as the interface direction.
+
 Development workspace: the MDSE_Toolset repository is solely for defining, implementing and qualifying the software with public-safe generic material and synthetic fixtures. Obsidian is a documentation editor here, not an operational application. Private engineering records belong exclusively to their authorized systems; private AI work is separate.
 
 Out of scope initially: inventory/production system replacement, mandatory formal certification, unrestricted AI transfer of corporate data, automatic engineering approval. Actual supported capabilities and gaps must be demonstrated, not inferred from intended scope.

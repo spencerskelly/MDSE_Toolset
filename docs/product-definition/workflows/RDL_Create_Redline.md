@@ -1,0 +1,72 @@
+# Create drawing redline (RDL)
+
+Status: **review draft** — proposed task layout and lifecycle milestones, not a change to current RDL gate logic. Trace UC-04, MDSE-PLM-002, MDSE-PLM-003, MDSE-DAT-002, MDSE-DAT-004, MDSE-UX-001. See [workflow experience](../Workflow_Experience.md) and [redline implementation](../../../tools/workbench/src/redlines.ts). Current implementation/source version matters; do not assume a live writer or release is qualified.
+
+## Task
+
+A designer or reviewer notices a drawing error or proposed change and needs an identifiable, traceable markup without editing the controlled original. Start from a selected part/revision, document view, or Start task. If started from a document, resolve the exact applicable part/revision or hold. Multiple drawings/revisions require explicit selection; never choose latest solely by filename or date.
+
+Primary output: an authorized **draft** working copy, then verified redline evidence associated with the exact baseline and a visible follow-up. Controlled issue to others and incorporation/cancellation are separate review milestones, not automatically completed by a successful export. An RDL draft is not an approved change or released drawing.
+
+## Proposed default path
+
+| Step | Required for this milestone | Interface / point-of-need tools |
+| --- | --- | --- |
+| 1. Select drawing & reason | C: exact UID, PN, baseline revision, verified mapped drawing reference/hash, reason; resolve ambiguity and source mismatch. S: actor, timestamp, drawing status and open redline observations. | Show part & rev, candidate links; pick correct drawing and enter reason once. **Create working copy** only after source and write preflight. Tools: Find drawing, view original, other redlines, where-used. |
+| 2. Mark up | C: verified unique working-copy association; edit copy only, retain original; explicit save, capture evidence, recheck current copy. | **Open markup copy** (Inkling or supported editor); keep flow pinned. **Save draft** and resume copy. Tools: side-by-side original, open previous redlines, document viewer. |
+| 3. Record & review | C: concise summary of marked changes and evidence; exact export/association preview and destination verification before guarded export. K: deviation details, FFF assessment and lot/serial/effectivity if applicable to issue or temporary deviation; unknown FFF/impact is a review hold for affected issue/disposition. | Review markup/output and follow-up owner. Show only applicable added fields. **Prepare / export redline** with verified readback when allowed. Tools: compare, comment details, affected BOM / requirements. |
+| 4. Issue & disposition (later work) | C for controlled issue: authorized decision, actual recipient/scope and evidence; C for closure: accountable owner, review timing, exact item decisions and evidence of incorporated ECO or reason for cancellation. K: temporary instructions, lot scope, notifications and linked change. | Task appears in My work for designated responsible person / reviewer. Show required gate based on requested action. No automatic email/send/approval/release. |
+
+The first three steps target draft preparation and traceable evidence. Whether a specific export is authorized before controlled issue depends on the actual storage/approval policy and existing guards. A failed/held operation must never be recorded as exported. Keep the existing full-flow completion/Review semantics until explicitly reviewed; later work is not marked complete simply because markup exists.
+
+### Example screen (synthetic)
+
+```text
+Create drawing redline                    Draft
+Part: EXAMPLE-001   Baseline: A01
+Drawing: Selected from verified reference     Change
+✓ Select drawing       ● Mark up       ○ Review
+
+Reason: Correct an ambiguous drawing note.
+
+[ Open working copy ]   View original
+Working copy: Linked · Draft; not released
+[ Save draft ]                     [ Review markup ]
+
+Related tools ▸ Open redlines · Where used
+```
+
+No user needs to retype PN, drawing rev, path, source hash, flow GUID or author. Show observed identity and status; advanced evidence remains inspectable. Show a plain-language failure/remedy, not a buried exception or unchecked box.
+
+## Existing field / gate review
+
+Grouped by existing section and field identifiers from `REASON_BLOCKS` and RDL. Classification below is a **proposal**; keep all existing req flags and stored field/section keys until owner review and compatibility assessment.
+
+| Existing inputs | Proposed treatment | Justification |
+| --- | --- | --- |
+| rs.type, rs.stmt, r.reason; rs.src | C single reason input for draft; K source evidence if cited; carry both existing required reason fields consistently without asking twice. | Avoid duplicated reason; preserve legacy differing values and ask when they conflict. |
+| rs.eco, rs.econo | K if part of an existing/required change; no unconfirmed default ECO. | Draft can be standalone where permitted; existing change association must resolve exactly. |
+| rs.by, r.by; r.part, r.rev, r.status, r.type, r.used; opendev | S actor and exact context, computed where-used/open records with freshness/provenance. | Do not ask users to copy facts; display unresolved source or missing metadata visibly. |
+| r.urg | V unless urgency affects applicable review timing/policy, then K. | Routine draft should not require arbitrary priority. |
+| m.copy, m.link, m.tool; m.fmt, m.stamp, m.stale | C verified copy/link and supported editor; S format, draft label and staleness policy; avoid manually typing tool default or metadata. | Actual draft evidence and safe copy are essential; renderer label is not proof of a physical page stamp. |
+| m.sheets | V if useful; K when location is necessary to apply/review deviations. | Derive from captured annotations where supported; allow correction. |
+| d.summary, items; d.fff, d.applies, d.eff | C summary and actual change evidence; K item-level details, FFF review, affected lot/configuration before applicable issue/disposition. | Do not default effectivity or infer FFF; preserve explicit item decisions. |
+| s.appr, s.dec, s.to, s.who, s.method, s.date, s.status | K at controlled issue: authorized decision and actual recipient/scope; S event timestamps/status where observed, V extra delivery detail unless policy requires. | Do not require recipient to start an internal draft; do not conflate a typed approver with authenticated approval. |
+| entries, l.owner, l.review, l.plan, l.eco, l.notify | C for tracked follow-up: actual owner and due/review timing; K exact ECO when incorporating; S derived entries from reviewed data; V notification preference where allowed. | Open items remain visible; do not claim list entries or messages exist merely because form fields are filled. |
+| decide, x.subs, x.who, x.date, x.next | C for disposition/closure: per-item outcome/evidence plus authorized reviewer; S submission counts; K linked change where incorporated. | No draft/export-only closure. |
+
+## Exceptions and acceptance
+
+- Start from both global task list and drawing/part context; pin correct revision even when another Obsidian note opens. Duplicate or missing source association, wrong revision, stale source, unavailable root, existing conflicting/duplicate working copy or changed destination hold safely.
+- Produce draft and reopen the same working copy; preserve original digest, exact link/evidence, and interrupted editing. Export checks actual copy and destination, retains original and retained work on failure; no blind retry, overwrite or falsely completed receipt. Review completed/reconciled export without duplicating it.
+- Do not expose an unqualified managed write path through this simpler UI. Actual Inkling/desktop, native durability, permissions and protected review still need acceptance. Test against a disposable synthetic vault including interruption, stale source/target, denial and reopen after an upgrade.
+- Confirm optional fields are not demanded on the draft path **only after** approved field/milestone compatibility mapping. Controlled issue cannot proceed without decision/identity/scope; follow-up disposition remains pending until reviewed. Legacy RDL records and existing field/section meaning survive.
+
+## Owner walkthrough
+
+Review these together before changing runtime:
+
+- Is the normal immediate outcome a marked-up draft plus reason/summary, with issue and final incorporation/cancellation handled as subsequent review work? Recommended: yes; never imply draft is authorized for manufacturing.
+- At which milestone must the accountable follow-up owner/review timing be supplied? Recommended: before handing off the tracked item, not before opening the drawing.
+- Which conditions require row-by-row deviations, lot/effectivity and FFF assessment? Recommended: when a redline is intended to control temporary use or affects a change/disposition; unclear applicability holds that decision.
+- Which functions should be visible beside the markup action? Recommended: original drawing, open redlines, relevant where-used; other model views under Tools.

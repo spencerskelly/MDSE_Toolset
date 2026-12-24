@@ -12,7 +12,7 @@
 | UC-08 | Product owner/maintainer defines, builds and improves MDSE in the separate development repository | Reviewed definitions, repeatable build, tests and versioned artifacts |
 | UC-09 | AI assists preparation within approved data boundaries | Traceable inputs, human review, no implicit publication |
 
-These are target workflows, not a statement that all are implemented.
+These are target workflows, not a statement that all are implemented. Use the [workflow catalog and review queue](workflows/README.md) to refine each outcome, critical/conditional milestones, optional functions and actual evidence before changing its interface.
 
 ## AI-assisted preparation
 
@@ -50,7 +50,7 @@ Check performs full planning before writes: BLOCKED on translation/BOM/path fail
 
 Provide search by filename, part number, ID, aliases and displayed name/description. Display citation identity alongside readable title; treat plain name/partNumber properties as text. Preserve work context when opening results; workflow views, editing, review and tables stay in the Workbench panel or pop-out. Note and Canvas artifacts use separate, reusable editor tabs. Pin active flow and explicit workflow handoff context; generated canvases use the initiating Workbench item, not arbitrary global active note.
 
-Offer grouped navigation, find, trace, create/edit, review and canvas views, with read-only restrictions evident. Frequent functions may have direct shortcuts as well as a complete selector. Fold sections/groups, offer expand/collapse all and preserve section state while navigating. Provide type/folder grouping, all/none selection controls, and note search that keeps selections across filtering. Selection of one note card selects its note; multiple selected cards support common-related queries including shared relations to all or at least two of three or more selected notes. Find similar groups by resolved common neighbor, kind and direction; exclude retired notes. Keep filters, context and in-progress forms across refresh.
+Lead with My work, Start task and Find & explore; keep Workspace administration separate. Task-based navigation is the default route for creating/reviewing engineering work. Offer grouped navigation, find, trace, create/edit, review and canvas views in context, with read-only restrictions evident. Frequent functions may have direct shortcuts as well as a complete selector. Fold sections/groups, offer expand/collapse all and preserve section state while navigating. Provide type/folder grouping, all/none selection controls, and note search that keeps selections across filtering. Selection of one note card selects its note; multiple selected cards support common-related queries including shared relations to all or at least two of three or more selected notes. Find similar groups by resolved common neighbor, kind and direction; exclude retired notes. Keep filters, context and in-progress forms across refresh.
 
 ## Guarded modeling and relationship editing
 

@@ -12,6 +12,8 @@ These living documents define intended product behavior, scope and acceptance. O
 | [06_Security](06_Security.md) | Security and trust boundaries |
 | [07_Verification](07_Verification.md) | Verification and acceptance |
 | [08_Roadmap](08_Roadmap.md) | Prioritized work |
+| [Workflow experience](Workflow_Experience.md) | Task-first interface principles and acceptance |
+| [Workflow catalog](workflows/README.md) | Review individual outcomes, steps, inputs, tools and open decisions |
 
 **Authority:** these are the current product requirements, not an implementation or qualification claim. Approved product-owner changes update the relevant definition; machine-readable contracts must then be reconciled with it. Historical evidence, issue comments, code, candidate behavior and generated artifacts cannot silently redefine the product. Preserve existing IDs, headings used by the compatibility register, and valid inherited functionality.
 

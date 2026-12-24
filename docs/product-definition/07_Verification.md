@@ -35,3 +35,9 @@ Account for every physical row in the selected worksheet exactly once, including
 ## Development versus qualification
 
 Follow [the development workflow](../DEVELOPMENT_WORKFLOW.md). One development validation rebuilds before testing and checks the isolated package; exact generated commits are distinct from source-only intermediates. Deliberate candidate qualification (and main validation) retains all existing source/parser, native and package gates. Every required gate must pass; deferred or unrun checks are not evidence of success. Known release blockers remain tracked even when their qualification suite is not run for each development push.
+
+## Workflow usability and guard acceptance
+
+For each reviewed task, validate the default path, conditional branch, omission of optional functions, explicit hold, specialist-tool return and interrupted/reopened draft. Use the [workflow review](workflows/README.md) design alongside existing AC-013 (contextual Workbench), AC-012 (deferral) and domain-specific acceptance gates. Confirm the exact required action remains blocked on invalid/stale/unauthorized context even when UI details are collapsed. Saved flow fields, section keys, completion and evidence meaning must survive updates.
+
+Observe a representative engineer finding the task, completing the intended safe milestone, recovering an exception, and resuming it with the preserved context. Measure time to find/start, unnecessary clicks/entry and duplicate typing, help or navigation needed, error/hold comprehension and correct outcome; collect a baseline before assigning time or click targets. No observed incorrect target mutation, implicit release, lost prior records or bypassed mandatory check is acceptable. Conduct actual desktop/host qualification separately; no new gate is closed by design review.

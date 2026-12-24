@@ -19,6 +19,7 @@ Use the MDSE_Toolset checkout as a plain Markdown Obsidian vault for software de
 - [Security](06_Security.md): roles, authorization, prohibited operations and failure modes.
 - [Verification](07_Verification.md): evidence and acceptance; never mark an unrun test passed.
 - [Roadmap](08_Roadmap.md): priority and decisions requiring owner/IT input.
+- [Workflow experience](Workflow_Experience.md) and [workflow catalog](workflows/README.md): walk through individual task outcomes, classify steps/fields, agree the shortest safe path and supporting tools. Review the draft and preserve stored field/section compatibility before implementing.
 
 For an approved change, update its owning definition directly; link to it rather than restating it. For an unresolved question, record it in the roadmap with the options, proposed direction, consequence and decision needed. Once resolved, update the definition and retire the question. Drafts do not authorize code changes. Material changes are reviewed; routine implementation fixes need no decision log.
 
