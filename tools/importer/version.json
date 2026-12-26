@@ -1,6 +1,12 @@
 {
-  "version": "0.20.171",
+  "version": "0.20.172",
   "history": [
+    {
+      "version": "0.20.172",
+      "date": "2026-12-26",
+      "status": "candidate",
+      "summary": "Task-first browser regression reconciliation and stable model context"
+    },
     {
       "version": "0.20.171",
       "date": "2026-12-25",

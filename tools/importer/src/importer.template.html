@@ -428,6 +428,7 @@ bindOperation("usersApply","click",async()=>{
  try{await rescanVault();if(vaultExists)reportVault(vaultFiles);await showToolset();}catch(e){log("Vault held: "+(e.message||e));}
 });
 function clearVaultContext(mode){
+ workRenderEpoch++;$("workOut").replaceChildren();$("collabNote").replaceChildren();
  clearUserPlan();$("usersPanel").hidden=true;$("usersConfirm").checked=false;$("usersRegisterOnly").checked=false;invalidateResults();vaultHandle=null;vaultMode=mode;vaultReady=false;selectedVaultUid=null;vaultExists=false;vaultFiles=null;vaultIndex=null;allPaths.clear();toolStatus=null;$("toolBox").hidden=true;$("toolUpd").checked=false;$("vaultOut").replaceChildren();
 }
 function vaultUidOf(marker){const uid=/^vault_uid:\s*["']?([^\s"']+)/m.exec(marker??"")?.[1];return uid&&uid!=="UNINITIALIZED"?uid:null;}
@@ -1039,13 +1040,16 @@ async function stagedRuns() {
   }
   return out.sort((a, b) => a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : 1);
 }
+let workRenderEpoch = 0;
 async function renderWork() {
+  const epoch = ++workRenderEpoch;
   const box = $("workOut"); if (!box) return;
   $("workStatus").textContent = workHandle ? "Local work folder: " + workHandle.name : "No local work folder chosen (runs are kept in memory only).";
   box.replaceChildren(); $("collabNote").replaceChildren();
   // D-0213: never offer new SharePoint mode. Legacy SharePoint marker remains unchanged for recovery.
   if (vaultHandle && vaultExists && vaultMode === "write") {
     const marker = await readVaultFile(".vault.yaml");
+    if (epoch !== workRenderEpoch) return;
     if (marker !== null && !/^collaboration:\s*(git|sharepoint)\s*$/m.test(marker)) {
       const p = document.createElement("p"); p.className = "warn";
       p.textContent = "This vault does not record how it is shared. Git target only; recording the marker is not enrollment or migration (D-0213): ";
@@ -1065,7 +1069,8 @@ async function renderWork() {
       $("collabNote").appendChild(p);
     }
   }
-  let runs = []; try { runs = await stagedRuns(); } catch (e) { box.textContent = "Work folder unreadable: " + (e.message || e); return; }
+  let runs = []; try { runs = await stagedRuns(); } catch (e) { if(epoch === workRenderEpoch) box.textContent = "Work folder unreadable: " + (e.message || e); return; }
+  if(epoch !== workRenderEpoch) return;
   const firstStaged = runs.find((r) => r.staged && !r.finished);
   for (const r of runs) {
     if (r.finished) {

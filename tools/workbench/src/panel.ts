@@ -821,6 +821,7 @@ export function mountPanel(root: HTMLElement, host: PanelHost, opt: { mode: "pan
     draw();
   };
   function draw(): void {
+    const contextExpanded=(wrap.querySelector("details.model-context") as HTMLDetailsElement|null)?.open??false;
     if(lens==="flow"&&FU.currentFlow()){sel=FU.currentFlow()!.rec.pick;pinned=true;}
     const n = note(sel);
     const contextMode = h("div", { class: "contextmode", role: "group", "aria-label": "Engineering item selection mode" },
@@ -1125,7 +1126,7 @@ export function mountPanel(root: HTMLElement, host: PanelHost, opt: { mode: "pan
     if (compact) {
       wrap.classList.remove("tb");
       if(host.openWorkspaceSection){
-        const extras=h("details",{style:"padding:4px 8px"},h("summary",{},"Tools & model context"),header,workareas,searchBox,toolbar,acts);
+        const extras=h("details",{class:"model-context",open:contextExpanded||undefined,style:"padding:4px 8px"},h("summary",{},"Tools & model context"),header,workareas,searchBox,toolbar,acts);
         if(lens==="flow")wrap.replaceChildren(extras,...(status?[status]:[]),body);
         else wrap.replaceChildren(searchBox,toolbar,extras,...(status?[status]:[]),body);
       }else wrap.replaceChildren(header,workareas,searchBox,toolbar,acts,...(status?[status]:[]),body);

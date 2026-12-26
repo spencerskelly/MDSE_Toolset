@@ -21876,6 +21876,7 @@ function flowView(ctx         )              {
   let changeView                                                                             =null;
   // Exact snapshot references keep repeated UI redraws cheap without assuming a host Map is immutable.
   let validationView                                                                                                                       =null;
+  let planningOpen = false, planningGuid = "";
   let note = "", busy = false, rdlStage="", rdlGuid="", targetSearch="", newSearch="", newSearchGuid="",spSearch="";
   const scrollBox = ()                     => { let e                     = root.parentElement; while (e && e.scrollHeight <= e.clientHeight) e = e.parentElement; return e; };
   const redraw = ()       => { const sb = scrollBox(), top = sb?.scrollTop ?? 0; root.replaceChildren(...draw().filter((c)                     => !!c)); if (sb) sb.scrollTop = top; };
@@ -21945,7 +21946,11 @@ function flowView(ctx         )              {
           const draft=beginFlow("REV",ix,"",ctx.host);if(draft||!CUR){note=draft||"Unable to create review draft";redraw();return;}
           CUR.rec.reviewBasis=result.basis;CUR.rec.pick=result.basis.target;CUR.rec.pickTitle=result.rec.pickTitle;touched();redraw();
         }},"Start review of this exact proposal"):null,changeContextCard(rec)];
-      return [head,changePreparationCard(def,rec,ix),changeContextCard(rec),h("details",{},h("summary",{},"Existing planning sections (optional detail; original gates retained)"),...secs.map((sec,i)=>section(def,rec,sec,i,ix)))];
+      if(planningGuid!==rec.guid){planningGuid=rec.guid;planningOpen=false;}
+      const planning=h("details",{class:"change-planning"},h("summary",{},"Existing planning sections (optional detail; original gates retained)"),...secs.map((sec,i)=>section(def,rec,sec,i,ix)))                      ;
+      planning.open=planningOpen;
+      planning.addEventListener("toggle",()=>{if(planning.isConnected&&CUR?.rec.guid===rec.guid)planningOpen=planning.open;});
+      return [head,changePreparationCard(def,rec,ix),changeContextCard(rec),planning];
     }
     return [head, def.id==="NEW"?newPartSearch(rec,ix,original):null,def.id==="NEW"?newRapidDefinition(rec,ix):null,...secs.map((s, i) => section(def, rec, s, i, ix))];
   }
@@ -24752,6 +24757,7 @@ function mountPanel(root             , host           , opt                     
     draw();
   };
   function draw()       {
+    const contextExpanded=(wrap.querySelector("details.model-context")                           )?.open??false;
     if(lens==="flow"&&FU.currentFlow()){sel=FU.currentFlow() .rec.pick;pinned=true;}
     const n = note(sel);
     const contextMode = h("div", { class: "contextmode", role: "group", "aria-label": "Engineering item selection mode" },
@@ -25056,7 +25062,7 @@ function mountPanel(root             , host           , opt                     
     if (compact) {
       wrap.classList.remove("tb");
       if(host.openWorkspaceSection){
-        const extras=h("details",{style:"padding:4px 8px"},h("summary",{},"Tools & model context"),header,workareas,searchBox,toolbar,acts);
+        const extras=h("details",{class:"model-context",open:contextExpanded||undefined,style:"padding:4px 8px"},h("summary",{},"Tools & model context"),header,workareas,searchBox,toolbar,acts);
         if(lens==="flow")wrap.replaceChildren(extras,...(status?[status]:[]),body);
         else wrap.replaceChildren(searchBox,toolbar,extras,...(status?[status]:[]),body);
       }else wrap.replaceChildren(header,workareas,searchBox,toolbar,acts,...(status?[status]:[]),body);

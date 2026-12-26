@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.174 — Task-first browser regression reconciliation and stable model context (2026-12-26)
+
+- **Workbench 0.17.116 / Testbench 0.2.78 / Importer and toolset 0.20.174:** Task-first browser regression reconciliation and stable model context
+- **Release status:** internal candidate; not deployed.
+
 ### Candidate toolset 0.20.173 — Immutable Procedure lineage witness preview and checked proposal retention (2026-12-25)
 
 - **Workbench 0.17.115 / Testbench 0.2.77 / Importer and toolset 0.20.173:** Immutable Procedure lineage witness preview and checked proposal retention; subsequent Apply held

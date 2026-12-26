@@ -1103,7 +1103,7 @@ class PanelView extends obsidian.ItemView {
       const engineering=section==="engineering";this.currentSection=section;this.app_.suspendFollow(!engineering);
       body.style.display=engineering?"":"none";review.style.display=engineering?"none":"";
       workspace.setAttribute("aria-expanded",String(section==="overview"));work.setAttribute("aria-pressed",String(section==="home"));
-      if(engineering)return;
+      if(engineering){this.app_.select(this.plugin.selected||"");return;}
       if(!["overview","home","choose-flow","request"].includes(section)){
         const nav=review.createDiv(),button=nav.createEl("button",{text:"← Workspace overview"});
         button.onclick=()=>this.showWorkspace();
@@ -1111,7 +1111,7 @@ class PanelView extends obsidian.ItemView {
       }
       const area=review.createDiv();
       const showError=(error:string)=>{if(error)new obsidian.Notice(error,8000);else this.showWorkspace("engineering");};
-      const selected=()=>this.plugin.ix?.notes.has(this.plugin.selected)?this.plugin.selected:this.app_.selected();
+      const selected=()=>this.app_.isPinned()?this.app_.selected():this.plugin.ix?.notes.has(this.plugin.selected)?this.plugin.selected:this.app_.selected();
       if(section==="home")this.workspaceMounted=WB.mountPersonalWork(area,{
         inspect:async()=>{await this.plugin.ensureIndex();return {files:this.plugin.files,ix:this.plugin.ix,actor:this.plugin.author,drafts:this.plugin.flowDb?WB.allFlowDrafts(this.plugin.flowDb,this.plugin.files,this.plugin.author).map((d:any)=>{try{return {...d,requestPath:JSON.parse(d.raw).requestRef?.path};}catch{return d;}}):[],selected:selected()||""};},
         openFlow:(path:string)=>showError(this.app_.openSavedFlow(path)),resume:(guid:string)=>showError(this.app_.resumeDraft(guid)),
@@ -1184,7 +1184,7 @@ class PanelView extends obsidian.ItemView {
       }else area.createEl("p",{text:"Unknown workspace section"});
     };
     workspace.onclick=()=>this.showWorkspace();work.onclick=()=>this.showWorkspace("home");
-    workType.onchange=()=>{const id=workType.value;workType.value="";if(!id)return;try{this.app_.setWorkflow(id,(WB.WORKFLOW_ENTRY_LENS as any)[id],this.plugin.selected||"");this.showWorkspace("engineering");}catch(e:any){new obsidian.Notice(String(e?.message??e));}};
+    workType.onchange=()=>{const id=workType.value;workType.value="";if(!id)return;try{this.app_.setWorkflow(id,(WB.WORKFLOW_ENTRY_LENS as any)[id],"");this.showWorkspace("engineering");}catch(e:any){new obsidian.Notice(String(e?.message??e));}};
     flowSelect.onchange=()=>{const id=flowSelect.value;flowSelect.value="";if(id)this.showWorkspace("choose-flow",id);};
     this.plugin.apps.add(this.app_);await this.plugin.attachIndex(this.app_);this.showWorkspace("home");
   }

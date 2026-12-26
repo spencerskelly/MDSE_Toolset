@@ -70,6 +70,21 @@ undefined;
 
 
 
+def enter_model_tools(pg, area="document"):
+    """New panel starts at My work; enter model exploration via the top bar."""
+    pg.get_by_role("button", name="My work", exact=True).wait_for(state="visible")
+    pg.locator('button[aria-pressed="true"]', has_text="My work").wait_for(state="visible")
+    pg.select_option("select[aria-label='Work type']", area)
+    pg.locator("details.model-context > summary").click()
+    pg.locator("details.model-context[open] header").wait_for(state="visible")
+
+
+def start_flow(pg, flow):
+    pg.select_option("select[aria-label='Choose a flow']", flow)
+    pg.get_by_role("button", name="Start work", exact=True).click()
+    pg.locator(".mdfl").wait_for(state="visible")
+
+
 @unittest.skipIf(sync_playwright is None or not MAIN.exists(), "playwright or built plugin unavailable")
 class WorkbenchPlugin(unittest.TestCase):
     def test_panel_can_open_in_a_pop_out_window_by_command_or_setting(self):
@@ -86,6 +101,7 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
             self.assertIn("open-popout", set(pg.evaluate("Object.keys(window.__cmds)")))
             pg.evaluate("window.__cmds['open-popout'].callback()")
+            enter_model_tools(pg)
             pg.wait_for_selector("text=No model note selected")
             self.assertEqual(pg.evaluate("[window.__leaves.popout.length, window.__leaves.right.length]"), [1, 0])
             self.assertFalse(pg.evaluate("window.__plugin.settings.popout"), "the command does not change the setting")
@@ -128,6 +144,7 @@ class WorkbenchPlugin(unittest.TestCase):
             # The panel opens in the RIGHT sidebar and now includes governed-note search.
             # It still uses Obsidian's file explorer for filesystem navigation.
             pg.evaluate("window.__active = null; window.__plugin.openPanel()")
+            enter_model_tools(pg)
             pg.wait_for_selector("text=No model note selected")
             self.assertEqual(pg.evaluate("window.__leaves.right.length"), 1)
             self.assertGreaterEqual(pg.locator("input[type=search]").count(), 1)
@@ -143,7 +160,8 @@ class WorkbenchPlugin(unittest.TestCase):
 
             # D-0143: the functions are one grouped drop-down, not a column of buttons
             self.assertEqual(pg.locator("select.fn").count(), 1); self.assertEqual(pg.locator("nav.tbar").count(), 0)
-            self.assertEqual(pg.locator("select.fn option").count(), 20, "Find shared terms and the open Flow each add one workflow function")
+            self.assertEqual(pg.locator("select.fn option").count(), 21, "Technical parameters is available alongside existing exploration functions")
+            self.assertTrue(pg.locator("details.model-context").evaluate("el => el.open"), "context stays open after note follow")
             pg.select_option("select.fn", label="Find similar")
             pg.wait_for_selector("select[aria-label='Relationship kind']")
             self.assertEqual(pg.evaluate("document.querySelector(\"select.fn\").selectedOptions[0].textContent"), "Find similar")
@@ -268,6 +286,7 @@ class WorkbenchPlugin(unittest.TestCase):
                 window.__plugin.canvasLeaf = leaf;
                 window.__plugin.apps.forEach(a=>a.setWorkflow('document','note',origin));
             }""", [origin, neighbor, canvas])
+            enter_model_tools(pg)
             checkbox = pg.get_by_role("checkbox", name="Include " + label).first
             checkbox.wait_for(state="visible")
             pg.wait_for_function("""n => {
@@ -375,6 +394,7 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.evaluate(FAKE)
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
             pg.evaluate("window.__plugin.openPanel()")
+            enter_model_tools(pg)
             pg.wait_for_selector("text=No model note selected")
             pg.evaluate("""p => {
                 const [origin, neighbor, unrelated] = p;
@@ -442,20 +462,21 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.evaluate(FAKE)
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
             pg.evaluate("window.__plugin.openPanel()")
+            enter_model_tools(pg)
             pg.wait_for_selector("text=No model note selected")
             pg.evaluate("p => window.__ev['file-open']({ path: p, extension: 'md' })", primary)
             pg.wait_for_selector("header >> text=Charger")
             before = pg.evaluate("JSON.stringify(window.__notes)")
             self.assertEqual(pg.locator("select[aria-label='Workflow opening behavior']").count(), 0)
             for area in ("Define", "Structure", "Verify", "Document"):
-                pg.locator("nav.workareas").get_by_role("button", name=area, exact=True).click()
-                pg.wait_for_function("a => document.querySelector('nav.workareas button[aria-pressed=true]')?.textContent === a", arg=area)
+                pg.select_option("select[aria-label='Work type']", area.lower())
+                pg.locator("select.fn").wait_for(state="visible")
                 self.assertEqual(pg.evaluate("window.__leaves.main.length"), 0)
                 self.assertEqual(pg.evaluate("window.__leaves.right.length"), 1)
             self.assertEqual(pg.evaluate("JSON.stringify(window.__notes)"), before)
             pg.evaluate("p => window.__ev['file-open']({ path: p, extension: 'md' })", other)
             pg.wait_for_function("p => window.__leaves.right[0].view.app_.selected() === p", arg=other)
-            pg.locator("nav.workareas").get_by_role("button", name="Structure", exact=True).click()
+            pg.select_option("select[aria-label='Work type']", "structure")
             self.assertEqual(pg.evaluate("window.__leaves.right[0].view.app_.selected()"), other)
             self.assertEqual(pg.evaluate("window.__leaves.main.length"), 0)
             browser.close()
@@ -481,6 +502,7 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.evaluate(FAKE)
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
             pg.evaluate("window.__plugin.openPanel()")
+            enter_model_tools(pg)
             pg.wait_for_selector("text=No model note selected")
             pg.evaluate("p => window.__ev['file-open']({ path: p, extension: 'md' })", "20/REQ.md")
             pg.wait_for_selector("header >> text=Battery Cooling")
@@ -538,7 +560,8 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.evaluate("async (s) => { const el = document.createElement('div'); el.id = 'blk'; document.body.append(el); await window.__plugin.renderExtBlock(s, el, { sourcePath: 'BOM/Parts/1000001 B02.md' }); }", src)
             shown = pg.inner_text("#blk")
             self.assertIn("Drawing: drawings: Synthetic/1000001 B02.pdf · revision B02", shown)
-            self.assertIn("desktop app only", shown, "no file access here: the block says so instead of failing")
+            self.assertIn("Drawing retained as a link; exact revision control not confirmed.", shown)
+            self.assertEqual(pg.locator("#blk a", has_text="Open supporting document").count(), 1)
             pg.locator("#blk button", has_text="Remove from note").click()
             pg.wait_for_function("() => !window.__notes['BOM/Parts/1000001 B02.md'].includes('mdse-file')")
             after = pg.evaluate("window.__notes['BOM/Parts/1000001 B02.md']")
@@ -549,11 +572,13 @@ class WorkbenchPlugin(unittest.TestCase):
             # the Change flow: Pull the drawing calls the host's search and marks the Drawing field
             pg.evaluate("""() => { window.__plugin.attachExternal = async (p, kind, o) => { window.__attach = [p, kind, o.rev, o.flowId]; return { kind, root: 'drawings', file: 'x.pdf', rev: 'B02' }; }; }""")
             pg.evaluate("window.__active = null; window.__plugin.openPanel()")
+            enter_model_tools(pg)
             pg.wait_for_selector("text=No model note selected")
             pg.evaluate("p => window.__ev['file-open']({ path: p, extension: 'md' })", "10_Model/Charger.md")
             pg.wait_for_selector("header >> text=Charger")
-            pg.locator("nav.workareas select[aria-label='Flow']").select_option("start:CHG")
+            start_flow(pg, "CHG")
             pg.wait_for_selector(".mdfl >> text=Change flow")
+            pg.locator(".mdfl details > summary", has_text="Existing planning sections (optional detail; original gates retained)").click()
             sec = pg.locator(".mdfl details.fs", has_text="Pull the drawing")
             self.assertEqual(sec.count(), 1)
             sec.locator("summary").click()
@@ -582,16 +607,18 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.evaluate("window.__files['.vault.yaml'] = 'author: skellyspencer'")
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
             pg.evaluate("window.__active = null; window.__plugin.openPanel()")
+            enter_model_tools(pg)
             pg.wait_for_selector("text=No model note selected")
             pg.evaluate("p => window.__ev['file-open']({ path: p, extension: 'md' })", "10_Model/Charger.md")
             pg.wait_for_selector("header >> text=Charger")
-            menu = pg.locator("nav.workareas select[aria-label='Flow']")
+            menu = pg.locator("select[aria-label='Choose a flow']")
             self.assertEqual(menu.count(), 1, "the Flow drop-down sits beside the work-area buttons")
-            labels = pg.evaluate("() => [...document.querySelectorAll(\"nav.workareas select[aria-label='Flow'] option\")].map(o => o.textContent)")
+            labels = pg.evaluate("() => [...document.querySelectorAll(\"select[aria-label='Choose a flow'] option\")].map(o => o.textContent)")
             for name in ("Change", "New part", "Redline", "Issue", "Review and approve", "Options and alternates", "Specify", "Firmware", "Test plan", "Test report", "Document"):
                 self.assertIn(name, labels)
-            menu.select_option("start:CHG")
+            start_flow(pg, "CHG")
             pg.wait_for_selector(".mdfl >> text=Change flow")
+            pg.locator(".mdfl details > summary", has_text="Existing planning sections (optional detail; original gates retained)").click()
             self.assertEqual(pg.evaluate("window.__leaves.main.length"), 0, "a flow opens inside the Workbench, not in a tab")
             self.assertIn("Works on: Charger", pg.locator(".mdfl .fhd").inner_text())
             sec = pg.locator(".mdfl details.fs").first
@@ -610,9 +637,9 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.wait_for_selector(".mdfl details.fs >> nth=0 >> .chip.ok")
             for k, v in notes.items():
                 self.assertEqual(pg.evaluate("p => window.__notes[p]", k), v, "a flow never edits a model note")
-            labels = pg.evaluate("() => [...document.querySelectorAll(\"nav.workareas select[aria-label='Flow'] option\")].map(o => o.textContent)")
-            self.assertTrue(any(l.startswith("Back to CHG-") and "Change" in l for l in labels), labels)
-            self.assertIn("Find saved flows in My work", labels)
+            labels = pg.evaluate("() => [...document.querySelectorAll(\"select[aria-label='Choose a flow'] option\")].map(o => o.textContent)")
+            self.assertIn("Change", labels)
+            self.assertTrue(pg.get_by_role("button", name="My work", exact=True).is_visible())
             # D-0171: the ? button writes the flow's guide note and opens it at the first section not yet submitted
             pg.evaluate("window.__app.workspace.openLinkText = async (p) => { window.__linked = p; }")
             pg.locator(".mdfl .fhd button.fhelp").click()
@@ -678,6 +705,7 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.evaluate("window.__files['.vault.yaml'] = 'author: skellyspencer'")
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
             pg.evaluate("window.__active = null; window.__plugin.openPanel()")
+            enter_model_tools(pg)
             pg.wait_for_selector("text=No model note selected")
             pg.evaluate("p => window.__ev['file-open']({ path: p, extension: 'md' })", "10_Model/Charger.md")
             pg.wait_for_selector("header >> text=Charger")
@@ -728,8 +756,15 @@ class WorkbenchPlugin(unittest.TestCase):
             self.assertIn("doc /* The fan shall run above 40 C. */", made)
             self.assertIn("name: Fan shall run", made)
             self.assertRegex(made, r"uid: \d{17}skellyspencer")
-            pg.click("button:has-text('Undo')")
-            pg.wait_for_function("() => !Object.keys(window.__notes).some(k => k.startsWith('10_Model/New/'))")
+            pg.wait_for_selector(".msg:has-text('Add Requirement') button:has-text('Undo')")
+            pg.click(".msg button:has-text('Undo')")
+            pg.wait_for_function("() => Object.entries(window.__notes).some(([k,v]) => k.startsWith('10_Model/New/') && v.includes('status: Retired'))")
+            retired = pg.evaluate("() => Object.entries(window.__notes).find(([k]) => k.startsWith('10_Model/New/'))[1]")
+            self.assertNotIn("The fan shall run above 40 C.", retired)
+            for line in made.splitlines():
+                if line.startswith(("id:", "uid:")):
+                    self.assertIn(line, retired)
+            self.assertIn("remain reserved", retired)
 
             # change / properties / remove from the note's relationship list
             pg.select_option("select.fn", label="Edit")
@@ -785,6 +820,7 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
             pg.evaluate("p => { window.__active = p; }", "10_Model/Charger.md")
             pg.evaluate("window.__plugin.openPanel()")
+            enter_model_tools(pg)
             pg.evaluate("p => window.__ev['file-open']({ path: p, extension: 'md' })", "10_Model/Charger.md")
             pg.wait_for_selector("header >> text=Charger")
             pg.evaluate("(window.__oc = window.__plugin.openCanvas('structure', {}), 0)")
@@ -936,6 +972,7 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.evaluate("window.__files['.vault.yaml'] = 'author: skellyspencer'")
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
             pg.evaluate("window.__active = null; window.__plugin.openPanel()")
+            enter_model_tools(pg)
             pg.wait_for_selector("text=No model note selected")
             pg.evaluate("p => window.__ev['file-open']({ path: p, extension: 'md' })", "10_Model/Charger.md")
             pg.wait_for_selector("header >> text=Charger")
@@ -1001,6 +1038,7 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.evaluate("window.__files['.vault.yaml'] = 'author: skellyspencer'")
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
             pg.evaluate("window.__active = null; window.__plugin.openPanel()")
+            enter_model_tools(pg)
             pg.wait_for_selector("text=No model note selected")
             pg.evaluate("p => window.__ev['file-open']({ path: p, extension: 'md' })", "10_Model/CHG-1.md")
             pg.wait_for_selector("header >> text=CHG-1")
@@ -1058,6 +1096,7 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.evaluate("window.__files['.vault.yaml'] = 'author: skellyspencer'")
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
             pg.evaluate("window.__active = null; window.__plugin.openPanel()")
+            enter_model_tools(pg)
             pg.wait_for_selector("text=No model note selected")
             pg.evaluate("p => window.__ev['file-open']({ path: p, extension: 'md' })", "10_Model/CHG-1.md")
             pg.wait_for_selector("header >> text=CHG-1")
@@ -1119,6 +1158,7 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.evaluate("p => { window.__files[p] = '{}'; window.__dirs['99_System/22_Views'] = 1; }", "99_System/22_Views/Workbench Preview 1.canvas")
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
             pg.evaluate("window.__active = null; window.__plugin.openPanel()")
+            enter_model_tools(pg)
             pg.wait_for_selector("text=No model note selected")
             pg.evaluate("window.__ev['file-open']({ path: '10_Model/Top.md', extension: 'md' })")
             pg.wait_for_selector("header >> text=Top")
@@ -1181,6 +1221,7 @@ class WorkbenchPlugin(unittest.TestCase):
             pg.evaluate("p => { window.__files[p] = '{}'; window.__dirs['99_System/22_Views'] = 1; }", "99_System/22_Views/Workbench Preview 1.canvas")
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
             pg.evaluate("window.__active = null; window.__plugin.openPanel()")
+            enter_model_tools(pg)
             pg.wait_for_selector("text=No model note selected")
             pg.evaluate("window.__ev['file-open']({ path: '10_Model/System.md', extension: 'md' })")
             pg.wait_for_selector("header >> text=System")
@@ -1220,6 +1261,7 @@ class KeywordsLens(unittest.TestCase):
             pg.evaluate("window.__files['.vault.yaml'] = 'author: skellyspencer'")
             pg.evaluate("code => window.__run(code)", MAIN.read_text())
             pg.evaluate("window.__active = null; window.__plugin.openPanel()")
+            enter_model_tools(pg)
             pg.wait_for_selector("text=No model note selected")
             pg.select_option("select.fn", label="Keywords (BOM categories)")
             pg.wait_for_selector("text=/\\d+ of \\d+ parts are Uncategorized/")

@@ -2,6 +2,10 @@
 
 Reviewed 2026-12-24. This is the active handoff, not release approval. Read the [Product Definition](product-definition/README.md) first. The repository is documentation/software development only, never an engineering vault. No company data.
 
+## Task-first browser reconciliation: 0.20.174
+
+Built from exact published 0.20.173; corrected model context follow/pin, disclosure redraw, and stale importer work-folder display. Updated browser oracles for approved task-first navigation and retained numbered-identity Undo. See [browser checkpoint](development/BROWSER_REGRESSION_0.20.174.md). Subsequent Procedure revision Apply stays held; no desktop qualification or merge claimed.
+
 ## Flow update closeout: 0.20.172 (not Procedure lineage)
 
 Exact remote 0.20.171 branch published and independently checked; all 21 saved flow source candidates 150–170 audited. Narrow IT-source boundary restored and inherited strict TypeScript issues corrected without weakening guards. See [flow closeout](development/FLOW_UPDATE_CLOSEOUT.md). Protected main remains unchanged pending required review/qualification. No subsequent Procedure Apply, real desktop or production qualification claimed.

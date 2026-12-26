@@ -184,6 +184,7 @@ export function flowView(ctx: FlowCtx): HTMLElement {
   let changeView:{guid:string;at:string;context:ReturnType<typeof captureChangeContext>}|null=null;
   // Exact snapshot references keep repeated UI redraws cheap without assuming a host Map is immutable.
   let validationView:{guid:string;target:string;files:Map<string,string>;ix:ModelIndex;live:ValidationBasis|null;selectedBasis:number}|null=null;
+  let planningOpen = false, planningGuid = "";
   let note = "", busy = false, rdlStage="", rdlGuid="", targetSearch="", newSearch="", newSearchGuid="",spSearch="";
   const scrollBox = (): HTMLElement | null => { let e: HTMLElement | null = root.parentElement; while (e && e.scrollHeight <= e.clientHeight) e = e.parentElement; return e; };
   const redraw = (): void => { const sb = scrollBox(), top = sb?.scrollTop ?? 0; root.replaceChildren(...draw().filter((c): c is Node | string => !!c)); if (sb) sb.scrollTop = top; };
@@ -253,7 +254,11 @@ export function flowView(ctx: FlowCtx): HTMLElement {
           const draft=beginFlow("REV",ix,"",ctx.host);if(draft||!CUR){note=draft||"Unable to create review draft";redraw();return;}
           CUR.rec.reviewBasis=result.basis;CUR.rec.pick=result.basis.target;CUR.rec.pickTitle=result.rec.pickTitle;touched();redraw();
         }},"Start review of this exact proposal"):null,changeContextCard(rec)];
-      return [head,changePreparationCard(def,rec,ix),changeContextCard(rec),h("details",{},h("summary",{},"Existing planning sections (optional detail; original gates retained)"),...secs.map((sec,i)=>section(def,rec,sec,i,ix)))];
+      if(planningGuid!==rec.guid){planningGuid=rec.guid;planningOpen=false;}
+      const planning=h("details",{class:"change-planning"},h("summary",{},"Existing planning sections (optional detail; original gates retained)"),...secs.map((sec,i)=>section(def,rec,sec,i,ix))) as HTMLDetailsElement;
+      planning.open=planningOpen;
+      planning.addEventListener("toggle",()=>{if(planning.isConnected&&CUR?.rec.guid===rec.guid)planningOpen=planning.open;});
+      return [head,changePreparationCard(def,rec,ix),changeContextCard(rec),planning];
     }
     return [head, def.id==="NEW"?newPartSearch(rec,ix,original):null,def.id==="NEW"?newRapidDefinition(rec,ix):null,...secs.map((s, i) => section(def, rec, s, i, ix))];
   }
