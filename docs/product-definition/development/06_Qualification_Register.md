@@ -13,6 +13,19 @@ Results observed on 2026-12-26 on Linux with Node 22.24.0 and Python 3.13. They 
 
 The type check, generated-file checks, golden charger fixture and Importer browser smoke check pass. Everything below this section describes the source ZIP versions up to 0.20.175.
 
+GitHub qualification, first run on 2026-12-26 (run 51927115474, commit `8b4a5fa`):
+
+| Job | Result |
+|---|---|
+| Browser, fixtures and smoke; type check; Workbench; Importer and Bootstrap; data policy; package on Linux and Windows | pass |
+| Windows native tests | Importer 320, Workbench 513 and Testbench 16 pass. In Core 245 pass and 19 fail. They are the same 19 as on `main` 0.20.126: managed writes on Windows are not qualified (OPEN-03, issue 3) |
+| macOS native tests | 1 Workbench test failed because the test expected an unresolved temporary path. Test corrected |
+| Rules and Core | Stopped: the pinned hash of `RULESET.md` was not updated for DEC-043. Pin updated |
+| Independent SysML v2 parser | Not run: Maven Central refused the download (HTTP 429) |
+| Windows addon experiment, frozen 0.20.65 | Cannot run: it checks out MDSE_v2, which is now private |
+
+These are automated runners, not a desktop with Obsidian. Later runs are listed on pull request 15.
+
 ## Automated source-level results
 
 | Suite | 0.20.170 rerun | 0.20.171 | 0.20.172 | 0.20.174 | 0.20.175 | Failed | Skipped |
