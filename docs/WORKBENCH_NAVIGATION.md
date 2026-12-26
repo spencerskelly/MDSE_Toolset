@@ -11,3 +11,12 @@ Recent contexts retains up to 16 read-only element/view combinations with UID, p
 Within Workspace management → Collaboration, expand Release review (private summary) to view an explicitly selected JSON summary from the administrative review host. Filter checks and historical finding references by name, path or UID. The view is unverified and held; no release action, note navigation, persistence or remote request is triggered by the imported summary. See [release review setup](RELEASE_REVIEW_SETUP.md).
 
 Candidate 0.20.151: active RDL uses Source → Markup → Review → Follow-up. All active flow contexts expose independent note-tab opening, direct where-used and applicable BOM inspection. The selected element remains pinned until explicit target correction or task exit. Request redline seeds the same task; original request remains read-only. Draft evidence and follow-up planning do not imply distribution or disposition.
+
+## How a form responds (0.20.176)
+
+- **Submitted** checks the section. If it is refused, the reason is shown beside the tick and each field to fix is marked. A mark clears when you type in that field.
+- Other messages, such as a failed preview, stay at the top of the form while you scroll. Dismiss them with the cross.
+- Dates use a date picker. A test, sent, closing or review date cannot be in the future, and a planned end cannot be before the start. Older text that is not a date stays readable and must be corrected before that section is submitted again.
+- **Part of ECO** starts unanswered in most forms. Choosing an existing ECO requires its number.
+- Requirements, FMEA, Verification definition and Test plan show the comparison with the linked item as one line while nothing has changed. Select it to see the details.
+- In Change, an item without a part number offers a part search. Choosing a part starts a new Change and keeps the earlier draft.

@@ -21,7 +21,8 @@ The published branch used the numbers 0.20.171 to 0.20.175 for different work. T
 - Requirements, FMEA, Verification definition and Test plan fold the linked-item comparison to one line while nothing has changed.
 - Dates must be real dates. An existing ECO needs its number. Earlier submitted records are not reopened.
 - Change offers a part search when the selected item has no part number. New part and requests name what is missing. A request warns when its part number is not in the vault.
-- The Importer browser smoke check matches the current page.
+- The Importer browser smoke check, the package lock version and the operational package test match the current tool.
+- Documentation corrected: replaced Procedure version design, dead links to MDSE_v2 documents, component READMEs and form behavior.
 
 ## Implemented in 0.20.175
 
@@ -69,7 +70,7 @@ No vault migration is needed. Setup and Failure Mode revisions, Verification wri
 5. Simplify the forms further: one form each in Change and New part, fewer answers to log an Issue, and common tasks on My work. Changing which answers are required needs owner approval.
 6. Design reviewed removal or substitution of a reference whose note is retired or deleted (rest of OPEN-14), and explicit reordering of Procedure steps.
 7. Get owner confirmation of PROP-08 to PROP-18.
-8. Recover the documents behind the 29 broken links from the original repository, if the owner authorizes reading it.
+8. Decide which archived MDSE_v2 documents are still worth bringing over. Links to them are now marked as archived.
 9. Qualify Setup revision with the same history method, then Failure Mode revision, one at a time.
 10. Define the native relationship from Verification to Procedure and Setup without inventing SysML symbols.
 11. Continue controlled nonpart review and authenticated plan issue after provider qualification.

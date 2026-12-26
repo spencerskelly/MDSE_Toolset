@@ -1,6 +1,6 @@
 # AI files
 
-Instructions for AI tools working **inside an engineering vault**. Everything in this folder ships into the vault at `99_System/02_AI/` (see [../ARCHITECTURE.md](../ARCHITECTURE.md)).
+Instructions for AI tools working **inside an engineering vault**. Everything in this folder ships into the vault at `99_System/02_AI/` (see the vault layout in the toolset's architecture definition).
 
 | File | Purpose |
 |---|---|

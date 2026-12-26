@@ -8,10 +8,10 @@ You need Edge or Chrome and Obsidian 1.13 or newer. Keep the vault outside OneDr
 
 | Done | Step | You should see |
 |---|---|---|
-| [ ] | 1. Double-click `MDSE_Importer_0.20.170.html`. Enter your full name and click **Save and continue**. | Your name and author code at the top |
+| [ ] | 1. Double-click the MDSE Importer HTML file of the version you are testing. Enter your full name and click **Save and continue**. | Your name and author code at the top |
 | [ ] | 2. Leave the vault, EA model and BOM empty. Set **Vault name** to `MDSE Test A`. Click **Build empty base vault (ZIP)**. | `MDSE.zip` downloads |
 | [ ] | 3. Right-click the ZIP, choose **Extract All**, and extract to `C:\MDSE_Test\A`. | `A` directly contains `99_System` and `README.md` |
-| [ ] | 4. Extract `MDSE_0.20.172_Public_Example_Staging.zip`. Copy the `Model` folder from `Typed_Training_vault` into `C:\MDSE_Test\A`. | `C:\MDSE_Test\A\Model` contains 10 notes |
+| [ ] | 4. Extract the public example staging ZIP (0.20.172 or later). Copy the `Model` folder from `Typed_Training_vault` into `C:\MDSE_Test\A`. | `C:\MDSE_Test\A\Model` contains 10 notes |
 | [ ] | 5. Copy the whole folder `A` and name the copy `A_backup`. | Two folders in `C:\MDSE_Test` |
 | [ ] | 6. In Obsidian choose **Open folder as vault** and select `C:\MDSE_Test\A`. Click **Trust author and enable plugins**. | After a few seconds, a notice from MDSE Bootstrap |
 | [ ] | 7. Press Ctrl+P and run **MDSE Bootstrap: Check and repair this vault**. | It says everything is in order |

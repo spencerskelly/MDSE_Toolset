@@ -6,6 +6,20 @@ Reviewed 2026-12-26. This is the checkpoint history, not release approval. Read 
 
 Two versions had been numbered 0.20.171 to 0.20.175 in parallel, both from 0.20.170. This version starts from the published branch (0.20.175) and adds the work that existed only in the source ZIP: applied Procedure revisions with retained history, adoption of an outside edit, reviewed reference updates, the BOM completeness confirmation (DEC-043), decisions DEC-031 to DEC-043 and the two walkthroughs. The sections below headed "Published branch" and "Source ZIP" describe the separate versions. See [status](product-definition/development/05_Status_and_Roadmap.md).
 
+### Branches contained in 0.20.176
+
+Every commit of these branches is an ancestor of this version, so none has to be merged separately. Files that exist on a branch and differ here were changed by later work.
+
+| Branch | Pull request | Head |
+|---|---|---|
+| `main` | — | `ee0a365` |
+| `work/engineering-intake-queue` | 11 | `37b240d` |
+| `docs/product-definition-refresh` | 12 | `c2b05ba` |
+| `claude/project-thread-mxnrmr` | 13 | `94cc4e9` |
+| `work/recover-0.20.170` | 14 | `56564fc` |
+
+The packaging checks had not run on any of them since 0.20.170. Two faults were found and fixed: the package lock kept the previous toolset version, which the source package refuses, and the operational package test did not know the shipped guides. `npm run bump` now updates the lock and `check-versions` compares it.
+
 ## Published branch — Branch reconciliation: 0.20.175
 
 See [branch reconciliation](development/BRANCH_CONSOLIDATION_0.20.175.md). Exact 0.20.174 source remains the base; preserve newer intake and workflow integrity, reconcile divergent branch histories and fix the final Change disclosure race. Full qualification and actual desktop acceptance remain unobserved.

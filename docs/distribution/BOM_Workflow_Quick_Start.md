@@ -1,4 +1,4 @@
-# BOM collection — engineer quick start (0.20.154)
+# BOM collection — engineer quick start
 
 Use the matching approved candidate toolset on a backed-up disposable vault for evaluation. This guide is not production approval. A BOM import collects source facts and structure; it does not release a product, close an ECO or publish to Git.
 

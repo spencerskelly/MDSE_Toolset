@@ -51,6 +51,14 @@ for (const p of plan) {
   const text = readFileSync(at(p.c.path), "utf8");
   writeFileSync(at(p.c.path), text.replace(/"version":\s*"[^"]+"/, `"version": "${p.to}"`));
 }
+// package-lock.json repeats the toolset version twice; the source package refuses a mismatch.
+if (existsSync(at("package-lock.json"))) {
+  const lock = readJson("package-lock.json"), v = readJson("package.json").version;
+  if (lock.version !== v || lock.packages?.[""]?.version !== v) {
+    lock.version = v; if (lock.packages?.[""]) lock.packages[""].version = v;
+    writeFileSync(at("package-lock.json"), JSON.stringify(lock, null, 2) + "\n");
+  }
+}
 const imp = plan.find((p) => p.c.label === "Importer");
 if (imp) {
   const v = readJson("tools/importer/version.json"), entry = { version: v.version, date, status: "candidate", summary };

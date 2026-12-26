@@ -14,6 +14,8 @@ This folder is the starting point for every development session, human or AI. Re
 | [08 Release provenance](08_Release_Provenance.md) | Which exact inputs, versions and hashes does this source come from? |
 | [09 Continuation instructions](09_Continuation.md) | What should the next session do first? |
 
+The folder [docs/development](../../development/CONTINUATION.md) records the published branch from 0.20.171 to 0.20.175, before it was combined with this line. It is history; this folder governs.
+
 ## Authority
 
 1. An explicit product owner decision comes first. Record it in the decision register.

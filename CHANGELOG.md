@@ -725,9 +725,9 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 - **2026-11-21 branch consolidation:** [PR #8](https://github.com/spencerskelly/MDSE_v2/pull/8) merged the persistent one-panel Document/Define/Structure/Verify Workbench, stable note/Canvas artifact tabs, discovery, member view and preview-first engineering workflows. [PR #9](https://github.com/spencerskelly/MDSE_v2/pull/9) merged the unique guarded importer/vault-update work and Windows/macOS automated regression tests from old PR #5. The detailed acceptance contracts from the closed test/acceptance branches are retained in [testing/WORKBENCH_IMPORTER_ACCEPTANCE.md](testing/WORKBENCH_IMPORTER_ACCEPTANCE.md). **Code integration is complete; real-Obsidian/physical NTFS+APFS and independent SysML parser sign-off are not claimed.** Earlier "review branch/unmerged" bullets below are historical development notes, not a statement of current branch state.
 
 
-- Review-branch connection-discovery increment (unmerged): **Find shared terms** searches governed names, aliases, descriptions, bodies, SysML and identifiers with exact words/AND; shows cross-element-type common-word frequencies and per-type results, excerpts, type facets and selected notes. The default action opens a new type-grouped scratch Canvas with only existing model links; explicit Add to current Canvas is separate. Index builds incrementally; broad result ranking is bounded per type. No automatic relationship inference or edit. See [docs/TERM_CONNECTION_DISCOVERY.md](docs/TERM_CONNECTION_DISCOVERY.md). Real Obsidian acceptance pending.
+- Review-branch connection-discovery increment (unmerged): **Find shared terms** searches governed names, aliases, descriptions, bodies, SysML and identifiers with exact words/AND; shows cross-element-type common-word frequencies and per-type results, excerpts, type facets and selected notes. The default action opens a new type-grouped scratch Canvas with only existing model links; explicit Add to current Canvas is separate. Index builds incrementally; broad result ranking is bounded per type. No automatic relationship inference or edit. See docs/TERM_CONNECTION_DISCOVERY.md (archived in MDSE_v2). Real Obsidian acceptance pending.
 
-- Review-branch build synchronization (unmerged): regenerated and committed matching Workbench HTML/plugin and importer HTML at `5735b195`, with `check:workbench`, `check:importer`, 207 Workbench, 140 importer, 15 core and 5 Bootstrap tests passing. Obsidian runtime acceptance remains open; see [docs/STAGING_VALIDATION_PR4.md](docs/STAGING_VALIDATION_PR4.md).
+- Review-branch build synchronization (unmerged): regenerated and committed matching Workbench HTML/plugin and importer HTML at `5735b195`, with `check:workbench`, `check:importer`, 207 Workbench, 140 importer, 15 core and 5 Bootstrap tests passing. Obsidian runtime acceptance remains open; see docs/STAGING_VALIDATION_PR4.md (archived in MDSE_v2).
 
 - Review-branch UX increment (unmerged): **Canvas connections** on an individual SysML member opens a separate scratch Canvas of explicit connectors, bindings and directional flows, with unresolved endpoint markings, shared endpoint cards and 24-line default cap. No new model notes or semantic relationships; Obsidian runtime acceptance still required.
 
@@ -816,7 +816,7 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## 2026-10-19 — Repository established
 
-- Created from the owner-reviewed Rules Register and the proven parts of `Test_Vault_` (see [docs/HISTORY.md](docs/HISTORY.md)).
+- Created from the owner-reviewed Rules Register and the proven parts of `Test_Vault_` (see docs/HISTORY.md (archived in MDSE_v2)).
 - `governance/RULESET.md` is the single ruleset: 327 rules (100 Active, 3 Proposed, 3 Check, 221 Unreviewed) and 38 retired.
 - Carried with their tests: core note-format library, QEAX reader, single-file importer build, Python oracles, Golden Charger and Sample Instrument fixtures, schemas, EA family mapping, AI-CR-01.
 - Decisions D-0000 to D-0014 recorded.
