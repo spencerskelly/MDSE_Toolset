@@ -165,8 +165,9 @@ export function externalDocumentHref(r:Pick<ExtRef,"root"|"file"|"sha256">):stri
  return "obsidian://mdse-document?root="+enc(r.root)+"&file="+enc(r.file)+"&sha="+enc(r.sha256);
 }
 export function exactExternalDocumentRef(files:ReadonlyMap<string,string>,params:Record<string,string>):ExtRef|null {
- if(!/^[a-f0-9]{64}$/.test(params.sha??"")||!params.root||!params.file)return null;
- for(const raw of files.values()){if(!raw.includes(params.sha))continue;const hit=extRefsOf(raw).find(({ref})=>ref.root===params.root&&ref.file===params.file&&ref.sha256===params.sha);if(hit)return hit.ref;}
+ const {sha,root,file}=params;
+ if(!sha||!/^[a-f0-9]{64}$/.test(sha)||!root||!file)return null;
+ for(const raw of files.values()){if(!raw.includes(sha))continue;const hit=extRefsOf(raw).find(({ref})=>ref.root===root&&ref.file===file&&ref.sha256===sha);if(hit)return hit.ref;}
  return null;
 }
 /** Registered references are source-scoped; identical bytes at another location do not authorize substitution. */

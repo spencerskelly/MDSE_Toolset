@@ -559,7 +559,7 @@ export function retargetRedline(rec:FlowRecord,files:Map<string,string>,ix:Model
  if(rec.flow!=="RDL"||rec.author!==by||rec.status!=="open"||rec.rdlAttempted||rec.vals["m.link"]||rec.rdlDraft||Object.keys(rec.sub).length||files.has(flowPath(rec.flowId)))return "Target is locked after work has started; retain the existing association for review.";
  if([...files.values()].some(raw=>raw.includes(rec.guid)&&(redlineWorkingCopies(raw).some(w=>w.guid===rec.guid)||!!redlineCompletedRef(raw,rec.guid))))return "Existing redline evidence must be reviewed before changing target.";
  const n=ix?.notes.get(path),raw=files.get(path);if(!n||!raw)return "Select an available engineering note.";
- try{const to=redlineTarget(raw);if(path===rec.pick)return "";(rec.rdlRetargets??=[]).push({from:rec.pick,to:path,at:now.toISOString(),by,fromTarget:rec.rdlTarget,toTarget:to});rec.pick=path;rec.pickTitle=n.title;rec.rdlTarget=to;return "";}catch(e){return String((e as Error).message);}
+ try{const to=redlineTarget(raw);if(path===rec.pick)return "";(rec.rdlRetargets??=[]).push({from:rec.pick,to:path,at:now.toISOString(),by,...(rec.rdlTarget?{fromTarget:rec.rdlTarget}:{}),toTarget:to});rec.pick=path;rec.pickTitle=n.title;rec.rdlTarget=to;return "";}catch(e){return String((e as Error).message);}
 }
 function matchesPinnedSource(rec:FlowRecord,e:Omit<RedlineDraftEvidence,"verifiedAt"|"verifiedBy">):boolean{
  const p=rec.rdlSource;return !p||(p.root===e.sourceRoot&&p.file===e.sourceFile&&p.rev===e.sourceRevision&&p.sha256===e.sourceSha256&&p.size===e.sourceSize&&p.kind===e.sourceKind);

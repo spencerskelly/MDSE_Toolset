@@ -19,13 +19,13 @@ Saved file inventory located every version 0.20.127 through 0.20.170. Presence i
 | 127–143 | Distribution/operational manifests, maintainer deltas, documents | Archive presence inspected; 0.20.143 maintainer delta has all 66 paths in the reconciled checkout (36 exact, 30 evolved). Not a source-equivalence claim. |
 | 144–149 | Full source snapshots with path/byte comparison | Six missing historical docs identified and restored from preserved remote definition branch. Historical source ZIPs lack IT source manifests. |
 | 150–166 | 17 source manifests independently checked | All historical manifest paths are present in exact 170; latest edits supersede earlier bytes, not proof of behavioral equivalence. |
-| 167–169 | Saved archive metadata, 170 embedded checkpoint, decision reviews and verification evidence | Library transfer stopped mid-batch; not independently reopened in this recovery. |
+| 167–169 | Saved archive metadata, 170 embedded checkpoint, decision reviews and verification evidence | Reopened and independently verified during 0.20.172 closeout; see FLOW_UPDATE_CLOSEOUT.md. |
 | 170 | Exact verified outer/source and documented native authoring, fictional example | Verified and recovered; current baseline with all its source files. |
 
 Restored from existing remote history: ABSTRACT_CONCEPT_LIBRARY, CONTROLLED_WINDOWS_OPERATION, ENGINEERING_INTAKE_QUEUE, IDENTITY_TRANSITION, LOCAL_INTAKE_PILOT, OFFLINE_ID_PUBLICATION and history/REBASELINE_CHECKPOINT_THROUGH_0.20.145. These are archived historical evidence. Current decisions and model definitions take precedence.
 
 ## Open holds
-- Read any remaining intermediate candidate manifests once access is restored; compare residual changed paths/decisions; do not change already approved definitions silently.
+- Flow-review source audit 150–170 closed; residual historical semantic differences and earlier distribution-only archives remain separate evidence; see FLOW_UPDATE_CLOSEOUT.md.
 - No independent desktop/Windows/provider qualification, protected Git role qualification, actual engineering data upgrade/restore, external SysML parser or PDM/SharePoint/SMB observation is claimed. No production deployment or issue/approval authorization.
 - Generic screen cannot replace human confidentiality review or authorized local private denylist. Do not push a public branch containing uncleared data.
 
@@ -45,3 +45,7 @@ Total 1,326 passing, no failing Node tests, one skipped. Paired generated runtim
 ## Remote branch differences
 
 Definition refresh: 51 exact, 24 evolved, 10 absent in the IT-source payload (existing remote/history documents restored as applicable). Intake queue: 36 exact, 16 evolved, 3 absent (restored historical documentation). Preserve the branches; no claim that all evolved semantic differences were independently dispositioned. The recent fictional-defaults cleanup was ported as described above; no branch deletion or forced update.
+
+## Publication evidence
+
+0.20.171 was published as `c7828353245ab9b06650fea3620aa3415a509a33` on `work/recover-0.20.170`; independent fetch verified tree `0e7f34aceaa3c68791eadc6536cb2ff98bbc5db3` exactly matches the local candidate (961 files). Draft PR #14; first CI failed at IT-source scope, addressed by the 0.20.172 closeout without changing protected main. See [flow update closeout](FLOW_UPDATE_CLOSEOUT.md).

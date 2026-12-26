@@ -390,8 +390,8 @@ export function editView(c: EditCtx): HTMLElement {
     authority.addEventListener("change",()=>showPlan(null));
     const modePicker = h("select", { "aria-label": "New part numbering mode",
       onchange: (e: Event) => { numberMode = (e.target as HTMLSelectElement).value as typeof numberMode; showPlan(null); } },
-      h("option", { value: "review", selected: numberMode === "review" }, "Number pending (Review)"),
-      h("option", { value: "issue", selected: numberMode === "issue" }, "Issue next sequential PN (online coordinator only)"));
+      h("option", { value: "review", selected: true }, "Number pending (Review)"),
+      h("option", { value: "issue" }, "Issue next sequential PN (online coordinator only)"));
     const compute = (): void => showPlan(type === "Object" && subtype === "part"
       ? numberMode === "review"
         ? QC.planCreateUnnumberedPart(ix, host.classes(), { title: title.value, folder: folder.value, text: text.value, author: host.author() })

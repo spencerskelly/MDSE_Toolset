@@ -405,7 +405,7 @@ export function flowView(ctx: FlowCtx): HTMLElement {
     const action=(label:string,fn:()=>void,disabled=false)=>h("button",{class:"sm",type:"button",disabled:disabled||busy||!mine||undefined,onclick:fn},label);
     const edit=(id:string)=>field(def,rec,F.allFields(def).find(f=>f.id===id)!,ix);
     const text=(label:string,key:string,area=true)=>field(def,rec,{id:key,label,kind:area?"area":"text",v:""},ix);
-    const choice=(label:string,key:string,opts:string[])=>field(def,rec,{id:key,label,kind:"select",opts,v:opts[0]},ix);
+    const choice=(label:string,key:string,opts:string[])=>field(def,rec,{id:key,label,kind:"select",opts,...(opts[0]!==undefined?{v:opts[0]}:{})},ix);
     const rowText=(r:F.FlowRow,k:string,label:string)=>{const v=h("textarea",{"aria-label":label}) as HTMLTextAreaElement;v.value=r[k]??"";v.addEventListener("input",()=>{r[k]=v.value;touched();});return h("label",{class:"fl"},label,v);};
     const rowChoose=(r:F.FlowRow,k:string,label:string,opts:string[])=>h("label",{class:"fl"},label,h("select",{"aria-label":label,onchange:(e:Event)=>{r[k]=(e.target as HTMLSelectElement).value;touched();redraw();}},...opts.map(o=>h("option",{value:o,selected:o===r[k]||undefined},o))));
     if(!b)return h("div",{class:"grp"},h("b",{},"1. Confirm exact affected element"),h("p",{class:"hint"},"Capture the working-tree source, exact UID, PN, revision/control method, direct occurrences, all observed parents and related context. A permanent PN and unambiguous native identity are needed. This does not change the note."),
@@ -625,7 +625,7 @@ export function flowView(ctx: FlowCtx): HTMLElement {
       ...b.sources.map(s=>h("div",{class:"cnt"},s.path,h("button",{class:"sm",onclick:()=>ctx.open(s.path)},"Open note in tab"))),
       ...b.properties.map(p=>h("div",{class:"grp"},h("b",{},p.name),h("div",{class:"cnt"},p.state+" · "+(p.value===null?"—":String(p.value))+" "+p.unit+" · "+p.type),h("div",{class:"hint"},"Declared: "+(p.declaration||"unresolved")+" · Assigned: "+(p.assignment||"none")+(p.detail?" · "+p.detail:"")),
         h("button",{class:"sm",onclick:()=>add(p,reference?b.path:undefined)},"Select property"))));
-    function evidence(b:typeof basis):HTMLElement{
+    function evidence(b:NonNullable<typeof basis>):HTMLElement{
       return h("details",{},h("summary",{},"Recorded manufacturer, document and model evidence"),
         h("p",{class:"hint"},"Recorded context only; source access, revision, applicability and verification still need review."),
         ...(b.manufacturers??[]).map(m=>h("div",{class:"cnt"},m.manufacturer+" · "+m.mpn)),
@@ -843,7 +843,7 @@ export function flowView(ctx: FlowCtx): HTMLElement {
       const p=live(r),isCurrent=p?.hash===r.hash,reason=h("textarea",{"aria-label":"Reference applicability / purpose",disabled:ro||r.state==="Withdrawn"||undefined}) as HTMLTextAreaElement;reason.value=r.reason??"";
       reason.addEventListener("input",()=>{r.reason=reason.value;touched();});
       box.append(h("details",{class:"grp",open:r.state==="Active"||undefined},h("summary",{},r.state+" · "+r.type+" · "+r.title),
-        p?h("button",{class:"sm",onclick:()=>ctx.open(p.path)},"Open current note"):null,p?nativeRead(p.path):null,h("p",{class:isCurrent?"hint":"err"},(isCurrent?"Exact source current":"Source changed or unavailable")+" · "+(inScope(r.path)?"in captured trace":"outside captured trace")),
+        p?h("button",{class:"sm",onclick:()=>ctx.open(p.path)},"Open current note"):null,p?nativeRead(p.path):null,h("p",{class:isCurrent?"hint":"err"},(isCurrent?"Exact source current":"Source changed or unavailable")+" · "+(inScope(r.path??"")?"in captured trace":"outside captured trace")),
         h("div",{class:"hint"},r.path+" · UID "+r.uid+" · "+(r.revision||"unrevisioned")+" · SHA-256 "+r.hash),
         ...Object.entries(details(r.details??"")).map(([k,v])=>h("p",{style:"white-space:pre-wrap"},k+": "+v)),
         p&&!isCurrent?h("details",{},h("summary",{},"Current source details (not selected)"),...Object.entries(details(p.details)).map(([k,v])=>h("p",{style:"white-space:pre-wrap"},k+": "+v))):null,

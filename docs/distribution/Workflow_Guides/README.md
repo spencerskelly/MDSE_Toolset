@@ -12,15 +12,15 @@ Use with the matching candidate on a verified disposable vault. This reference d
 | Plan document changes | [Document](DOC_Document.md) | Reviewed direction; draft planning only |
 | Find/link supporting documents and review manufacturer coverage | [Document association](DOC_Association.md) | Initial increment; desktop qualification pending |
 | Change existing design | [Change](CHG_Change.md) | Pinned physical part proposal; native nonpart handoff inspection only |
-| Define new part | [New part](NEW_New_part.md) | Reuse inspection; existing planning form; integration pending decisions |
+| Define new part | [New part](NEW_New_part.md) | Shared New product/assembly/part proposal, exact BOM reuse and preliminary UID; permanent PN assignment held |
 | Report or resolve a problem | [Issue](ISS_Issue.md) | Existing form |
 | Review a pinned Change proposal | [Review and approve](REV_Review_and_approve.md) | Reviewed; local recommendation only; authenticated authorization held |
 | Compare alternates | [Options and alternates](OPT_Options_and_alternates.md) | Existing form |
 | Define or revise specifications | [Specify](SPC_Specify.md) | Pinned proposals; native nonpart handoff inspection only |
 | Record firmware change | [Firmware](FWC_Firmware.md) | Existing form |
-| Prepare reusable Verification, Procedure or Setup | [Verification definition](VCS_Verification_definition.md) | First additive Draft Procedure authoring candidate; other definitions proposal-only |
+| Prepare reusable Verification, Procedure or Setup | [Verification definition](VCS_Verification_definition.md) | First additive Draft Procedure and Unknown Setup candidate; subsequent Procedure revision preview only; Verification case proposal only |
 | Define or review a requirement | [Requirements](RQD_Requirements.md) | Pinned proposal; narrow Draft wording edit only |
-| Record failure mode and risk assessment | [FMEA](FME_FMEA.md) | Unrated-only pilot; earlier rated records retained read-only |
+| Record failure mode and risk assessment | [FMEA](FME_FMEA.md) | First additive Unrated Failure Mode candidate; earlier rated records retained read-only |
 | Plan verification | [Test plan](TPL_Test_plan.md) | Connected draft planning and owner issue preparation; actual issue/amendment held |
 | Record test results | [Test report](TRP_Test_report.md) | Existing Workbench form |
 

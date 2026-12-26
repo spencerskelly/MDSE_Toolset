@@ -2,6 +2,10 @@
 
 Reviewed 2026-12-24. This is the active handoff, not release approval. Read the [Product Definition](product-definition/README.md) first. The repository is documentation/software development only, never an engineering vault. No company data.
 
+## Flow update closeout: 0.20.172 (not Procedure lineage)
+
+Exact remote 0.20.171 branch published and independently checked; all 21 saved flow source candidates 150–170 audited. Narrow IT-source boundary restored and inherited strict TypeScript issues corrected without weakening guards. See [flow closeout](development/FLOW_UPDATE_CLOSEOUT.md). Protected main remains unchanged pending required review/qualification. No subsequent Procedure Apply, real desktop or production qualification claimed.
+
 ## Repository reconciliation: 0.20.171 (not Procedure lineage)
 
 Exact archived 0.20.170 source recovered. Ported the recent remote synthetic/defaults cleanup onto it. See [recovery register](development/RECOVERY_REGISTER.md), [decision index](development/DECISION_REGISTER.md), and [continuation](development/CONTINUATION.md). Repository synchronization and human confidentiality review remain outstanding until observed and recorded. No release qualification or native Procedure revision Apply.

@@ -1,6 +1,12 @@
 {
-  "version": "0.20.169",
+  "version": "0.20.170",
   "history": [
+    {
+      "version": "0.20.170",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Close workflow recovery audit, preserve exact write guards and compile under strict TypeScript"
+    },
     {
       "version": "0.20.169",
       "date": "2026-12-25",

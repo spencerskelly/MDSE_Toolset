@@ -135,7 +135,7 @@ export function compareValidationBases(before:ValidationBasis,current:Validation
   const matches=newUIDs.get(a.uid)??[];
   const b=a.uid&&matches.length===1&&oldUIDs.get(a.uid)?.length===1?matches[0]:undefined;
   if(b)paired.add(b);
-  elements.push({before:a,current:b,status:!b?"No longer in trace":a.path!==b.path?"Path changed":a.hash!==b.hash||JSON.stringify(a)!==JSON.stringify(b)?"Source changed":"Unchanged",fields:fields(a,b)});
+  elements.push({before:a,...(b?{current:b}:{}),status:!b?"No longer in trace":a.path!==b.path?"Path changed":a.hash!==b.hash||JSON.stringify(a)!==JSON.stringify(b)?"Source changed":"Unchanged",fields:fields(a,b)});
  }
  for(const b of current.pins)if(!paired.has(b))elements.push({current:b,status:"Newly related",fields:fields(undefined,b)});
  const oldKeys=new Set(before.links.map(l=>JSON.stringify(l))),newKeys=new Set(current.links.map(l=>JSON.stringify(l)));

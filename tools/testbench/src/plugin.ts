@@ -304,7 +304,7 @@ module.exports = class MdseTestbench extends obsidian.Plugin {
   async applyPlanUnlocked(plan: { summary: string; writes: Array<{ path: string; before: string | null; after: string; remove?: boolean }>; problems: string[] }) {
     if(plan.writes.some(w=>w.path.startsWith("_ops/Flows/"))){
       const w=plan.writes[0],rec=w?TB.parseFlowNote(w.after):null;
-      if(plan.writes.length!==1||!rec||rec.flow!=="TPL"||rec.author!==this.author||w.remove||w.path!==`_ops/Flows/${rec.flowId}.md`)throw Error("Testbench may only save the shared TPL draft by its registered local author.");
+      if(plan.writes.length!==1||!w||!rec||rec.flow!=="TPL"||rec.author!==this.author||w.remove||w.path!==`_ops/Flows/${rec.flowId}.md`)throw Error("Testbench may only save the shared TPL draft by its registered local author.");
       const live=new Map<string,string>();
       for(const file of this.app.vault.getMarkdownFiles())live.set(file.path,await this.app.vault.read(file));
       const issue=TB.validateRequestFlowWrite(w.after,live),d=TB.flowDef("TPL"),fresh=TB.planSaveFlow(d,rec,live);

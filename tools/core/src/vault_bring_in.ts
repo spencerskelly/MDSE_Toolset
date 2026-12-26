@@ -122,8 +122,9 @@ export async function planBringIn(pkg: ExchangePackage, vault: BringInVault, o: 
       const m = id ? BI_ID.exec(id) : null;
       if(c.allocatePrefix)newId=MDSE.reserveNextNumberedId(maxId,c.allocatePrefix);
       else if (id && m && ((byId.has(id) && byId.get(id) !== uid) || (claimed.has(id) && claimed.get(id) !== uid) || formerIds.has(id))) {
-        newId = MDSE.reserveNextNumberedId(maxId,m[1]!);
-        if (oldIdCount.get(id) === 1) alias.set(symOf(id), symOf(newId));
+        const allocated: string = MDSE.reserveNextNumberedId(maxId,m[1]!);
+        newId = allocated;
+        if (oldIdCount.get(id) === 1) alias.set(symOf(id), symOf(allocated));
       }
       const own = newId ?? id; if (own) claimed.set(own, uid ?? "");
       if (own && m) MDSE.observeNumberedId(maxId,own);
