@@ -281,7 +281,7 @@ test("Workbench undo of newly created numbered element retires its ID instead of
 test("registered open and inline reader follow local mapped roots and refuse stale or missing live source",async()=>{
  const wb=sandbox.WB as any,previous={...wb},plugin=Object.create(Plugin.prototype);
  Object.assign(wb,await import("../src/ext_files.ts"),await import("../../core/src/document_identity.ts"),await import("../../core/src/portable_locations.ts"),await import("../../core/src/workspace_coordination.ts"),{REDLINE_COPY_LIMIT:25*1024*1024});
- const base=fs.mkdtempSync(path.join(tmpdir(),"mdse-portable-shell-"));
+ const base=fs.realpathSync.native(fs.mkdtempSync(path.join(tmpdir(),"mdse-portable-shell-"))); // the tool opens the resolved path; macOS and Windows temp folders are aliases
  try{
   const a=path.join(base,"user-a"),b=path.join(base,"user-b");fs.mkdirSync(a);fs.mkdirSync(b);
   const name="synthetic.pdf",bytes=Buffer.from("approved");
