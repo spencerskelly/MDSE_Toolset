@@ -4,6 +4,13 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.127-cleanup.1 — Fictional defaults and fixtures (2026-12-26)
+
+- Default product lines, product family words, BOM test rows and the single-note Workbench fixture are fictional (D-0174, DAT-002). No parser, write or review behavior changed.
+- **Before the next import into an existing vault**, list your own product lines on the `- Product lines:` line of `99_System/06_Config/BOM Categories.md`. A vault without that line uses the fictional defaults, so its products would be filed as assemblies.
+- Importer 0.20.125-cleanup.1 and Workbench 0.17.83-cleanup.1 (both bundle the default list); Testbench and Bootstrap unchanged; no vault schema change.
+- Five compatibility rules lost only their example names (IMP-095, BOM-029, BOM-067, WKB-068, WKB-085); the pinned inventory hashes were updated to match.
+
 ### Candidate toolset 0.20.126 — Windows checkpoint package path correction (2026-12-19)
 
 - Use canonical fixture paths in the extracted Windows package smoke; clarify checkpoint alias refusal. Strict no-redirect policy unchanged. Historical 0.20.120 to 0.20.125 upgrade passed with 38 protected files.
@@ -176,7 +183,7 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ### Candidate toolset 0.20.95 — Parts and assemblies filed by type (BOM/Parts/<Part|Assembly>/<Type>) (2026-12-10)
 
-- **Workbench 0.17.60 / Importer and toolset 0.20.95:** Parts and assemblies filed by type (BOM/Parts/<Part|Assembly>/<Type>); keyword table is the all-BOMs taxonomy with first-word rules and the older names as also names; Powerstation product line; ASSY before a product line (D-0208)
+- **Workbench 0.17.60 / Importer and toolset 0.20.95:** Parts and assemblies filed by type (BOM/Parts/<Part|Assembly>/<Type>); keyword table is the all-BOMs taxonomy with first-word rules and the older names as also names; Demostation product line; ASSY before a product line (D-0208)
 - **Release status:** internal candidate; not deployed.
 
 ### Candidate toolset 0.20.94 — Products are the product lines and top non-product assemblies sit in Assembly (D-0206) (2026-12-10)

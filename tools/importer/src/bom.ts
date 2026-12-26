@@ -71,7 +71,7 @@ function bomColMap(header: Array<Cell | null | undefined>): Map<string, number> 
 }
 const BOM_FLAT_REQ = ["parentpartnumber", "childpartnumber", "linenumber", "amount", "unit"];
 
-/** The part-number column of a redline: `Number` (PLM export) or `Part Number` (the KTR 420 sheet). */
+/** The part-number column of a redline: `Number` (PLM export) or `Part Number` (the three-row preamble sheet). */
 const bomNumKey = (m: Map<string, number>): string => (m.has("number") ? "number" : m.has("partnumber") ? "partnumber" : "");
 /** Where a redline row's structure level is read from: the Structure/Structure Level/Level column, else the column just left of the part number when it holds only digits
  *  in the rows below the header (the real redlines have an unlabelled level column there), else the 0..7 level columns. */
@@ -165,7 +165,7 @@ export function parseBom(grid: Grid): Parsed {
     if (level === 0) { audit(r,"root","Redline root observation",{parent:num.cur,parentRevision:rev}); parents.push({ pn: num.cur, rev, cl1, cl2, name, source: "", category, state: "", drawingLocation: dl, row: r + 1, ...extra }); last = null; continue; }
     const p = stack[level - 1];
     if (!p) { findings.push({ level: "warn", code: "ROW_NO_PARENT", message: `Row ${r + 1}: level ${level} with no row above at level ${level - 1}; skipped.` }); skip(r, "ROW_NO_PARENT"); continue; }
-    const unitCol = m.get("unitofmeasure") ?? m.get("uom") ?? m.get("unit"), qtyCol = m.get("quantity") ?? m.get("amount") ?? (m.has("unitofmeasure") || m.has("uom") ? m.get("unit") : undefined);   // the KTR 420 sheet calls the quantity "Unit" and the unit "Unit Of Measure"
+    const unitCol = m.get("unitofmeasure") ?? m.get("uom") ?? m.get("unit"), qtyCol = m.get("quantity") ?? m.get("amount") ?? (m.has("unitofmeasure") || m.has("uom") ? m.get("unit") : undefined);   // the three-row preamble sheet calls the quantity "Unit" and the unit "Unit Of Measure"
     const q = bomCurPrev(row[qtyCol ?? -1]), un = bomCurPrev(row[unitCol ?? -1]);
     const u = blank({ parent: p.pn, parentRev: p.rev, parentCl1: p.cl1, parentCl2: p.cl2, childCl1: cl1, childCl2: cl2, line: stdNum(bomCurPrev(row[m.get("linenumber") ?? -1]).cur), child: num.cur, childRev: rev, childName: name, childCategory: category, amount: stdNum(q.cur), unit: un.cur, row: r + 1, ownSrc: mpn || mfr ? { mfr, mpn } : null, drawingLocation: dl, prevChild: num.prev, ...extra });
     usages.push(u); last = u; audit(r,"review","Parsed usage awaiting disposition",{parent:u.parent,parentRevision:u.parentRev,line:u.line,child:u.child,childRevision:u.childRev});

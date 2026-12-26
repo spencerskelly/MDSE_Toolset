@@ -8,48 +8,48 @@ import { classes } from "./harness.ts";
 const HEAD = "Parent Part Number	Parent CL1	Parent CL2	Parent Part Name	Parent Source	Parent State	Linenumber	Child Part Number	Child CL1	Child CL2	Child Name	Child Source	Child State	SSC	Reference Designator	Cild Notes	From	TO	Amount	Unit	Manufacturer	Manufacturer Part Number";
 const line = (pp: string, pn: string, ln: number, cp: string, cn: string, q: string, u = "ea", src = "buy", mfr = "", mpn = ""): string => `${pp}\tA\t01\t${pn}\tmake\tR\t${ln}\t${cp}\tA\t01\t${cn}\t${src}\tR\t\t\t\t\t\t${q}\t${u}\t${mfr}\t${mpn}`;
 const ROWS = [
-  line("3027904", "PC EDGE9kW 3B 480V", 1, "3047337", "ASSY CONTROL BOX", "1", "ea", "make"),
-  line("3027904", "PC EDGE9kW 3B 480V", 2, "88159", "SCREW MACH 10-32 PPH", "4"),
-  line("3027904", "PC EDGE9kW 3B 480V", 3, "3203770", "DWG CHARGER", "0"),
-  line("3047337", "ASSY CONTROL BOX", 1, "88159", "SCREW MACH 10-32 PPH", "6", "ea", "buy", "ACME FASTENERS", "AF-1032"),
-  line("3047337", "ASSY CONTROL BOX", 2, "88219-M", "WIRE 22AWG BLU", "0.559", "M"),
+  line("3000002", "AXC UNIT1kW 120V", 1, "3000003", "ASSY CONTROL BOX", "1", "ea", "make"),
+  line("3000002", "AXC UNIT1kW 120V", 2, "85014", "SCREW MACH 10-32 PPH", "4"),
+  line("3000002", "AXC UNIT1kW 120V", 3, "3000007", "DWG CHARGER", "0"),
+  line("3000003", "ASSY CONTROL BOX", 1, "85014", "SCREW MACH 10-32 PPH", "6", "ea", "buy", "ACME FASTENERS", "AF-1032"),
+  line("3000003", "ASSY CONTROL BOX", 2, "85015-M", "WIRE 22AWG BLU", "0.559", "M"),
 ];
 const vault = (): Map<string, string> => new Map(buildBom(parseDelimited([HEAD, ...ROWS].join("\n")), { sourceName: "b.tsv", fingerprint: "a".repeat(64), runDate: "2026-11-08T10:00:00", authorCode: "x", classes, existing: null, pending: [], revisionNotes: true }).files.map((f) => [f.path, f.content] as [string, string]));
 const pathOf = (ix: ReturnType<typeof buildIndex>, name: string): string => [...ix.notes.values()].find((n) => n.name === name)!.path;
 
 test("indented rows in BOM order, quantity per parent, a shared part listed under each parent, a document line is not a row", () => {
-  const ix = buildIndex(vault(), { classes }), r = bomReport(ix, pathOf(ix, "3027904"));
-  assert.deepEqual(r.rows.map((x) => `${x.level}|${x.partNumber}|${x.qty}${x.unit ? " " + x.unit : ""}`), ["0|3027904|null", "1|3047337|1", "2|88159|6", "2|88219-M|0.559 m", "1|88159|4"]);
-  assert.equal(r.rows.some((x) => x.partNumber === "3203770"), false, "the importer keeps a document line out of the part usages (a drawing reference), so it is not a row");
+  const ix = buildIndex(vault(), { classes }), r = bomReport(ix, pathOf(ix, "3000002"));
+  assert.deepEqual(r.rows.map((x) => `${x.level}|${x.partNumber}|${x.qty}${x.unit ? " " + x.unit : ""}`), ["0|3000002|null", "1|3000003|1", "2|85014|6", "2|85015-M|0.559 m", "1|85014|4"]);
+  assert.equal(r.rows.some((x) => x.partNumber === "3000007"), false, "the importer keeps a document line out of the part usages (a drawing reference), so it is not a row");
   assert.equal(r.truncated, false);
 });
 
 test("attributes: make/buy and category from the part number's note, description from the part", () => {
-  const ix = buildIndex(vault(), { classes }), r = bomReport(ix, pathOf(ix, "3027904")), by = (pn: string) => r.rows.find((x) => x.partNumber === pn)!;
-  assert.equal(by("3047337").makeBuy, "make"); assert.equal(by("88159").makeBuy, "buy");
-  assert.match(by("88159").description, /SCREW/); assert.ok(by("3047337").category !== "");
+  const ix = buildIndex(vault(), { classes }), r = bomReport(ix, pathOf(ix, "3000002")), by = (pn: string) => r.rows.find((x) => x.partNumber === pn)!;
+  assert.equal(by("3000003").makeBuy, "make"); assert.equal(by("85014").makeBuy, "buy");
+  assert.match(by("85014").description, /SCREW/); assert.ok(by("3000003").category !== "");
 });
 
 test("a usage naming a part with no note is a row marked not in vault; the depth cap is reported, not silent", () => {
   const v = vault(), ix0 = buildIndex(v, { classes });
-  for (const n of [...ix0.notes.values()]) if (n.meta.partNumber === "88159" || n.name === "88159") v.delete(n.path);
-  const ix = buildIndex(v, { classes }), r = bomReport(ix, pathOf(ix, "3027904"));
-  const gone = r.rows.filter((x) => x.partNumber.includes("88159"));
+  for (const n of [...ix0.notes.values()]) if (n.meta.partNumber === "85014" || n.name === "85014") v.delete(n.path);
+  const ix = buildIndex(v, { classes }), r = bomReport(ix, pathOf(ix, "3000002"));
+  const gone = r.rows.filter((x) => x.partNumber.includes("85014"));
   assert.ok(gone.length >= 2 && gone.every((x) => x.problem === "not in vault" && x.path === null));
-  assert.equal(bomReport(ix, pathOf(ix, "3027904"), { maxDepth: 1 }).truncated, true);
+  assert.equal(bomReport(ix, pathOf(ix, "3000002"), { maxDepth: 1 }).truncated, true);
 });
 
 test("the manufacturer and part number of a line are on its row", () => {
-  const ix = buildIndex(vault(), { classes }), r = bomReport(ix, pathOf(ix, "3027904"));
-  const screw = r.rows.find((x) => x.level === 2 && x.partNumber === "88159")!;
+  const ix = buildIndex(vault(), { classes }), r = bomReport(ix, pathOf(ix, "3000002"));
+  const screw = r.rows.find((x) => x.level === 2 && x.partNumber === "85014")!;
   assert.deepEqual(screw.sources, [{ manufacturer: "ACME FASTENERS", mpn: "AF-1032" }]);
 });
 
 test("CSV for Excel: byte-order mark, quoted fields, part numbers that Excel would change are kept as text", () => {
-  const ix = buildIndex(vault(), { classes }), csv = bomReportCsv(bomReport(ix, pathOf(ix, "3027904")));
+  const ix = buildIndex(vault(), { classes }), csv = bomReportCsv(bomReport(ix, pathOf(ix, "3000002")));
   assert.ok(csv.startsWith("﻿\"Level\",\"Part Number\""));
-  assert.ok(csv.includes('="88159"'), "88159 would lose its zero in Excel");
-  assert.ok(csv.includes('="3027904"'));
+  assert.ok(csv.includes('="85014"'), "85014 would lose its zero in Excel");
+  assert.ok(csv.includes('="3000002"'));
   assert.ok(!csv.includes('"="'), "a protected value is not also quoted");
   assert.equal(csv.split("\r\n").filter(Boolean).length, 6);   // header + 5 rows
   assert.ok(csv.includes('"0.559","m"'));
@@ -61,11 +61,11 @@ test("CSV: quotes and commas in a description do not break the row", () => {
 });
 
 test("D-0182: pinned empty historical revision never expands a newer configuration",()=>{
- const v=vault(), ix0=buildIndex(v,{classes}), path=pathOf(ix0,"3047337 A"), current=v.get(path)!;
+ const v=vault(), ix0=buildIndex(v,{classes}), path=pathOf(ix0,"3000003 A"), current=v.get(path)!;
  const historical=current.replace(/    part def [^\n]+\{[\s\S]*?\n    \}/,m=>m.split("\n")[0]+"\n    }");
  v.set(path,historical);
  const other=path.replace(" A.md"," B.md"), oldId=/^id: (.*)$/m.exec(current)![1]!;
- v.set(other,current.replace(/^id: (.*)$/m,"id: OBJ-99998").replace(/^uid: (.*)$/m,"uid: synthetic-other").replace(/^revision: A$/m,"revision: B").replace(/^# .*$/m,"# 3047337 B").replaceAll(oldId.replace("-","_"),"OBJ_99998").replaceAll("P_3047337_A","P_3047337_B"));
+ v.set(other,current.replace(/^id: (.*)$/m,"id: OBJ-99998").replace(/^uid: (.*)$/m,"uid: synthetic-other").replace(/^revision: A$/m,"revision: B").replace(/^# .*$/m,"# 3000003 B").replaceAll(oldId.replace("-","_"),"OBJ_99998").replaceAll("P_3000003_A","P_3000003_B"));
  const ix=buildIndex(v,{classes}), r=bomReport(ix,path);
  assert.equal(r.rows.length,1);
 });

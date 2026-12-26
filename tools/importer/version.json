@@ -1,6 +1,11 @@
 {
-  "version": "0.20.124",
+  "version": "0.20.125-cleanup.1",
   "history": [
+    {
+      "version": "0.20.125-cleanup.1",
+      "date": "2026-12-26",
+      "summary": "Default product lines, product family words and test fixtures are fictional. A vault without a Product lines entry must list its own in BOM Categories.md before the next import (D-0174, D-0206)"
+    },
     {
       "version": "0.20.124",
       "date": "2026-12-19",
@@ -185,7 +190,7 @@
       "version": "0.20.94",
       "date": "2026-12-10",
       "status": "candidate",
-      "summary": "Parts and assemblies filed by type (BOM/Parts/<Part|Assembly>/<Type>); keyword table is the all-BOMs taxonomy with first-word rules and the older names as also names; Powerstation product line; ASSY before a product line (D-0208)"
+      "summary": "Parts and assemblies filed by type (BOM/Parts/<Part|Assembly>/<Type>); keyword table is the all-BOMs taxonomy with first-word rules and the older names as also names; Demostation product line; ASSY before a product line (D-0208)"
     },
     {
       "version": "0.20.93",

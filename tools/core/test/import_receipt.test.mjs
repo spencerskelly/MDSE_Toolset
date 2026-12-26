@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {makeImportId,importReceiptPath,renderImportReceipt,validateImportReceipt,importReceiptSha256,importReceiptLine,vaultModeOf} from "../src/import_receipt.ts";
 const base={schema:3,importId:"IMP-261209-231500-spencerkelly",actor:"spencerkelly",at:"2026-12-09T23:15:00-08:00",tool:"0.20.72",vaultMode:"sharepoint",
- sources:[{kind:"bom",name:"Power Station BOM.xlsx",sha256:"a".repeat(64)}],written:["BOM/Parts/Part/Electrical/12345678.md"],held:[],
+ sources:[{kind:"bom",name:"Demo Station BOM.xlsx",sha256:"a".repeat(64)}],written:["BOM/Parts/Part/Electrical/12345678.md"],held:[],
  entries:[{path:"BOM/Parts/Part/Electrical/12345678.md",uid:"20261209231500000spencerkelly",field:"DESCRIPTION",action:"review",previous:"RES 10K",imported:"RES 10K 1%",previousSource:"edited",at:"row 14",detail:"Part description changed"}]};
 test("import id is readable and local-time, and maps to one receipt path",()=>{
  const id=makeImportId(new Date(2026,11,9,23,15,7),"spencerkelly");

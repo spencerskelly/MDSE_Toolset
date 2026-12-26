@@ -65,8 +65,8 @@ export const bomCategoryInTable = (named: string, rules: CategoryRule[]): boolea
 export const bomPartFolder = (dir: string, level: BomLevel, category: string): string => `${dir}/Parts/${LEVEL_FOLDER[level]}${category ? "/" + category : ""}`;   // D-0206: a top assembly that is no product has no category folder
 
 /** D-0206: the product lines. Only an assembly whose description starts with one of them (after SYS/SYSTEM or ASSY/ASSEMBLY, D-0208) is a Product; the line is its folder.
- * An entry may list other spellings in brackets: `Powerstation (PWR STN, POWER STATION)`. */
-export const DEFAULT_PRODUCT_LINES = ["ProCore", "DVS", "MVS", "BMID", "SVS", "PosiGuard", "ELT", "RVX", "PT3", "PT4", "Powerstation (PWR STN, POWER STATION)"];
+ * An entry may list other spellings in brackets: `Demostation (DMO STN, DEMO STATION)`. */
+export const DEFAULT_PRODUCT_LINES = ["AlphaLine", "BRX", "CRX", "BMID", "DRX", "DemoGuard", "ERX", "FRX", "GT3", "GT4", "Demostation (DMO STN, DEMO STATION)"];
 const productEntry = (e: string): { name: string; spellings: string[][] } => {
   const m = /^([^()]+?)\s*(?:\(([^()]*)\))?$/.exec(e.trim()); const name = (m?.[1] ?? e).trim();
   return { name, spellings: [name, ...(m?.[2] ?? "").split(",")].map((x) => x.toUpperCase().match(/[A-Z0-9]+/g) ?? []).filter((x) => x.length) };
@@ -77,7 +77,7 @@ export function bomProductLine(description: string, lines: string[] = DEFAULT_PR
   if (!t[0]) return null;
   for (const e of lines.map(productEntry)) for (const sp of e.spellings) {
     if (sp.length > 1) { if (sp.every((w, i) => t[i] === w)) return e.name; continue; }
-    // one word: the name, or the name followed by a model number (DVS150, SVS100N; MVS-800 reads as MVS)
+    // one word: the name, or the name followed by a model number (BRX150, DRX100N; CRX-800 reads as CRX)
     const k = sp[0]!, w = t[0]!; if (w === k || (w.startsWith(k) && /^\d/.test(w.slice(k.length)))) return e.name;
   }
   return null;
@@ -97,7 +97,7 @@ export function renderCategoryRules(rules: CategoryRule[] = DEFAULT_CATEGORY_RUL
     "A word written `^WORD` counts only as the first word of the description; the first word decides first, then the word nearest the start (a description starts with what the part is). When two lines share a word, the higher one wins.",
     "Words are whole words of letters and digits, upper or lower case. A part no line matches is `Uncategorized`.",
     "A line `- Subtype also: Name, Name` makes those names the same subtype: a BOM file that names one of them is filed under it (older category names such as Cable ASM or Crimp are listed this way).",
-    "The line `- Product lines: Name, Name` lists the product lines; other spellings go in brackets, as in `Powerstation (PWR STN, POWER STATION)`. Only an assembly whose description starts with one of them (after SYS, SYSTEM, ASSY or ASSEMBLY; a model number may follow, as in DVS150) is a Product, filed under `BOM/Parts/Product/<line>`. A top assembly that is no product goes in `BOM/Parts/Assembly` itself.", "",
+    "The line `- Product lines: Name, Name` lists the product lines; other spellings go in brackets, as in `Demostation (DMO STN, DEMO STATION)`. Only an assembly whose description starts with one of them (after SYS, SYSTEM, ASSY or ASSEMBLY; a model number may follow, as in BRX150) is a Product, filed under `BOM/Parts/Product/<line>`. A top assembly that is no product goes in `BOM/Parts/Assembly` itself.", "",
     `- Product lines: ${productLines.join(", ")}`, "",
     ...rules.flatMap((r) => [`- ${head(r)}: ${r.words.join(" ")}`.replace(/ $/, ""), ...(r.also?.length ? [`- ${r.category} also: ${r.also.join(", ")}`] : [])]), "",
   ].join("\n");
@@ -150,7 +150,7 @@ export function bomMasterClassification(level: BomLevel, category: string): Arra
     Identification: ["identification", "label"],
   };
   const partCategory = level === "product"
-    ? new Map([["charger","Charger"],["bmid","BMID"],["kit","Kit"],["posiguard","BMID"],["procore","Charger"]]).get(key) ?? "Review"
+    ? new Map([["charger","Charger"],["bmid","BMID"],["kit","Kit"],["demoguard","BMID"],["alphaline","Charger"]]).get(key) ?? "Review"
     : Object.keys(groups).find(g => groups[g]!.includes(key)) ?? "Review";
   return [["objectType",objectType],["partCategory",partCategory],["controlMethod","review"]];
 }

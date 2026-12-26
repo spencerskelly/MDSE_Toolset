@@ -12,8 +12,8 @@ except Exception:  # pragma: no cover
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 MAIN = ROOT / "tools/workbench/dist/plugin/main.js"
 FIX = ROOT / "testing/fixtures/golden-charger"
-QRT = ROOT / "tools/workbench/test/fixtures/QRT27.md"
-PCE_PATH = "00 Product Definition/MHE/QRT27/QRT27.md"
+EXAMPLE = ROOT / "tools/workbench/test/fixtures/ExampleDispenser.md"
+PCE_PATH = "00 Product Definition/Demo/ExampleDispenser/ExampleDispenser.md"
 
 FAKE = r"""
 window.__files = {}; window.__dirs = {}; window.__notices = []; window.__opened = []; window.__cmds = {}; window.__menu = 0; window.__data = null; window.__ev = {}; window.__where = []; window.__active = null; window.__evs = {}; let views = {};
@@ -100,7 +100,7 @@ class WorkbenchPlugin(unittest.TestCase):
 
     def test_right_panel_follows_note_and_opens_table_and_canvas_in_main_window(self):
         notes = {f"10_Model/{p.name}": p.read_text() for p in FIX.glob("*.md")}
-        notes[PCE_PATH] = QRT.read_text()
+        notes[PCE_PATH] = EXAMPLE.read_text()
         ISSUE = "10_Model/Issue Bad pin.md"
         notes[ISSUE] = "---\ntype: Issue\nid: ISS-1\nuid: uISS1\nstatus: Open\n---\n# Bad pin\n\n> [!flagNote] Check pin\n> Source: review.\n"
         errors = []
@@ -137,9 +137,9 @@ class WorkbenchPlugin(unittest.TestCase):
 
             # it follows the note Obsidian opens
             pg.evaluate("p => window.__ev['file-open']({ path: p, extension: 'md' })", PCE_PATH)
-            pg.wait_for_selector("header >> text=QRT27")
+            pg.wait_for_selector("header >> text=ExampleDispenser")
             pg.evaluate("window.__ev['file-open']({ path: 'x.canvas', extension: 'canvas' })")
-            self.assertIn("QRT27", pg.inner_text("header"))
+            self.assertIn("ExampleDispenser", pg.inner_text("header"))
 
             # D-0143: the functions are one grouped drop-down, not a column of buttons
             self.assertEqual(pg.locator("select.fn").count(), 1); self.assertEqual(pg.locator("nav.tbar").count(), 0)

@@ -94,14 +94,14 @@ test("the viewer's check: size and time first, the hash decides", () => {
 });
 
 test("revision links are exact while masters show all applicable revisions, including MPNs", () => {
-  const master = X.extTargetOf("Parts/8302764.md", "---\npartNumber: 8302764\nmanufacturerPartNumber: ABC123\n---\n");
-  const revision = X.extTargetOf("Parts/8302764 E.md", "---\npartNumber: 8302764\nrevision: E\nmanufacturerPartNumber: ABC123\n---\n");
-  for (const n of ["8302764E.pdf", "8302764 E.pdf", "8302764 D.pdf", "8302764-01.pdf", "ABC123.pdf"]) {
+  const master = X.extTargetOf("Parts/8000001.md", "---\npartNumber: 8000001\nmanufacturerPartNumber: ABC123\n---\n");
+  const revision = X.extTargetOf("Parts/8000001 E.md", "---\npartNumber: 8000001\nrevision: E\nmanufacturerPartNumber: ABC123\n---\n");
+  for (const n of ["8000001E.pdf", "8000001 E.pdf", "8000001 D.pdf", "8000001-01.pdf", "ABC123.pdf"]) {
     assert.equal(X.matchDocumentToPart(n, master).matched, true, n);
   }
-  for (const n of ["8302764E.pdf", "8302764 E.pdf", "ABC123 E.pdf"]) assert.equal(X.matchDocumentToPart(n, revision).matched, true, n);
-  for (const n of ["8302764 D.pdf", "8302764-01.pdf", "ABC123.pdf", "83027640.pdf"]) assert.equal(X.matchDocumentToPart(n, revision).matched, false, n);
-  assert.equal(X.matchDocumentToPart("83027640.pdf", master).matched, false);
+  for (const n of ["8000001E.pdf", "8000001 E.pdf", "ABC123 E.pdf"]) assert.equal(X.matchDocumentToPart(n, revision).matched, true, n);
+  for (const n of ["8000001 D.pdf", "8000001-01.pdf", "ABC123.pdf", "80000010.pdf"]) assert.equal(X.matchDocumentToPart(n, revision).matched, false, n);
+  assert.equal(X.matchDocumentToPart("80000010.pdf", master).matched, false);
 });
 
 test("batch links preserve separate drawings and are idempotent", () => {
@@ -136,16 +136,16 @@ test("D-0183: explicit current and redline baseline preserve history and reject 
 
 test("D-0210 search: separators and case do not matter, close matches count, results page", () => {
   const e = (file: string): X.ExtEntry => ({ root: "drawings", file, size: 1, mtime: 1 });
-  const all = [e("GSE/81076_002 B.pdf"), e("GSE/81076002 C.pdf"), e("Other/DWG-81076-002-rev-A.pdf"), e("Other/charger housing 81076-002.pdf"), e("Other/charger lid.pdf"), ...Array.from({ length: 150 }, (_, i) => e(`Bulk/81076-002 sheet ${i}.pdf`))];
-  const typed = X.findExtFiles(all, { kind: "drawing", text: "81076-002" });
+  const all = [e("GSE/85001_002 B.pdf"), e("GSE/85001002 C.pdf"), e("Other/DWG-85001-002-rev-A.pdf"), e("Other/charger housing 85001-002.pdf"), e("Other/charger lid.pdf"), ...Array.from({ length: 150 }, (_, i) => e(`Bulk/85001-002 sheet ${i}.pdf`))];
+  const typed = X.findExtFiles(all, { kind: "drawing", text: "85001-002" });
   assert.equal(typed.total, 154, "every spelling of the number is found");
   assert.equal(typed.hits.length, 100, "first page of 100");
-  assert.equal(X.findExtFiles(all, { kind: "drawing", text: "81076-002", offset: 100 }).hits.length, 54);
+  assert.equal(X.findExtFiles(all, { kind: "drawing", text: "85001-002", offset: 100 }).hits.length, 54);
   const close = X.findExtFiles(all, { kind: "drawing", text: "charger housing lid" });
-  assert.deepEqual(close.hits.map((h) => [h.file, h.words]), [["Other/charger housing 81076-002.pdf", "close"], ["Other/charger lid.pdf", "close"]]);
-  const byPn = X.findExtFiles(all, { kind: "drawing", pn: "81076-002", limit: 500 });
-  assert.ok(byPn.hits.some((h) => h.file === "Other/DWG-81076-002-rev-A.pdf" && h.pnLoose), "a number later in the name is offered");
-  assert.equal(X.extNorm("81076_002 B.PDF"), "81076002bpdf");
+  assert.deepEqual(close.hits.map((h) => [h.file, h.words]), [["Other/charger housing 85001-002.pdf", "close"], ["Other/charger lid.pdf", "close"]]);
+  const byPn = X.findExtFiles(all, { kind: "drawing", pn: "85001-002", limit: 500 });
+  assert.ok(byPn.hits.some((h) => h.file === "Other/DWG-85001-002-rev-A.pdf" && h.pnLoose), "a number later in the name is offered");
+  assert.equal(X.extNorm("85001_002 B.PDF"), "85001002bpdf");
 });
 
 test("D-0210 folder listing: unchanged folders are reused, changed ones read again, Rescan reads all", async () => {
