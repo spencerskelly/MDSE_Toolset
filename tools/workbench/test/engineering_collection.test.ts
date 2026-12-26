@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {buildIndex} from "../src/index.ts";
+import {collectionTargets,collectEngineeringScope,collectionDocumentCandidates,prepareCollectionLinks,collectionRefreshRequest} from "../src/engineering_collection.ts";
+import {extRefsOf} from "../src/ext_files.ts";
+import {bomOwnedHash} from "../../core/src/bom_own.ts";
+const pn="42000001",part="1_Structures/04_Components/"+pn+" A.md",master="1_Structures/04_Components/"+pn+".md",concept="0_Concepts/Resistor.md";
+const note=(id:number,symbol:string,pn:string,rev:string,children:string[]=[],abstract=false)=>["---","type: Object","id: OBJ-"+String(id).padStart(6,"0"),"uid: 202612221200000"+String(id).padStart(2,"0")+"example------",...(abstract?["abstract: true"]:["partNumber: "+pn,...(rev?["revision: "+rev]:[]),"status: Draft","sourceRole: authoritative-model","primarySymbol: "+symbol+"::"+symbol,"mfgPn1: RN55D1001F"]),"---","# "+symbol,"Retain this engineering text.","## SysML v2","","```sysml","package "+symbol+" {","    "+(abstract?"abstract ":"")+"part def "+symbol+(abstract?"":" :> Resistor::Resistor")+" {",...children.map(l=>"        "+l),"    }","}","```",""].join("\n");
+const raw=note(1,"Part_A",pn,"A"),m=note(2,"Master",pn,""),a=note(3,"Resistor","","",["attribute voltage : ScalarValues::Real [0..1]; // review unit: V"],true);
+const files=new Map([[part,raw],[master,m],[concept,a]]),ix=buildIndex(files);
+const entry=(file:string,kind:"drawing"|"datasheet"|"document",root=kind==="drawing"?"drawings":kind==="datasheet"?"datasheets":"documents")=>({file,kind,root,size:12,mtime:1});
+const source={sha256:"a".repeat(64),size:12,mtime:1,rootBinding:"b".repeat(64)},actor="example------",at="2026-12-24T00:00:00Z";
+test("scope recognizes classified layouts, excludes abstract and holds duplicate identity; master never guesses CL1",()=>{
+ assert.equal(collectionTargets(ix,files).targets.size,2);
+ const result=collectEngineeringScope(ix,files,{mode:"structure",path:master});
+ assert.deepEqual(result.rows.map(r=>r.target.path),[master]);assert.match(result.findings.join("\n"),/no latest revision inferred/);
+ const x=new Map(files);x.set("Parts/copy.md",raw);assert.ok(!collectionTargets(buildIndex(x),x).targets.has(part));
+ const pinned=collectEngineeringScope(ix,files,{mode:"import",identities:[{path:part,uid:"not-valid",id:"x"}]});assert.equal(pinned.rows.length,0);assert.equal(pinned.findings.length,1);
+});
+test("document match uses correct internal CL1 and independent exact manufacturer ordering code, no redlines or case-colliding source",()=>{
+ const r=collectEngineeringScope(ix,files,{mode:"part",path:part});
+ const inventory=[entry(pn+" A.pdf","drawing"),entry(pn+" B.pdf","drawing"),entry("RN55D1001F datasheet.pdf","datasheet"),entry("RN55D1001F-X.pdf","datasheet"),entry(pn+" A redline.pdf","drawing"),entry(pn+" A Spec.pdf","document"),entry(pn+" A Duplicate.pdf","document"),entry(pn+" A duplicate.pdf","document")];
+ const found=collectionDocumentCandidates(r.rows,files,inventory);
+ assert.deepEqual(found.candidates.map(c=>c.file).sort(),[pn+" A.pdf",pn+" A Spec.pdf","RN55D1001F datasheet.pdf"].sort());
+ assert.equal(found.candidates.find(c=>c.kind==="datasheet")!.revision,"");
+});
+test("reviewed links preserve BOM and note identity, do not overwrite existing links and pin source and target bytes",async()=>{
+ const r=collectEngineeringScope(ix,files,{mode:"part",path:part});
+ const found=collectionDocumentCandidates(r.rows,files,[entry("RN55D1001F datasheet.pdf","datasheet")]);
+ const p=await prepareCollectionLinks(ix,files,found.candidates,actor,at,async()=>source);
+ assert.equal(p.plan.writes.length,1);assert.equal(p.plan.writes[0]!.before,raw);assert.equal(files.get(part),raw);
+ const updated=p.plan.writes[0]!.after!;assert.ok(updated.includes("Retain this engineering text."));assert.equal(bomOwnedHash(updated),bomOwnedHash(raw));assert.equal(extRefsOf(updated).length,1);
+ const after=new Map(files);after.set(part,updated);const ai=buildIndex(after);
+ assert.equal(collectionDocumentCandidates(collectEngineeringScope(ai,after,{mode:"part",path:part}).rows,after,[entry("RN55D1001F datasheet.pdf","datasheet")]).candidates.length,0);
+ await assert.rejects(prepareCollectionLinks(ai,after,found.candidates,actor,at,async()=>source),/changed/);
+ const diff=await prepareCollectionLinks(ix,files,found.candidates,actor,at,async()=>({...source,sha256:"c".repeat(64)}));assert.notEqual(p.fingerprint,diff.fingerprint);
+ const scope=collectEngineeringScope(ai,after,{mode:"part",path:part});const req=collectionRefreshRequest(ai,after,scope.rows,new Set([JSON.stringify([part,0])])) as any;
+ assert.equal(req.parts[0].uid,scope.rows[0]!.target.uid);assert.equal(req.parts[0].selectedDocumentReferences[0].sha256,source.sha256);
+ assert.throws(()=>collectionRefreshRequest(ai,after,scope.rows,new Set()),/at least one/);
+});

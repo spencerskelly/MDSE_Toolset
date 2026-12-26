@@ -5,7 +5,7 @@ const stateError=()=>Object.assign(Error("state changed"),{name:"InvalidStateErr
 const sleep=async(_ms:number)=>{};
 function host(initial:string|null="before"){
  let current=initial, attempts=0, retries=0,refreshes=0;
- const o={path:"BOM/5914673 B.md",expected:initial,next:"after",read:async()=>current,equal:(a:string,b:string)=>a===b,
+ const o={path:"BOM/5000001 B.md",expected:initial,next:"after",read:async()=>current,equal:(a:string,b:string)=>a===b,
  mutate:async()=>{attempts++;current="after";},pause:sleep,refresh:()=>{refreshes++;},onRetry:()=>{retries++;}};
  return {o,stats:()=>({current,attempts,retries,refreshes}),set:(v:string|null)=>{current=v;},inc:()=>{attempts++;}};
 }

@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import {execFileSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+test("checked-in manager is generated from the current shared contract",()=>{execFileSync(process.execPath,["--no-warnings",fileURLToPath(new URL("./build-location-manager.mjs",import.meta.url)),"--check"]);});
+import {portableLocationMap,desktopMappedLocations,PORTABLE_DOCUMENT_ROOTS} from "../tools/core/src/portable_locations.ts";
+const script=fs.readFileSync(new URL("../docs/distribution/Workspace Location Manager.html",import.meta.url),"utf8").split("<script>")[1].split("</script>")[0];
+test("location manager generated map serves all three consumers and rejects overlapping roots",()=>{
+ new vm.Script(script);
+ const context=vm.createContext({});
+ vm.runInContext(script.split("const stamp=")[0],context);
+ const uid="20261222234500000abcdefghijklm",win="C:\\MDSE",m=vm.runInContext("makeMap("+JSON.stringify(win)+","+JSON.stringify(uid)+",{})",context);
+ assert.equal(portableLocationMap(m,uid,["datasheets"]).get("datasheets"),win+"\\Datasheets");
+ assert.equal(desktopMappedLocations(m,uid,win+"\\Vault",Object.keys(PORTABLE_DOCUMENT_ROOTS)).size,9);
+ assert.equal(desktopMappedLocations(m,uid,win+"\\Vault",["capture-inbox"]).get("capture-inbox"),win+"\\Capture Inbox");
+ assert.throws(()=>desktopMappedLocations(m,uid,"D:\\Moved\\Vault",["capture-inbox"]),/differs/);
+ assert.throws(()=>vm.runInContext("makeMap("+JSON.stringify(win)+","+JSON.stringify(uid)+","+JSON.stringify({drawings:win+"\\Vault"})+")",context),/Overlapping mapped roots/);
+});
+test("independent Git clone, optional PDM and AI roots use one generated validator; proposal roots are not document roots",()=>{
+ const ctx=vm.createContext({});vm.runInContext(script.split("const stamp=")[0],ctx);
+ const uid="20261222234500000abcdefghijklm",base="C:\\MDSE",overrides={vault:"D:\\Git\\Vault","pdm-drawings":"\\\\server\\share\\Drawings","ai-evidence":"E:\\Share\\MDSE-AI-Evidence"};
+ const m=vm.runInContext("makeMap("+JSON.stringify(base)+","+JSON.stringify(uid)+","+JSON.stringify(overrides)+")",ctx);
+ assert.equal(desktopMappedLocations(m,uid,overrides.vault,["pdm-drawings"]).get("pdm-drawings"),overrides["pdm-drawings"]);
+ assert.throws(()=>portableLocationMap(m,uid,["ai-evidence"]),/not an engineering/);
+ assert.ok(!m.roots.some(r=>r.id==="ai-work"));
+ assert.doesNotThrow(()=>vm.runInContext("loadMap("+JSON.stringify(m)+")",ctx));
+ m.roots.find(r=>r.id==="drawings").effectivePath="D:\\Other\\Drawings";
+ assert.throws(()=>vm.runInContext("loadMap("+JSON.stringify(m)+")",ctx),/differs/);
+});

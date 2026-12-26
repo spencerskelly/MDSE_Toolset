@@ -3,6 +3,7 @@
  * the revision read from the file name, and the file's SHA-256, size and modified time when it was added. Nothing is
  * copied into the vault. Plain data and text; the Obsidian shell lists folders, hashes files and draws the block. */
 import type { EditPlan } from "./edit.ts";
+import { documentSafeRelative, verifyDocumentBytes } from "../../core/src/document_identity.ts";
 
 export const EXT_BLOCK = "mdse-file";
 export const EXT_KINDS = ["drawing", "datasheet", "document"] as const;
@@ -16,9 +17,10 @@ export const DEFAULT_EXT_ROOTS: ExtRoot[] = [
   { name: "datasheets", kind: "datasheet", path: "" },
   { name: "redlines", kind: "drawing", path: "" },   // D-0210: where exported redlines are kept (WKB-087)
 ];
+export interface ManufacturerPart {manufacturer:string;mpn:string}
 export interface ExtRef {
   kind: ExtKind; root: string; file: string; rev: string; sha256: string; size: number; mtime: number;
-  added: string; by: string; flow?: string; drawingRole?: "current" | "historical" | "redline"; baseline?: string;
+  added: string; by: string; flow?: string; drawingRole?: "current" | "historical" | "redline"; baseline?: string; manufacturerParts?: ManufacturerPart[];
 }
 /** A file found under a root, path relative to it with forward slashes. */
 export interface ExtEntry { root: string; file: string; size: number; mtime: number }
@@ -31,6 +33,7 @@ const extUnq = (v: string): string => { const t = v.trim(); if (t.startsWith('"'
 export function renderExtBlock(r: ExtRef): string {
   const lines = ["```" + EXT_BLOCK];
   for (const k of EXT_KEYS) { const v = r[k]; if (v === undefined || v === "") continue; lines.push(`${k}: ${typeof v === "number" ? String(v) : extQ(v)}`); }
+  if(r.manufacturerParts?.length) lines.push("manufacturerParts: "+extQ(JSON.stringify(r.manufacturerParts)));
   lines.push("```");
   return lines.join("\n");
 }
@@ -44,6 +47,7 @@ export function parseExtBlock(body: string): ExtRef | null {
   if (m.flow) r.flow = m.flow;
   if (m.drawingRole === "current" || m.drawingRole === "historical" || m.drawingRole === "redline") r.drawingRole = m.drawingRole;
   if (m.baseline) r.baseline = m.baseline;
+  if (m.manufacturerParts) { try { const parts=JSON.parse(m.manufacturerParts); if(validManufacturerParts(parts)) r.manufacturerParts=parts; } catch { /* malformed legacy metadata does not establish coverage */ } }
   return r;
 }
 const EXT_FENCE = new RegExp("^```" + EXT_BLOCK + "[ \\t]*\\r?\\n([\\s\\S]*?)\\r?\\n```[ \\t]*$", "gm");
@@ -156,7 +160,49 @@ export function userZoneEnd(text: string): number {
   }
   return text.length;
 }
-const extReadable = (r: ExtRef): string => `${r.kind === "drawing" ? "Drawing" : r.kind === "datasheet" ? "Datasheet" : "Document"} \`${r.root}:${r.file}\`${r.rev ? `, revision ${r.rev} on the file name` : ""}, added ${r.added.slice(0, 10)} by ${r.by}${r.flow ? ` in ${r.flow}` : ""}. The file stays in its folder; it is shown here, not copied.`;
+export function externalDocumentHref(r:Pick<ExtRef,"root"|"file"|"sha256">):string {
+ const enc=(s:string)=>encodeURIComponent(s).replace(/\(/g,"%28").replace(/\)/g,"%29");
+ return "obsidian://mdse-document?root="+enc(r.root)+"&file="+enc(r.file)+"&sha="+enc(r.sha256);
+}
+export function exactExternalDocumentRef(files:ReadonlyMap<string,string>,params:Record<string,string>):ExtRef|null {
+ if(!/^[a-f0-9]{64}$/.test(params.sha??"")||!params.root||!params.file)return null;
+ for(const raw of files.values()){if(!raw.includes(params.sha))continue;const hit=extRefsOf(raw).find(({ref})=>ref.root===params.root&&ref.file===params.file&&ref.sha256===params.sha);if(hit)return hit.ref;}
+ return null;
+}
+/** Registered references are source-scoped; identical bytes at another location do not authorize substitution. */
+export function registeredDocumentRefs(files:ReadonlyMap<string,string>):Array<{ref:ExtRef;notes:string[]}> {
+ const refs=new Map<string,{ref:ExtRef;notes:string[]}>();
+ for(const [note,raw] of files)for(const {ref} of extRefsOf(raw)){
+  const key=JSON.stringify([ref.root,ref.file,ref.sha256,ref.size]);
+  const row=refs.get(key);if(row){if(!row.notes.includes(note))row.notes.push(note);}else refs.set(key,{ref,notes:[note]});
+ }
+ return [...refs.values()].sort((a,b)=>a.ref.root.localeCompare(b.ref.root)||a.ref.file.localeCompare(b.ref.file)||a.ref.sha256.localeCompare(b.ref.sha256));
+}
+export function scopedExternalPageRef(files:ReadonlyMap<string,string>,params:Record<string,string>):ExtRef|null {
+ const sha=String(params.sha??"").toLowerCase();
+ if(!/^[a-f0-9]{64}$/.test(sha))return null;
+ const matches=registeredDocumentRefs(files).filter(({ref})=>ref.sha256===sha&&(params.root!==undefined||params.file!==undefined?ref.root===params.root&&ref.file===params.file:true));
+ return matches.length===1?matches[0]!.ref:null;
+}
+export type DocumentReachability="verified"|"unmapped"|"missing"|"changed"|"held";
+export interface PortableReadHost {binding():unknown;stat(file:string):Promise<{size:number;mtime:number}|null>;read(file:string):Promise<Uint8Array|null>}
+export interface PortableDocumentCheck {state:DocumentReachability;reason:string;bytes:Uint8Array|null}
+export async function verifyPortableDocument(ref:Pick<ExtRef,"file"|"sha256"|"size">,host:PortableReadHost|null,limit=25*1024*1024):Promise<PortableDocumentCheck>{
+ const fail=(state:DocumentReachability,reason:string):PortableDocumentCheck=>({state,reason,bytes:null});
+ if(!documentSafeRelative(ref.file)||!/^[a-f0-9]{64}$/.test(ref.sha256)||!Number.isSafeInteger(ref.size)||ref.size<0)return fail("held","Unsafe or incomplete recorded identity");
+ if(!host)return fail("unmapped","Configure the shared root on this computer");
+ if(ref.size>limit)return fail("held","Above the 25 MiB verified-read limit");
+ try{
+  const binding=JSON.stringify(host.binding()),first=await host.stat(ref.file);
+  if(!first)return fail("missing","File unavailable at the mapped location");
+  if(first.size!==ref.size)return fail("changed","Source size differs from the recorded version");
+  const bytes=await host.read(ref.file),last=await host.stat(ref.file);
+  if(!bytes||!last||last.size!==first.size||last.mtime!==first.mtime||binding!==JSON.stringify(host.binding()))return fail("held","Source or mapping changed during verification");
+  if(!await verifyDocumentBytes(bytes,ref))return fail("changed","Source bytes differ from the recorded version");
+  return {state:"verified",reason:"Exact recorded bytes verified at the configured source",bytes};
+ }catch{return fail("held","Source inaccessible or unsafe; check permissions, connectivity and mapping");}
+}
+const extReadable = (r: ExtRef): string => `${r.kind === "drawing" ? "Drawing" : r.kind === "datasheet" ? "Datasheet" : "Document"} \`${r.root}:${r.file}\`${r.rev ? `, revision ${r.rev} on the file name` : ""}, added ${r.added.slice(0, 10)} by ${r.by}${r.flow ? ` in ${r.flow}` : ""}. [Open source](${externalDocumentHref(r)}). The file stays in its folder; it is shown here, not copied.`;
 /** The note with the reference added. A drawing replaces the note's drawing; a datasheet replaces one with the same
  * root and path and is otherwise added. The section is written at the end of the user zone, so the importer and the
  * EA merge never touch it. */
@@ -196,11 +242,16 @@ export function planAddExtRef(files: Map<string, string>, notePath: string, ref:
   const before = files.get(notePath), problems: string[] = [];
   if (before === undefined) problems.push(`${notePath} is not in the vault.`);
   const same = before === undefined ? null : extRefsOf(before).find((x) => x.ref.kind === ref.kind && x.ref.root === ref.root && x.ref.file === ref.file)?.ref;
+  if (ref.manufacturerParts!==undefined && (!validManufacturerParts(ref.manufacturerParts)||ref.kind==="drawing"||before===undefined||ref.manufacturerParts.some(p=>!manufacturerPartsOf(before).some(q=>manufacturerPartKey(p)===manufacturerPartKey(q))))) problems.push("Manufacturer applicability must be explicitly selected from the target's existing manufacturer / ordering-code pairs on a supporting document.");
+  if (same && same.manufacturerParts?.length) {
+    const combined=[...new Map([...same.manufacturerParts,...(ref.manufacturerParts??[])].map(p=>[manufacturerPartKey(p),p])).values()];
+    ref={...ref,manufacturerParts:combined,added:same.added,by:same.by};
+  }
   if (same && same.sha256 && same.sha256!==ref.sha256) problems.push("Document content changed at the same path; preserve the old reference and use a distinct versioned file.");
   if (before!==undefined && ref.kind==="drawing" && ref.drawingRole!=="redline" && isRedlineName(ref.file)) problems.push("A redline must be associated with an explicit baseline revision.");
   if (before!==undefined && ref.drawingRole==="redline" && (!ref.baseline || extTargetOf(notePath,before).rev!==ref.baseline || !ref.rev || !drawingRevisionMatches(ref.baseline,ref.rev))) problems.push("Redline baseline must match the selected historical revision and filename revision.");
   if (before!==undefined && ref.kind==="drawing" && ref.drawingRole!=="redline") { const t=extTargetOf(notePath,before); if (t.rev && !drawingRevisionMatches(t.rev,ref.rev)) problems.push("Drawing revision does not match the selected part revision."); }
-  const after = before === undefined || problems.length ? before ?? "" : same && same.sha256 === ref.sha256 && same.size === ref.size && same.mtime === ref.mtime && (!ref.drawingRole || (same.drawingRole===ref.drawingRole && same.baseline===ref.baseline)) ? before : withExtRef(before, ref);
+  const after = before === undefined || problems.length ? before ?? "" : same && same.sha256 === ref.sha256 && same.size === ref.size && same.mtime === ref.mtime && JSON.stringify(same.manufacturerParts??[])===JSON.stringify(ref.manufacturerParts??[]) && (!ref.drawingRole || (same.drawingRole===ref.drawingRole && same.baseline===ref.baseline)) ? before : withExtRef(before, ref);
   const what = ref.kind === "drawing" ? "drawing" : "datasheet";
   return { summary: `Added the ${what} ${ref.file} to ${notePath.slice(notePath.lastIndexOf("/") + 1).replace(/\.md$/, "")}.`, writes: before === undefined || after === before ? [] : [{ path: notePath, before, after }], problems } as EditPlan;
 }
@@ -223,6 +274,38 @@ export function extTargetOf(path: string, text: string): { pn: string; rev: stri
   const manufacturerPn = ["manufacturerPartNumber", "manufacturerPn", "mfrPartNumber", "mfgPartNumber", "mpn", "manufacturerPartNo", ...[...fm.matchAll(/^mfgPn(\d+):/gm)].map(m=>"mfgPn"+m[1])].map(get).filter(Boolean);
   return { pn, rev, manufacturerPn: [...new Set(manufacturerPn)] };
 }
+/** Exact, existing manufacturer/ordering-code pairs; no inferred applicability.
+ * Preserve manufacturer identity even when different manufacturers use the same code. */
+export const manufacturerPartKey=(p:ManufacturerPart)=>JSON.stringify([p.manufacturer,p.mpn]);
+function validManufacturerParts(parts:unknown):parts is ManufacturerPart[]{
+ return Array.isArray(parts)&&parts.length<=200&&parts.every(p=>p&&typeof p.manufacturer==="string"&&typeof p.mpn==="string"&&p.mpn.length>0&&p.mpn.length<=500&&p.manufacturer.length<=500&&!/[\x00-\x1f]/.test(p.manufacturer+p.mpn))&&new Set(parts.map(manufacturerPartKey)).size===parts.length;
+}
+export function manufacturerPartsOf(text:string):ManufacturerPart[]{
+ const fm=/^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1]??"";
+ const values=new Map<string,string>();for(const line of fm.split(/\r?\n/)){const m=/^([A-Za-z0-9]+):[ \t]*(.*)$/.exec(line);if(m)values.set(m[1]!,extUnq(m[2]!).replace(/^['"]|['"]$/g,""));}
+ const parts:ManufacturerPart[]=[];
+ for(const [k,v] of values){const m=/^mfgPn(\d+)$/.exec(k);if(m&&v)parts.push({manufacturer:values.get("manufacturer"+m[1])??"",mpn:v});}
+ for(const k of ["manufacturerPartNumber","manufacturerPn","mfrPartNumber","mfgPartNumber","mpn","manufacturerPartNo"]){const v=values.get(k);if(v&&!parts.some(p=>p.mpn===v))parts.push({manufacturer:values.get("manufacturer")??values.get("manufacturer1")??"",mpn:v});}
+ return [...new Map(parts.filter(p=>validManufacturerParts([p])).map(p=>[manufacturerPartKey(p),p])).values()];
+}
+export function manufacturerDocumentCoverage(raw:string,refs:readonly ExtRef[]){
+ return manufacturerPartsOf(raw).map(part=>({part,refs:refs.filter(r=>r.kind!=="drawing"&&/^[a-f0-9]{64}$/.test(r.sha256)&&r.manufacturerParts?.some(p=>manufacturerPartKey(p)===manufacturerPartKey(part)))}));
+}
+export function noteDocumentControl(raw:string):string {
+ const fm=/^---\r?\n([\s\S]*?)\r?\n---/.exec(raw)?.[1]??"";
+ return extUnq(/^controlMethod:[ \t]*(.*)$/m.exec(fm)?.[1]??"").replace(/^['"]|['"]$/g,"").trim();
+}
+/** Inline rendering is a presentation decision, not release designation.
+ * Unknown/Review and specification are link-only; explicit exact CL1 and matching
+ * drawing revision are needed. Legacy references are retained. */
+export function documentPresentation(path:string,raw:string,ref:ExtRef,masterControl:string=""): "inline"|"link"{
+ const t=extTargetOf(path,raw),own=noteDocumentControl(raw);
+ const method=masterControl||own;
+ const fm=/^---\r?\n([\s\S]*?)\r?\n---/.exec(raw)?.[1]??"";
+ if(!/^partNumber:[ \t]*\S/m.test(fm)||! /^(?:revision|cl1):[ \t]*\S/m.test(fm))return "link";
+ return ref.kind==="drawing"&&method==="revision"&&(!own||own==="revision")&&!!t.rev&&drawingRevisionMatches(t.rev,ref.rev)?"inline":"link";
+}
+
 /** What the viewer can say about a referenced file on this computer, before drawing it. */
 export type ExtState = "no-root" | "missing" | "changed" | "ok" | "unchecked";
 export function extCheck(ref: ExtRef, stat: { size: number; mtime: number } | null, hash?: string): ExtState {
@@ -234,12 +317,9 @@ export function extCheck(ref: ExtRef, stat: { size: number; mtime: number } | nu
 /* ---- WKB-086: the file cache each computer keeps ---- */
 export interface ExtCacheItem { bytes: number; lastUsed: string; checkedAt: string }
 export type ExtCacheIndex = Record<string, ExtCacheItem>;
-/** Where a block's file comes from: the cache when the file in its folder is unchanged (or the folder cannot be reached),
- * else the folder, read and hashed again. */
-export function extViewPlan(ref: ExtRef, stat: { size: number; mtime: number } | null, cached: ExtCacheItem | null): { from: "cache" | "folder" | "none"; state: "ok" | "check" | "offline" | "missing" } {
-  if (!stat) return cached ? { from: "cache", state: "offline" } : { from: "none", state: "missing" };
-  if (extCheck(ref, stat) === "ok") return cached ? { from: "cache", state: "ok" } : { from: "folder", state: "check" };
-  return { from: "folder", state: "check" };
+/** Source metadata never establishes byte identity; legacy cache is not a source. */
+export function extViewPlan(_ref:ExtRef,stat:{size:number;mtime:number}|null,_cached:ExtCacheItem|null):{from:"folder"|"none";state:"check"|"missing"}{
+ return stat?{from:"folder",state:"check"}:{from:"none",state:"missing"};
 }
 /** Hashes to remove so the cache fits `limitBytes`: least recently viewed first; `keep` is never removed. */
 export function extCacheEvict(index: ExtCacheIndex, limitBytes: number, keep: string[] = []): string[] {
@@ -256,6 +336,7 @@ export function extCacheEvict(index: ExtCacheIndex, limitBytes: number, keep: st
 /* ---- WKB-088: full view, page links and comments as note lines ---- */
 /** A Markdown link that opens the full view of the file with this hash at a page. */
 export const extPageLink = (sha256: string, page: number, label = `p.${page}`): string => `[${label}](obsidian://mdse-file?sha=${sha256}&page=${page})`;
+export const extScopedPageLink=(ref:Pick<ExtRef,"root"|"file"|"sha256">,page:number,label=`p.${page}`):string=>`[${label}](${externalDocumentHref(ref).replace("mdse-document","mdse-file")}&page=${page})`;
 /** The hash and page of an `obsidian://mdse-file` link's parameters, or null. */
 export function extLinkTarget(params: Record<string, string>): { sha256: string; page: number } | null {
   const sha = String(params.sha ?? "").toLowerCase(), page = Number(params.page ?? 1);
@@ -283,8 +364,8 @@ const EXT_COMMENTS_OPEN = (sha: string) => `<!-- mdse-comments:${sha} -->`, EXT_
 export function renderCommentSection(ref: ExtRef, comments: PdfComment[], at: string): string {
   const key = ref.sha256.slice(0, 8), withText = comments.filter((c) => c.text), bare = comments.filter((c) => !c.text);
   const lines = [EXT_COMMENTS_OPEN(ref.sha256), `#### Comments on ${ref.file.slice(ref.file.lastIndexOf("/") + 1)}`, "", `Read from the file on ${at.slice(0, 10)}; ${withText.length} comment(s)${bare.length ? `, ${bare.length} markup(s) without text` : ""}. Link to a comment with its block id.`, ""];
-  for (const c of withText) lines.push(`- ${extPageLink(ref.sha256, c.page)} · ${c.text.replace(/\^/g, "")}${c.author ? ` — ${c.author}` : ""} ^c-${key}-${c.id}`);
-  if (bare.length) lines.push(`- Markups without text on ${[...new Set(bare.map((c) => c.page))].map((pg) => extPageLink(ref.sha256, pg)).join(", ")}`);
+  for (const c of withText) lines.push(`- ${extScopedPageLink(ref, c.page)} · ${c.text.replace(/\^/g, "")}${c.author ? ` — ${c.author}` : ""} ^c-${key}-${c.id}`);
+  if (bare.length) lines.push(`- Markups without text on ${[...new Set(bare.map((c) => c.page))].map((pg) => extScopedPageLink(ref, pg)).join(", ")}`);
   lines.push(EXT_COMMENTS_CLOSE);
   return lines.join("\n");
 }

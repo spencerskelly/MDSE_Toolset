@@ -163,7 +163,7 @@ async function runImportInner(reader: ReaderLike, o: ImportOptions, track: { sta
   const termsOf = companyTermsOf([...(o.existing?.files ?? [])]), terms = termsOf.terms;   // D-0174: company EA profile and stereotype names
   const resolver = buildResolver(o.mapping, terms);
   const existing = o.existing && o.existing.hasVault ? o.existing : null;
-  const idx = existing ? MDSE_INDEX(existing) : null;
+  const idx = existing ? MDSE_INDEX(existing) : o.baseFiles ? MDSE_INDEX({hasVault:false,files:new Map(Object.entries(o.baseFiles).filter(([p])=>p.startsWith("0_Concepts/")))}) : null;
   const runLabel = labelOf(o.runDate);
   const sourceLink = `[[${existing ? "Changelog" : "Import Run"} ${runLabel}]]`;
 
@@ -712,9 +712,8 @@ async function runImportInner(reader: ReaderLike, o: ImportOptions, track: { sta
     let uid = known?.uid ?? "", id = known?.id ?? "";
     if (!known) {
       uid = allocateUids([{ key: "review", created, guid, author: "" }], o.authors, taken, "20000101000000000").get("review")!.uid;
-      const pre = prefixOf("modelCheck", "Review"), top = [...ids.values()].filter((v) => v.startsWith(pre + "-")).map((v) => +v.slice(pre.length + 1));
-      const hi = new Map(highest); hi.set(pre, Math.max(hi.get(pre) ?? 0, ...top, 0));
-      id = allocateIds([{ key: "review", prefix: pre, created, guid }], hi).get("review")!;
+      const pre = prefixOf("modelCheck", "Review");
+      id = allocateIds([{ key: "review", prefix: pre, created, guid }], highest).get("review")!;
     }
     const path = known?.path ?? `${claim("Unplaced Review Items")}.md`;
     const lname = (id: number): string => g.objectsById.get(id)?.name || `object ${id}`;
@@ -874,19 +873,18 @@ function runNote(o: ImportOptions, g: SourceGraph, disp: Record<string, number>,
 }
 
 function MDSE_INDEX(v: ExistingVault): { uids: Set<string>; byGuid: Map<string, { path: string; uid: string; id: string }>; highest: Map<string, number>; baseNames: Set<string> } {
-  const uids = new Set<string>(), byGuid = new Map<string, { path: string; uid: string; id: string }>(), highest = new Map<string, number>(), baseNames = new Set<string>();
+  const { uids, highest } = MDSE.identityInventory(v.files) as { uids: Set<string>; highest: Map<string, number> };
+  const byGuid = new Map<string, { path: string; uid: string; id: string }>(), baseNames = new Set<string>();
   for (const [path, text] of v.files) {
     if (!/\.md$/i.test(path)) continue;
     baseNames.add(path.split("/").pop()!.replace(/\.md$/i, "").toLowerCase());
     let meta: Record<string, string>; try { meta = MDSE.parse(text).meta; } catch { continue; }
-    if (meta.uid) uids.add(meta.uid);
-    const m = /^([A-Z]+)-(\d{5})$/.exec(meta.id ?? "");
-    if (m) highest.set(m[1]!, Math.max(highest.get(m[1]!) ?? 0, +m[2]!));
-    for (const f of text.matchAll(/^-\s+[A-Z]+-(\d{5})\s*$/gm)) { void f; }          // ids under ## Former ids are counted below
-    const fm = /^## Former ids\s*\n([\s\S]*?)(?=\n## |\s*$)/m.exec(text);
-    if (fm) for (const x of fm[1]!.matchAll(/\b([A-Z]+)-(\d{5})\b/g)) highest.set(x[1]!, Math.max(highest.get(x[1]!) ?? 0, +x[2]!));
     const g = /^- EA GUID: (.+)$/m.exec(text);
-    if (g && meta.uid && meta.id) byGuid.set(g[1]!.trim(), { path, uid: meta.uid, id: meta.id });
+    if (g && meta.uid && meta.id) {
+      const guid = g[1]!.trim();
+      if (byGuid.has(guid)) throw Error("Duplicate EA GUID in existing vault: " + guid);
+      byGuid.set(guid, { path, uid: meta.uid, id: meta.id });
+    }
   }
   return { uids, byGuid, highest, baseNames };
 }

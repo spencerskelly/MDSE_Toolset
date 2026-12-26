@@ -1,6 +1,6 @@
 /* Workspace management is a presentation and navigation surface, never a
  * mutation authorization. Explicit refresh; no journal scans on note selection. */
-export type WorkspaceSection="overview"|"transactions"|"imports"|"documents"|"collaboration"|"drafts"|"work"|"handoff"|"users";
+export type WorkspaceSection="overview"|"transactions"|"imports"|"collection"|"documents"|"collaboration"|"drafts"|"work"|"handoff"|"users";
 export interface WorkspaceOverview {
  checkedAt:string;vault:string;uid:string|null;
  lease:{state:string;detail:string;record:{actor:string;operation:string;at:string}|null};
@@ -42,7 +42,7 @@ export function mountWorkspacePanel(root:HTMLElement,host:WorkspacePanelHost){
  const refresh=action(root,"Refresh workspace status",()=>void load());
  const status=make("p","");status.setAttribute("role","status");
  const nav=make("div");nav.style.display="flex";nav.style.gap="5px";nav.style.flexWrap="wrap";
- for(const [id,label] of [["work","Engineering work"],["handoff","Handoff"],["transactions","Transactions"],["imports","Imports"],["documents","Documents"],["collaboration","Collaboration"],["drafts","Local drafts"],["users","Users"]] as const)action(nav,label,()=>host.open(id));
+ for(const [id,label] of [["work","Engineering work"],["handoff","Handoff"],["transactions","Transactions"],["imports","Imports"],["collection","Collect engineering data"],["documents","Documents"],["collaboration","Collaboration"],["drafts","Local drafts"],["users","Users"]] as const)action(nav,label,()=>host.open(id));
  const content=make("div");
  let disposed=false,busy=false,current:WorkspaceOverview|null=null;
  function section(title:string,detail:string){

@@ -22,9 +22,9 @@ const fill = (d: F.FlowDef, r: F.FlowRecord, key: string): void => {
   for (const b of s.blocks) for (const f of b.fields ?? []) if (f.req && f.kind !== "read" && !(r.vals[f.id] ?? "").trim()) r.vals[f.id] = f.kind === "select" ? (f.opts ?? []).find((o) => o) ?? "x" : "filled";
 };
 
-test("eleven flows, each with a unique prefix, a Driving reason first and Files and evidence last", () => {
+test("fourteen flows, each with a unique prefix, a Driving reason first and Files and evidence last", () => {
   const ds = F.flowDefs();
-  assert.deepEqual(ds.map((d) => d.id), ["CHG", "NEW", "RDL", "ISS", "REV", "OPT", "SPC", "FWC", "TPL", "TRP", "DOC"]);
+  assert.deepEqual(ds.map((d) => d.id), ["CHG", "NEW", "RDL", "ISS", "REV", "OPT", "SPC", "FWC", "TPL", "TRP", "DOC", "VCS", "RQD", "FME"]);
   for (const d of ds) {
     const s = F.flowSections(d);
     assert.equal(s[0]!.title, "Driving reason", d.id);
@@ -34,7 +34,7 @@ test("eleven flows, each with a unique prefix, a Driving reason first and Files 
     assert.equal(new Set(ids).size, ids.length, `${d.id} has a repeated field id`);
     assert.equal(new Set(s.map((x) => x.key)).size, s.length, `${d.id} has a repeated section key`);
     for (const b of d.blocks) {
-      if (b.show) assert.ok(["mech", "fw", "asm", "copy"].includes(b.show), `${d.id} show ${b.show}`);
+      if (b.show) assert.ok(["mech", "fw", "asm", "copy", "vcs.case", "vcs.procedure", "vcs.setup", "fme.rated"].includes(b.show), `${d.id} show ${b.show}`);
       if (b.src) assert.ok(["whereUsed", "children", "requirements", "issues", "ecoFlows", "verifications"].includes(b.src), `${d.id} src ${b.src}`);
       for (const f of b.fields ?? []) if (f.optsFrom) assert.ok(d.blocks.some((x) => x.id === f.optsFrom!.split(":")[0]), `${d.id} ${f.id} optsFrom`);
     }
@@ -174,7 +174,7 @@ test("Raised by and Tested by are filled with the person's name from their perso
 test("the Flow menu lists the flows by group and the saved records; a flow needs a registered author", () => {
   const f = files(), ix = idx(f), host = { files: () => f, author: () => "", applyPlan: async () => ({ message: "", undo: async () => "" }) };
   const m = FU.flowMenu(f);
-  assert.deepEqual(m.start.map((g) => [g.group, g.items.length]), [["Change", 6], ["Define", 3], ["Verify", 2]]);
+  assert.deepEqual(m.start.map((g) => [g.group, g.items.length]), [["Change", 6], ["Define", 5], ["Verify", 3]]);
   assert.deepEqual(m.open, []);
   assert.match(FU.beginFlow("CHG", ix, "P/ASM-1.md", host, NOW), /author code/);
   const ok = FU.beginFlow("CHG", ix, "P/ASM-1.md", { ...host, author: () => AUTHOR }, NOW);
@@ -195,7 +195,7 @@ test("what counts as a model note matches the index (the plugin skips a rebuild 
 });
 
 test("D-0188: explicit deferred review permits intermediate submission but blocks completion and preserves actual empty values",()=>{
- const d=def("CHG"),r=F.startFlow(d,idx(files()),"P/SCR-1.md",AUTHOR,NOW,[]);
+ const d=def("ISS"),r=F.startFlow(d,idx(files()),"P/SCR-1.md",AUTHOR,NOW,[]);
  const field=F.allFields(d).find(f=>f.id==="rs.stmt")!;
  r.vals["rs.type"]="Requirement change";r.vals[field.id]="";
  assert.equal(F.setFlowReview(r,field,true),true);assert.equal(r.vals[field.id],"");
@@ -205,4 +205,36 @@ test("D-0188: explicit deferred review permits intermediate submission but block
  for(const sec of F.flowSections(d).filter(F.submittable).filter(sec=>sec.key!=="driving-reason")){fill(d,current,sec.key);const x=F.submitSection(d,current,sec.key,AUTHOR,NOW);assert.ok("rec" in x,sec.key);current=x.rec;}
  assert.equal(current.status,"open");current.vals[field.id]="Resolved";F.setFlowReview(current,field,false);
  const final=F.submitSection(d,current,"driving-reason",AUTHOR,NOW);assert.ok("rec" in final);assert.equal(final.rec.status,"complete");
+});
+
+test("NEW reuse search includes all visible PN revisions and exact manufacturer alternatives; excludes abstracts",()=>{
+ const f=files([
+  ["P/Retired.md",part("OBJ-00013","SCR-1","",{revision:"B",status:"Retired",manufacturer1:"Synthetic One",mfgPn1:"ABC-001"})],
+  ["P/Alternate.md",part("OBJ-00014","ALT-1","",{manufacturer2:"Synthetic Two",mfgPn2:"ABC-001",description:"Mounting bracket"})],
+  ["P/Abstract.md",part("OBJ-00015","ABS-1","",{abstract:"true",mfgPn1:"ABC-001"})],
+  ["P/Near.md",part("OBJ-00016","NEAR-1","",{mfgPn1:"ABC001",description:"Mounting plate",aliases:"[fixture bracket]"})]
+ ]), ix=idx(f), before=[...f];
+ assert.deepEqual(F.newPartReuseCandidates(ix,f,"scr-1").hits.map(x=>x.note.meta.revision).sort(),["A01","B"]);
+ const mpn=F.newPartReuseCandidates(ix,f," ABC-001 ");
+ assert.equal(mpn.total,2);assert.ok(mpn.hits.every(h=>h.match.startsWith("Exact MPN:")));
+ assert.deepEqual(F.newPartReuseCandidates(ix,f,"fixture bracket").hits.map(h=>h.note.path),["P/Near.md"]);
+ assert.equal(F.newPartReuseCandidates(ix,f,"abc-001",1).hits.length,1);
+ assert.equal(F.newPartReuseCandidates(ix,f,"abc-001",1).total,2);
+ assert.equal(F.newPartReuseCandidates(null,f,"abc-001").total,0);
+ assert.deepEqual([...f],before);
+});
+
+test("NEW starts blank without a source and retains legacy Blank records; source inspection is conditional",()=>{
+ const d=def("NEW"), f=files([["P/Abstract.md",part("OBJ-00013","ABS","",{abstract:"true"})]]),ix=idx(f);
+ const copy=d.blocks.find(b=>b.show==="copy")!;
+ const blank=F.startFlow(d,ix,"",AUTHOR,NOW,[]);
+ assert.equal(blank.vals["start.mode"],"Blank part");assert.equal(F.flowShown(d,blank,copy),false);
+ blank.vals["start.mode"]="Blank";assert.equal(F.flowShown(d,blank,copy),false);
+ assert.equal(F.startFlow(d,ix,"P/Abstract.md",AUTHOR,NOW,[]).pick,"");
+ const source=F.startFlow(d,ix,"P/ASM-1.md",AUTHOR,NOW,[]);
+ assert.equal(F.flowShown(d,source,copy),true);
+ assert.equal(source.rows.bom!.length,1);
+ source.vals["start.mode"]="Blank part";assert.equal(F.flowShown(d,source,copy),false);
+ assert.equal(source.rows.bom!.length,1,"never silently discard planning inputs");
+ assert.match(F.dynValue("newPn",ix,source,d),/Not assigned/);
 });

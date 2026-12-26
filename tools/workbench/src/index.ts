@@ -8,7 +8,7 @@ import type { Definition } from "./sysml_scan.ts";
 export interface Flag { type: string; title: string; detail: string }
 export interface Note {
   path: string; name: string; folder: string; meta: Record<string, string>; type: string; subtype: string; id: string; uid: string; status: string;
-  title: string; eaType: string; body: string; flags: Flag[]; sourceLines: string[]; guid: string; block: string | null; def: Definition | null; warnings: string[];
+  identifier?: string; identityKey?: string; reservedNumbers?: Record<string, number>; reservedUids?: string[]; title: string; eaType: string; body: string; flags: Flag[]; sourceLines: string[]; guid: string; block: string | null; def: Definition | null; warnings: string[];
   links: Array<{ field: string; target: string }>; issues: string[];
 }
 /** `reverse` marks an edge whose SOURCE could not be resolved: `from` is the resolved end (the target), `toSymbol` is the unresolved source. */
@@ -18,6 +18,7 @@ export interface Edge { from: string; to: string | null; toSymbol: string; kind:
 export type ParserStatus = "not-run" | "passed" | "failed";
 
 export interface ModelIndex {
+  reservedNumbers: Map<string,number>; reservedUids: Set<string>;
   notes: Map<string, Note>; byId: Map<string, string>; bySymbol: Map<string, string>; byName: Map<string, string>;
   edges: Edge[]; out: Map<string, Edge[]>; inn: Map<string, Edge[]>;
   parser: ParserStatus; parserText: string; skipped: number; duplicates: string[]; builtMs: number;
@@ -57,7 +58,9 @@ function readNote(path: string, text: string, o: BuildOptions): Note | null {
   let def: Definition | null = null, warnings: string[] = [];
   if (src) { const sc = scanSysml(src); def = sc.defs[0] ?? null; warnings = sc.warnings; if (sc.defs.length > 1) warnings.push(`${sc.defs.length} definitions in one note`); }
   const issues = o.classes ? (MDSE.validate(text, o.classes) as Array<{ code: string }>).map((i) => i.code) : [];
-  return { path, name: baseName(path), folder: path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "", meta: m, type: m.type, subtype: m.subtype ?? "", id: m.id ?? "", uid: m.uid, status: m.status ?? "",
+  const identity = MDSE.noteIdentity(text);
+  const reservations = MDSE.identityInventory([[path,text]]);
+  return { identifier: identity?.identifier ?? m.id ?? "", identityKey: identity?.key, reservedNumbers: Object.fromEntries(reservations.highest), reservedUids: [...reservations.uids], path, name: baseName(path), folder: path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "", meta: m, type: m.type, subtype: m.subtype ?? "", id: m.id ?? "", uid: m.uid, status: m.status ?? "",
     title, eaType: m.eaType ?? "", body, flags, sourceLines, guid, block: src, def, warnings, links, issues };
 }
 
@@ -120,10 +123,21 @@ async function resolveAllAsync(ix:ModelIndex,o:BuildOptions):Promise<void>{
 }
 
 function newIndex(): ModelIndex {
-  return { notes: new Map(), byId: new Map(), bySymbol: new Map(), byName: new Map(), edges: [], out: new Map(), inn: new Map(), parser: "not-run", parserText: "", skipped: 0, duplicates: [], builtMs: 0 };
+  return { reservedNumbers: new Map(), reservedUids: new Set(), notes: new Map(), byId: new Map(), bySymbol: new Map(), byName: new Map(), edges: [], out: new Map(), inn: new Map(), parser: "not-run", parserText: "", skipped: 0, duplicates: [], builtMs: 0 };
 }
 
+function includeReservations(ix:ModelIndex, numbers:Iterable<[string,number]>, uids:Iterable<string>):void {
+  for(const [prefix,number] of numbers)ix.reservedNumbers.set(prefix,Math.max(ix.reservedNumbers.get(prefix)??0,number));
+  for(const uid of uids)ix.reservedUids.add(uid);
+}
+function reserveUnindexed(ix:ModelIndex,path:string,text:string):void {
+  const r=MDSE.identityInventory([[path,text]]);
+  includeReservations(ix,r.highest,r.uids);
+}
 function register(ix: ModelIndex, n: Note): void {
+  includeReservations(ix,Object.entries(n.reservedNumbers??{}),n.reservedUids??[]);
+  MDSE.observeNumberedId(ix.reservedNumbers,n.id);
+  if(n.uid)ix.reservedUids.add(n.uid);
   ix.notes.set(n.path, n);
   if (n.id) { if (ix.byId.has(n.id)) ix.duplicates.push(`id ${n.id}: ${ix.byId.get(n.id)} and ${n.path}`); else ix.byId.set(n.id, n.path); }
   ix.byName.set(n.name.toLowerCase(), n.path);
@@ -153,7 +167,10 @@ const isNote = (p: string): boolean => /\.md$/i.test(p) && !/(^|\/)\.obsidian\//
 
 export function buildIndex(files: Map<string, string>, o: BuildOptions = {}): ModelIndex {
   const t0 = Date.now(), ix = newIndex();
-  for (const [p, t] of files) { if (!isNote(p)) continue; const n = readNote(p, t, o); if (n) register(ix, n); else ix.skipped++; }
+  for (const [p,t] of files) {
+    if(!isNote(p)){reserveUnindexed(ix,p,t);continue;}
+    const n=readNote(p,t,o);if(n)register(ix,n);else {ix.skipped++;reserveUnindexed(ix,p,t);}
+  }
   return finish(ix, o, t0);
 }
 
@@ -163,7 +180,8 @@ export async function buildIndexAsync(files: Map<string, string>, o: BuildOption
   let i = 0;
   for (const [p, t] of files) {
     i++;
-    if (isNote(p)) { const n = readNote(p, t, o); if (n) register(ix, n); else ix.skipped++; }
+    if (isNote(p)) { const n = readNote(p, t, o); if (n) register(ix, n); else {ix.skipped++;reserveUnindexed(ix,p,t);} }
+    else reserveUnindexed(ix,p,t);
     if (i % every === 0) { onProgress?.(i, total); if (o.yieldFn) await o.yieldFn(); }
   }
   await resolveAllAsync(ix,o);return finishMetadata(ix,o,t0);
@@ -196,8 +214,8 @@ export function createIndexParseCache(){
      if(entry&&entry.text===text){reused++;}
      else{entry={text,note:readNote(path,text,o)};parsed++;}
      next.set(path,entry);
-     if(entry.note)register(ix,structuredClone(entry.note));else ix.skipped++;
-    }
+     if(entry.note)register(ix,structuredClone(entry.note));else {ix.skipped++;reserveUnindexed(ix,path,text);}
+    }else reserveUnindexed(ix,path,text);
     if(++i%every===0){onProgress?.(i,snapshot.size);if(o.yieldFn)await o.yieldFn();}
    }
    const resolvedAt=performance.now();

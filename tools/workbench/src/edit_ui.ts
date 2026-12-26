@@ -13,6 +13,8 @@ import * as PL from "./edit_plm.ts";
 import * as EC from "./edit_eco.ts";
 import * as QC from "./quick_create.ts";
 import * as NUM from "./numbering.ts";
+import {listFlows} from "./flows.ts";
+import {newNumberState,planRequestedPartNumber} from "./new_reuse.ts";
 import { ED_HELP } from "./edit_help.ts";
 import type { FlowStore } from "./flows_ui.ts";
 
@@ -383,18 +385,20 @@ export function editView(c: EditCtx): HTMLElement {
     const drawHint = (): void => { const kw = ED.edKeyword(type, subtype); hint.textContent = kw ? `Written as a SysML \`${kw}\`.${kw === "requirement def" ? " The text becomes its doc comment." : ""}` : "This class has no SysML form: a plain note."; };
     const typeSel = h("select", { "aria-label": "Class", onchange: (e: Event) => { type = (e.target as HTMLSelectElement).value; drawSub(); } }, ...opts(kinds.map((k) => [k.type, k.type]), type));
     drawSub();
-    let numberMode: "review" | "issue" = NUM.parseNumberPolicy(host.files().get(NUM.NUMBER_POLICY_PATH)).status === "approved" ? "issue" : "review";
+    let numberMode: "review" | "issue" = "review";
+    const authority=h("input",{type:"checkbox","aria-label":"Serialized online numbering coordinator"}) as HTMLInputElement;
+    authority.addEventListener("change",()=>showPlan(null));
     const modePicker = h("select", { "aria-label": "New part numbering mode",
       onchange: (e: Event) => { numberMode = (e.target as HTMLSelectElement).value as typeof numberMode; showPlan(null); } },
       h("option", { value: "review", selected: numberMode === "review" }, "Number pending (Review)"),
-      h("option", { value: "issue", selected: numberMode === "issue" }, "Issue next sequential PN (approved range only)"));
+      h("option", { value: "issue", selected: numberMode === "issue" }, "Issue next sequential PN (online coordinator only)"));
     const compute = (): void => showPlan(type === "Object" && subtype === "part"
       ? numberMode === "review"
         ? QC.planCreateUnnumberedPart(ix, host.classes(), { title: title.value, folder: folder.value, text: text.value, author: host.author() })
-        : QC.planCreateNumberedPart(ix, host.files(), host.classes(), { title: title.value, folder: folder.value, text: text.value, author: host.author() })
+        : authority.checked?QC.planCreateNumberedPart(ix, host.files(), host.classes(), { title: title.value, folder: folder.value, text: text.value, author: host.author() }):{summary:"",writes:[],problems:["Use Number pending unless designated coordinator in the serialized online authority lane."]}
       : ED.planAddElement(ix, host.classes(), { type, subtype, title: title.value, folder: folder.value, text: text.value, author: host.author() }));
     return h("div", {}, field("Class", typeSel), subWrap, hint,
-      ...(type === "Object" && subtype === "part" ? [field("Numbering", modePicker)] : []),
+      ...(type === "Object" && subtype === "part" ? [field("Numbering", modePicker),h("label",{class:"mut"},authority," Confirm serialized online coordinator (numbered creation only).")] : []),
       field("Name", title), field("Text", text), field("Folder", folder), dl,
       h("div", { class: "acts2" }, h("button", { class: "sm", onclick: compute }, "Preview")), previewBox, applyRow);
   }
@@ -495,12 +499,19 @@ export function editView(c: EditCtx): HTMLElement {
     const sels = new Map<string, HTMLSelectElement>(), v = h("div", {});
     v.append(h("div", {}, h("b", {}, n.title), " ", h("span", { class: "mut" }, `${n.id || n.name}${isPart ? " · part " + cur("partNumber") : ""}`)));
     if (n.type === "Object" && n.subtype === "part" && !isPart) {
-      const approved = NUM.parseNumberPolicy(host.files().get(NUM.NUMBER_POLICY_PATH)).status === "approved";
-      v.append(h("div", { class: "mut", style: "margin:8px 0" },
-        approved ? "Part number pending. The next controlled PN can be assigned while preserving the model UID and SysML."
-          : "Part number: Review. Allocation is blocked until the company PN range is approved."));
-      if (approved) v.append(h("button", { class: "sm pri", onclick: () =>
-        showPlan(QC.planAssignPartNumber(ix, host.files(), n.path)) }, "Preview assignment of next PN"));
+      const files=host.files(),approved=NUM.parseNumberPolicy(files.get(NUM.NUMBER_POLICY_PATH)).status==="approved";
+      const linked=listFlows(files).filter(x=>x.rec.flow==="NEW"&&x.rec.vals["new.draftUid"]===n.uid);
+      const state=linked.length===1?newNumberState(linked[0]!.rec,ix,files):null;
+      v.append(h("div",{class:"mut",style:"margin:8px 0"},"Preliminary reference: "+(NUM.preliminaryPartReference(n.uid)||"unavailable")),
+        h("div",{class:"mut"},linked.length>1?"Multiple linked NEW tasks; authority review required.":state?.detail??"Part number pending."),
+        h("div",{class:"mut"},"Permanent allocation is for the designated numbering coordinator on the latest protected authority checkout only. A local approved range or network connection is not proof of authority."));
+      if(!approved)v.append(h("div",{class:"mut"},"Allocation blocked until the company PN range is approved."));
+      if(approved&&(linked.length===0||state?.status==="requested")){
+        const confirm=h("input",{type:"checkbox","aria-label":"I am the designated numbering coordinator in the serialized authority lane"}) as HTMLInputElement;
+        const preview=h("button",{class:"sm pri",disabled:true,onclick:()=>showPlan(linked.length===1?planRequestedPartNumber(linked[0]!.rec,ix,host.files()):QC.planAssignPartNumber(ix,host.files(),n.path))},"Preview next permanent PN — coordinator only") as HTMLButtonElement;
+        confirm.addEventListener("change",()=>{preview.disabled=!confirm.checked;showPlan(null);});
+        v.append(h("label",{class:"mut"},confirm," I am in the serialized online authority lane and have confirmed no duplicate."),preview);
+      }
     }
     const pick = (k: string, label: string): HTMLElement => {
       const own=cur(k);

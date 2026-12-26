@@ -1,6 +1,8 @@
 /* Identity allocation: author codes (MOD-002/003/014), uid (MOD-004/018/019), ids (MOD-015/017/020).
  * Deterministic: the same source and options always give the same identities. */
 
+import MDSE from "../../core/src/mdse_core.js";
+
 export interface AuthorOptions {
   /** EA Author value -> 13-character code (the people notes / authors.yaml mapping, MOD-003). */
   authorMap: Record<string, string>;
@@ -106,6 +108,7 @@ export interface IdRequest { key: string; prefix: string; created: string; guid:
 /** Ids numbered per prefix in EA creation order, ties by EA GUID, continuing after `highest` per prefix (MOD-015, MOD-017). */
 export function allocateIds(reqs: IdRequest[], highest: Map<string, number>): Map<string, string> {
   const byPrefix = new Map<string, IdRequest[]>();
+  if(new Set(reqs.map(r=>r.key)).size!==reqs.length)throw Error("Duplicate numbered ID allocation request");
   for (const r of reqs) (byPrefix.get(r.prefix) ?? byPrefix.set(r.prefix, []).get(r.prefix)!).push(r);
   const out = new Map<string, string>();
   for (const [prefix, list] of [...byPrefix].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
@@ -113,12 +116,7 @@ export function allocateIds(reqs: IdRequest[], highest: Map<string, number>): Ma
       const a1 = eaTimeStamp(x.created) ?? "99999999999999999", b1 = eaTimeStamp(y.created) ?? "99999999999999999";
       return a1 < b1 ? -1 : a1 > b1 ? 1 : x.guid < y.guid ? -1 : x.guid > y.guid ? 1 : 0;
     });
-    let n = highest.get(prefix) ?? 0;
-    for (const r of list) {
-      n++;
-      if (n >= 99000) throw new Error(`ID_RANGE_EXHAUSTED ${prefix}: 99000 to 99999 is reserved for fixtures`);
-      out.set(r.key, `${prefix}-${String(n).padStart(5, "0")}`);
-    }
+    for (const r of list) out.set(r.key,MDSE.reserveNextNumberedId(highest,prefix));
   }
   return out;
 }

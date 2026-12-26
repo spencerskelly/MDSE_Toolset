@@ -53,6 +53,9 @@ export function validateNumberPublication(baseFiles,headFiles,baseNotes,headNote
  try{usedPart=usedNumbers(baseFiles,"part");usedEco=usedNumbers(baseFiles,"eco");}catch{add("INVALID_BASE_NUMBER_INVENTORY");return {problems,legacyUnregistered:0};}
  let high=Number(policy.partStart)-1;
  for(const n of usedPart)if(partFormat(n)&&n.length===policy.partStart.length&&Number(n)>=Number(policy.partStart)&&Number(n)<=Number(policy.partEnd))high=Math.max(high,Number(n));
+ // Explicit first-assignment records are new company numbers, not historical
+ // externally supplied identities. Existing holes below the baseline stay consumed.
+ const assignedParts=new Set([...headNotes.values()].filter(n=>n.numberingStatus==="Assigned"&&master(n)?.kind==="part").map(n=>n.part));
  let prevText=baseText;
  for(const h of history){
   if(h.policy!==basePolicy)add("NUMBER_POLICY_CHANGE_REQUIRES_ADMIN_BASELINE",NUMBER_POLICY_PATH,h.commit);
@@ -73,6 +76,7 @@ export function validateNumberPublication(baseFiles,headFiles,baseNotes,headNote
     const n=Number(r.number);
     if(policy.status!=="approved"||r.number.length!==policy.partStart.length||n<Number(policy.partStart)||n>Number(policy.partEnd))add("NUMBER_OUTSIDE_APPROVED_RANGE",NUMBER_REGISTER_PATH,h.commit);
     if(n<=high)add("PART_NUMBER_NOT_MONOTONIC",NUMBER_REGISTER_PATH,h.commit);
+    else if(assignedParts.has(r.number)&&n!==high+1)add("PART_NUMBER_NOT_CONSECUTIVE",NUMBER_REGISTER_PATH,h.commit);
     high=Math.max(high,n);
    }
   }

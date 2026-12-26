@@ -80,3 +80,14 @@ test("a held BOM child holds the parent that names it by note id (IMP-143)",()=>
  assert.deepEqual(split.held.map(w=>w.path),writes.slice(0,2).map(w=>w.path));
  assert.deepEqual(split.write.map(w=>w.path),["BOM/Parts/Part/Screw/P9.md"]);
 });
+
+test("new vault setup verifies plugin binary and note bytes, and holds missing or changed files",async()=>{
+ const {verifyNewVaultReadback}=await import("../src/workspace_guard.ts");
+ const enc=new TextEncoder(),files=[{path:".vault.yaml",content:"vault_uid: example"},{path:".obsidian/plugins/mdse/main.js",bytes:new Uint8Array([0,255,1])}];
+ const actual=new Map([[files[0].path,enc.encode(files[0].content)],[files[1].path,files[1].bytes!]]);
+ await verifyNewVaultReadback(files,async p=>actual.get(p)??null);
+ actual.delete(files[1].path);
+ await assert.rejects(verifyNewVaultReadback(files,async p=>actual.get(p)??null),/readback differs/);
+ actual.set(files[1].path,new Uint8Array([0,254,1]));
+ await assert.rejects(verifyNewVaultReadback(files,async p=>actual.get(p)??null),/readback differs/);
+});

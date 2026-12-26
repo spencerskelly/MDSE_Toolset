@@ -83,6 +83,8 @@ export async function planVaultUpdate(o: UpdateInput): Promise<UpdateResult> {
   }
   for (const path of Object.keys(o.base).sort()) {
     const want = norm(o.base[path]!), kind = classifyBasePath(path), have0 = path===".vault.yaml" ? marker : await o.read(path), have = have0 === null ? null : norm(have0);
+    // Concepts are model notes, not configuration. Existing vaults need separate identity-safe migration.
+    if (marker !== null && path.startsWith("0_Concepts/")) { row(path, have === want ? "same" : "left", kind, "concept migration requires independent UID and ID reconciliation"); continue; }
     if (have === null) { write(path, want, null); row(path, "add", kind, "missing"); continue; }
     if (have === want) { row(path, "same", kind, "already current"); continue; }
     switch (kind) {
@@ -134,7 +136,7 @@ export async function planVaultUpdate(o: UpdateInput): Promise<UpdateResult> {
   if (!changes.length) return { status: "NO_CHANGES", files, rows, summary, expected };
   const changedRows = rows.filter((r) => r.action === "add" || r.action === "replace" || r.action === "merge");
   const reportPath = `99_System/11_Import/Vault Update ${lab}.md`;
-  const reportContent = `# Vault Update ${lab}\n\nConfiguration brought up to the shipped release. No notes were read or changed; nothing was deleted.\n\n| File | Action | Why |\n|---|---|---|\n${changedRows.map((r) => `| \`${r.path}\` | ${r.action} | ${r.reason.replace(/\|/g, "/")} |`).join("\n")}\n\n${summary.same} file(s) were already current; ${summary.left} yours were left alone.${backups.length ? ` Replaced copies are under \`99_System/11_Import/Update ${lab}/Replaced/\`; keep them until the update is verified.` : ""}\n`;
+  const reportContent = `# Vault Update ${lab}\n\nConfiguration brought up to the shipped release. Existing model notes were not changed; nothing was deleted.\n\n| File | Action | Why |\n|---|---|---|\n${changedRows.map((r) => `| \`${r.path}\` | ${r.action} | ${r.reason.replace(/\|/g, "/")} |`).join("\n")}\n\n${summary.same} file(s) were already current; ${summary.left} yours were left alone.${backups.length ? ` Replaced copies are under \`99_System/11_Import/Update ${lab}/Replaced/\`; keep them until the update is verified.` : ""}\n`;
   write(reportPath, reportContent, null);
   // Back up *all* replaced or merged files before changing any existing configuration.
   files.push(...backupFiles, ...changes);
@@ -209,6 +211,10 @@ export async function applyVaultDeployment(host:VaultDeploymentHost,base:Record<
  const writes=fresh.files.map(f=>({path:f.path,before:fresh.expected[f.path]!,after:f.content}));
  const planned=new Map(writes.map(w=>[w.path,w])),files:DeploymentReleasePin["files"]=[];
  for(const path of Object.keys(base).sort()){
+  // Concept notes are model content, not an installed configuration
+  // requirement. Existing vault upgrades intentionally do not migrate them.
+  // Fresh deployments still pin the actual newly-created concept notes.
+  if(fresh.expected[".vault.yaml"]!==null&&path.startsWith("0_Concepts/"))continue;
   const before=await host.read(path),w=planned.get(path);
   if(w&&before!==w.before)throw Error("Deployment baseline changed: "+path);
   const after=w?w.after:before;
@@ -245,7 +251,7 @@ export async function applyVaultDeployment(host:VaultDeploymentHost,base:Record<
  * is wired to browser UI. Caller is responsible for artifact provenance. */
 export async function verifyPinnedVaultRelease(base:Record<string,string>,read:(path:string)=>Promise<string|null>,fingerprint:string,runDate:string){
  const files=Object.keys(base).sort().map(path=>({path,bundledHash:deploymentTextHash(base[path]!)!}));
- if(deploymentReleaseFingerprint(files)!==fingerprint)throw Error("Pinned release payload differs");
+ if(deploymentReleaseFingerprint(files)!==fingerprint&&deploymentReleaseFingerprint(files.filter(f=>!f.path.startsWith("0_Concepts/")))!==fingerprint)throw Error("Pinned release payload differs");
  const plan=await assertCompatibleVaultUpdate({base,read,runDate});
  if(plan.status!=="NO_CHANGES")throw Error("Complete pinned release not verified");
 }

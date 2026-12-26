@@ -94,14 +94,14 @@ test("the viewer's check: size and time first, the hash decides", () => {
 });
 
 test("revision links are exact while masters show all applicable revisions, including MPNs", () => {
-  const master = X.extTargetOf("Parts/8302764.md", "---\npartNumber: 8302764\nmanufacturerPartNumber: ABC123\n---\n");
-  const revision = X.extTargetOf("Parts/8302764 E.md", "---\npartNumber: 8302764\nrevision: E\nmanufacturerPartNumber: ABC123\n---\n");
-  for (const n of ["8302764E.pdf", "8302764 E.pdf", "8302764 D.pdf", "8302764-01.pdf", "ABC123.pdf"]) {
+  const master = X.extTargetOf("Parts/8000001.md", "---\npartNumber: 8000001\nmanufacturerPartNumber: ABC123\n---\n");
+  const revision = X.extTargetOf("Parts/8000001 E.md", "---\npartNumber: 8000001\nrevision: E\nmanufacturerPartNumber: ABC123\n---\n");
+  for (const n of ["8000001E.pdf", "8000001 E.pdf", "8000001 D.pdf", "8000001-01.pdf", "ABC123.pdf"]) {
     assert.equal(X.matchDocumentToPart(n, master).matched, true, n);
   }
-  for (const n of ["8302764E.pdf", "8302764 E.pdf", "ABC123 E.pdf"]) assert.equal(X.matchDocumentToPart(n, revision).matched, true, n);
-  for (const n of ["8302764 D.pdf", "8302764-01.pdf", "ABC123.pdf", "83027640.pdf"]) assert.equal(X.matchDocumentToPart(n, revision).matched, false, n);
-  assert.equal(X.matchDocumentToPart("83027640.pdf", master).matched, false);
+  for (const n of ["8000001E.pdf", "8000001 E.pdf", "ABC123 E.pdf"]) assert.equal(X.matchDocumentToPart(n, revision).matched, true, n);
+  for (const n of ["8000001 D.pdf", "8000001-01.pdf", "ABC123.pdf", "80000010.pdf"]) assert.equal(X.matchDocumentToPart(n, revision).matched, false, n);
+  assert.equal(X.matchDocumentToPart("80000010.pdf", master).matched, false);
 });
 
 test("batch links preserve separate drawings and are idempotent", () => {
@@ -136,16 +136,16 @@ test("D-0183: explicit current and redline baseline preserve history and reject 
 
 test("D-0210 search: separators and case do not matter, close matches count, results page", () => {
   const e = (file: string): X.ExtEntry => ({ root: "drawings", file, size: 1, mtime: 1 });
-  const all = [e("GSE/81076_002 B.pdf"), e("GSE/81076002 C.pdf"), e("Other/DWG-81076-002-rev-A.pdf"), e("Other/charger housing 81076-002.pdf"), e("Other/charger lid.pdf"), ...Array.from({ length: 150 }, (_, i) => e(`Bulk/81076-002 sheet ${i}.pdf`))];
-  const typed = X.findExtFiles(all, { kind: "drawing", text: "81076-002" });
+  const all = [e("GSE/85001_002 B.pdf"), e("GSE/85001002 C.pdf"), e("Other/DWG-85001-002-rev-A.pdf"), e("Other/charger housing 85001-002.pdf"), e("Other/charger lid.pdf"), ...Array.from({ length: 150 }, (_, i) => e(`Bulk/85001-002 sheet ${i}.pdf`))];
+  const typed = X.findExtFiles(all, { kind: "drawing", text: "85001-002" });
   assert.equal(typed.total, 154, "every spelling of the number is found");
   assert.equal(typed.hits.length, 100, "first page of 100");
-  assert.equal(X.findExtFiles(all, { kind: "drawing", text: "81076-002", offset: 100 }).hits.length, 54);
+  assert.equal(X.findExtFiles(all, { kind: "drawing", text: "85001-002", offset: 100 }).hits.length, 54);
   const close = X.findExtFiles(all, { kind: "drawing", text: "charger housing lid" });
-  assert.deepEqual(close.hits.map((h) => [h.file, h.words]), [["Other/charger housing 81076-002.pdf", "close"], ["Other/charger lid.pdf", "close"]]);
-  const byPn = X.findExtFiles(all, { kind: "drawing", pn: "81076-002", limit: 500 });
-  assert.ok(byPn.hits.some((h) => h.file === "Other/DWG-81076-002-rev-A.pdf" && h.pnLoose), "a number later in the name is offered");
-  assert.equal(X.extNorm("81076_002 B.PDF"), "81076002bpdf");
+  assert.deepEqual(close.hits.map((h) => [h.file, h.words]), [["Other/charger housing 85001-002.pdf", "close"], ["Other/charger lid.pdf", "close"]]);
+  const byPn = X.findExtFiles(all, { kind: "drawing", pn: "85001-002", limit: 500 });
+  assert.ok(byPn.hits.some((h) => h.file === "Other/DWG-85001-002-rev-A.pdf" && h.pnLoose), "a number later in the name is offered");
+  assert.equal(X.extNorm("85001_002 B.PDF"), "85001002bpdf");
 });
 
 test("D-0210 folder listing: unchanged folders are reused, changed ones read again, Rescan reads all", async () => {
@@ -173,13 +173,13 @@ test("D-0210 folder listing: unchanged folders are reused, changed ones read aga
   assert.equal(lists, 3, "Rescan lists every folder");
 });
 
-test("D-0210 cache: unchanged files come from the cache, changed ones are read again, unreachable ones are shown offline", () => {
+test("Registered source: metadata and cache never establish identity or provide offline evidence", () => {
   const r = ref(), item = { bytes: 10, lastUsed: "2026-12-01T00:00:00", checkedAt: "2026-12-01T00:00:00" };
   const same = { size: r.size, mtime: r.mtime };
-  assert.deepEqual(X.extViewPlan(r, same, item), { from: "cache", state: "ok" });
+  assert.deepEqual(X.extViewPlan(r, same, item), { from: "folder", state: "check" });
   assert.deepEqual(X.extViewPlan(r, same, null), { from: "folder", state: "check" }, "first view pulls once and checks the hash");
   assert.deepEqual(X.extViewPlan(r, { size: r.size + 1, mtime: r.mtime }, item), { from: "folder", state: "check" }, "a changed file is read again, not taken from the cache");
-  assert.deepEqual(X.extViewPlan(r, null, item), { from: "cache", state: "offline" });
+  assert.deepEqual(X.extViewPlan(r, null, item), { from: "none", state: "missing" });
   assert.deepEqual(X.extViewPlan(r, null, null), { from: "none", state: "missing" });
 });
 
@@ -208,11 +208,65 @@ test("D-0210 comments: PDF annotations become note lines with page links and sta
   const r = ref({ sha256: "cd".repeat(32) });
   const note = X.withExtRef(NOTE, r);
   const once = X.withCommentSection(note, r, c, "2026-12-11T10:00:00");
-  assert.match(once, /- \[p\.3\]\(obsidian:\/\/mdse-file\?sha=cdcd[0-9a-f]+&page=3\) · Change Ø6\.0 to Ø6\.5 — S\. Kelly \^c-cdcdcdcd-c3n1$/m);
+  assert.match(once, /- \[p\.3\]\(obsidian:\/\/mdse-file\?root=drawings&file=Synthetic%2F1000001%20B02.pdf&sha=cdcd[0-9a-f]+&page=3\) · Change Ø6\.0 to Ø6\.5 — S\. Kelly \^c-cdcdcdcd-c3n1$/m);
   assert.match(once, /Markups without text on \[p\.3\]/);
   assert.ok(once.indexOf("#### Comments on") > once.indexOf("```mdse-file") && once.indexOf("#### Comments on") < once.indexOf("## Source: EA"), "under the block, in the user zone");
   const twice = X.withCommentSection(once, r, c, "2026-12-12T10:00:00");
   assert.equal(twice.split("<!-- mdse-comments:").length, 2, "reading again replaces the section");
   assert.match(twice, /\^c-cdcdcdcd-c3n1$/m, "the same comment keeps its block id");
   assert.equal(twice.slice(twice.indexOf("## Source: EA")), NOTE.slice(NOTE.indexOf("## Source: EA")));
+});
+
+test("reviewed manufacturer applicability is many-to-many, preserves existing evidence and does not infer coverage",()=>{
+ const path="Part.md",raw=NOTE.replace("revision: B02","revision: B02\nmanufacturer1: Acme\nmfgPn1: X-1\nmanufacturer2: Acme\nmfgPn2: X-2\nmanufacturer3: Other\nmfgPn3: X-1");
+ const parts=X.manufacturerPartsOf(raw);assert.equal(parts.length,3);
+ const doc=ref({kind:"datasheet",root:"datasheets",file:"series (2025).pdf",rev:""});
+ assert.equal(X.manufacturerDocumentCoverage(raw,[doc]).filter(x=>x.refs.length).length,0);
+ let plan=X.planAddExtRef(new Map([[path,raw]]),path,{...doc,manufacturerParts:[parts[0]!,parts[1]!]});
+ assert.deepEqual(plan.problems,[]);let after=plan.writes[0]!.after!;
+ assert.equal(X.extRefsOf(after)[0]!.ref.manufacturerParts!.length,2);
+ assert.equal(X.manufacturerDocumentCoverage(after,X.extRefsOf(after).map(x=>x.ref))[2]!.refs.length,0);
+ plan=X.planAddExtRef(new Map([[path,after]]),path,{...doc,manufacturerParts:[parts[2]!]});after=plan.writes[0]!.after!;
+ assert.equal(X.extRefsOf(after)[0]!.ref.manufacturerParts!.length,3);
+ assert.ok(X.manufacturerDocumentCoverage(after,X.extRefsOf(after).map(x=>x.ref)).every(x=>x.refs.length===1));
+ assert.equal(X.planAddExtRef(new Map([[path,after]]),path,doc).writes.length,0);
+ assert.ok(X.planAddExtRef(new Map([[path,after]]),path,{...doc,manufacturerParts:[{manufacturer:"Unknown",mpn:"X-1"}]}).problems.length);
+ assert.ok(X.planAddExtRef(new Map([[path,after]]),path,{...doc,sha256:"ee".repeat(32)}).problems.length);
+ assert.match(after,/\[Open source\]\(obsidian:\/\/mdse-document\?root=datasheets&file=series%20%282025%29.pdf&sha=/);
+ assert.equal(X.exactExternalDocumentRef(new Map([[path,after]]),{root:doc.root,file:doc.file,sha:doc.sha256})?.file,doc.file);
+ assert.equal(X.exactExternalDocumentRef(new Map([[path,after]]),{root:"other",file:doc.file,sha:doc.sha256}),null);
+});
+test("only exact revision-controlled drawing gets inline presentation",()=>{
+ const path="Part.md";
+ assert.equal(X.documentPresentation(path,NOTE,ref(),"revision"),"inline");
+ for(const method of ["specification","review",""])assert.equal(X.documentPresentation(path,NOTE,ref(),method),"link");
+ assert.equal(X.documentPresentation(path,NOTE,ref({kind:"datasheet"}),"revision"),"link");
+ assert.equal(X.documentPresentation(path,NOTE,ref({rev:"C01"}),"revision"),"link");
+ assert.equal(X.documentPresentation(path,NOTE.replace("revision: B02\n",""),ref(),"revision"),"link");
+});
+
+test("same logical root mapped on different PCs requires the same live bytes, not local timestamps",async()=>{
+ const bytes=new TextEncoder().encode("released"),sha= await crypto.subtle.digest("SHA-256",bytes),hash=Array.from(new Uint8Array(sha),v=>v.toString(16).padStart(2,"0")).join("");
+ const r=ref({sha256:hash,size:bytes.length,root:"pdm-drawings"});
+ function host(local:string,content:Uint8Array=bytes,mtime=101){return {binding:()=>local,stat:async()=>({size:content.length,mtime}),read:async()=>content};}
+ assert.equal((await X.verifyPortableDocument(r,host("C:/user-a/PDM"))).state,"verified");
+ assert.equal((await X.verifyPortableDocument(r,host("P:/PDM",bytes,999))).state,"verified");
+ const changed=await X.verifyPortableDocument(r,host("P:/PDM",new TextEncoder().encode("obsolete")));
+ assert.equal(changed.state,"changed");assert.equal(changed.bytes,null);
+ assert.equal((await X.verifyPortableDocument(r,null)).state,"unmapped");
+ assert.equal((await X.verifyPortableDocument(r,{...host("P:/PDM"),stat:async()=>null})).state,"missing");
+ assert.equal((await X.verifyPortableDocument({...r,file:"../escape"},host("P:/PDM"))).state,"held");
+ assert.equal((await X.verifyPortableDocument(r,{...host("P:/PDM"),read:async()=>{throw Error("access denied");}})).state,"held");
+ let binding="original";assert.equal((await X.verifyPortableDocument(r,{...host("P:/PDM"),binding:()=>binding,read:async()=>{binding="changed";return bytes;}})).state,"held");
+ assert.equal((await X.verifyPortableDocument(r,host("P:/PDM"),1)).state,"held");
+});
+test("audit dedupes shared documents but legacy hash-only page links hold ambiguous paths",()=>{
+ const r=ref(),other=ref({root:"pdm-drawings"});
+ const files=new Map([["A.md",X.renderExtBlock(r)],["B.md",X.renderExtBlock(r)],["C.md",X.renderExtBlock(other)]]);
+ assert.equal(X.registeredDocumentRefs(files).length,2);
+ assert.equal(X.registeredDocumentRefs(files).find(x=>x.ref.root===r.root)?.notes.length,2);
+ assert.equal(X.scopedExternalPageRef(files,{sha:r.sha256}),null);
+ assert.equal(X.scopedExternalPageRef(files,{sha:r.sha256,root:r.root}),null);
+ assert.deepEqual(X.scopedExternalPageRef(files,{sha:r.sha256,root:r.root,file:r.file}),r);
+ assert.match(X.extScopedPageLink(r,2),/mdse-file\?root=drawings&file=Synthetic%2F1000001%20B02.pdf&sha=/);
 });

@@ -1,0 +1,38 @@
+# Verification definition — local draft candidate 0.20.166
+
+## Purpose and boundaries
+
+One Workbench flow (VCS: Verification definition, group Verify) with three modes: Verification case, Procedure, Setup. A request and direct start produce the same work record. This is an additive *draft proposal* realization of the connected validation direction, not a new native model class or approval schema. Existing native Verification, Procedure, Setup, Requirement, Failure Mode, Behavior, Condition, Object and other linked notes remain authoritative. Model-level definition vs usage, native links, exact revision pins, scope and lifecycle are preserved. Existing Edit lens and Specify / Change gates govern actual changes; no automatic generation or write into a native note, model relation or result. Use an exact existing definition as target when reviewing/revising that definition. A new proposal may start from its driving requirement, element or other model context. No standalone bench.
+
+## Walkthrough and field / step classification
+
+C = critical, K = conditional, V = value-add, A = automatic. Conditional means required when the given type/criterion/operation applies; unknowns are explicit gaps and are not silently completed.
+
+| Step | Data and treatment |
+| --- | --- |
+| Request or Start (C) | Same task. Request preserves outcome/reason, urgency, asserted target; optional definition type/action/name/applicability seed editable inputs. Engineer confirms exact note. Author code is local identity, not authority (A). |
+| Driving reason (C) | Reason type and statement; source (V/K), ECO association (V/K), raised by (A when known). Default standalone; actual controlled change follows Specify/Change. |
+| Define scope (C) | Type (case, procedure, setup), action (new, revise, review), proposed name, applicability (configuration/revision/state) and scope rationale. Exact target snapshot (A) uses existing bounded graph. Revision/review target must be the selected native definition type (K). |
+| Catalog and trace (V/K/A) | Search/filter exact non-retired unique UID notes. Select explicit source refs for requirement/risk/definition/behavior/condition/context as applicable; required purpose and applicability for every active ref (K). Case requires an exact objective requirement referenced or selected target. Exact UID/path/revision/hash and source headings captured automatically. Scope overlap is discovery, not qualified applicability; outside-trace refs require rationale just like inside-trace. Withdraw prior refs instead of deleting/rebasing. Open original current notes, BOM/where-used contextual tools; retained/current comparison. |
+| Case content (K) | Method: Test, Analysis, Inspection, Demonstration. Objective, expected condition, initial/final state, sample/repetition or explicit N/A rationale, capability/method needs, safety. Each acceptance criterion selects exact objective requirement UID; explicit condition, measurement/evidence method, quantity/observation, source/rationale. Numeric: explicit unit, min and/or max (finite ordered), optional nonnegative absolute tolerance, manual unit/bound rationale. Qualitative: expectation, no unit/bounds/tolerance. No assumed equivalence/unit conversion or numeric evaluation. |
+| Procedure content (K) | Entry/exit and ordered active steps, action and expected condition. Step IDs automatically allocated within draft (A), retained on withdrawal. Prerequisite/dependency, evidence/measurement per step (K/V), safety. No actual runtime step amendment. Existing native procedure identities are not migrated; review original definition. |
+| Setup content (K) | Equipment/fixtures, connections/interfaces/channel constraints, calibration constraints, operating states and prerequisites, safety requirements. Capability rows: Declared (quantity/unit/ordered finite bounds/precision/source) or Unknown (quantity/reason; no invented unit/number). Actual instruments and calibration record belong in execution. |
+| Compare context (V) | Side-by-side raw captured headings for selected case/procedure/setup; unknown or unrecorded cells are visible. Review literal source detail, not evaluated inheritance/range or compatibility. The engineer determines suitability and documents rationale; no optimizer. |
+| Review handoff (C) | Proposed owner/reviewer, open gaps / applicability / compatibility / relationship rationale and next action (clarify, prepare Specify, prepare Change, review native draft). Checked source/definition content must remain current. Record remains open; no approved/released/verified state. Reviewer not author sees retained record/catalog read-only. |
+| Actual governed native definition (future) | Reuse existing native model editor with exact syntax/relationship constraints, preview diff and separate authorization as required. VCS creates no authoritative data duplicate; manually inspect the proposal and use proper workflow. Decide exact native storage for approved reusable typed parameters and stable step identity before automatically authoring them. |
+
+## Integrity rules
+
+- Source captures append, do not replace; target UID replacement blocks refresh. Active reference pins must match fresh source bytes, type, title, UID, revision, path and literal captured source projection. Duplicate UID, missing/retired ref or stale source holds shared-draft update. Withdraw then explicitly repin; previously stored source row identity and withdrawal state retained. A stale source is not evidence of incompatibility. Withdrawal of a used requirement makes criterion scope review necessary.
+- Case/Procedure/Setup definition type is fixed after its nonblank value is saved; other types use new drafts. Definition content is editable; scope/reference changes stale checked content and handoff. Historical/other-author UI held read-only. Shared work save writes only existing `_ops/Flows` note, not a native definition. Request and exact source histories retained.
+- Workbench's bounded scope comparisons are not exhaustive impact analysis. Setup/Procedure selection from catalog by identity is proposal intent, not native applies/uses/verifies relationship or proof of readiness.
+- Draft stable procedure step IDs are scoped to this record, not native canonical or plan/run occurrence IDs. Withdrawal preserves ID, not a new execution verdict. Actual plan repeated-case usages, setup assignment outside already-linked context, planned/actual run conditions and evidence remain separate work.
+
+## Next decisions
+
+1. Connect native definition authoring: source schema/ownership of quantity/unit/precision, criterion vs requirement and exact procedure step identity; review existing model constraints before creating any native link. Keep actual authoring preview/guarded, initial manual editing first, with Specify/Change for controlled definitions.
+2. Requirements: distinguish definition/usage and applicability, source of limit and governed relationships; reuse Specify/Change, no duplicate requirement text.
+3. Failure Mode / FMEA: agree owner, scope and risk-rating system (severity/occurrence/detection scales, or qualitative first), current prevention/detection and mitigation disposition. Do not infer or auto-accept risk.
+4. Extend TPL with explicit stable repeated case occurrence plus manual setup selection outside linked scope, exact chosen setup pin and rationale, dependencies and transition steps only on plan. Keep one Plan/TPL boundary.
+5. Decide plan issue roles, held runtime amendment/deviation authority, exact run and report handoff. Separate actual instrument/conditions, raw evidence, verdict and reviewed requirement coverage. No change to existing Testbench runs or mobile.
+

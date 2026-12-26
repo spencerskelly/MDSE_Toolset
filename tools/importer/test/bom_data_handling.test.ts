@@ -2,6 +2,8 @@
  * standard values (BOM-070), make or buy (BOM-061), revision marks (BOM-071), ECO per part (BOM-072), prototypes (BOM-064),
  * CL1 -0 (BOM-073) and Z revisions (BOM-018). Every part number, name and ECO number here is made up (DAT-002). */
 import test from "node:test";
+import MDSE from "../../core/src/mdse_core.js";
+import { planPartIdentityMigration } from "../../core/src/part_identity_migration.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildBom, parseDelimited, parseBom } from "../src/bom.ts";
@@ -277,4 +279,41 @@ test("D-0192: existing Product folder, UID, and reviewed fields are preserved wh
   const output=applied.writes.find(w=>w.path===old[0]);
   if(output){assert.match(output.content,/^objectType: Product$/m);assert.match(output.content,/^level: product$/m);assert.equal(/^uid: (.+)$/m.exec(output.content)?.[1],/^uid: (.+)$/m.exec(old[1])?.[1]);}
   assert.ok(!applied.writes.some(w=>w.path.includes("/Parts/Assembly/")&&w.path.endsWith("/SYN-ROOT.md")));
+});
+
+test("PN storage qualification: new BOM consumes no OBJ IDs, pins exact CL1 and retains migrated symbols on rerun",()=>{
+ const rows:R[]=[{p:"TOP-PN",line:"1",c:"0001",cc1:"A",cc2:"03"}];
+ const old=run(rows), legacy=new Map(old.files.map(f=>[f.path,f.content]));
+ const plan=planPartIdentityMigration(legacy,classes);
+ assert.equal(plan.report.status,"ready-for-review",JSON.stringify(plan.report));
+ for(const c of plan.changes)legacy.set(c.path,c.after);
+ const before=MDSE.identityInventory(legacy).highest.get("OBJ");
+ const current=run([...rows,{p:"TOP-PN",line:"2",c:"Z@PART",cc1:"B"}],{update:true,identityEncoding:"pn-v1",existing:{hasVault:true,files:legacy}});
+ assert.equal(current.status,"WRITE_READY");
+ const physical=current.files.filter(f=>MDSE.noteIdentity(f.content)?.kind?.startsWith("part"));
+ assert(physical.length>=6);
+ assert(physical.every(f=>MDSE.validate(f.content,classes).length===0));
+ assert(physical.every(f=>MDSE.noteIdentity(f.content).modelId.startsWith("PN:")));
+ const master=physical.find(f=>MDSE.noteIdentity(f.content).identifier==="0001")!;
+ const existing=plan.changes.find(c=>MDSE.noteIdentity(c.before).identifier==="0001")!;
+ assert.equal(MDSE.noteIdentity(master.content).uid,existing.uid);
+ assert.equal(MDSE.noteIdentity(master.content).primarySymbol,MDSE.noteIdentity(existing.before).primarySymbol);
+ const fresh=physical.find(f=>MDSE.noteIdentity(f.content).identifier==="Z@PART B")!;
+ assert.equal(MDSE.noteIdentity(fresh.content).modelId,"PN:Z%40PART@B");
+ assert.match(MDSE.noteIdentity(fresh.content).primarySymbol,/^PART_/);
+ const top=physical.find(f=>MDSE.noteIdentity(f.content).identifier==="TOP-PN A")!;
+ assert(top.content.includes(MDSE.noteIdentity(fresh.content).primarySymbol));
+ assert.equal(MDSE.identityInventory([...legacy,...physical.map(f=>[f.path,f.content])]).highest.get("OBJ"),before);
+ const freshOnly=run(rows,{identityEncoding:"pn-v1"});
+ assert.equal(MDSE.identityInventory(freshOnly.files.map(f=>[f.path,f.content])).highest.has("OBJ"),false);
+ assert.deepEqual(MDSE.identityWriteClashes([],freshOnly.files,{allowPartEncoding:true}),[]);
+ assert(MDSE.identityWriteClashes([],freshOnly.files).length);
+});
+test("BOM holds duplicate physical identity instead of silently selecting the last existing note",()=>{
+ const rows:R[]=[{p:"DUP-MASTER",line:"1",c:"DUP-CHILD"}],first=run(rows);
+ const files=new Map(first.files.map(f=>[f.path,f.content]));
+ const master=first.files.find(f=>MDSE.noteIdentity(f.content)?.identifier==="DUP-CHILD")!;
+ files.set("Duplicate.md",master.content.replace(/^id: .*$/m,"id: OBJ-05678").replace(/^uid: .*$/m,"uid: 20261224000000000example------"));
+ const result=run(rows,{existing:{hasVault:true,files}});
+ assert.equal(result.status,"FAILED");assert.equal(result.files.length,0);assert.ok(code(result,"BOM_IDENTITY_CONFLICT"));
 });

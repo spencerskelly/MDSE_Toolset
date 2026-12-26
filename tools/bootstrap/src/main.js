@@ -336,7 +336,10 @@ if (obsidian) {
           report.push(s.id+": settings updated"+(plugins.enabledPlugins.has(s.id)?"; reload only after review":""));
         }
         for(const [id,entry] of Object.entries(lock.plugins)){
-          if(id===this.manifest.id||plugins.enabledPlugins.has(id))continue;
+          // Offline first: verify and retain the locked Git payload, but never
+          // activate it automatically in an unenrolled vault. Managed activation
+          // is separately coordinated and assertBootstrapWritable already holds it.
+          if(id===this.manifest.id||id==="obsidian-git"||plugins.enabledPlugins.has(id))continue;
           await guard();
           if((await verifyPlugin(p=>this.readText(p),id,entry)).length)throw Error("Locked plugin changed before activation: "+id);
           await plugins.enablePluginAndSave(id);

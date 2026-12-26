@@ -177,3 +177,13 @@ export function browserDecodeVaultMarkdown(bytes: ArrayBuffer, path: string): st
  try { return new TextDecoder("utf-8", {fatal:true}).decode(bytes); }
  catch (_) { throw Error("Invalid UTF-8 in vault note: "+path+". Preserve the original and review its encoding before importing."); }
 }
+
+/** Verify every generated file, including non-text plugin payloads, before setup is reported complete. */
+export async function verifyNewVaultReadback(files: readonly {path:string; content?:string; bytes?:Uint8Array}[], read:(path:string)=>Promise<Uint8Array|null>):Promise<void>{
+ const enc=new TextEncoder();
+ for(const f of files){
+  if(f.bytes===undefined&&f.content===undefined)throw Error("Setup file has no payload: "+f.path);
+  const expected=f.bytes??enc.encode(f.content),actual=await read(f.path);
+  if(actual===null||actual.length!==expected.length||!actual.every((v,i)=>v===expected[i]))throw Error("Setup readback differs: "+f.path);
+ }
+}

@@ -30,11 +30,11 @@ The schemas name the company's EA profile \`Company Profile\` (for example the t
 
 ## Product families
 
-A sold top-level part is a Charger, BMID or Kit by the words in its description (salesRole). Prefixes match a word that starts with the letters and then a digit (QRT27).
+A sold top-level part is a Charger, BMID or Kit by the words in its description (salesRole). Prefixes match a word that starts with the letters and then a digit (DQD27).
 
-- Charger words: MAXCORE, XC, GSE, FST, KTR, LNR, NPR, QRT, VANE
-- Charger prefixes: KTR, LNR, NPR, QRT, VANE
-- BMID words: BMID, SAFEWATCH
+- Charger words: ALPHACORE, AXC, GSE, DFT, DKA, DLB, DNC, DQD, DVE
+- Charger prefixes: DKA, DLB, DNC, DQD, DVE
+- BMID words: BMID, DEMOWATCH
 `;
 
 export function parseCompanyTerms(text: string): { terms: CompanyTerms; problems: string[] } {

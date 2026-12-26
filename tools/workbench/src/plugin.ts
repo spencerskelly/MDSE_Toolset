@@ -60,16 +60,16 @@ const PANEL = "mdse-panel", TABLE = "mdse-table", OLD_VIEW = "mdse-workbench", E
 const PARSER_REPORT = "99_System/11_Import/Parser Check.md";
 const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
-async function readVault(app: any, onProgress?: (d: number, t: number) => void): Promise<Map<string, string>> {
+async function readVault(app: any, onProgress?: (d: number, t: number) => void, live=false,include?:(path:string)=>boolean): Promise<Map<string, string>> {
   const files = new Map<string, string>();
-  const list = app.vault.getMarkdownFiles();
+  const list = app.vault.getMarkdownFiles().filter((f:any)=>!include||include(f.path));
   for (let i = 0; i < list.length; i += 50) {
-    const batch=await Promise.all(list.slice(i,i+50).map(async(f:any)=>[f.path,await app.vault.cachedRead(f)] as const));
+    const batch=await Promise.all(list.slice(i,i+50).map(async(f:any)=>[f.path,await (live?app.vault.read(f):app.vault.cachedRead(f))] as const));
     for(const [p,t] of batch)files.set(p,t);
     onProgress?.(Math.min(i + 50, list.length), list.length);
     await tick();
   }
-  const pc = app.vault.getAbstractFileByPath(PARSER_REPORT);
+  const pc = (!include||include(PARSER_REPORT))?app.vault.getAbstractFileByPath(PARSER_REPORT):null;
   if (pc) files.set(pc.path, await app.vault.cachedRead(pc));
   return files;
 }
@@ -301,6 +301,18 @@ class NumberingModal extends obsidian.Modal {
       " · Review: " + findings.length });
     el.createEl("p", { text: "Next ECO candidate: " + WB.nextEcoNumberFromFiles(p.files, new Date()) +
       " · Next part candidate: " + WB.nextPartNumberFromFiles(p.files) });
+    if(p.ix){
+      const requests=WB.listNewNumberRequests(p.ix,p.files);
+      el.createEl("h4",{text:"PN requests in this working vault ("+requests.length+")"});
+      el.createEl("p",{cls:"setting-item-description",text:"Working inventory only. Reconcile to protected main and use the single authorized online allocation lane. Open the concept note to review and preview its assignment."});
+      const requestList=el.createDiv();requestList.style.maxHeight="240px";requestList.style.overflow="auto";
+      for(const r of requests){
+        const row=requestList.createDiv();row.createDiv({text:r.state.reference+" · "+(r.state.draft?.title??r.rec.flowId)+" · "+r.state.status+" · "+r.state.detail});
+        for(const [path,label] of [[r.path,"Open NEW record"],...(r.state.draft?[[r.state.draft.path,"Open concept note"]]:[])]){
+          row.createEl("button",{text:label}).onclick=async()=>{const file=p.app.vault.getAbstractFileByPath(path);if(file)await mainLeaf(p.app).openFile(file);};
+        }
+      }
+    }
     let start = policy.partStart, end = policy.partEnd, plan: any = null;
     const preview = el.createEl("pre"); preview.style.whiteSpace = "pre-wrap";
     preview.style.maxHeight = "200px"; preview.style.overflow = "auto";
@@ -369,14 +381,17 @@ class QuickCreateModal extends obsidian.Modal {
         "Governed model record: uses the existing identity and SysML creation plan, with preview and undo." });
     const originFolder = p.ix?.notes.get(this.origin)?.folder ?? "";
     const today = new Date(), dateLabel = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
-    let title = t.id === "daily" ? dateLabel : t.id === "part-replacement" ? (p.ix?.notes.get(this.origin)?.title ?? "") + " Replacement" : "", folder = originFolder, detail = "", partNumber = t.id === "part-replacement" && WB.parseNumberPolicy(p.files.get(WB.NUMBER_POLICY_PATH)).status === "approved" ? WB.nextPartNumber(p.ix, p.files) : "";
+    let title = t.id === "daily" ? dateLabel : t.id === "part-replacement" ? (p.ix?.notes.get(this.origin)?.title ?? "") + " Replacement" : "", folder = originFolder, detail = "", partNumber = "",numberAuthority=false;
     new obsidian.Setting(el).setName("Name").addText((x: any) =>
       x.setPlaceholder("New note title").setValue(title).onChange((v: string) => { title = v; invalidate(); }));
     new obsidian.Setting(el).setName("Folder").setDesc("Vault-relative path; leave blank for the vault root.")
       .addText((x: any) => x.setValue(folder).onChange((v: string) => { folder = v; invalidate(); }));
     if (t.id === "part-replacement") new obsidian.Setting(el).setName("New part number")
-      .setDesc("Unassigned until the number policy is approved; do not reuse the predecessor number.")
+      .setDesc("Leave blank for concept work. Only the serialized online coordinator may enter the next permanent PN.")
       .addText((x: any) => x.setPlaceholder("New PN").setValue(partNumber).onChange((v: string) => { partNumber = v; invalidate(); }));
+    if(t.id==="part"||t.id==="part-replacement")new obsidian.Setting(el).setName("Numbering coordinator confirmation")
+      .setDesc("Only check for a permanent PN in the serialized online authority lane. A connection alone does not establish authority.")
+      .addToggle((x:any)=>x.setValue(false).onChange((v:boolean)=>{numberAuthority=v;invalidate();}));
     if (t.kind === "governed") new obsidian.Setting(el).setName(t.id === "part-replacement" ? "What is changing? (required)" : "Description / requirement text")
       .addTextArea((x: any) => x.setValue(detail).onChange((v: string) => { detail = v; invalidate(); }));
     const preview = el.createEl("pre"); preview.style.whiteSpace = "pre-wrap";
@@ -392,6 +407,7 @@ class QuickCreateModal extends obsidian.Modal {
     function invalidate() { plan = null; apply.disabled = true; preview.setText(""); relationshipPreview.empty(); status.setText("Preview required before creating."); }
     invalidate();
     see.addEventListener("click", () => {
+      if((t.id==="part"||t.id==="part-replacement"&&partNumber.trim())&&!numberAuthority){invalidate();status.setText("Use number pending for concept work, or confirm the designated online numbering coordinator.");return;}
       const existing = new Set<string>([...p.files.keys(), ...[...p.ix.notes.keys()]]);
       plan = t.kind === "plain" ? WB.planPlainNote(t, title, folder, existing) : t.id === "part"
         ? WB.planCreateNumberedPart(p.ix, p.files, CLASSES, { title, folder, text: detail, author: p.author }) : t.id === "part-unassigned"
@@ -541,14 +557,31 @@ class MdseSettingTab extends obsidian.PluginSettingTab {
     }));
     // D-0173: the folders on this computer where drawings and datasheets are kept. Kept in this plugin's settings, which Git ignores.
     new obsidian.Setting(this.containerEl).setName("External file folders").setHeading();
-    this.containerEl.createEl("p", { cls: "setting-item-description", text: "Drawings and datasheets stay in these folders and are shown in the notes, never copied into the vault. Notes refer to a folder by its name, so give the same folder the same name on every computer. Desktop only." });
+    this.containerEl.createEl("p", { cls: "setting-item-description", text: "PDM and SharePoint files stay in their owning locations. Use the same logical root ID and folder boundary on every computer. Verified revision-controlled drawings display inline; supporting documents open as links. Desktop only." });
+    const mapInput=this.containerEl.createEl("input",{attr:{type:"file",accept:".json"}});
+    new obsidian.Setting(this.containerEl).setName("Load workspace location map").setDesc("Select the private Workspace Location Manager JSON for this vault. Review and apply paths together; existing custom roots are retained. Regenerate and reload after moving the workspace.").addButton((b:any)=>b.setButtonText("Review and apply map").onClick(async()=>{
+      try{
+        const file=mapInput.files?.[0],a=this.plugin.app.vault.adapter;
+        if(!file||file.size>1024*1024||typeof a.getBasePath!=="function")throw Error("Select a location map (up to 1 MiB) in a desktop vault.");
+        const uid=WB.workspaceVaultUid(await a.read(".vault.yaml"));
+        const raw=JSON.parse(await file.text()),ids=WB.portableDocumentRootIds(raw,uid),map=WB.desktopMappedLocations(raw,uid,a.getBasePath(),ids);
+        const old=this.plugin.settings.extRoots,retained=old.filter((r:any)=>!ids.includes(r.name));
+        WB.validateRetainedDocumentRoots(raw,uid,retained);
+        if(!window.confirm("Apply these local mapped roots?\n"+ids.map((id:string)=>id+" → "+map.get(id)).join("\n")+"\nRetained separate custom roots: "+(retained.map((r:any)=>r.name).join(", ")||"none")+"\nNo files are copied or moved."))return;
+        if(WB.workspaceVaultUid(await a.read(".vault.yaml"))!==uid||this.plugin.settings.extRoots!==old)throw Error("Vault or settings changed; review again.");
+        this.plugin.settings.extRoots=[...ids.map((id:string)=>({name:id,kind:{...WB.PORTABLE_DOCUMENT_ROOTS,...WB.PORTABLE_OPTIONAL_DOCUMENT_ROOTS}[id],path:map.get(id)})),...retained];
+        try{await this.plugin.saveSettings();}catch(e){this.plugin.settings.extRoots=old;throw e;}
+        this.plugin.extCache.clear();this.display();new obsidian.Notice("MDSE: local location map applied.");
+      }catch(e:any){new obsidian.Notice("MDSE: location map held: "+String(e?.message??e),10000);}
+    }));
+    new obsidian.Setting(this.containerEl).setName("Verify shared document references").setDesc("Audit the recorded sources using this computer’s mappings; no vault changes.").addButton((b:any)=>b.setButtonText("Verify links").onClick(()=>void this.plugin.auditExternalDocuments().catch((e:any)=>new obsidian.Notice(String(e?.message??e),8000))));
     const roots: any[] = this.plugin.settings.extRoots;
     roots.forEach((r: any, i: number) => {
       new obsidian.Setting(this.containerEl).setName(r.name).setDesc(r.kind === "drawing" ? "Drawings (for example the PDM vault folder)" : r.kind === "datasheet" ? "Datasheets" : "Engineering documents")
         .addText((t: any) => t.setPlaceholder((globalThis as any).process?.platform === "win32" ? "C:\\PDM\\Drawings" : "/Volumes/PDM/Drawings").setValue(r.path).onChange(async (v: string) => { r.path = v.trim(); this.plugin.extCache.delete(r.name); await this.plugin.saveSettings(); }))
         .addExtraButton((b: any) => b.setIcon("trash").setTooltip("Remove this folder").onClick(async () => { roots.splice(i, 1); this.plugin.extCache.delete(r.name); await this.plugin.saveSettings(); this.display(); }));
     });
-    new obsidian.Setting(this.containerEl).setName("File cache on this computer").setDesc(`Files shown in notes are kept here once, so they are not pulled again and can be shown when a folder cannot be reached (${mdseLocalDir()}). Size in GB; the least recently viewed files are removed first.`)
+    new obsidian.Setting(this.containerEl).setName("File cache on this computer").setDesc(`Legacy local cache (${mdseLocalDir()}); no longer used to display registered sources. Clear it if desired.`)
       .addText((t: any) => t.setValue(String(this.plugin.settings.extCacheGb)).onChange(async (v: string) => { const n = Number(v); if (n > 0) { this.plugin.settings.extCacheGb = n; await this.plugin.saveSettings(); } }))
       .addButton((b: any) => b.setButtonText("Clear cache").onClick(async () => { try { await this.plugin.fileCacheClear(); new obsidian.Notice("MDSE: file cache cleared."); } catch (e: any) { new obsidian.Notice("MDSE: " + String(e?.message ?? e), 8000); } }));
     let nm = "", kd = "datasheet";
@@ -556,7 +589,7 @@ class MdseSettingTab extends obsidian.PluginSettingTab {
       .addText((t: any) => t.setPlaceholder("pdm-datasheets").onChange((v: string) => { nm = v.trim(); }))
       .addDropdown((d: any) => d.addOption("datasheet", "Datasheets").addOption("drawing", "Drawings").addOption("document", "Engineering documents").setValue(kd).onChange((v: string) => { kd = v; }))
       .addButton((b: any) => b.setButtonText("Add").onClick(async () => {
-        if (!/^[A-Za-z0-9_-]+$/.test(nm) || roots.some((r: any) => r.name === nm)) { new obsidian.Notice("MDSE: give the folder a new name of letters, digits, - and _."); return; }
+        if (!/^[A-Za-z0-9_-]+$/.test(nm) || !WB.portableDocumentRootAllowed(nm) || roots.some((r: any) => r.name.toLowerCase() === nm.toLowerCase())) { new obsidian.Notice("MDSE: give the folder a new name of letters, digits, - and _."); return; }
         roots.push({ name: nm, kind: kd, path: "" }); await this.plugin.saveSettings(); this.display();
       }));
   }
@@ -629,11 +662,15 @@ class ExtFileModal extends obsidian.Modal {
     const scopeSel = row.createEl("select"); scopeSel.createEl("option", { value: "kind", text: "Folders of this kind" }); scopeSel.createEl("option", { value: "all", text: "All folders" }); scopeSel.value = this.scope;
     scopeSel.onchange = () => { this.scope = scopeSel.value; this.shown = 100; this.draw(inp.value); };
     const inp = row.createEl("input", { type: "text", placeholder: `Search the file names (empty: part number ${target.pn || "—"})` }); inp.value = text; inp.style.width = "60%";
+    const pairs=WB.manufacturerPartsOf(note);
+    if(pairs.length){const coverage=WB.manufacturerDocumentCoverage(note,WB.extRefsOf(note).map((x:any)=>x.ref));const d=el.createEl("details");d.createEl("summary",{text:"Manufacturer document coverage · "+coverage.filter((x:any)=>x.refs.length===0).length+" not explicitly covered"});for(const c of coverage)d.createEl("p",{text:[c.part.manufacturer||"(manufacturer unknown)",c.part.mpn].join(" / ")+" — "+(c.refs.length?c.refs.length+" recorded link(s)":"Missing reviewed supporting document")});}
+
+    if(pairs.length){const mp=row.createEl("select");mp.createEl("option",{value:"",text:"Search by manufacturer PN…"});for(const [i,p] of pairs.entries())mp.createEl("option",{value:String(i),text:[p.manufacturer||"(manufacturer unknown)",p.mpn].join(" / ")});mp.onchange=()=>{const p=pairs[Number(mp.value)];if(mp.value!==""&&p){this.shown=100;this.kind="datasheet";void this.draw(p.mpn);}};}
     const go = row.createEl("button", { text: "Search" }), again = row.createEl("button", { text: "Rescan folders" });
     go.onclick = () => { this.shown = 100; this.draw(inp.value); }; inp.onkeydown = (e: KeyboardEvent) => { if (e.key === "Enter") { this.shown = 100; this.draw(inp.value); } };
     again.onclick = () => this.draw(inp.value, true);
     const status = el.createDiv({ cls: "setting-item-description" }), list = el.createDiv();
-    const roots = this.plugin.settings.extRoots.filter((r: any) => this.scope === "all" || r.kind === this.kind);
+    const roots = this.plugin.settings.extRoots.filter((r: any) => WB.portableDocumentRootAllowed(r.name) && (this.scope === "all" || r.kind === this.kind));
     if (!nodeFs()) { status.setText("Adding external files needs the desktop app."); return; }
     const unset = roots.filter((r: any) => !r.path);
     if (!roots.length || unset.length === roots.length) { status.setText(`No ${this.kind} folder is set on this computer. Set it in Settings → MDSE Workbench → External file folders.`); return; }
@@ -653,11 +690,18 @@ class ExtFileModal extends obsidian.Modal {
       tr.createEl("td", { text: hit.rev ? (rev && !WB.drawingRevisionMatches(rev,hit.rev) ? `${hit.rev} (differs)` : hit.rev) : "—" });
       tr.createEl("td", { text: st ? `${Math.round(st.size / 1024).toLocaleString()} KB · ${new Date(st.mtimeMs).toISOString().slice(0, 10)}` : "not readable" });
       const redline=this.kind==="drawing" && WB.isRedlineName(hit.file);
-      const b = tr.createEl("td").createEl("button", { text: redline ? "Link redline to baseline" : "Add" }); b.disabled = !st || (this.kind==="drawing" && !!target.rev && !WB.drawingRevisionMatches(target.rev,hit.rev)) || (redline && !target.rev);
+      const cell=tr.createEl("td"),open=cell.createEl("button",{text:"Open source"});
+      open.disabled=!st;open.onclick=()=>void this.plugin.openExternal({root:hit.root,file:hit.file}).catch((e:any)=>new obsidian.Notice(String(e?.message??e)));
+      const applicability:any[]=[];
+      if(this.kind!=="drawing"&&pairs.length){const d=cell.createEl("details");d.createEl("summary",{text:"Manufacturer applicability (optional)"});for(const part of pairs){const label=d.createEl("label");const check=label.createEl("input",{type:"checkbox"});label.append(document.createTextNode(" "+[part.manufacturer||"(manufacturer unknown)",part.mpn].join(" / ")));d.createEl("br");applicability.push({part,check});}}
+      const b = cell.createEl("button", { text: redline ? "Link redline to baseline" : "Add / review applicability" }); b.disabled = !st || (this.kind==="drawing" && !!target.rev && !WB.drawingRevisionMatches(target.rev,hit.rev)) || (redline && !target.rev);
       b.onclick = async () => {
         b.disabled = true; b.setText("Checking…");
         try {
           const ref: any = { kind: this.kind, root: hit.root, file: hit.file, rev: hit.rev, sha256: await sha256File(abs!), size: st.size, mtime: Math.round(st.mtimeMs), added: new Date().toISOString().slice(0, 19), by: this.plugin.author || "unknown" };
+          const covered=applicability.filter(x=>x.check.checked).map(x=>x.part);
+          if(covered.length){if(!window.confirm("I inspected this exact document and confirmed applicability to the selected manufacturer ordering codes:\n"+covered.map(p=>[p.manufacturer,p.mpn].join(" / ")).join("\n"))) {b.disabled=false;b.setText("Add / review applicability");return;}ref.manufacturerParts=covered;}
+          if(covered.length){const now=await fs.promises.stat(abs!);if(now.size!==ref.size||Math.round(now.mtimeMs)!==ref.mtime||await sha256File(abs!)!==ref.sha256)throw Error("Document changed during applicability review; search again.");const f=this.plugin.app.vault.getAbstractFileByPath(this.notePath);if(!f||await this.plugin.app.vault.read(f)!==note)throw Error("Target changed during applicability review; reopen search.");}
           if (this.o.flowId) ref.flow = this.o.flowId;
           if (redline) { ref.drawingRole="redline"; ref.baseline=target.rev; }
           const plan = WB.planAddExtRef(this.plugin.files, this.notePath, ref);
@@ -843,7 +887,7 @@ class DocumentInventoryReviewModal extends obsidian.Modal {
   onOpen(){
     const el=this.contentEl;el.empty();el.createEl("h3",{text:"Document inventory and recovery review"});
     el.createEl("p",{text:"Scan vault and configured external roots for identical bytes. Never delete or relocate copies. Narrow large libraries by filename or root (max 10,000 files per scan)."});
-    const root=el.createEl("select");root.createEl("option",{value:"",text:"All configured roots"});root.createEl("option",{value:"vault",text:"Vault"});for(const r of this.plugin.settings.extRoots)if(r.path)root.createEl("option",{value:r.name,text:r.name});
+    const root=el.createEl("select");root.createEl("option",{value:"",text:"All configured roots"});root.createEl("option",{value:"vault",text:"Vault"});for(const r of this.plugin.settings.extRoots)if(r.path&&WB.portableDocumentRootAllowed(r.name))root.createEl("option",{value:r.name,text:r.name});
     const filter=el.createEl("input",{type:"search",placeholder:"Filter path / filename"});
     const scan=el.createEl("button",{text:"Fingerprint inventory"}),history=el.createEl("button",{text:"Inspect managed document operations"});
     const status=el.createEl("p"),body=el.createDiv();let busy=false;
@@ -935,6 +979,7 @@ function hostFor(plugin: any): any {
       author: () => plugin.author,
       folders: () => [...new Set<string>([...(plugin.ix?.notes?.values?.() ?? [])].map((n: any) => n.folder as string))].sort(),
       applyPlan: (plan: any) => plugin.applyPlan(plan),
+      reviewedRequirementDraft: true,
       get store() { return plugin.flowStore(); },
       openGuide: (def: any, heading?: string) => plugin.openFlowGuide(def, heading),
       attachExternal: (notePath: string, kind: string, o: any) => plugin.attachExternal(notePath, kind, o),
@@ -1025,8 +1070,8 @@ function mountWorkspaceDrafts(el:any,plugin:any,resume:(guid:string)=>void){
 class PanelView extends obsidian.ItemView {
   plugin:any;app_:any=null;syncLabel:HTMLElement|null=null;syncListener:(()=>void)|null=null;
   private switchWorkspace:((section:string,id?:string)=>void)|null=null;
-  private workspaceMounted:{destroy():void}|null=null;
-  currentSection="engineering";
+  private workspaceMounted:{destroy():void;canLeave?():boolean}|null=null;
+  currentSection="home";
   constructor(leaf:any,plugin:any){super(leaf);this.plugin=plugin;}
   getViewType(){return PANEL;}
   getDisplayText(){return "MDSE Workbench";}
@@ -1039,33 +1084,70 @@ class PanelView extends obsidian.ItemView {
     const label:HTMLElement=bar.createEl("span");this.syncLabel=label;label.style.flex="1";label.style.fontSize="var(--font-ui-smaller)";
     const update=()=>{const status=this.plugin.syncStatus;if(this.syncLabel){this.syncLabel.textContent="Git: "+status.phase;this.syncLabel.title=status.detail+(status.checkedAt?" · "+status.checkedAt:"");}};
     this.syncListener=update;this.plugin.syncListeners.add(update);update();
-    const workspace=bar.createEl("button",{text:"Workspace"}),work=bar.createEl("button",{text:"My work"}),changes=bar.createEl("button",{text:"Changes"}),back=bar.createEl("button",{text:"Engineering"});back.hidden=true;
-    changes.title="Change resolution: review values the imports did not change (WKB-084)";
+    const work=bar.createEl("button",{text:"My work"}),workType=bar.createEl("select"),flowSelect=bar.createEl("select"),workspace=bar.createEl("button",{text:"Workspace"});
+    label.style.flex="0 0 auto";bar.prepend(work,workType,flowSelect,workspace);
+    workType.setAttribute("aria-label","Work type");workType.createEl("option",{value:"",text:"Work type…"});
+    for(const [id,name] of [["document","Document"],["define","Define"],["structure","Structure"],["verify","Verify"]])workType.createEl("option",{value:id,text:name});
+    flowSelect.setAttribute("aria-label","Choose a flow");flowSelect.createEl("option",{value:"",text:"Flow…"});
+    flowSelect.createEl("option",{value:"BOM",text:"Import BOM"});
+    for(const group of ["Change","Define","Verify"]){const g=flowSelect.createEl("optgroup");g.label=group;for(const def of WB.flowDefs().filter((d:any)=>d.group===group))g.createEl("option",{value:def.id,text:def.name});}
     workspace.setAttribute("aria-expanded","false");
     const body=this.contentEl.createDiv();body.style.flex="1";body.style.minHeight="0";body.style.overflow="hidden";
     const context=await this.plugin.loadPanelContext();
     this.app_=WB.mountPanel(body,{...hostFor(this.plugin),rememberContext:(value:any)=>this.plugin.rememberPanelContext(context.key,value)},{mode:"panel",savedContext:context.value});
     const review=this.contentEl.createDiv();review.style.flex="1";review.style.minHeight="0";review.style.overflow="auto";review.style.padding="8px";review.style.display="none";
+    let appliedCollection:any[]|undefined;
     this.switchWorkspace=(section:string,id?:string)=>{
+      if(this.workspaceMounted?.canLeave&&!this.workspaceMounted.canLeave())return;
       this.workspaceMounted?.destroy();this.workspaceMounted=null;review.empty();
       const engineering=section==="engineering";this.currentSection=section;this.app_.suspendFollow(!engineering);
       body.style.display=engineering?"":"none";review.style.display=engineering?"none":"";
-      workspace.setAttribute("aria-expanded",engineering?"false":"true");back.hidden=engineering;
+      workspace.setAttribute("aria-expanded",String(section==="overview"));work.setAttribute("aria-pressed",String(section==="home"));
       if(engineering)return;
-      if(section!=="overview"){
+      if(!["overview","home","choose-flow","request"].includes(section)){
         const nav=review.createDiv(),button=nav.createEl("button",{text:"← Workspace overview"});
         button.onclick=()=>this.showWorkspace();
         if(section.startsWith("document-scan-")){const imports=nav.createEl("button",{text:"Back to imports"});imports.onclick=()=>this.showWorkspace("imports");}
       }
       const area=review.createDiv();
-      if(section==="overview")this.workspaceMounted=WB.mountWorkspacePanel(area,{inspect:()=>this.plugin.workspaceOverview(),open:(next:string,target?:string)=>this.showWorkspace(next,target)});
+      const showError=(error:string)=>{if(error)new obsidian.Notice(error,8000);else this.showWorkspace("engineering");};
+      const selected=()=>this.plugin.ix?.notes.has(this.plugin.selected)?this.plugin.selected:this.app_.selected();
+      if(section==="home")this.workspaceMounted=WB.mountPersonalWork(area,{
+        inspect:async()=>{await this.plugin.ensureIndex();return {files:this.plugin.files,ix:this.plugin.ix,actor:this.plugin.author,drafts:this.plugin.flowDb?WB.allFlowDrafts(this.plugin.flowDb,this.plugin.files,this.plugin.author).map((d:any)=>{try{return {...d,requestPath:JSON.parse(d.raw).requestRef?.path};}catch{return d;}}):[],selected:selected()||""};},
+        openFlow:(path:string)=>showError(this.app_.openSavedFlow(path)),resume:(guid:string)=>showError(this.app_.resumeDraft(guid)),
+        openRequest:(path:string,flow:string,target:string)=>flow==="BOM"?this.showWorkspace("bom-request",path):showError(this.app_.startFlow(flow,target,path)),
+        openNote:(path:string)=>{const f=this.plugin.app.vault.getAbstractFileByPath(path);if(f?.extension==="md")void openArtifact(this.plugin.app,f);},
+        openQueue:()=>this.showWorkspace("work"),openDrafts:()=>this.showWorkspace("drafts")
+      });
+      else if(section==="choose-flow"){
+        const def=WB.requestDefinition(id);if(!def)return;
+        area.createEl("h3",{text:def.name});area.createEl("p",{text:"Start the work yourself or request it from engineering."});
+        const n=this.plugin.ix?.notes.get(selected());if(n){area.createEl("p",{text:"Current item: "+n.title});const open=area.createEl("button",{text:"Open note in tab"});open.onclick=()=>{const f=this.plugin.app.vault.getAbstractFileByPath(n.path);if(f?.extension==="md")void openArtifact(this.plugin.app,f);};}
+        const direct=area.createEl("button",{text:"Start work"});direct.onclick=()=>def.id==="BOM"?this.showWorkspace("imports","bom"):showError(this.app_.startFlow(def.id,selected()||""));
+        const request=area.createEl("button",{text:"Request work"});request.onclick=()=>this.showWorkspace("request",id);
+        const cancel=area.createEl("button",{text:"Back to My work"});cancel.onclick=()=>this.showWorkspace("home");
+      }else if(section==="request"){
+        const def=WB.requestDefinition(id);if(!def)return;
+        this.workspaceMounted=WB.mountRequestEntry(area,def,{files:()=>this.plugin.files,actor:()=>this.plugin.author,apply:(plan:any)=>this.plugin.applyPlan(plan),saved:()=>this.showWorkspace("home"),index:()=>this.plugin.ix,selected:selected()||"",openNote:(path:string)=>{const f=this.plugin.app.vault.getAbstractFileByPath(path);if(f?.extension==="md")void openArtifact(this.plugin.app,f);}});
+      }
+      else if(section==="collection"){
+        this.workspaceMounted=WB.mountEngineeringCollection(area,{
+          snapshot:()=>this.plugin.collectionSnapshot(),inventory:(force:boolean,progress:(msg:string)=>void)=>this.plugin.collectionInventory(force,progress),
+          prepareLinks:(selected:any[])=>this.plugin.previewCollectionLinks(selected),applyLinks:(plan:any)=>this.plugin.applyCollectionLinks(plan),openSource:(c:any)=>this.plugin.openCollectionSource(c),
+          capture:(requestText:string,mapText:string,mapSha:string,expected?:string)=>this.plugin.captureCollectionEvidence(requestText,mapText,mapSha,expected),
+          review:(input:any,sources:File[])=>this.plugin.reviewCollectionRefresh(input,sources),prepare:(input:any,sources:File[],rows:number[],expected:string)=>this.plugin.prepareCollectionRefresh(input,sources,rows,expected),
+          applyRefresh:(text:string,sources:File[],fingerprint:string)=>this.plugin.applyPartRefresh(text,sources,fingerprint),
+          element:(ix:any,path:string)=>WB.flowElementTools(ix,path,(p:string)=>{const f=this.plugin.app.vault.getAbstractFileByPath(p);if(f?.extension==="md")void openArtifact(this.plugin.app,f);})
+        },{path:selected()||"",imported:appliedCollection,initialImport:id==="import"});
+      }
+      else if(section==="overview")this.workspaceMounted=WB.mountWorkspacePanel(area,{inspect:()=>this.plugin.workspaceOverview(),open:(next:string,target?:string)=>this.showWorkspace(next,target)});
       else if(section==="users"){
         area.createEl("h3",{text:"MDSE users"});
         area.createEl("p",{text:"Current author: "+(this.plugin.author||"not selected")+". Registration and personal selection use Bootstrap. Restart Obsidian after selection."});
         const button=area.createEl("button",{text:"Manage SharePoint users"});
         button.onclick=()=>{const bootstrap=this.plugin.app.plugins?.plugins?.["mdse-bootstrap"];if(typeof bootstrap?.openPersonalUsers!=="function"){new obsidian.Notice("Enable matching MDSE Bootstrap first.");return;}bootstrap.openPersonalUsers();};
       }
-      else if(section==="work")this.workspaceMounted=WB.mountEngineeringWorkQueue(area,{inspect:async()=>{await this.plugin.ensureIndex();return WB.engineeringWorkQueue(this.plugin.files,this.plugin.ix,this.plugin.author,this.app_.selected()||this.plugin.selected||"");},openFlow:(path:string)=>{const error=this.app_.openSavedFlow(path);if(error){new obsidian.Notice(error,8000);return;}this.showWorkspace("engineering");},openNote:(path:string)=>{const file=this.plugin.app.vault.getAbstractFileByPath(path);if(file?.extension==="md")void openArtifact(this.plugin.app,file);else new obsidian.Notice("Record unavailable; refresh work queue");},openCollaboration:()=>this.showWorkspace("collaboration"),openDrafts:()=>this.showWorkspace("drafts"),openHandoff:(path:string)=>this.showWorkspace("handoff",path)},id==="related"?"related":"mine");
+      else if(section==="work")this.workspaceMounted=WB.mountEngineeringWorkQueue(area,{openIntake:()=>this.showWorkspace("imports","intake"),inspect:async()=>{await this.plugin.ensureIndex();return WB.engineeringWorkQueue(this.plugin.files,this.plugin.ix,this.plugin.author,this.app_.selected()||this.plugin.selected||"");},openFlow:(path:string)=>{const error=this.app_.openSavedFlow(path);if(error){new obsidian.Notice(error,8000);return;}this.showWorkspace("engineering");},openNote:(path:string)=>{const file=this.plugin.app.vault.getAbstractFileByPath(path);if(file?.extension==="md")void openArtifact(this.plugin.app,file);else new obsidian.Notice("Record unavailable; refresh work queue");},openCollaboration:()=>this.showWorkspace("collaboration"),openDrafts:()=>this.showWorkspace("drafts"),openHandoff:(path:string)=>this.showWorkspace("handoff",path)},id==="related"?"related":"mine");
       else if(section==="handoff")this.workspaceMounted=WB.mountEngineeringHandoff(area,{preview:(request:any,observe:boolean)=>this.plugin.previewEngineeringHandoff(request,observe),openGit:()=>this.showWorkspace("collaboration"),openWork:()=>this.showWorkspace("work")},id);
       else if(section==="transactions")this.workspaceMounted=mountTransactionEvidence(area,this.plugin,id);
       else if(section==="changes"){
@@ -1081,8 +1163,10 @@ class PanelView extends obsidian.ItemView {
       else if(section==="document-scan-vault"||section==="document-scan-part"||section==="document-scan-eco")this.workspaceMounted=mountDocumentLinkScan(area,this.plugin,section.slice("document-scan-".length) as "vault"|"part"|"eco",id??"");
       else if(section==="documents")this.workspaceMounted=mountWorkspaceDocuments(area,this.plugin,id);
       else if(section==="drafts")this.workspaceMounted=mountWorkspaceDrafts(area,this.plugin,(guid:string)=>{const error=this.app_.resumeDraft(guid);if(error)throw Error(error);this.showWorkspace("engineering");});
-      else if(section==="imports"){
-        this.workspaceMounted=WB.mountImportReview(area,{preview:(pack:any)=>this.plugin.previewImportPackage(pack),previewDetailed:(pack:any)=>this.plugin.previewImportPackageDetailed(pack),openDocuments:(mode:string)=>{
+      else if(section==="imports"||section==="bom-request"){
+        let request:any;
+        if(section==="bom-request"){const raw=this.plugin.files.get(id??""),rec=raw&&WB.parseWorkRequest(raw);if(!rec||rec.flow!=="BOM"){area.createEl("p",{text:"Original BOM request unavailable; refresh My work."});return;}request={ref:WB.requestReference(id,raw),description:rec.description,source:rec.values["bom.source"]??"",worksheet:rec.values["bom.sheet"]??""};}
+        this.workspaceMounted=WB.mountImportReview(area,{request,openCollection:(pack?:any)=>{if(pack)appliedCollection=WB.collectionSeedOfPackage(pack);this.showWorkspace("collection",pack?"import":undefined);},classificationContext:(pack:any)=>this.plugin.bomIntakeContext(pack),elementContext:(path:string)=>WB.flowElementTools(this.plugin.ix,path,(p:string)=>{const f=this.plugin.app.vault.getAbstractFileByPath(p);if(f?.extension==="md")void openArtifact(this.plugin.app,f);}),intakeVaultUid:async()=>WB.workspaceVaultUid(await this.plugin.app.vault.adapter.read(".vault.yaml")),refreshPreview:(text:string,sources:File[])=>this.plugin.previewPartRefresh(text,sources),refreshApply:(text:string,sources:File[],fingerprint:string)=>this.plugin.applyPartRefresh(text,sources,fingerprint),preview:(pack:any)=>this.plugin.previewImportPackage(pack),previewDetailed:(pack:any)=>this.plugin.previewImportPackageDetailed(pack),openDocuments:(mode:string)=>{
           const selected=this.app_.selected()||this.plugin.selected||"";
           if(mode==="history"){this.showWorkspace("documents");return;}
           if(mode==="inventory"){new DocumentInventoryReviewModal(this.plugin.app,this.plugin).open();return;}
@@ -1090,7 +1174,7 @@ class PanelView extends obsidian.ItemView {
           if(!selected){new obsidian.Notice("Select a model note in Engineering first.");return;}
           if(mode==="managed"){new obsidian.Notice("MDSE: managed copies are retired (D-0210). Link the file where it is kept: Find and add a drawing, datasheet or document.",10000);return;}
           if(mode==="part"||mode==="eco")this.showWorkspace("document-scan-"+mode,selected);
-        },apply:(pack:any)=>this.plugin.decideImportPackage(pack,true),deny:(pack:any)=>this.plugin.decideImportPackage(pack,false),history:()=>this.plugin.importHistory(),inspect:(fingerprint:string)=>this.plugin.inspectImport(fingerprint),recover:(fingerprint:string,reason:string)=>this.plugin.recoverImport(fingerprint,reason)},id);
+        },apply:(pack:any)=>this.plugin.decideImportPackage(pack,true),deny:(pack:any)=>this.plugin.decideImportPackage(pack,false),history:()=>this.plugin.importHistory(),inspect:(fingerprint:string)=>this.plugin.inspectImport(fingerprint),recover:(fingerprint:string,reason:string)=>this.plugin.recoverImport(fingerprint,reason)},section==="bom-request"?"bom":id);
       }else if(section==="collaboration"){
         this.workspaceMounted=WB.mountCollaborationPanel(area,{review:(remote:boolean)=>this.plugin.reviewCollaboration(remote),compare:(path:string,kind:"index"|"history",heads?:{local:string;comparison:string})=>this.plugin.compareCollaboration(path,kind,heads),previewRecovery:(id:string)=>this.plugin.previewRecovery(id),recordRecovery:(plan:any)=>this.plugin.recordRecovery(plan),previewResolution:(request:any)=>this.plugin.previewEngineeringResolution(request),recordResolution:(review:any)=>this.plugin.recordEngineeringResolution(review),openExisting:(path:string)=>{
         const file=this.plugin.app.vault.getAbstractFileByPath(path);
@@ -1099,8 +1183,10 @@ class PanelView extends obsidian.ItemView {
       }},id);
       }else area.createEl("p",{text:"Unknown workspace section"});
     };
-    workspace.onclick=()=>this.showWorkspace();work.onclick=()=>this.showWorkspace("work");changes.onclick=()=>this.showWorkspace("changes");back.onclick=()=>this.showWorkspace("engineering");
-    this.plugin.apps.add(this.app_);await this.plugin.attachIndex(this.app_);
+    workspace.onclick=()=>this.showWorkspace();work.onclick=()=>this.showWorkspace("home");
+    workType.onchange=()=>{const id=workType.value;workType.value="";if(!id)return;try{this.app_.setWorkflow(id,(WB.WORKFLOW_ENTRY_LENS as any)[id],this.plugin.selected||"");this.showWorkspace("engineering");}catch(e:any){new obsidian.Notice(String(e?.message??e));}};
+    flowSelect.onchange=()=>{const id=flowSelect.value;flowSelect.value="";if(id)this.showWorkspace("choose-flow",id);};
+    this.plugin.apps.add(this.app_);await this.plugin.attachIndex(this.app_);this.showWorkspace("home");
   }
   async onClose(){this.workspaceMounted?.destroy();this.workspaceMounted=null;this.switchWorkspace=null;if(this.syncListener)this.plugin.syncListeners.delete(this.syncListener);this.syncLabel=null;this.syncListener=null;this.plugin.apps.delete(this.app_);this.app_?.destroy();}
 }
@@ -1142,8 +1228,8 @@ class ExtPdfView extends obsidian.ItemView {
     const pages = el.createDiv({ cls: "mdse-ext-pages" }); pages.style.cssText = "padding:8px;overflow:auto";
     let v: any; try { v = await this.plugin.extViewFor(ref); } catch (e: any) { say.setText("Could not read the file: " + String(e?.message ?? e)); return; }
     if (my !== this.seq) return;
-    if (!v.bytes) { say.setText("The file cannot be reached and is not in this computer's cache."); return; }
-    say.setText(v.state === "offline" ? `Offline copy kept on this computer (last checked ${v.checkedAt.slice(0, 10)}).` : v.state === "changed" ? "The file has changed in its folder since it was added to the note." : `${ref.root}: ${ref.file}${ref.rev ? " · revision " + ref.rev : ""}`);
+    if (!v.bytes || v.state!=="ok") { say.setText(v.reason); return; }
+    say.setText(ref.root+": "+ref.file+" · verified at source"+(ref.rev?" · revision "+ref.rev:""));
     if (!/\.pdf$/i.test(ref.file)) { const img = pages.createEl("img"); img.src = URL.createObjectURL(new Blob([v.bytes as Uint8Array<ArrayBuffer>])); img.style.maxWidth = "100%"; return; }
     const pdfjs = await obsidian.loadPdfJs(); this.doc?.destroy?.(); this.doc = await pdfjs.getDocument({ data: v.bytes }).promise;
     if (my !== this.seq) return;
@@ -1176,7 +1262,7 @@ class ExtPdfView extends obsidian.ItemView {
     };
     const go = (n: number) => { const i = Math.min(Math.max(1, Math.floor(n) || 1), doc.numPages); pageIn.value = String(i); this.st = { ...this.st, page: i }; slots[i - 1]?.scrollIntoView?.({ block: "start" }); renderPage(i).catch(() => undefined); };
     pageIn.onchange = () => go(Number(pageIn.value));
-    copy.onclick = () => { const link = WB.extPageLink(ref.sha256, Number(pageIn.value) || 1); navigator.clipboard?.writeText(link).then(() => new obsidian.Notice("MDSE: link copied — paste it into any note."), () => new obsidian.Notice("MDSE: " + link, 12000)); };
+    copy.onclick = () => { const link = WB.extScopedPageLink(ref, Number(pageIn.value) || 1); navigator.clipboard?.writeText(link).then(() => new obsidian.Notice("MDSE: link copied — paste it into any note."), () => new obsidian.Notice("MDSE: " + link, 12000)); };
     let hits: number[] = [], at = -1, asked = "";
     const search = async () => {
       const q = find.value.trim().toLowerCase(); if (!q) { found.setText(""); return; }
@@ -1419,8 +1505,13 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     const attachments=pack.eaEvidence?.attachments??[];
     let attachmentsReady=false;const attachmentIssues:string[]=[];
     if(attachments.length){try{const {host}=this.managedDocumentService();await WB.inspectAttachmentPayloads(host,attachments,(p:string)=>WB.publicationPathAllowed(p,policy));attachmentsReady=true;}catch(e:any){attachmentIssues.push(String(e?.message??e));}}
-    const issues=[...await WB.validateImportReview(pack,marker,files,policy,{classes:CLASSES},attachmentsReady),...attachmentIssues];
-    return {files,issues};
+    const issues=[...await WB.validateImportReview(pack,marker,files,policy,{classes:CLASSES},attachmentsReady,WB.BOM_INTAKE_CATALOG),...attachmentIssues];
+    if(pack.bomIntake?.requestRef){const ref=pack.bomIntake.requestRef;const raw=await adapter.read(ref.path);const req=WB.readRequestReference(ref,new Map([[ref.path,raw]]));if(!req||req.flow!=="BOM")issues.push("Original BOM request missing or changed");}
+    return {files,issues,marker};
+  }
+  async bomIntakeContext(value:any){
+    const pack=await WB.parseImportPackage(JSON.stringify(value));
+    return this.withSyncTransaction(async()=>{const snapshot=await this.importPackageSnapshot(pack);return {files:snapshot.files,marker:snapshot.marker,catalog:WB.BOM_INTAKE_CATALOG,actor:this.author};});
   }
   async previewImportPackageDetailed(value:any){
     const pack=await WB.parseImportPackage(JSON.stringify(value));
@@ -1442,6 +1533,163 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     const files=new Map<string,string>(),list=this.app.vault.getMarkdownFiles().filter((f:any)=>WB.importSnapshotPath(f.path));
     for(let i=0;i<list.length;i+=50){await Promise.all(list.slice(i,i+50).map(async(f:any)=>files.set(f.path,await this.app.vault.read(f))));await tick();}
     return files;
+  }
+  // Match the Importer's physical markdown traversal, not the potentially
+  // stale Obsidian index. Never follow symlinks or accept case aliases.
+  async partRefreshSnapshot(){
+    const a=this.app.vault.adapter;if(typeof a.getBasePath!=="function")throw Error("Desktop filesystem vault required");
+    const fs=require("fs"),path=require("path"),root=fs.realpathSync(a.getBasePath()),files:Array<[string,string]>=[],seen=new Set<string>();
+    const decode=(bytes:Uint8Array)=>new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+    const markerStat=await fs.promises.lstat(path.join(root,".vault.yaml"));if(!markerStat.isFile()||markerStat.isSymbolicLink())throw Error("Unsafe vault marker");
+    const marker=decode(await fs.promises.readFile(path.join(root,".vault.yaml")));
+    const walk=async(at:string,prefix:string,depth:number)=>{
+      if(depth>64)throw Error("Vault directory depth exceeded");
+      for(const name of await fs.promises.readdir(at)){
+        if(name===".git"||name===".obsidian")continue;
+        const rel=prefix+name,full=path.join(at,name),key=rel.normalize("NFKC").toLowerCase();
+        if(seen.has(key))throw Error("Case/Unicode collision: "+rel);seen.add(key);
+        const st=await fs.promises.lstat(full);
+        if(st.isSymbolicLink())throw Error("Symlink in vault: "+rel);
+        if(st.isDirectory())await walk(full,rel+"/",depth+1);
+        else if(/\.md$/i.test(name)&&!/^99_System\/11_Import\/[^/]+\/Replaced\//.test(rel)){
+          if(!st.isFile()||st.size>64*1024*1024)throw Error("Unsafe or oversized note: "+rel);
+          files.push([rel,decode(await fs.promises.readFile(full))]);
+        }
+      }
+    };
+    await walk(root,"",0);
+    return {marker,files,root};
+  }
+  async collectionSnapshot(){
+    return this.withReadOnlyTransaction(async()=>{await this.verifyPersonalContext();const s=await this.partRefreshSnapshot(),files=new Map(s.files);return {files,ix:WB.buildIndex(files,{classes:CLASSES})};});
+  }
+  collectionEntryKind(e:any){
+    if(e.root==="vault")return /\.(docx?|xlsx?|csv|txt|html?)$/i.test(e.file)||/(?:datasheet|specification|manual|report|instructions)/i.test(e.file)?"document":"drawing";
+    return this.settings.extRoots.find((r:any)=>r.name===e.root&&r.path&&WB.portableDocumentRootAllowed(r.name))?.kind;
+  }
+  async collectionInventory(force:boolean,progress:(message:string)=>void){
+    const got=await this.documentInventory(force,progress);
+    return {entries:got.entries.map(e=>({...e,kind:this.collectionEntryKind(e)})).filter(e=>!!e.kind),warnings:got.warnings};
+  }
+  // Reuse bounded, exact-path, read-only source host used by redline evidence;
+  // this path never receives its create or write capability.
+  async collectionLinkFingerprint(c:any){
+    if(c.kind!==this.collectionEntryKind(c))throw Error("Document root or kind changed; rescan");
+    const source=this.extRootOf(c);if(!source?.path)throw Error("Mapped document root unavailable");
+    const files=this.redlineFileHost(source.path),binding=JSON.stringify(files.binding()),before=await files.stat(c.file);
+    if(!before||before.size<=0||before.size>WB.REDLINE_COPY_LIMIT)throw Error("Document is absent, empty or over the 25 MiB collection limit");
+    const bytes=await files.read(c.file),after=await files.stat(c.file);
+    if(!bytes||!after||before.size!==after.size||before.mtime!==after.mtime||bytes.length!==after.size||binding!==JSON.stringify(files.binding())||this.extRootOf(c)?.path!==source.path)throw Error("Document or mapped root changed during fingerprinting");
+    return {sha256:new WB.Sha256().update(bytes).hex(),size:bytes.length,mtime:Math.round(after.mtime),rootBinding:WB.sha256Text(binding)};
+  }
+  async openCollectionSource(c:any){
+    return this.withReadOnlyTransaction(async()=>{await this.verifyPersonalContext();const identity=await this.collectionLinkFingerprint(c);await this.openVerifiedDocument({...c,...identity});});
+  }
+  async collectionLinks(selected:any[],at:string,actor:string){
+    const s=await this.partRefreshSnapshot();if(!this.personal?.uid&&WB.edAuthor(s.marker)!==actor)throw Error("Selected author changed; restart Obsidian");
+    const files=new Map(s.files),ix=WB.buildIndex(files,{classes:CLASSES});
+    const plan=await WB.prepareCollectionLinks(ix,files,selected,actor,at,(c:any)=>this.collectionLinkFingerprint(c));
+    return {plan,s};
+  }
+  async previewCollectionLinks(selected:any[]){
+    return this.withReadOnlyTransaction(async()=>{await this.verifyPersonalContext();return (await this.collectionLinks(selected,new Date().toISOString(),this.author)).plan;});
+  }
+  async applyCollectionLinks(preview:any){
+    const guarded=()=>this.withEngineeringMutation(async()=>{
+      await this.managedTransactionEvidence();
+      if(preview.actor!==this.author)throw Error("Reviewing author changed");
+      const {plan,s}=await this.collectionLinks(preview.associations.map((x:any)=>x.candidate),preview.at,this.author);
+      if(plan.fingerprint!==preview.fingerprint)throw Error("Document association or source bytes changed; preview again");
+      const fs=require("fs"),path=require("path"),managed=WB.workspaceCoordination(fs,path,s.root).managed(),policy=managed?WB.parseCollaborationPolicy(this.settings.syncRoots,this.settings.syncExtensions):null;
+      if(managed&&(!policy||plan.plan.writes.some((w:any)=>!WB.publicationPathAllowed(w.path,policy))))throw Error("Association targets outside configured publication policy");
+      // Source reads may take time: require identical physical snapshot and exact
+      // target preimages. The existing transaction independently checks/readbacks.
+      const latest=await this.partRefreshSnapshot(),prior=new Map(s.files);
+      if(latest.marker!==s.marker||latest.root!==s.root||latest.files.length!==prior.size||latest.files.some(([p,t])=>prior.get(p)!==t))throw Error("Vault changed during collection; preview again");
+      await this.runNoteTransaction("Reviewed engineering document links / "+plan.fingerprint,plan.plan.writes,undefined,true);
+      return "Linked and verified "+plan.associations.length+" document association(s) on "+plan.plan.writes.length+" note(s). No files copied, moved or released.";
+    });
+    const run=this.txQueue.then(guarded,guarded);this.txQueue=run.catch(()=>{});return run;
+  }
+  async captureCollectionEvidence(requestText:string,mapText:string,mapSha:string,expected?:string){
+    return this.withReadOnlyTransaction(async()=>{
+      await this.verifyPersonalContext();
+      const actor=this.author,s=await this.partRefreshSnapshot(),uid=WB.workspaceVaultUid(s.marker);
+      if(!uid||WB.vaultSchemaOf(s.marker)!==WB.CURRENT_VAULT_SCHEMA||!(/^[a-z][a-z-]{12}$/).test(actor)||!this.personal?.uid&&WB.edAuthor(s.marker)!==actor)throw Error("Select registered author in initialized vault");
+      if(new TextEncoder().encode(requestText).length>16*1024*1024||new TextEncoder().encode(mapText).length>1024*1024||WB.sha256Text(mapText)!==mapSha)throw Error("Exact UTF-8 request / location map required");
+      const selection=WB.validatePartRefreshRequest(JSON.parse(requestText),s.files);
+      if(!selection.references.length)throw Error("Select exact linked evidence references");
+      const mapped=WB.desktopMappedLocations(JSON.parse(mapText),uid,s.root,selection.requestedRoots);
+      const fs=require("fs"),path=require("path"),roots=new Map<string,{host:any;binding:string;real:string}>(),overlaps=(a:string,b:string)=>{const x=a.normalize("NFKC").toLowerCase(),y=b.normalize("NFKC").toLowerCase();return x===y||x.startsWith(y+path.sep)||y.startsWith(x+path.sep);};
+      for(const [id,p] of mapped){
+        const configured=this.extRootOf({root:id});if(!configured?.path||path.resolve(configured.path).normalize("NFKC").toLowerCase()!==path.resolve(p).normalize("NFKC").toLowerCase())throw Error("Configure the mapped source root first: "+id);
+        const real=fs.realpathSync(p);if(overlaps(real,s.root)||[...roots.values()].some(x=>overlaps(x.real,real)))throw Error("Mapped evidence roots overlap");
+        const host=this.redlineFileHost(p),binding=JSON.stringify(host.binding());roots.set(id,{host,binding,real});
+      }
+      const evidence=await WB.collectPartRefreshCaptured(selection,async(ref:any)=>{
+        const r=roots.get(ref.root);if(!r||r.binding!==JSON.stringify(r.host.binding()))throw Error("Mapped evidence root changed");
+        const bytes=await r.host.read(ref.file);if(!bytes||r.binding!==JSON.stringify(r.host.binding()))throw Error("Pinned document unavailable or changed");
+        return bytes;
+      });
+      const latest=await this.partRefreshSnapshot(),prior=new Map(s.files);
+      if(latest.marker!==s.marker||latest.root!==s.root||latest.files.length!==prior.size||latest.files.some(([p,t])=>prior.get(p)!==t)||actor!==this.author||
+        [...roots].some(([id,r])=>{const configured=this.extRootOf({root:id});return !configured?.path||fs.realpathSync(configured.path)!==r.real||r.binding!==JSON.stringify(r.host.binding());}))throw Error("Vault, author or mapped root changed; prepare again");
+      const manifest=WB.makePartRefreshManifest(selection,evidence,{vaultUid:uid,reviewer:actor,locationMapSha256:mapSha,requestFileSha256:WB.sha256Text(requestText)});
+      // The archived request is the actual original byte string (no reformat).
+      const fingerprint=WB.sha256Text(JSON.stringify([manifest,WB.sha256Text(s.marker),[...roots].map(([id,r])=>[id,r.binding])]));
+      if(expected===undefined)return {manifest,fingerprint};
+      if(fingerprint!==expected)throw Error("Evidence changed since preview");
+      const enc=new TextEncoder(),entries:Array<[string,Uint8Array]>=[["Part_Refresh_Request.json",enc.encode(requestText)],["Evidence_Manifest.json",enc.encode(JSON.stringify(manifest,null,2))],["AI_REVIEW_INSTRUCTIONS.txt",enc.encode(WB.PART_REFRESH_AI_INSTRUCTIONS)],...evidence.files.map((f:any)=>[f.path,f.bytes] as [string,Uint8Array])];
+      const bytes=MDSE.zip(entries);if(MDSE.verifyZip(bytes,entries).files!==entries.length)throw Error("Private evidence ZIP verification failed");
+      return {manifest,fingerprint,bytes};
+    });
+  }
+  async reviewCollectionRefresh(input:any,sources:File[]){
+    return this.withReadOnlyTransaction(async()=>{await this.verifyPersonalContext();const s=await this.partRefreshSnapshot();if(!this.personal?.uid&&WB.edAuthor(s.marker)!==this.author)throw Error("Selected author changed; restart Obsidian");return WB.reviewPartRefreshCollection(input,sources,s.files,s.marker,this.author);});
+  }
+  async prepareCollectionRefresh(input:any,sources:File[],rows:number[],expected:string){
+    return this.withReadOnlyTransaction(async()=>{await this.verifyPersonalContext();const s=await this.partRefreshSnapshot();if(!this.personal?.uid&&WB.edAuthor(s.marker)!==this.author)throw Error("Selected author changed; restart Obsidian");return WB.preparePartRefreshCollection(input,sources,s.files,s.marker,this.author,rows,expected);});
+  }
+  async previewPartRefresh(text:string,sources:File[]){
+    return this.withReadOnlyTransaction(async()=>{
+      await this.verifyPersonalContext();
+      const snapshot=await this.partRefreshSnapshot();
+      if(!this.personal?.uid&&WB.edAuthor(snapshot.marker)!==this.author)throw Error("Selected author changed; restart Obsidian");
+      return WB.verifyPartRefreshHandoff(text,sources,snapshot.files,snapshot.marker,this.author);
+    });
+  }
+  async applyPartRefresh(text:string,sources:File[],fingerprint:string,undoOf?:string):Promise<{message:string;undo?:()=>Promise<string>}>{
+    const guarded=()=>this.withEngineeringMutation(async()=>{
+      await this.managedTransactionEvidence();
+      const actor=this.author,snapshot=await this.partRefreshSnapshot();
+      if(!this.personal?.uid&&WB.edAuthor(snapshot.marker)!==actor)throw Error("Selected author changed; restart Obsidian");
+      const result=await (undoOf?WB.verifyPartRefreshReversal:WB.verifyPartRefreshHandoff)(text,sources,snapshot.files,snapshot.marker,actor);
+      if(result.fingerprint!==fingerprint)throw Error("Handoff changed since preview");
+      const fs=require("fs"),path=require("path"),managed=WB.workspaceCoordination(fs,path,snapshot.root).managed();
+      if(undoOf){
+        const witness=WB.transactionEvidenceStore(fs,path,this.localLogRoot()??snapshot.root).inspectHistoricalCompletedChild(undoOf);
+        if(witness.actor!==actor||witness.terminalKind!=="receipt"||witness.targets.length!==result.writes.length)throw Error("Undo requires original completed transaction receipt");
+        for(const w of result.writes){
+          const prior=witness.targets.find((x:any)=>x.path===w.path);
+          if(!prior||prior.beforeHash!==await WB.importPackageHash(w.after)||prior.afterHash!==await WB.importPackageHash(w.before))throw Error("Undo receipt does not match original exact changes");
+        }
+      }
+      const policy=managed?WB.parseCollaborationPolicy(this.settings.syncRoots,this.settings.syncExtensions):null;
+      if(managed&&(!policy||result.writes.some((w:any)=>!WB.publicationPathAllowed(w.path,policy))))throw Error("Refresh targets outside configured publication policy");
+      // Source-byte verification may take time. Reject any intervening model
+      // change and use the existing transaction's per-target compare/readback.
+      const latest=await this.partRefreshSnapshot(),prior=new Map(snapshot.files);
+      if(latest.marker!==snapshot.marker||latest.root!==snapshot.root||actor!==this.author||latest.files.length!==prior.size||latest.files.some(([p,t])=>prior.get(p)!==t))throw Error("Physical vault changed during review; prepare again");
+      for(const w of result.writes){
+        const target=path.join(snapshot.root,w.path),raw=await fs.promises.readFile(target,"utf8");
+        if(raw!==w.before)throw Error("Exact target bytes differ: "+w.path);
+        const f=this.app.vault.getAbstractFileByPath(w.path);if(!f||await this.app.vault.read(f)!==w.before)throw Error("Obsidian target differs from physical vault: "+w.path);
+      }
+      const id="TX-"+Date.now()+"-"+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,"0")).join("");
+      await this.runNoteTransaction((undoOf?"Undo reviewed part refresh "+undoOf+" / ":"Reviewed part refresh ")+result.fingerprint,result.writes,{id,actor});
+      return {message:(undoOf?"Undone and verified ":"Applied and verified ")+result.writes.length+" note(s), "+result.rows.length+" parameter(s). Transaction "+id+"; inspect Transactions for retained evidence. No release or publication.",...(undoOf?{}:{undo:async()=>{const r=await this.applyPartRefresh(text,sources,fingerprint,id);return r.message;}})};
+    });
+    const run=this.txQueue.then(guarded,guarded);this.txQueue=run.catch(()=>{});return run;
   }
   async importHistory(){return this.withReadOnlyTransaction(()=>WB.inspectImportHistory(this.importHistoryStore()));}
   async inspectImport(fingerprint:string){return this.withReadOnlyTransaction(async()=>{
@@ -1499,7 +1747,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       const txId="TX-"+Date.now()+"-"+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,"0")).join("");
       const at=new Date().toISOString(),decision=approve?"approved":"denied";
       const intent={schema:2,packageFingerprint:pack.fingerprint,txId,decision,actor,preparer:pack.actor,at,sources:pack.sources,vaultFingerprint:pack.vaultFingerprint,targets:await Promise.all(pack.writes.map(async(w:any)=>({path:w.path,beforeHash:w.before===null?null:await WB.importPackageHash(w.before),afterHash:await WB.importPackageHash(w.after)}))),rowEvidence:pack.rowEvidence??null,...(pack.eaEvidence?{eaEvidence:{...pack.eaEvidence,attachments:pack.eaEvidence.attachments.map(({data,...w}:any)=>w)}}:{})};
-      const evidence=JSON.stringify({schema:2,packageFingerprint:pack.fingerprint,txId,decision,actor,preparer:pack.actor,at,sources:pack.sources,vaultFingerprint:pack.vaultFingerprint,snapshotFingerprint:pack.snapshotFingerprint,paths:pack.writes.map((w:any)=>w.path),proposalReport:pack.proposalReport},null,2);
+      const evidence=JSON.stringify({schema:2,packageFingerprint:pack.fingerprint,txId,decision,actor,preparer:pack.actor,at,sources:pack.sources,vaultFingerprint:pack.vaultFingerprint,snapshotFingerprint:pack.snapshotFingerprint,paths:pack.writes.map((w:any)=>w.path),proposalReport:pack.proposalReport,...(pack.bomIntake?{bomIntake:pack.bomIntake}:{})},null,2);
       const writes:Array<{path:string;before:string|null;after:string}>=approve?pack.writes.slice():[];
       if(approve){
         // The existing numbering policy remains authoritative. Include its current records.
@@ -1896,20 +2144,13 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
   /** The file a block refers to, from this computer's cache or its folder (WKB-086). */
   async extViewFor(ref: any) {
     if (!nodeFs()) throw Error("External files are shown in the desktop app only.");
-    const root = this.extRootOf(ref), abs = root?.path ? extAbs(root.path, ref.file) : null;
-    if (root?.path && !abs) throw Error("The path in this block leaves its folder.");
-    return this.extView(ref, abs);
+    return this.extView(ref);
   }
   /** WKB-088: open the file in its own tab at a page. */
   async openExtFullView(ref: any, page = 1) {
     const leaf = this.app.workspace.getLeaf?.("tab") ?? this.app.workspace.getLeaf?.(true);
     await leaf.setViewState({ type: EXT_VIEW, active: true, state: { ref, page } });
     this.app.workspace.revealLeaf?.(leaf);
-  }
-  /** A note's block with this file hash; the first one found (the hash names the same file wherever it is linked). */
-  findExtRefBySha(sha: string): any | null {
-    for (const [, text] of this.files) { if (!text.includes(sha)) continue; const hit = WB.extRefsOf(text).find((x: any) => x.ref.sha256 === sha); if (hit) return hit.ref; }
-    return null;
   }
   /** WKB-088: read a PDF's comments and markups and write them into the note under its block (preview, Apply, Undo). */
   async copyExtComments(notePath: string, ref: any, bytes: Uint8Array) {
@@ -1953,19 +2194,41 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     } catch { /* the cache is a convenience; the folder stays the source */ }
   }
   async fileCacheClear(): Promise<void> { await require("fs").promises.rm(this.fileCacheDir(), { recursive: true, force: true }); this.fileCacheIdx = {}; }
-  /** The bytes a block shows and where they came from (WKB-086). */
-  async extView(ref: any, abs: string | null): Promise<{ bytes: Uint8Array | null; state: "ok" | "changed" | "offline" | "missing"; from: string; checkedAt: string }> {
-    const fsp = require("fs").promises, now = new Date().toISOString();
-    let st: any = null; if (abs) { try { st = await fsp.stat(abs); if (!st.isFile()) st = null; } catch { st = null; } }
-    const idx = await this.fileCacheIndex(), plan = WB.extViewPlan(ref, st ? { size: st.size, mtime: st.mtimeMs } : null, idx[ref.sha256] ?? null);
-    if (plan.from === "cache") {
-      const b = await this.fileCacheGet(ref.sha256);
-      if (b) { if (plan.state === "ok") { idx[ref.sha256].checkedAt = now; this.fileCacheSave(); } return { bytes: b, state: plan.state === "offline" ? "offline" : "ok", from: "cache", checkedAt: idx[ref.sha256]?.checkedAt ?? now }; }
-    }
-    if (!st) return { bytes: null, state: "missing", from: "none", checkedAt: "" };
-    const b = new Uint8Array(await fsp.readFile(abs)), sha = require("crypto").createHash("sha256").update(b).digest("hex");
-    if (sha === ref.sha256) { await this.fileCachePut(sha, b, now); return { bytes: b, state: "ok", from: "folder", checkedAt: now }; }
-    return { bytes: b, state: "changed", from: "folder", checkedAt: now };
+  /** Only verified bytes at the configured source may be displayed as engineering evidence. */
+  async checkExternal(ref:any){
+    const path=this.extRootOf(ref)?.path;
+    if(!path)return WB.verifyPortableDocument(ref,null);
+    try{
+      const host=this.redlineFileHost(path),result=await WB.verifyPortableDocument(ref,host);
+      if(this.extRootOf(ref)?.path!==path)return {state:"held",reason:"Local mapping changed during verification",bytes:null};
+      return result;
+    }catch{return {state:"held",reason:"Mapped source unavailable or unsafe; check connection and access",bytes:null};}
+  }
+  async extView(ref:any){
+    const v=await this.checkExternal(ref);
+    return {...v,state:v.state==="verified"?"ok":v.state,checkedAt:new Date().toISOString()};
+  }
+  async auditExternalDocuments(){
+    if(!nodeFs())throw Error("Document verification requires desktop Obsidian.");
+    const files=await readVault(this.app,undefined,true),rows=WB.registeredDocumentRefs(files);
+    const modal=new obsidian.Modal(this.app);modal.titleEl.setText("Verify shared document references");
+    const el=modal.contentEl,status=el.createEl("p"),details=el.createDiv();
+    el.createEl("p",{text:"Read-only check of recorded root, relative file and SHA-256 on this computer. No local paths or document bytes are published."});
+    const root=el.createEl("select");root.createEl("option",{value:"",text:"All roots"});for(const id of [...new Set(rows.map((r:any)=>r.ref.root))])root.createEl("option",{value:String(id),text:String(id)});
+    const button=el.createEl("button",{text:"Verify selected roots"});let cancelled=false;modal.onClose=()=>{cancelled=true;};
+    status.setText(rows.length+" distinct recorded document identities");
+    button.onclick=async()=>{
+      button.disabled=true;root.disabled=true;details.empty();
+      const selected=rows.filter((r:any)=>!root.value||r.ref.root===root.value),counts:Record<string,number>={};let done=0;
+      for(const {ref,notes} of selected){if(cancelled)return;const check=await this.checkExternal(ref);counts[check.state]=(counts[check.state]??0)+1;done++;
+        if(check.state!=="verified")details.createEl("p",{text:ref.root+": "+ref.file+" — "+check.state+": "+check.reason+" ("+notes.length+" note(s))"});
+        status.setText(done+"/"+selected.length+" checked · "+Object.entries(counts).map(([k,n])=>k+": "+n).join(" · "));
+        if(done%10===0)await new Promise(r=>setTimeout(r,0));
+      }
+      if(!selected.length)status.setText("No registered references in this selection.");
+      button.disabled=false;root.disabled=false;
+    };
+    modal.open();
   }
   async extEntries(root: any, force: boolean, onProgress: (n: number) => void): Promise<{ entries: any[]; capped?: boolean; error?: string }> {
     const hit = this.extCache.get(root.name);
@@ -1985,7 +2248,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       const key = "vault:" + file.path.toLowerCase();
       if (!seen.has(key)) { entries.push({ root: "vault", file: file.path, size: file.stat?.size ?? 0, mtime: file.stat?.mtime ?? 0 }); seen.add(key); }
     }
-    for (const root of this.settings.extRoots.filter((r: any) => r.path)) {
+    for (const root of this.settings.extRoots.filter((r: any) => r.path && WB.portableDocumentRootAllowed(r.name))) {
       progress("Indexing " + root.name + "…");
       const found = await this.extEntries(root, force, (n: number) => progress("Indexing " + root.name + ": " + n.toLocaleString()));
       if (found.error) { warnings.push(root.name + ": " + found.error); continue; }
@@ -2005,7 +2268,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       if (!path.endsWith(".md") || !note.startsWith("---")) continue;
       const meta = WB.extTargetOf(path, note);
       if (!meta.pn || !/^[\w-]+$/.test(meta.pn)) continue;
-      if (!/(?:^|\n)(?:type|class|kind):\s*["']?(?:Part|PartRevision|PartDefinition|BOMPart|PartNumber)\b/im.test(note) &&
+      if (!WB.collectionConcretePart(this.ix?.notes.get(path))&&!/(?:^|\n)(?:type|class|kind):\s*["']?(?:Part|PartRevision|PartDefinition|BOMPart|PartNumber)\b/im.test(note) &&
           !/(?:^|\/)Parts?\//i.test(path)) continue;
       targets.set(path, meta);
     }
@@ -2242,6 +2505,14 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     };
     return {locate,read,create,verify,list,stat,binding,preflight:()=>{checkRoot();writer.flush(base);}};
   }
+  /** Re-read the original request and competing tasks under the current operation lease. */
+  async assertRedlineAction(rec:any){
+    const live=await readVault(this.app,undefined,true,p=>p===rec.pick||p===rec.requestRef?.path||p.startsWith("_ops/Flows/")),issue=WB.validateRequestFlowRecord(rec,live)||WB.redlineTargetIssue(rec,live);
+    if(issue)throw Error(issue);
+    const current=WB.listFlows(live).find((x:any)=>x.rec.guid===rec.guid);
+    if(current&&(current.rec.pick!==rec.pick||current.rec.status==="complete"||current.rec.rdlTarget&&JSON.stringify(current.rec.rdlTarget)!==JSON.stringify(rec.rdlTarget)))throw Error("Saved redline target or history changed; preserve for review.");
+    if(!rec.vals["rs.stmt"]?.trim())throw Error("Enter the reason for this redline first.");
+  }
   async confirmRedlineCopy(rec:any,ref:any,expectedNote:string){
     const a=this.app.vault.adapter;
     if(typeof a.getBasePath!=="function")throw Error("Desktop vault required");
@@ -2251,15 +2522,18 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     const guarded=()=>this.withEngineeringMutation(async()=>{
       await this.managedTransactionEvidence();
       if(rec.flow!=="RDL"||rec.author!==this.author||rec.status==="complete"||rec.vals["m.link"])throw Error("Open your own unlinked redline draft first.");
+      await this.assertRedlineAction(rec);
+      if(rec.rdlSource&&JSON.stringify(rec.rdlSource)!==JSON.stringify({root:ref.root,file:ref.file,rev:ref.rev,sha256:ref.sha256,size:ref.size,kind:ref.kind}))throw Error("Previous copy attempt pins another source.");
       const identity={flowId:rec.flowId,guid:rec.guid,author:rec.author,at:rec.created},plan=WB.planRedlineCopy(rec.pick,expectedNote,ref,identity),files=this.redlineFileHost(root,false,true);
       const note=async(rel:string)=>{const file=this.app.vault.getAbstractFileByPath(rel);return file?.extension==="md"?await this.app.vault.read(file):null;};
       return await WB.applyRedlineCopy({
         note,readCopy:files.read,verifyCopy:files.verify,readSource:async(r:any)=>{const sourceRoot=this.extRootOf(r);if(!sourceRoot?.path)throw Error("Drawing root unavailable");return this.redlineFileHost(sourceRoot.path).read(r.file);},
         createCopy:async(rel:string,bytes:Uint8Array)=>{
+          await this.assertRedlineAction(rec);
           const id="TX-"+Date.now()+"-"+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,"0")).join("");
           await WB.retainedBinaryCreate({read:files.read,create:files.create,retain:files.create,record:async(p:string,v:unknown)=>files.create(p,new TextEncoder().encode(JSON.stringify(v))),verifyTarget:async(p:string,b:Uint8Array|null)=>{if(b!==null)await files.verify(p,b);else if(await files.read(p)!==null)throw Error("Redline destination appeared");}},{id,actor:rec.author,context:"Redline working copy "+rec.guid,capability:"Exclusive create, exact bytes and file/directory flush checks; no power-loss qualification",at:new Date().toISOString()},rel,bytes);
         },
-        link:async(p:any)=>{await this.runNoteTransaction("Link draft redline "+rec.guid,[{path:p.notePath,before:p.before,after:p.after}]);}
+        link:async(p:any)=>{await this.assertRedlineAction(rec);await this.runNoteTransaction("Link draft redline "+rec.guid,[{path:p.notePath,before:p.before,after:p.after}]);}
       },plan);
     });
     const run=this.txQueue.then(guarded,guarded);this.txQueue=run.catch(()=>{});return run;
@@ -2284,7 +2558,9 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     // The outer engineering mutation owns the lease through export/reconciliation.
     const guarded=()=>this.withEngineeringMutation(async()=>{
       await this.managedTransactionEvidence();
-      if(rec.flow!=="RDL"||rec.author!==this.author)throw Error("Open your own redline flow first.");
+      if(rec.flow!=="RDL"||rec.author!==this.author||rec.status==="complete")throw Error("Open your own active redline flow first.");
+      await this.assertRedlineAction(rec);
+      if(!rec.vals["d.summary"]?.trim())throw Error("Record the marked-change summary before export or verification.");
       const noteOf=async(p:string)=>{const ff=this.app.vault.getAbstractFileByPath(p);return ff?.extension==="md"?await this.app.vault.read(ff):null;};
       const before=await noteOf(rec.pick);if(before===null)throw Error("The flow's note is missing.");
       const files=this.redlineFileHost(vroot,false,true),output=this.redlineFileHost(dest.path,true,true);
@@ -2292,9 +2568,9 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       const host={
         note:noteOf,readCopy:files.read,verifyCopy:files.verify,destinationBinding:output.binding,
         readIntent:async(guid:string)=>{const rel="_ops/RedlineExports/"+guid+".json",raw=await files.read(rel);if(raw===null)return null;await files.verify(rel,raw);return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));},
-        createIntent:async(intent:any)=>{await files.create("_ops/RedlineExports/"+intent.guid+".json",new TextEncoder().encode(JSON.stringify(intent)));},
-        listDest:output.list,createDest:output.create,readDest:output.read,statDest:output.stat,verifyDest:output.verify,
-        writeNote:async(p:string,b:string,af:string)=>{await this.runNoteTransaction("Export redline "+rec.guid,[{path:p,before:b,after:af}]);},
+        createIntent:async(intent:any)=>{await this.assertRedlineAction(rec);await files.create("_ops/RedlineExports/"+intent.guid+".json",new TextEncoder().encode(JSON.stringify(intent)));},
+        listDest:output.list,createDest:async(rel:string,bytes:Uint8Array)=>{await this.assertRedlineAction(rec);await output.create(rel,bytes);},readDest:output.read,statDest:output.stat,verifyDest:output.verify,
+        writeNote:async(p:string,b:string,af:string)=>{await this.assertRedlineAction(rec);await this.runNoteTransaction("Export redline "+rec.guid,[{path:p,before:b,after:af}]);},
       };
       if(recoverOnly){
         if(rec.status==="complete")throw Error("Completed flow requires reviewed change, not local recovery.");
@@ -2302,13 +2578,15 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
         return await WB.reconcileRedlineExport(host,rec.pick,before,identity);
       }
       const wc=WB.redlineWorkingCopies(before).find((w:any)=>w.guid===rec.guid);if(!wc)throw Error("No working copy of this flow is on the note.");
+      if(!WB.redlineOpenPath(before,{flowId:rec.flowId,guid:rec.guid,author:rec.author,at:rec.created},wc.copyPath))throw Error("Working copy provenance no longer matches the flow; preserve for review.");
       const copy=await files.read(wc.copyPath);if(!copy)throw Error("The working copy is missing: "+wc.copyPath);
+      if(require("crypto").createHash("sha256").update(copy).digest("hex")===wc.record.sourceSha256)throw Error("Working copy is unchanged from the source. Mark it up and save before export.");
       let comments:any[]=[];
       if(/\.pdf$/i.test(wc.copyPath)){const pdfjs=await obsidian.loadPdfJs(),doc=await pdfjs.getDocument({data:copy.slice()}).promise,pages:any[]=[];
         try{for(let i=1;i<=doc.numPages;i++)pages.push({page:i,annots:await (await doc.getPage(i)).getAnnotations()});}finally{doc.destroy?.();}
         comments=WB.pdfCommentsOf(pages);}
       const r=await WB.applyRedlineExport(host,rec.pick,before,rec.guid,{root:WB.REDLINE_EXPORT_ROOT,by:this.author,at:new Date().toISOString().slice(0,19),comments,expectedCopySha256:require("crypto").createHash("sha256").update(copy).digest("hex")});
-      await this.fileCachePut(r.ref.sha256,copy,new Date().toISOString());   // shown at once, and offline, on this computer
+      // Released source is read from its owning location, not the legacy cache.
       return r;
     });
     const run=this.txQueue.then(guarded,guarded);this.txQueue=run.catch(()=>{});return run;
@@ -2317,12 +2595,33 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     if ((await this.noteText(notePath)) === undefined) throw new Error(`${notePath} is not in the vault.`);
     return await new Promise((ok) => new ExtFileModal(this.app, this, notePath, kind, o, ok).open());
   }
-  extRootOf(ref: any): any { return ref.root === "vault" ? { name: "vault", path: this.app.vault.adapter.basePath } : this.settings.extRoots.find((r: any) => r.name === ref.root); }
-  async openExternal(ref: any) {
-    const root = this.extRootOf(ref), abs = root?.path ? extAbs(root.path, ref.file) : null;
-    if (!abs) throw new Error(`The folder ${ref.root} is not set on this computer.`);
-    const shell = require("electron")?.shell; const err = shell ? await shell.openPath(abs) : "no shell";
-    if (err) throw new Error(`Could not open ${abs}: ${err}`);
+  extRootOf(ref:any):any {
+    if(ref.root==="vault")return {name:"vault",path:this.app.vault.adapter.basePath};
+    if(!WB.portableDocumentRootAllowed(ref.root??""))return null;
+    const roots=this.settings.extRoots.filter((r:any)=>r.name.toLowerCase()===ref.root.toLowerCase());
+    if(roots.length!==1||roots[0].name!==ref.root||!roots[0].path)return null;
+    const path=require("path");if(!path.isAbsolute(roots[0].path))return null;
+    return roots[0];
+  }
+  async openExternal(ref:any){
+    if("sha256" in ref)return this.openVerifiedDocument(ref);
+    if(!WB.documentSafeRelative(ref.file))throw Error("Unsafe document path");
+    const path=this.extRootOf(ref)?.path;if(!path)throw Error("Mapped document root unavailable");
+    const host=this.redlineFileHost(path),abs=await host.locate(ref.file);
+    if(!abs||!await host.stat(ref.file)||this.extRootOf(ref)?.path!==path)throw Error("Candidate file unavailable");
+    await this.openDocumentPath(abs);
+  }
+  async openDocumentPath(abs:string){
+    const shell=require("electron")?.shell,err=shell?await shell.openPath(abs):"no shell";
+    if(err)throw Error("Could not open document in its default application");
+  }
+  async openVerifiedDocument(ref:any){
+    const path=this.extRootOf(ref)?.path;if(!path)throw Error("Mapped document root unavailable");
+    const host=this.redlineFileHost(path),binding=JSON.stringify(host.binding()),v=await WB.verifyPortableDocument(ref,host);
+    if(v.state!=="verified")throw Error(v.reason);
+    const abs=await host.locate(ref.file);
+    if(!abs||binding!==JSON.stringify(host.binding())||this.extRootOf(ref)?.path!==path)throw Error("Mapping changed; open held");
+    await this.openDocumentPath(abs);
   }
   /** Draws an mdse-file block: what it refers to, whether this computer can reach it unchanged, and the file itself. */
   async renderExtBlock(source: string, el: any, ctx: any) {
@@ -2340,23 +2639,31 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       try { await this.noteText(ctx.sourcePath); const plan = WB.planRemoveExtRef(this.files, ctx.sourcePath, ref); if (plan.problems.length || !plan.writes.length) throw new Error(plan.problems[0] ?? "Already removed."); const r = await this.applyPlan(plan); undoNotice(r.message, r.undo); }
       catch (e: any) { new obsidian.Notice("MDSE: " + String(e?.message ?? e), 8000); }
     });
+    // Resolve the family control policy (the master owns controlMethod), never infer from make/buy or filename.
+    const file=this.app.vault.getAbstractFileByPath(ctx.sourcePath),raw=file?await this.app.vault.cachedRead(file):"";
+    let masterControl="";
+    if(raw&&ref.kind==="drawing"){await this.ensureIndex();const t=WB.extTargetOf(ctx.sourcePath,raw);const masters=[...(this.ix?.notes?.values()??[])].filter((n:any)=>n.meta.partNumber===t.pn&&!n.meta.revision&&n.path!==ctx.sourcePath);
+      if(masters.length>1)masterControl="review";else if(masters.length===1){const mf=this.app.vault.getAbstractFileByPath((masters[0] as any).path);masterControl=mf?WB.noteDocumentControl(await this.app.vault.cachedRead(mf))||"review":"review";}}
+    if(WB.documentPresentation(ctx.sourcePath,raw,ref,masterControl)!=="inline"){
+      const a=head.createEl("a",{text:"Open supporting document",href:WB.externalDocumentHref(ref)});a.onclick=(e:Event)=>{e.preventDefault();void this.openVerifiedDocument(ref).catch((err:any)=>new obsidian.Notice(String(err?.message??err),8000));};
+      if(ref.manufacturerParts?.length)say.setText("Reviewed manufacturer applicability: "+ref.manufacturerParts.map((p:any)=>[p.manufacturer||"(manufacturer unknown)",p.mpn].join(" / ")).join("; "));
+      else say.setText(ref.kind==="drawing"?"Drawing retained as a link; exact revision control not confirmed.":"Supporting document; opens in its owning system.");
+      return;
+    }
     if (!nodeFs()) { say.setText("The file is shown in the desktop app only. Its path and hash are recorded in this block."); return; }
     const root = this.extRootOf(ref), abs = root?.path ? extAbs(root.path, ref.file) : null;
     if (root?.path && !abs) { say.setText("The path in this block leaves its folder; it is not opened."); return; }
-    const v = await this.extView(ref, abs);   // WKB-086: from this computer's cache when the file is unchanged or unreachable
-    if (v.state === "missing") { say.setText(!root?.path ? `The folder "${ref.root}" is not set on this computer, and the file is not in this computer's cache. Set the folder in Settings → MDSE Workbench → External file folders.` : `Cannot reach ${abs}, and the file is not in this computer's cache. Is the share connected?`); warn(say); return; }
-    const state = v.state;
-    if (state === "offline") say.setText(`Offline copy: the folder cannot be reached, so this is the copy kept on this computer (last checked ${v.checkedAt.slice(0, 10)}).`);
-    else say.setText(state === "ok" ? `Reached on this computer and unchanged since it was added (${ref.added.slice(0, 10)}, by ${ref.by}).` : "The file has changed in its folder since it was added to this note. Check the revision, then add it again if it is right.");
-    if (state !== "ok") warn(say);
+    const v=await this.extView(ref),state=v.state;
+    say.setText(v.reason);
+    if(state!=="ok"||!v.bytes){warn(say);return;}
     if (abs && state === "ok" && ref.kind==="drawing" && ref.drawingRole!=="current" && ref.drawingRole!=="redline" && !WB.isRedlineName(ref.file)) btn("Designate current",async()=>{
-      try { if(await sha256File(abs)!==ref.sha256) throw Error("File hash changed; current designation blocked."); await this.noteText(ctx.sourcePath); const plan=WB.planCurrentDrawing(this.files,ctx.sourcePath,ref); if(plan.problems.length) throw Error(plan.problems[0]); if(plan.writes.length){const r=await this.applyPlan(plan);undoNotice(r.message,r.undo);} } catch(e:any){new obsidian.Notice("MDSE: "+String(e?.message??e),8000);}
+      try { if((await this.checkExternal(ref)).state!=="verified")throw Error("Source verification failed; current designation blocked."); await this.noteText(ctx.sourcePath); const plan=WB.planCurrentDrawing(this.files,ctx.sourcePath,ref); if(plan.problems.length) throw Error(plan.problems[0]); if(plan.writes.length){const r=await this.applyPlan(plan);undoNotice(r.message,r.undo);} } catch(e:any){new obsidian.Notice("MDSE: "+String(e?.message??e),8000);}
     });
     if (/\.pdf$/i.test(ref.file)) {
       btn("Open full view", () => { this.openExtFullView(ref, 1).catch((e: any) => new obsidian.Notice("MDSE: " + String(e?.message ?? e), 8000)); });
       btn("Copy comments to note", () => { this.copyExtComments(ctx.sourcePath, ref, v.bytes!).catch((e: any) => new obsidian.Notice("MDSE: " + String(e?.message ?? e), 8000)); });
     }
-    if (abs && state !== "offline") btn("Open in default app", () => { this.openExternal(ref).catch((e: any) => new obsidian.Notice("MDSE: " + String(e?.message ?? e), 8000)); });
+    if (abs && state === "ok") btn("Open in default app", () => { this.openExternal(ref).catch((e: any) => new obsidian.Notice("MDSE: " + String(e?.message ?? e), 8000)); });
     const bytes = v.bytes!;
     if (/\.pdf$/i.test(ref.file)) {
       try {
@@ -2381,6 +2688,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     if (!db()) return undefined;
     return {
       saveDraft: (rec: any,baseline?:string|null) => { const d=db();if(!d)throw Error("Local draft database unavailable");WB.saveDraft(d,rec,new Date(),baseline);plugin.saveFlowDbLater(); },
+      flush:async()=>{if(!db())throw Error("Local draft database unavailable");await plugin.saveFlowDb();},
       draftReview:(guid:string)=>{const d=db();if(!d)return null;return WB.allFlowDrafts(d,plugin.files,plugin.author).find((r:any)=>r.guid===guid)??null;},
       loadDraft: (guid: string) => (db() ? WB.loadDraft(db(), guid) : null),
       removeDraft: (guid: string) => { const d = db(); if (d) { WB.removeDraft(d, guid); plugin.saveFlowDbLater(); } },
@@ -2560,7 +2868,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     if (!leaf) {
       // Moving a panel between an Obsidian side pane and a pop-out requires a new leaf.
       // Remove the previous panel before opening a replacement to avoid duplicate Workbenches.
-      for(const old of leaves){if(old.view?.currentSection!=="engineering"||["edit","flow"].includes(old.view?.app_?.lens?.()))throw Error("Return to a read-only engineering view before moving Workbench; current work retained.");}
+      for(const old of leaves){if(!["home","engineering"].includes(old.view?.currentSection)||["edit","flow"].includes(old.view?.app_?.lens?.()))throw Error("Return to My work or a read-only engineering view before moving Workbench; current work retained.");}
       for (const old of leaves) old.detach?.();
       leaf = wantPopout ? ws.openPopoutLeaf({ size: { width: 480, height: 820 } }) : ws.getRightLeaf(false);
       await leaf.setViewState({ type: PANEL, active: true });
@@ -3004,7 +3312,19 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       return local?[...store.inspect(),...WB.transactionEvidenceStore(require("fs"),require("path"),a.getBasePath()).inspect()]:store.inspect();
     }finally{release();}
   }
-  async runNoteTransaction(summary:string, writes:Array<{path:string;before:string|null;after:string|null}>,identity?:{id:string;actor:string}):Promise<void>{
+  async runNoteTransaction(summary:string, writes:Array<{path:string;before:string|null;after:string|null}>,identity?:{id:string;actor:string},consecutiveNewIds=false):Promise<void>{
+    // Apply is serialized under the workspace mutation guard. Never rely on
+    // the UI index for a new identity: another note may claim it at a different
+    // path after the preview. Do this before preparing any transaction journal.
+    const creations=writes.filter(w=>w.before===null&&w.after!==null&&/\.md$/i.test(w.path)&&!/^99_System\//.test(w.path));
+    if(creations.some(w=>{try{const m=MDSE.parse(w.after!).meta;return !!(m.uid||m.type&&m.id);}catch{return false;}})){
+      const live=await readVault(this.app,undefined,true);
+      const clashes=MDSE.identityWriteClashes(live,creations.map(w=>({path:w.path,content:w.after!})),{consecutiveNewIds});
+      if(clashes.length){
+        this.files=live;this.laterRebuild(0);
+        throw Error("Identity allocation changed; refresh and preview again. "+clashes.slice(0,5).join("; "));
+      }
+    }
     const id=identity?.id??"TX-"+Date.now()+"-"+Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>v.toString(16).padStart(2,"0")).join("");
     const root="_ops/Transactions/"+id, vault=this.app.vault, evidence=await this.managedTransactionEvidence();
     const disk=vault.adapter,fs=typeof disk.getBasePath==="function"?require("fs"):null,nodePath=fs?require("path"):null;
@@ -3047,18 +3367,69 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     }
   }
   txQueue:Promise<unknown>=Promise.resolve();
-  async applyPlan(plan: { summary: string; writes: Array<{ path: string; before: string | null; after: string; remove?: boolean }>; problems: string[] }): Promise<{ message: string; undo: () => Promise<string> }> {
+  async applyPlan(plan: { summary: string; writes: Array<{ path: string; before: string | null; after: string; remove?: boolean }>; problems: string[]; readChecks?: {path:string;sha256:string}[]; reviewedRequirementDraft?: {proposalPath:string;proposalHash:string;sourceHash:string;afterHash:string} }): Promise<{ message: string; undo: () => Promise<string> }> {
     if (plan.problems.length || !plan.writes.length) throw new Error(plan.problems[0] ?? "Nothing to write.");
     const enqueue=<T>(fn:()=>Promise<T>):Promise<T>=>{const guarded=()=>this.withEngineeringMutation(fn);const run=this.txQueue.then(guarded,guarded);this.txQueue=run.catch(()=>{});return run;};
     return enqueue(async()=>{
-      const numberedWrites=WB.withNumberRegister(this.files,plan.writes,this.author||"unknown",new Date()) as Array<{path:string;before:string|null;after:string;remove?:boolean}>;
+      if(plan.reviewedRequirementDraft){
+        const live=await readVault(this.app,undefined,true),fresh=WB.planReviewedRequirementDraft(live,this.author,plan.reviewedRequirementDraft);
+        if(fresh.problems.length||JSON.stringify(fresh.writes)!==JSON.stringify(plan.writes))throw Error(fresh.problems[0]??"Reviewed requirement draft preview changed.");
+      }
+      if(plan.readChecks?.length){
+        const paths=new Set(plan.readChecks.map(c=>c.path)),live=await readVault(this.app,undefined,true,p=>paths.has(p));
+        for(const c of plan.readChecks){const raw=live.get(c.path);if(raw===undefined||WB.sha256Text(raw)!==c.sha256)throw Error("A pinned NEW source changed or is unavailable; preview again.");}
+      }
+      if(plan.writes.some(w=>w.path.startsWith("_ops/Requests/")&&(w.before!==null||w.remove)))throw Error("Submitted requests are retained; do not overwrite or delete their originals.");
+      if(plan.writes.some(w=>w.path.startsWith("_ops/Flows/")&&w.before!==null&&WB.parseFlowNote(w.before)?.flow==="REV"))throw Error("Submitted or historical Review evidence cannot be overwritten or removed.");
+      const linked=plan.writes.filter(w=>w.path.startsWith("_ops/Flows/")&&w.after.includes("```mdse-flow"));
+      if(linked.length){
+        const targets=new Set<string>();for(const w of linked){const rec=WB.parseFlowNote(w.after);if(rec?.pick)targets.add(rec.pick);if(rec?.requestRef?.path)targets.add(rec.requestRef.path);}
+        // Specify verifies the complete working-tree identity and specialization graph, including ancestors and pinned references.
+        const fullSpecificationScope=linked.some(w=>["SPC","CHG","REV","TPL","VCS","RQD","FME"].includes(WB.parseFlowNote(w.after)?.flow??""));
+        const live=await readVault(this.app,undefined,true,fullSpecificationScope?undefined:p=>targets.has(p)||p.startsWith("_ops/Flows/"));
+        for(const w of linked){
+          const rec=WB.parseFlowNote(w.after),issue=WB.validateRequestFlowWrite(w.after,live);
+          if(issue)throw Error(issue);
+          if(rec&&["TPL","VCS","RQD","FME"].includes(rec.flow)){
+            if(rec.author!==this.author||plan.writes.length!==1||w.remove||w.path!==`_ops/Flows/${rec.flowId}.md`)throw Error("Only the registered task author may save this single draft record.");
+            const d=WB.flowDef(rec.flow),fresh=d?WB.planSaveFlow(d,rec,live):null;
+            if(!fresh||fresh.problems.length||fresh.writes.length!==1||fresh.writes[0].before!==w.before||fresh.writes[0].after!==w.after)throw Error(fresh?.problems[0]??"Draft scope or canonical record changed; review again.");
+          }
+          if(rec?.flow==="REV"){
+            if(rec.author!==this.author||plan.writes.length!==1||w.before!==null||w.remove||w.path!==`_ops/Flows/${rec.flowId}.md`)throw Error("Review recommendation must be a create-only single record by its local author.");
+          }
+          if(rec?.flow==="CHG"){
+            if(rec.author!==this.author)throw Error("Only the registered task author may save Change work.");
+            if(rec.changeProposal&&(plan.writes.length!==1||w.remove))throw Error("Change proposal submission must write only the retained proposal record.");
+          }
+          if(rec?.flow==="RDL"){
+            if(rec.status==="complete")throw Error("Controlled redline closure is not qualified.");
+            if(rec.rdlDraft){const held=WB.redlinePreparedIssue(rec,live);if(held)throw Error(held);}
+            const prior=live.get(w.path);if(prior){const old=WB.parseFlowNote(prior);if(!old||old.pick!==rec.pick||old.status==="complete"||old.rdlTarget&&JSON.stringify(old.rdlTarget)!==JSON.stringify(rec.rdlTarget))throw Error("Existing redline identity or history differs; review required.");}
+          }
+        }
+      }
+      const freshPartWrites=plan.writes.filter(w=>WB.newNumberIdentity(w.after)?.kind==="part"&&!(w.before!==null&&WB.newNumberIdentity(w.before)));
+      // A local preview can age even while the window stays open. Read under the
+      // local lease; this does not establish remote serialization or authorization.
+      const numberFiles=freshPartWrites.length?await readVault(this.app,undefined,true):this.files;
+      if(freshPartWrites.length)WB.assertSequentialPartIssues(numberFiles,plan.writes);
+      const numberedWrites=WB.withNumberRegister(numberFiles,plan.writes,this.author||"unknown",new Date()) as Array<{path:string;before:string|null;after:string;remove?:boolean}>;
       const numberedPaths=new Set(plan.writes.filter(w=>WB.newNumberIdentity(w.after)&&!(w.before!==null&&WB.newNumberIdentity(w.before))).map(w=>w.path));
       const writes=numberedWrites.map(w=>({path:w.path,before:w.before,after:w.remove?null:w.after}));
-      await this.runNoteTransaction(plan.summary,writes);
+      await this.runNoteTransaction(plan.summary,writes,undefined,true);
       const undo=()=>enqueue(async()=>{
-        const reverse=[...writes].reverse().map(w=>({path:w.path,before:w.after,after:w.path===WB.NUMBER_REGISTER_PATH&&numberedPaths.size&&w.after!==null?WB.voidNumbers(w.after,numberedPaths):w.before}));
+        let retired=0;
+        const reverse=[...writes].reverse().map(w=>{
+          let after=w.path===WB.NUMBER_REGISTER_PATH&&numberedPaths.size&&w.after!==null?WB.voidNumbers(w.after,numberedPaths):w.before;
+          if(w.before===null&&w.after!==null&&/\.md$/i.test(w.path)&&w.path!==WB.NUMBER_REGISTER_PATH){
+            const tombstone=MDSE.retiredNumberedIdentity(w.after);
+            if(tombstone){after=tombstone;retired++;}
+          }
+          return {path:w.path,before:w.after,after};
+        });
         await this.runNoteTransaction("Undo: "+plan.summary,reverse);
-        return numberedPaths.size?"Undone; issued business numbers remain voided in the allocation register.":"Undone.";
+        return retired?"Undone; "+retired+" retired model identity/identities remain reserved."+(numberedPaths.size?" Issued business numbers remain voided.":""):numberedPaths.size?"Undone; issued business numbers remain voided in the allocation register.":"Undone.";
       });
       return {message:plan.summary,undo};
     });
@@ -3078,11 +3449,12 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     this.registerView(PANEL, (leaf: any) => new PanelView(leaf, this));
     this.registerView(EXT_VIEW, (leaf: any) => new ExtPdfView(leaf, this));
     // WKB-088: [p.3](obsidian://mdse-file?sha=…&page=3) opens the file's full view at that page
-    this.registerObsidianProtocolHandler?.("mdse-file", (params: any) => {
-      const t = WB.extLinkTarget(params ?? {}); if (!t) { new obsidian.Notice("MDSE: this file link has no valid file hash."); return; }
-      const ref = this.findExtRefBySha(t.sha256);
-      if (!ref) { new obsidian.Notice("MDSE: no note in this vault links the file this link points to."); return; }
-      this.openExtFullView(ref, t.page).catch((e: any) => new obsidian.Notice("MDSE: " + String(e?.message ?? e), 8000));
+    this.registerObsidianProtocolHandler?.("mdse-file",async(params:any)=>{
+      try{const t=WB.extLinkTarget(params??{});if(!t)throw Error("Invalid document page link");const files=await readVault(this.app,undefined,true),ref=WB.scopedExternalPageRef(files,params??{});if(!ref)throw Error("No unique registered source matches this link; open from the original note");await this.openExtFullView(ref,t.page);}catch(e:any){new obsidian.Notice("MDSE: "+String(e?.message??e),8000);}
+    });
+    this.addCommand({id:"verify-document-links-local",name:"Verify shared document references on this computer",callback:()=>void this.auditExternalDocuments().catch((e:any)=>new obsidian.Notice(String(e?.message??e),8000))});
+    this.registerObsidianProtocolHandler?.("mdse-document",async(params:any)=>{
+      try{const files=await readVault(this.app,undefined,true);const ref=params?.root&&params?.file?WB.scopedExternalPageRef(files,params):null;if(!ref)throw Error("No exact registered document matches this link");await this.openVerifiedDocument(ref);}catch(e:any){new obsidian.Notice("MDSE: "+String(e?.message??e),8000);}
     });
     // Legacy table views are retired: tools navigate inside the Workbench panel.
     this.app.workspace.detachLeavesOfType?.(TABLE);

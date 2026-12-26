@@ -67,6 +67,15 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+      - name: Verify exact committed Workbench runtime
+        run: npm run check:workbench
       - name: Build and exercise existing-root candidate without distribution
         shell: pwsh
         run: ./scripts/experimental/windows-actual-root/build-test.ps1
+      - name: Retain exact synthetic native and compiled Workbench evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: mdse-controlled-windows-evidence
+          path: ${{ runner.temp }}/mdse-controlled-native-evidence.json
+          if-no-files-found: error
+          retention-days: 7

@@ -81,14 +81,23 @@ function addEarlierLines(note: string, lines: string[]): string {
 /** The lines of the revision a new one replaces, written as earlier-revision lines, so they stay in the note as data. */
 function replacedLines(po: Parts, owns: Set<BomArea>, rev: string, nameOfId: (id: string) => string): string[] {
   return ownedOf(po, owns).filter((d) => d.kind === "usage" || d.kind === "ref").map((d) => {
-    const head = d.lines[0]!, ty = /^ {8}(?:part|ref item) \w+ : (\S+?)(?: \[\d+\])?(?: \{|;)/.exec(head)?.[1] ?? "", id = /^(OBJ_\d+|DOC_\d+)::/.exec(ty)?.[1] ?? "", a = new Map(attrsOf(d)), mult = /\[(\d+)\]/.exec(head)?.[1];
-    const child = (id && nameOfId(id.replace("_", "-"))) || ty.replace(/^.*::[PD]_/, "");
+    const head = d.lines[0]!, ty = /^ {8}(?:part|ref item) \w+ : (\S+?)(?: \[\d+\])?(?: \{|;)/.exec(head)?.[1] ?? "", id = /^(\w+)::/.exec(ty)?.[1] ?? "", a = new Map(attrsOf(d)), mult = /\[(\d+)\]/.exec(head)?.[1];
+    const child = (id && nameOfId(id)) || ty.replace(/^.*::[PD]_/, "");
     const q = a.get("quantity") ?? mult ?? (d.kind === "usage" ? "1" : ""), u = a.get("unit") ?? "";
     return `- Revision ${JSON.stringify(rev)}, line ${a.get("line") || "?"}: ${child}${a.get("childRevision") ? " at revision " + JSON.stringify(a.get("childRevision")) : ""}${q ? ", quantity " + q + (u ? " " + u : "") : ""}${a.get("refDes") ? ", reference " + a.get("refDes") : ""}${a.get("effectiveFrom") ? ", from " + a.get("effectiveFrom") : ""}${a.get("effectiveTo") ? ", to " + a.get("effectiveTo") : ""}`;
   });
 }
 const mfrText = (m: Array<[string, string]>): string => m.map(([k, v]) => `${k}: ${v}`).join("; ") || "(none)";
 
+/* The builder has already resolved exact existing identity and path. Hybrid
+ * folder containment is navigation only; accept its generated authoritative
+ * BOM Object notes as well as the historical BOM root, never unrelated files. */
+function bomUpdateModelFile(f:OutFile,dir:string):boolean{
+ if(f.path.startsWith(dir+"/"))return true;
+ if(!f.path.startsWith("1_Structures/")||!/\.md$/i.test(f.path))return false;
+ try{const m=MDSE.parse(f.content).meta;return m.type==="Object"&&m.subtype==="part"&&m.eaType==="BOM"&&m.sourceRole==="authoritative-model"&&!!m.uid&&!!m.id&&!!m.partNumber;}
+ catch{return false;}
+}
 /* ---- the scan ---- */
 export function scanBomUpdate(grid: Grid, o: BomOptions): UpdateScan {
   if (o.revisionNotes) return scanRevisionUpdate(grid, o);   // D-0137
@@ -99,10 +108,21 @@ export function scanBomUpdate(grid: Grid, o: BomOptions): UpdateScan {
   const parsed = parseBom(grid), asParent = new Set(parsed.usages.map((u) => u.parent));
   const pnOf = (t: string): string => /^- BOM Part Number: (.+)$/m.exec(t)?.[1]?.trim() ?? "";
   let idPn: Map<string, string> | null = null;   // note id -> part number, read from the vault only when a revision is replaced
-  const nameOfId = (id: string): string => { if (!idPn) { idPn = new Map(); for (const [, t] of vault) { const i = /^id: (\S+)$/m.exec(t)?.[1]; if (i) idPn.set(i, pnOf(t)); } for (const f of result.files) { const i = /^id: (\S+)$/m.exec(f.content)?.[1]; if (i && !idPn.has(i)) idPn.set(i, pnOf(f.content)); } } return idPn.get(id) ?? ""; };
+  const nameOfId = (id: string): string => {
+    if (!idPn) {
+      idPn = new Map();
+      for (const t of [...vault.values(), ...result.files.map(f=>f.content)]) {
+        try {
+          const m = MDSE.parse(t).meta, pkg = m.primarySymbol?.split("::")[0] || m.id?.replace("-","_");
+          if (pkg && !idPn.has(pkg)) idPn.set(pkg,pnOf(t));
+        } catch { /* non-governed Markdown */ }
+      }
+    }
+    return idPn.get(id) ?? "";
+  };
   let n = 0, curEdited = false, curNoBase = false; const add = (category: UpdateCategory, path: string, pn: string, summary: string, before: string, after: string, key = "", kind: UpdateKind = "change"): void => { out.items.push({ id: `u${++n}`, kind, category, path, pn, summary: curEdited ? `${summary} [edited since last import]` : summary, before, after, key, edited: curEdited, baseUnknown: curNoBase }); };
   for (const f of result.files) {
-    if (!f.path.startsWith(dir + "/")) continue;
+    if (!bomUpdateModelFile(f,dir)) continue;
     curEdited = false; curNoBase = false;
     out.generated.set(f.path, f.content);
     const old = vault.get(f.path), pn = pnOf(f.content);
@@ -178,14 +198,14 @@ export function closeApproval(scan: UpdateScan, approved: Set<string>, denied: R
   for (const id of [...approved, ...denied]) if (!known.has(id)) throw new Error("Unknown BOM decision: " + id);
   for (const id of approved) if (denied.has(id)) throw new Error("Conflicting BOM decision: " + id);
   const all = new Set(approved), idToItem = new Map<string, UpdateItem>();
-  for (const it of scan.items) if (it.category === "NEW_PART" || it.category === "NEW_REVISION") { const id = /^id: (\S+)$/m.exec(it.after)?.[1]; if (id) idToItem.set(id.replace("-", "_"), it); }
+  for (const it of scan.items) if (it.category === "NEW_PART" || it.category === "NEW_REVISION") { const full = it.category === "NEW_PART" ? it.after : scan.generated.get(it.path); if (!full) continue; const m = MDSE.parse(full).meta, pkg = m.primarySymbol?.split("::")[0] || m.id?.replace("-","_"); if (pkg) idToItem.set(pkg,it); }
   const extra: UpdateItem[] = []; let grew = true;
   while (grew) {
     grew = false;
     for (const it of scan.items) {
       if (!all.has(it.id)) continue;
       const text = it.category === "NEW_PART" ? it.after : it.category === "NEW_REVISION" ? (scan.generated.get(it.path) ?? "") : it.after;
-      for (const m of text.matchAll(/\b((?:OBJ|DOC)_\d{5})::[PD]_/g)) { const dep = idToItem.get(m[1]!); if (dep && denied.has(dep.id)) throw new Error("Cannot apply " + it.summary + ": required note was denied (" + dep.summary + "). Change the decision or leave the dependent change pending.");
+      for (const m of text.matchAll(/\b(\w+)::[PD]_/g)) { const dep = idToItem.get(m[1]!); if (dep && denied.has(dep.id)) throw new Error("Cannot apply " + it.summary + ": required note was denied (" + dep.summary + "). Change the decision or leave the dependent change pending.");
         if (dep && !all.has(dep.id)) { all.add(dep.id); extra.push(dep); grew = true; } }
     }
   }
@@ -332,7 +352,7 @@ export function scanRevisionUpdate(grid: Grid, o: BomOptions): UpdateScan {
   };
   const nameOf = (t: string): string => /^# (.+)$/m.exec(t)?.[1]?.trim() ?? "";
   for (const f of result.files) {
-    if (!f.path.startsWith(dir + "/")) continue;
+    if (!bomUpdateModelFile(f,dir)) continue;
     const gen = f.content, old = vault.get(f.path), rev = isRevNote(gen), pn = rev ? /^- BOM revision of: (.+)$/m.exec(gen)![1]!.trim() : (/^- BOM Part Number: (.+)$/m.exec(gen)?.[1]?.trim() ?? nameOf(gen));
     out.generated.set(f.path, gen); noBase = false; edited = false;
     if (old === undefined) { add(rev ? "NEW_REVISION" : "NEW_PART", f.path, pn, rev ? `${nameOf(gen)}: new revision note` : `${pn}: new note`, "", gen, "", "add"); continue; }
@@ -751,4 +771,13 @@ export function previewBomQuantityChange(scan:UpdateScan,path:string,id:string,l
  return {status:"preview" as const,mode,oldValue,newValue,sourceRow:witnesses[0]!.row,memberKey:it.key,memberName:name,
    before:member,after:next,baselineNoteSha256:sha256Text(old),candidateNoteSha256:sha256Text(candidate),
    authorizesWrite:false as const,independentPreview:true as const};
+}
+
+/** A private scan observation for a zero-selected-write run; not executable
+ * import input. Caller verifies the pinned physical source and model snapshot. */
+export function makeBomNoWriteReconciliation(scan:UpdateScan,approved:ReadonlySet<string>,denied:ReadonlySet<string>,context:{actor:string;scanAt:string;exportedAt:string;sources:readonly {kind:string;name:string;sha256:string}[];worksheet:string|null;gridSha256:string;vaultFingerprint:string;snapshotFingerprint:string}){
+ if(approved.size)throw Error("Selected additions require the Workbench proposal workflow");
+ const hashes=[context.gridSha256,context.vaultFingerprint,context.snapshotFingerprint,...context.sources.map(s=>s.sha256)];
+ if(!context.sources.length||context.sources[0]?.kind!=="BOM"||hashes.some(h=>!/^[a-f0-9]{64}$/.test(h))||!context.actor||!Number.isFinite(Date.parse(context.scanAt))||!Number.isFinite(Date.parse(context.exportedAt)))throw Error("Exact scan source and snapshot fingerprints required");
+ return {schema:"mdse-bom-no-write-reconciliation/1",authorizesWrite:false,actor:context.actor,scanAt:context.scanAt,exportedAt:context.exportedAt,sources:context.sources,worksheet:context.worksheet,gridSha256:context.gridSha256,vaultFingerprint:context.vaultFingerprint,snapshotFingerprint:context.snapshotFingerprint,rowEvidence:bomPackageRowEvidence(scan,new Set(),denied),holds:scan.holds,unchanged:scan.unchanged,limitations:["No note writes selected or applied. Outstanding, denied and held rows are observations, not resolution or release approval.","Snapshot covers the Importer planning view and any retained staged overlays. Retain privately with original source; not an import package or Workbench transaction receipt. Re-scan before further action."]};
 }

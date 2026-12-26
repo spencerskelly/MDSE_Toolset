@@ -1,13 +1,14 @@
 {
   "name": "mdse",
   "private": true,
-  "version": "0.20.126",
+  "version": "0.20.171",
   "description": "Markdown Systems Engineering: rules, schemas and tools for an Obsidian vault backed by SysML v2 text.",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "test": "npm run test:versions && npm run check:types && npm run check:rules && npm run check:language && npm run check:relationships && npm run check:ea-paths && npm run test:core && npm run test:workbench && npm run test:bootstrap && npm run check:workbench && npm run test:testbench && npm run check:testbench && npm run test:importer && npm run check:importer && npm run test:oracles && npm run test:fixtures",
+    "test": "npm run check:guides && npm run test:versions && npm run check:locations && npm run check:types && npm run check:rules && npm run check:language && npm run check:relationships && npm run check:ea-paths && npm run test:core && npm run test:workbench && npm run test:bootstrap && npm run check:workbench && npm run test:testbench && npm run check:testbench && npm run test:importer && npm run check:importer && npm run test:oracles && npm run test:fixtures",
+    "check:guides": "node --no-warnings scripts/build-workflow-guides.mjs --check",
     "check:rules": "node scripts/check-rules.mjs",
     "check:language": "node --no-warnings scripts/build-language.mjs",
     "language:write": "node --no-warnings scripts/build-language.mjs --write",
@@ -24,7 +25,7 @@
     "test:workbench": "node --no-warnings --test tools/workbench/test/*.test.ts",
     "build:workbench": "node tools/workbench/build.mjs",
     "check:workbench": "node tools/workbench/build.mjs --check",
-    "build": "npm run build:workbench && npm run build:testbench && npm run build:importer",
+    "build": "npm run build:workbench && npm run build:testbench && npm run build:importer && npm run build:locations",
     "check:ea-paths": "node scripts/build-ea-paths.mjs",
     "ea-paths:write": "node scripts/build-ea-paths.mjs --write",
     "check:versions": "node scripts/check-versions.mjs",
@@ -36,7 +37,9 @@
     "bump": "node scripts/bump.mjs",
     "benchmark:index": "node --no-warnings scripts/benchmark-index.mjs",
     "check:relationships": "node scripts/build-relationship-reference.mjs",
-    "relationships:write": "node scripts/build-relationship-reference.mjs --write"
+    "relationships:write": "node scripts/build-relationship-reference.mjs --write",
+    "build:locations": "node --no-warnings scripts/build-location-manager.mjs",
+    "check:locations": "node --no-warnings scripts/build-location-manager.mjs --check"
   },
   "devDependencies": {
     "@types/node": "22.19.1",

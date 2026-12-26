@@ -19,8 +19,8 @@ export const QUICK_TEMPLATES: readonly QuickTemplate[] = [
   { id: "function", label: "Function", area: "define", kind: "governed", type: "Behavior", subtype: "function" },
   { id: "design", label: "Design", area: "define", kind: "governed", type: "Condition", subtype: "design" },
   { id: "state", label: "State", area: "define", kind: "governed", type: "Condition", subtype: "state" },
-  { id: "part", label: "New numbered part / assembly", area: "structure", kind: "governed", type: "Object", subtype: "part" },
   { id: "part-unassigned", label: "Part / assembly — number pending (Review)", area: "structure", kind: "governed", type: "Object", subtype: "part" },
+  { id: "part", label: "New numbered part / assembly — coordinator only", area: "structure", kind: "governed", type: "Object", subtype: "part" },
   { id: "eco", label: "New numbered ECO", area: "structure", kind: "governed", type: "Info", subtype: "change" },
   { id: "part-replacement", label: "Replace selected part (copy definition)", area: "structure", kind: "governed", type: "Object", subtype: "part" },
   { id: "part-obsolete", label: "Mark selected part obsolete", area: "structure", kind: "governed", type: "Object", subtype: "part" },
@@ -193,7 +193,7 @@ export function planCreateNumberedPart(ix: ModelIndex, files: Map<string, string
   const path = (folder ? folder + "/" : "") + pn + ".md";
   if (files.has(path) || ix.notes.has(path)) return { summary: "", writes: [], problems: ["Part note already exists: " + path] };
   w.path = path;
-  w.after = qcReplaceFm(qcReplaceFm(w.after, "partNumber", qcYamlScalar(pn)), "partLifecycle", "proposed");
+  w.after = qcReplaceFm(qcReplaceFm(qcReplaceFm(w.after, "partNumber", qcYamlScalar(pn)), "partLifecycle", "proposed"), "numberingStatus", "Assigned");
   plan.summary = "Create part master " + pn + " with governed model identity at " + path + ".";
   return plan;
 }
@@ -257,6 +257,7 @@ export function planReplacePart(ix: ModelIndex, files: Map<string, string>, clas
   let after = MDSE.replaceSysmlBlock(record.after, newBlock.slice(0, newStart) +
     joined + newBlock.slice(newEnd));
   if (partNumber) after = qcReplaceFm(after, "partNumber", qcYamlScalar(partNumber));
+  after = qcReplaceFm(after,"numberingStatus",partNumber?"Assigned":"Review");
   after = qcReplaceFm(after, "partLifecycle", "proposed");
   after = qcReplaceFm(after, "replaces", qcYamlScalar("[[" + sourcePath.replace(/\.md$/i, "") + "]]"));
   after = qcReplaceFm(after, "changeSummary", qcYamlScalar(o.change.trim()));

@@ -19,7 +19,7 @@ test("an empty folder gets the whole base vault, including the Workbench plugin 
   assert.equal(r.summary.add, Object.keys(base).length);
   const get = (p: string): string => r.files.find((f) => f.path === p)!.content;
   assert.ok(r.files.some((f) => f.path === ".obsidian/plugins/mdse-workbench/main.js"));
-  assert.deepEqual(JSON.parse(get(".obsidian/community-plugins.json")), ["mdse-bootstrap", "mdse-workbench", "mdse-testbench", "templater-obsidian", "obsidian-git", "advanced-canvas", "inkling"]);
+  assert.deepEqual(JSON.parse(get(".obsidian/community-plugins.json")), ["mdse-bootstrap", "mdse-workbench", "mdse-testbench", "templater-obsidian", "advanced-canvas", "inkling"]);
   const lock = get(".obsidian/plugin-lock.yaml"), main = get(".obsidian/plugins/mdse-workbench/main.js");
   assert.ok(lock.includes(`main.js: ${sha256Text(main)}`), "lock carries the real hash");
   const testbench = get(".obsidian/plugins/mdse-testbench/main.js");
@@ -70,7 +70,7 @@ test("updating an existing vault: controlled files replaced with a saved copy, y
   const occupied = new Map(v); occupied.set("99_System/11_Import/Update 2026-10-19 21.40/Replaced/.obsidian/plugins/mdse-workbench/main.js", "existing backup");
   assert.ok((await verifyVaultUpdatePlan(r, asRead(occupied))).some((x) => x.includes("Replaced/.obsidian/plugins/mdse-workbench")),
     "never overwrite existing recovery archives");
-  assert.deepEqual(JSON.parse(wrote.get(".obsidian/community-plugins.json")!), ["templater-obsidian", "mdse-bootstrap", "mdse-workbench", "mdse-testbench", "obsidian-git", "advanced-canvas", "inkling"]);
+  assert.deepEqual(JSON.parse(wrote.get(".obsidian/community-plugins.json")!), ["templater-obsidian", "mdse-bootstrap", "mdse-workbench", "mdse-testbench", "advanced-canvas", "inkling"]);
   assert.deepEqual(JSON.parse(wrote.get(".obsidian/core-plugins.json")!).slice(0, 2), ["file-explorer", "daily-notes"]);
   const app = JSON.parse(wrote.get(".obsidian/app.json")!); assert.equal(app.newLinkFormat, "shortest"); assert.equal(app.vimMode, true);
   const ig = wrote.get(".gitignore")!; assert.ok(ig.startsWith("my-private/\n.DS_Store\n")); assert.match(ig, /99_System\/22_Views\/\*/);
@@ -196,4 +196,24 @@ test("preview pins unchanged vault marker even when only another managed file ch
  f.files.set(".vault.yaml","mdse_release: 1.2.0\nschema: mdse-vault/0.2\n");
  assert.ok((await verifyVaultUpdatePlan(plan,f.host.read)).includes(".vault.yaml"));
  await assert.rejects(applyVaultDeployment(f.host,deploymentBase,when,plan,meta),/explicit migration required/);
+});
+
+test("local offline default never activates Git on update, but an existing enabled Git entry is preserved",async()=>{
+ const p=".obsidian/community-plugins.json",v=new Map(Object.entries(base));
+ v.set(p,JSON.stringify(["obsidian-git","my-plugin"]));
+ const r=await planVaultUpdate({base,read:asRead(v),runDate:"2026-12-22T18:00:00"});
+ apply(v,r.files);
+ const ids=JSON.parse(v.get(p)!);assert.ok(ids.includes("obsidian-git")&&ids.includes("my-plugin")&&ids.includes("mdse-workbench"));
+});
+
+test("existing software deployment pins configuration without requiring absent or replacing edited concept models",async()=>{
+ const f=deploymentFixture(),absent="0_Concepts/A.md",edited="0_Concepts/B.md",payload={...deploymentBase,[absent]:"shipped A",[edited]:"shipped B"};
+ f.files.set(edited,"engineer-owned B");
+ const plan=await assertCompatibleVaultUpdate({base:payload,read:f.host.read,runDate:when});
+ assert.ok(!plan.files.some(w=>w.path.startsWith("0_Concepts/")));
+ const receipt=await applyVaultDeployment(f.host,payload,when,plan,meta);assert.equal(receipt.state,"completed");
+ assert.equal(f.files.has(absent),false);assert.equal(f.files.get(edited),"engineer-owned B");
+ const intent=JSON.parse(f.files.get(".mdse/deployment-journal/"+meta.id+".intent.json")!);
+ assert.ok(intent.release.files.every((f:any)=>!f.path.startsWith("0_Concepts/")));
+ await verifyPinnedVaultRelease(payload,f.host.read,intent.release.fingerprint,when);
 });

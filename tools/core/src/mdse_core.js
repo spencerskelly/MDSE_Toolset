@@ -57,6 +57,244 @@ const MDSE = (() => {
     }
     return out;
   }
+  /* Identity has two layers: the immutable UID and a human identifier derived
+   * from authoritative record kind. A legacy sequence ID is retained while
+   * existing references and the vault schema are migrated. A PN on an EA
+   * definition, or on a document, is not sufficient to make it a physical part. */
+  // Canonical storage token, not an additional allocated identifier. UTF-8
+  // percent encoding escapes every delimiter; canonical spelling is mandatory.
+  // The PN/CL1 business strings are never case-folded or numerically coerced.
+  const identityComponent = s => typeof s === "string" && !!s &&
+    !/[\x00-\x1f\x7f\ufffd]/.test(s);
+  const encodeComponent = s => encodeURIComponent(s).replace(/[!'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  function partStorageId(pn, revision = "") {
+    if (!identityComponent(pn) || (revision !== "" && !identityComponent(revision))) throw Error("Invalid PN/CL1 identity component");
+    return "PN:" + encodeComponent(pn) + (revision === "" ? "" : "@" + encodeComponent(revision));
+  }
+  function decodePartStorageId(id) {
+    if (typeof id !== "string" || !id.startsWith("PN:")) return null;
+    const parts = id.slice(3).split("@");
+    if (parts.length > 2 || parts.some(s => !s)) return null;
+    try {
+      const partNumber = decodeURIComponent(parts[0]), revision = parts.length === 2 ? decodeURIComponent(parts[1]) : "";
+      return partStorageId(partNumber, revision) === id ? {partNumber,revision} : null;
+    } catch { return null; }
+  }
+  function partNativePackage(uid) {
+    if (!UID.test(uid)) throw Error("Invalid UID for native package");
+    return "PART_" + uid.replace(/-/g,"_");
+  }
+  function noteIdentity(text) {
+    let n; try { n = parse(text); } catch { return null; }
+    const m = n.meta;
+    if (!m.id || !m.uid) return null;
+    const modelId = m.id, uid = m.uid;
+
+    // BOM stores PN as a quoted string, including leading zeros and spaces.
+    // Use the exact decoded scalar, not the filename or a sanitized SysML symbol.
+    const scalarOf = (key) => {
+      const line = n.text.slice(4, n.fmBlockEnd).split("\n").find(l => l.startsWith(key + ":"));
+      const raw = line?.slice(key.length + 1).trim() ?? "";
+      if (raw.startsWith('"')) { try { const value = JSON.parse(raw); if (typeof value === "string") return value; } catch { /* legacy scalar fallback */ } }
+      return m[key] ?? "";
+    };
+    const source = sectionText(n, SOURCE_HEADING) ?? "";
+    const legacyMaster = /^- BOM Part Number: (.+)$/m.exec(source)?.[1]?.trim() ?? "";
+    const legacyRevision = /^- BOM revision of: (.+)$/m.exec(source)?.[1]?.trim() ?? "";
+    const legacyPn = legacyMaster || legacyRevision, legacyCl1 = legacyRevision ? (/^- CL1: (.+)$/m.exec(source)?.[1]?.trim() ?? "") : "";
+    // Legacy approved Workbench merges may retain the BOM survivor but
+    // change its EA type/subtype. Require its actual BOM source witness,
+    // import stamp AND merge trace; a coincidental EA PN is insufficient.
+    const legacyMerged = m.type === "Object" && m.abstract !== "true" && !!legacyPn &&
+      (m.eaType !== "BOM" || m.subtype !== "part") && /^[a-f0-9]{16}$/.test(m.importHash ?? "") &&
+      /^- BOM source: .+ \(SHA-256 [a-f0-9]{64}\)$/m.test(source) && sectionOffsets(n,"## Former ids").length===1;
+    const isBomPart = m.type === "Object" && m.abstract !== "true" &&
+      (m.subtype === "part" && m.eaType === "BOM" || legacyMerged);
+    const pn = isBomPart ? scalarOf("partNumber") || legacyPn : "";
+    // Older one-note BOM masters had a current-revision property; that
+    // property does not make the master a separate revision definition.
+    const revField = scalarOf("revision"), cl1Field = scalarOf("cl1");
+    let legacyLabels = [];
+    const observed = /^- Revisions in the BOM under this CL1: (.+)$/m.exec(source)?.[1];
+    if (observed) try { legacyLabels = JSON.parse("[" + observed + "]"); } catch {}
+    const legacyJoinedRevision = !!legacyRevision && !!legacyCl1 && !!revField && revField !== legacyCl1 && legacyLabels.includes(revField) && !cl1Field;
+    const revision = isBomPart && !legacyMaster ? (legacyJoinedRevision ? legacyCl1 : revField || cl1Field || legacyCl1) : "", physical = isBomPart && !!pn;
+    let canonicalId = null;
+    if (physical) try { canonicalId = partStorageId(pn, revision); } catch { /* invalid business key */ }
+    const partEncoded = modelId.startsWith("PN:");
+    const kind = physical ? (revision ? "part-revision" : "part") : "model";
+    const identifier = physical ? (revision ? pn + " " + revision : pn) : modelId;
+    const key = JSON.stringify(physical ? [kind, pn, ...(revision ? [revision] : [])] : [kind, modelId]);
+    return { uid, modelId, identifier, key, kind, partNumber: pn, revision, canonicalId, legacyJoinedRevision, legacyMerged, primarySymbol: m.primarySymbol || "",
+      ambiguous: ["id","uid","type","subtype","eaType","abstract","partNumber","revision","cl1","primarySymbol"].some(k => n.keys.filter(x => x === k).length > 1) ||
+        (physical && (!!legacyMaster && !!legacyRevision || !!legacyPn && legacyPn !== pn || !!legacyCl1 && legacyCl1 !== revision ||
+          !!revField && !!cl1Field && revField !== cl1Field || canonicalId === null)) ||
+        (partEncoded && (!physical || canonicalId !== modelId || legacyJoinedRevision || legacyMerged)) };
+  }
+
+  function validPhysicalStorageId(text) {
+    const r = noteIdentity(text);
+    return !!r && r.kind !== "model" && !r.ambiguous &&
+      (/^OBJ-\d{5}$/.test(r.modelId) || r.modelId === r.canonicalId);
+  }
+
+  // A single allocator for every numbered model class. The high-water map
+  // belongs to the current plan/snapshot; reserving immediately prevents
+  // reuse by a later item in the same plan. Fixture IDs are a disjoint range.
+  function observeNumberedId(highest, id) {
+    const match = ID.exec(id);
+    if (match && Number(match[2]) < FIXTURE_ID_MIN) {
+      highest.set(match[1], Math.max(highest.get(match[1]) ?? 0, Number(match[2])));
+    }
+  }
+  function reserveNextNumberedId(highest, prefix) {
+    if (!/^[A-Z]+$/.test(prefix)) throw Error("INVALID_ID_PREFIX " + prefix);
+    const previous = highest.get(prefix) ?? 0;
+    if (!Number.isInteger(previous) || previous < 0 || previous + 1 >= FIXTURE_ID_MIN) {
+      throw Error("ID_RANGE_EXHAUSTED " + prefix + ": 99000 to 99999 is reserved for fixtures");
+    }
+    const next = previous + 1;
+    highest.set(prefix,next);
+    return prefix + "-" + String(next).padStart(5,"0");
+  }
+
+  // Read identity fields consistently in frontmatter only. Retain old numbers
+  // under Former ids; never reserve a number just because it occurs in prose.
+  function identityInventory(entries) {
+    const highest = new Map(), uids = new Set(), records = new Map(), formerIds = new Map(), formerUids = new Map();
+    const reserve = (id) => observeNumberedId(highest,id);
+    for (const [path, text] of entries) {
+      if (!/\.md$/i.test(path) || typeof text !== "string" || /^(?:99_System\/11_Import\/[^/]+\/Replaced\/|\.git\/|\.obsidian\/)/i.test(path)) continue;
+      let n; try { n = parse(text); } catch { continue; }
+      // Reserve all duplicate occurrences too: malformed inputs may not free a number.
+      for (const line of n.text.slice(4, n.fmBlockEnd).split("\n")) {
+        const m = /^(id|uid):[ \t]*(.*)$/.exec(line);
+        if (!m) continue;
+        const value = scalar(m[2]);
+        if (m[1] === "id") reserve(value);
+        else if (UID.test(value)) uids.add(value);
+      }
+      for (const off of sectionOffsets(n, "## Former ids")) {
+        const end = n.h2[off[0] + 1]?.[0] ?? n.text.length;
+        const section = n.text.slice(off[1], end);
+        for (const m of section.matchAll(/\b([A-Z]+-\d{5})\b/g)) {
+          reserve(m[1]); const paths = formerIds.get(m[1]) ?? new Set(); paths.add(path); formerIds.set(m[1], paths);
+        }
+        for (const m of section.matchAll(/(?<![0-9a-z-])(\d{17}[a-z-]{13})(?![0-9a-z-])/g)) {
+          uids.add(m[1]); const paths=formerUids.get(m[1])??new Set(); paths.add(path); formerUids.set(m[1],paths);
+        }
+      }
+      const identity = noteIdentity(text);
+      if (identity) { records.set(path, identity); uids.add(identity.uid); }
+    }
+    return { highest, uids, records, formerIds, formerUids };
+  }
+
+  /* A final write gate takes the actual baseline and the whole candidate batch.
+   * Same-path/same-identity updates are allowed; unrelated records, duplicate
+   * candidate IDs, UID reuse at another path and formerly allocated IDs hold.
+   * This is intentionally not a merger or renumberer. */
+  function identityWriteClashes(existing, proposed, options = {}) {
+    const snapshot = new Map(existing), base = identityInventory(snapshot);
+    const active = new Map(), uidPaths = new Map(), keys = new Map(), pathByCase = new Map();
+    const addPath = (map, key, p) => { const paths = map.get(key) ?? new Set(); paths.add(p); map.set(key, paths); };
+    for (const [p, t] of snapshot) {
+      if (!/\.md$/i.test(p) || /^99_System\//.test(p)) continue;
+      addPath(pathByCase, p.normalize("NFKC").toLowerCase(), p);
+      // Preserve the existing guard for partial identity metadata too.
+      try {
+        const {meta} = parse(t);
+        if (meta.id) addPath(active,meta.id,p);
+        if (meta.uid) addPath(uidPaths,meta.uid,p);
+      } catch { /* ungoverned Markdown remains outside ID allocation */ }
+    }
+    const out = [], add = (path, reason) => out.push(path + ": " + reason);
+    const register = (r, p) => {
+      addPath(active, r.modelId,p); addPath(uidPaths, r.uid,p); addPath(keys, r.key,p);
+    };
+    for (const [p, r] of base.records) if (!/^99_System\//.test(p)) register(r, p);
+    const pathClaims = new Set(), formerAtPath = new Map(), newNumbers = new Map();
+    for (const [map,label] of [[base.formerIds,"id"],[base.formerUids,"uid"]]) for (const [value,paths] of map) for (const p of paths) {
+      const claims=formerAtPath.get(p)??[];claims.push([label,value]);formerAtPath.set(p,claims);
+    }
+    for (const file of proposed) {
+      const p = file.path;
+      if (file.bytes || !/\.md$/i.test(p) || /^99_System\//.test(p)) continue;
+      const pathKey = p.normalize("NFKC").toLowerCase();
+      if (pathClaims.has(pathKey)) { add(p, "duplicate candidate path"); continue; }
+      pathClaims.add(pathKey);
+      if ([...(pathByCase.get(pathKey) ?? [])].some(x=>x!==p)) { add(p,"case-equivalent existing path"); continue; }
+      const before = base.records.get(p), r = noteIdentity(file.content);
+      if (before && !r) { add(p, "would remove existing governed identity"); continue; }
+      if (!r) {
+        try { const {meta} = parse(file.content); if (meta.uid || (meta.id && meta.type)) add(p,"incomplete governed identity"); } catch {}
+        continue;
+      }
+      if (!before && snapshot.has(p)) { add(p,"existing path has no matching governed identity"); continue; }
+      if (r.modelId.startsWith("PN:") && options.allowPartEncoding !== true) { add(p,"PN storage schema is qualification-only; no live write"); continue; }
+      if (r.ambiguous || before?.ambiguous) { add(p, "ambiguous identity fields"); continue; }
+      if (before && (before.uid !== r.uid || before.modelId !== r.modelId || before.key !== r.key)) { add(p, "a different note or identifier is already here"); continue; }
+      const other = (map, key) => [...(map.get(key) ?? [])].filter(x => x !== p);
+      for (const [map, key, label] of [[active, r.modelId, "id"], [uidPaths, r.uid, "uid"], [keys, r.key, "identifier"]]) {
+        const hits = other(map, key);
+        if (hits.length) add(p, label + " " + (label === "identifier" ? r.identifier : key) + " already belongs to " + hits.join(", "));
+      }
+      if (base.formerIds.has(r.modelId) && (!before || [...base.formerIds.get(r.modelId)].some(x=>x!==p))) add(p, "id " + r.modelId + " was previously allocated");
+      if (base.formerUids.has(r.uid) && (!before || [...base.formerUids.get(r.uid)].some(x=>x!==p))) add(p, "uid " + r.uid + " was previously allocated");
+      if (formerAtPath.has(p)) {
+        const proposedInventory=identityInventory([[p,file.content]]);
+        for (const [label,value] of formerAtPath.get(p)) if (!(label==="id"?proposedInventory.formerIds:proposedInventory.formerUids).has(value)) add(p,"would lose former "+label+" "+value);
+      }
+      if(options.consecutiveNewIds === true && !before) {
+        const m=ID.exec(r.modelId);
+        if(m) {
+          const claims=newNumbers.get(m[1])??[];
+          claims.push({path:p,id:r.modelId,number:Number(m[2])});newNumbers.set(m[1],claims);
+        }
+      }
+      register(r, p);
+    }
+    for(const [prefix,claims] of newNumbers) {
+      const high=new Map(base.highest);
+      for(const c of claims.sort((a,b)=>a.number-b.number)) {
+        let expected;
+        try {expected=reserveNextNumberedId(high,prefix);}
+        catch(e) {add(c.path,String(e));continue;}
+        if(c.id!==expected)add(c.path,"stale or nonconsecutive allocation "+c.id+"; next available is "+expected+". Refresh and preview again.");
+      }
+    }
+    return [...new Set(out)];
+  }
+
+  /** Undo a newly created governed numbered note without releasing the
+   * identity for reuse. Non-model artifacts still use ordinary deletion. */
+  function retiredNumberedIdentity(text) {
+    let n;try{n=parse(text);}catch{return null;}
+    const m=n.meta;
+    if(!m.type||!ID.test(m.id??"")||!UID.test(m.uid??"")||n.keys.filter(k=>k==="id").length!==1||n.keys.filter(k=>k==="uid").length!==1)return null;
+    const fm=n.text.slice(4,n.fmBlockEnd).split("\n");
+    const keep=["type","subtype","id","uid","fixture"].flatMap(k=>fm.filter(line=>line.startsWith(k+":")));
+    // Keep the governed leading key order; fixture is an ancillary key.
+    const fixture=keep.find(line=>line.startsWith("fixture:"));
+    return ["---",...keep.filter(line=>!line.startsWith("fixture:")),"status: Retired","tags: [retired]",...(fixture?[fixture]:[]),"---","# Retired allocation","",
+      "Creation was undone. The ID and UID remain reserved; this is not an active engineering definition.",""].join(text.includes("\r\n")?"\r\n":"\n");
+  }
+
+  // Report-only, UID-bound compatibility migration inventory. Never change
+  // paths, relationships, model identity, or released bytes in a scan.
+  function partIdentifierInventory(entries) {
+    const inventory = identityInventory(entries), byKey = new Map(), byDisplay = new Map(), byUid = new Map();
+    for (const [path, r] of inventory.records) {
+      for (const [map, key] of [[byKey, r.key], [byDisplay,r.identifier.normalize("NFKC").toLowerCase()], [byUid,r.uid]]) {
+        const paths = map.get(key) ?? []; paths.push(path); map.set(key, paths);
+      }
+    }
+    return [...inventory.records].filter(([, r]) => r.kind !== "model").map(([path,r]) => {
+      const conflicts = [...new Set([...byKey.get(r.key), ...byDisplay.get(r.identifier.normalize("NFKC").toLowerCase()), ...byUid.get(r.uid)])].filter(p => p !== path);
+      return { path, ...r, conflicts, status: r.ambiguous || conflicts.length ? "hold" : "ready-for-review", authorizesWrite: false };
+    });
+  }
+
   function qualifiedNames(sysml) {
     const src = sysml.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
     const tok = /\{|\}|;|\bpackage\s+(\w+)|\b(?:\w+\s+)*?def\s+(\w+)/g;
@@ -90,8 +328,8 @@ const MDSE = (() => {
     }
     if ("id" in m) {
       const idm = ID.exec(m.id);
-      if (!idm) add("BAD_ID", `id \`${m.id}\` malformed`);
-      else if (cls) {
+      if (!idm && !validPhysicalStorageId(text)) add("BAD_ID", `id \`${m.id}\` malformed`);
+      else if (idm && cls) {
         const want = (cls.prefixBySubtype && cls.prefixBySubtype[m.subtype || ""]) || cls.prefix;
         if (idm[1] !== want) add("ID_PREFIX", `id prefix \`${idm[1]}\` is not \`${want}\``);
       }
@@ -288,6 +526,6 @@ const MDSE = (() => {
     if (p!==end || localEnd!==start || seen.size!==expected.size || dirs.size!==required.size) throw Error("ZIP file count or layout mismatch");
     return {files:seen.size,directories:dirs.size,payloadBytes,archiveBytes:bytes.length};
   }
-  return { SYSML_HEADING, SOURCE_HEADING, EA_OWNED_KEYS, parse, extractSysml, qualifiedNames, validate, renderSysmlSection, replaceSysmlBlock, mergeNote, indexByUid, crc32, zip, verifyZip, setFrontmatterField, removeFlag };
+  return { SYSML_HEADING, SOURCE_HEADING, EA_OWNED_KEYS, parse, observeNumberedId, reserveNextNumberedId, partStorageId, decodePartStorageId, partNativePackage, validPhysicalStorageId, noteIdentity, identityInventory, identityWriteClashes, retiredNumberedIdentity, partIdentifierInventory, extractSysml, qualifiedNames, validate, renderSysmlSection, replaceSysmlBlock, mergeNote, indexByUid, crc32, zip, verifyZip, setFrontmatterField, removeFlag };
 })();
 if (typeof module !== "undefined") module.exports = MDSE;

@@ -118,3 +118,5 @@ Editing (Phase 3), saved views, real-Obsidian testing, parser-backed conformance
 - **Unique parts (D-0104):** Compare notes, choose two assemblies; the table and "Canvas of unique parts" show only the path down to the parts the other assembly lacks.
 
 - **Large canvas (D-0161, WKB-074):** a canvas of more than 50 elements asks for a limit of 1 to 212 before it is built. Cancel builds nothing.
+
+RDL candidate: direct and request-origin redline use the same task. Confirm source/reason, annotate the retained copy, review/export draft evidence, record owner/review date. Controlled issue/disposition held. Element note tab, direct where-used and applicable BOM are available in active flows. See [RDL product definition](../../docs/product-definition/workflows/RDL_Create_Redline.md).

@@ -199,20 +199,23 @@ test("review mutations route through the guarded transaction plan and retain pre
 test("redline copy, export and completed-flow reconciliation use exactly the outer engineering mutation lease",async()=>{
  const plugin=Object.create(Plugin.prototype),calls:string[]=[],wb=sandbox.WB as any;
  const dir=fs.mkdtempSync(tmpdir()+"/mdse-redline-shell-");
- const file={extension:"md"},bytes=new TextEncoder().encode("synthetic image");
- const rec={flow:"RDL",flowId:"RDL-2612-0001",guid:"20261219000000000aaaaaaaaaaaaa",author:"pilot",created:"2026-12-19T00:00:00Z",pick:"synthetic.md",status:"open",vals:{}};
+ const file={extension:"md",path:"synthetic.md"},bytes=new TextEncoder().encode("synthetic image");
+ const rec={flow:"RDL",flowId:"RDL-2612-0001",guid:"20261219000000000aaaaaaaaaaaaa",author:"pilot",created:"2026-12-19T00:00:00Z",pick:"synthetic.md",status:"open",vals:{"rs.stmt":"Reason","d.summary":"Markup"}};
  let held=false;
  plugin.author="pilot";plugin.txQueue=Promise.resolve();plugin.settings={extRoots:[{name:"redlines",path:dir}]};
- plugin.app={vault:{adapter:{getBasePath:()=>dir},getAbstractFileByPath:()=>file,read:async()=>"note"}};
+ plugin.app={vault:{adapter:{getBasePath:()=>dir},getAbstractFileByPath:()=>file,getMarkdownFiles:()=>[file],read:async()=>"note"}};
  plugin.withEngineeringMutation=async(fn:()=>Promise<any>)=>{assert.equal(held,false);held=true;calls.push("lease");try{return await fn();}finally{held=false;calls.push("release");}};
  plugin.managedTransactionEvidence=async()=>{assert.equal(held,true);};
  plugin.redlineFileHost=()=>({read:async()=>bytes,verify:async()=>{},binding:()=>"bound",preflight:()=>{assert.equal(held,true);}});
  plugin.fileCachePut=async()=>{assert.equal(held,true);};
  wb.workspaceCoordination=()=>{throw Error("nested lease must never be constructed");};
  wb.REDLINE_EXPORT_ROOT="redlines";
+ let issue="";wb.validateRequestFlowRecord=(_r:any,files:Map<string,string>)=>{assert.equal(held,true);assert.equal(files.get("synthetic.md"),"note");return issue;};
+ wb.redlineTargetIssue=()=>"";wb.listFlows=()=>[];
  wb.planRedlineCopy=()=>({copyPath:"synthetic.png"});
  wb.applyRedlineCopy=async()=>{assert.equal(held,true);calls.push("copy");return {path:"synthetic.png",reused:false};};
- wb.redlineWorkingCopies=()=>[{guid:rec.guid,copyPath:"synthetic.png"}];
+ wb.redlineWorkingCopies=()=>[{guid:rec.guid,copyPath:"synthetic.png",record:{sourceSha256:"different"}}];
+  wb.redlineOpenPath=(_note:any,identity:any,copyPath:string)=>{assert.equal(held,true);assert.equal(identity.guid,rec.guid);assert.equal(copyPath,"synthetic.png");return true;};
  wb.applyRedlineExport=async()=>{assert.equal(held,true);calls.push("export");return {file:"SYN/SYN RL1.png",ref:{sha256:"hash"},removed:false};};
  wb.reconcileRedlineExport=async()=>{assert.equal(held,true);calls.push("reconcile");return {file:"SYN/SYN RL1.png",removed:false};};
  try{
@@ -220,7 +223,9 @@ test("redline copy, export and completed-flow reconciliation use exactly the out
   assert.equal((await plugin.exportRedline(rec)).file,"SYN/SYN RL1.png");
   assert.equal((await plugin.exportRedline(rec,true)).file,"SYN/SYN RL1.png");
   assert.deepEqual(calls,["lease","copy","release","lease","export","release","lease","reconcile","release"]);
- }finally{fs.rmdirSync(dir);delete wb.workspaceCoordination;delete wb.REDLINE_EXPORT_ROOT;delete wb.planRedlineCopy;delete wb.applyRedlineCopy;delete wb.redlineWorkingCopies;delete wb.applyRedlineExport;delete wb.reconcileRedlineExport;}
+  issue="Original request changed";await assert.rejects(plugin.confirmRedlineCopy(rec,{},"note"),/Original request changed/);await assert.rejects(plugin.exportRedline(rec),/Original request changed/);
+  assert.deepEqual(calls.slice(-4),["lease","release","lease","release"]);
+ }finally{fs.rmdirSync(dir);delete wb.workspaceCoordination;delete wb.REDLINE_EXPORT_ROOT;delete wb.planRedlineCopy;delete wb.applyRedlineCopy;delete wb.redlineWorkingCopies;delete wb.redlineOpenPath;delete wb.applyRedlineExport;delete wb.reconcileRedlineExport;delete wb.validateRequestFlowRecord;delete wb.redlineTargetIssue;delete wb.listFlows;}
 });
 
 test("Workbench desktop shell resolves the same explicit root capability without selecting a module from settings",()=>{
@@ -234,4 +239,66 @@ test("Workbench desktop shell resolves the same explicit root capability without
   assert.equal(a,plugin.directoryWritePort(root));assert.notEqual(a,b);
   assert.throws(()=>plugin.directoryWritePort(external),/root mismatch/);
  }finally{delete wb.resolveDesktopDirectoryPort;fs.rmdirSync(external);fs.rmdirSync(root);}
+});
+
+test("Workbench transaction refuses stale new numbered identity at a different live path before journal preparation",async()=>{
+ const MDSE=(await import("../../core/src/mdse_core.js")).default;
+ const previous=sandbox.MDSE;sandbox.MDSE=MDSE;
+ const p=Object.create(Plugin.prototype);
+ const note=(id:string,uid:string)=>"---\ntype: Object\nsubtype: part\nid: "+id+"\nuid: "+uid+"\nstatus: Draft\ntags: []\n---\n";
+ const actual=note("OBJ-00005","20261224000000000example------");
+ const incoming=note("OBJ-00005","20261224000000001example------");
+ p.files=new Map();let readLive=0,rebuild=0;
+ p.app={vault:{getMarkdownFiles:()=>[{path:"Other/Already.md"}],getAbstractFileByPath:()=>null,
+  read:async()=>{readLive++;return actual;},cachedRead:async()=>{throw Error("Must read live bytes");}}};
+ p.laterRebuild=()=>{rebuild++;};
+ p.managedTransactionEvidence=async()=>{throw Error("Must not prepare journal");};
+ try{
+  await assert.rejects(()=>p.runNoteTransaction("New",[{path:"New/OBJ-00005.md",before:null,after:incoming}],undefined,true),/Identity allocation changed/);
+  assert.equal(readLive,1);assert.equal(rebuild,1);assert.equal(p.files.get("Other/Already.md"),actual);
+ }finally{sandbox.MDSE=previous;}
+});
+
+test("Workbench undo of newly created numbered element retires its ID instead of deleting the allocation",async()=>{
+ const MDSE=(await import("../../core/src/mdse_core.js")).default,previous=sandbox.MDSE,wb=sandbox.WB as any;
+ sandbox.MDSE=MDSE;
+ const p=Object.create(Plugin.prototype);p.txQueue=Promise.resolve();p.files=new Map();p.author="example------";
+ p.withEngineeringMutation=async(fn:any)=>fn();
+ wb.withNumberRegister=(_files:any,writes:any)=>writes;
+ wb.newNumberIdentity=()=>null;
+ const recorded:any[]=[];
+ p.runNoteTransaction=async(summary:string,writes:any)=>recorded.push({summary,writes});
+ const text="---\ntype: Object\nsubtype: part\nid: OBJ-00020\nuid: 20261224000000000example------\nstatus: Draft\ntags: []\n---\n";
+ try{
+  const result=await p.applyPlan({summary:"New model note",writes:[{path:"OBJ-00020.md",before:null,after:text}],problems:[]});
+  assert.match(await result.undo(),/retired model identity/);
+  const retired=recorded[1].writes[0];assert.equal(retired.before,text);assert.equal(MDSE.parse(retired.after).meta.id,"OBJ-00020");
+  assert.equal(MDSE.parse(retired.after).meta.status,"Retired");
+ }finally{sandbox.MDSE=previous;delete wb.withNumberRegister;delete wb.newNumberIdentity;}
+});
+
+test("registered open and inline reader follow local mapped roots and refuse stale or missing live source",async()=>{
+ const wb=sandbox.WB as any,previous={...wb},plugin=Object.create(Plugin.prototype);
+ Object.assign(wb,await import("../src/ext_files.ts"),await import("../../core/src/document_identity.ts"),await import("../../core/src/portable_locations.ts"),await import("../../core/src/workspace_coordination.ts"),{REDLINE_COPY_LIMIT:25*1024*1024});
+ const base=fs.mkdtempSync(path.join(tmpdir(),"mdse-portable-shell-"));
+ try{
+  const a=path.join(base,"user-a"),b=path.join(base,"user-b");fs.mkdirSync(a);fs.mkdirSync(b);
+  const name="synthetic.pdf",bytes=Buffer.from("approved");
+  for(const root of [a,b])fs.writeFileSync(path.join(root,name),bytes);
+  const ref={root:"pdm-drawings",file:name,size:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex")};
+  const opened:string[]=[];plugin.openDocumentPath=async(p:string)=>{opened.push(p);};
+  plugin.settings={extRoots:[{name:ref.root,path:a}]};
+  assert.equal((await plugin.extView(ref)).state,"ok");await plugin.openExternal(ref);
+  plugin.settings.extRoots[0].path=b;
+  assert.equal((await plugin.extView(ref)).state,"ok");await plugin.openExternal(ref);
+  assert.deepEqual(opened,[path.join(a,name),path.join(b,name)]);
+  const file=path.join(b,name),st=fs.statSync(file);fs.writeFileSync(file,"obsolete");fs.utimesSync(file,st.atime,st.mtime);
+  const changed=await plugin.extView(ref);assert.equal(changed.state,"changed");assert.equal(changed.bytes,null);
+  await assert.rejects(()=>plugin.openExternal(ref),/differ/);
+  fs.unlinkSync(file);assert.equal((await plugin.extView(ref)).state,"missing");
+  await assert.rejects(()=>plugin.openExternal(ref),/unavailable/);
+  plugin.settings.extRoots.push({name:ref.root,path:a});
+  assert.equal((await plugin.extView(ref)).state,"unmapped");
+  assert.equal(opened.length,2);
+ }finally{fs.rmSync(base,{recursive:true,force:true});for(const k of Object.keys(wb))delete wb[k];Object.assign(wb,previous);}
 });

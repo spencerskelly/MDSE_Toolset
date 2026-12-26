@@ -1,7 +1,7 @@
 /* Derived collaboration queue, not an approval or publication authority. */
 import type {ModelIndex} from "./index.ts";
 import type {FlowRecord,FlowDef} from "./flows.ts";
-import {listFlows,flowDef,flowSections,sectionState,submittable,flowReviewFields,flowShown,missingRequired,flowPath} from "./flows.ts";
+import {listFlows,flowDef,flowSections,sectionState,submittable,flowReviewFields,flowShown,missingRequired,flowPath,redlinePreparedIssue,changeFlowIssue,reviewFlowIssue,reviewRoles} from "./flows.ts";
 export interface QueueAssignment{role:string;who:string;decision:string;recorded:boolean;mine:boolean;section:string}
 export interface QueueClaim{path:string;reason:string}
 export interface QueueItem{
@@ -65,7 +65,22 @@ export function engineeringWorkQueue(files:Map<string,string>,ix:ModelIndex|null
   if(!["open","complete"].includes(rec.status)||!rec.author||!Array.isArray(rec.events)||!rec.events.length)rowIssues.push("Flow status or history requires review");
   const secs=flowSections(def).filter(submittable),pending=secs.filter(s=>sectionState(def,rec,s)!=="submitted"),deferred=flowReviewFields(def,rec).map(f=>f.label);
   if(rec.status==="complete"&&(pending.length||deferred.length))rowIssues.push("Completion disagrees with section evidence");
-  const assignments=queueAssignments(rec,def,actor,people.resolve);
+  const prepared=rec.flow==="RDL"&&!!rec.rdlDraft&&!redlinePreparedIssue(rec,files);
+  if(rec.flow==="RDL"&&rec.status==="complete")rowIssues.push("Historical redline completion does not establish authorized disposition");
+  if(rec.flow==="RDL"&&rec.rdlDraft&&!prepared)rowIssues.push(redlinePreparedIssue(rec,files));
+  const chgSubmitted=rec.flow==="CHG"&&!!rec.changeProposal;
+  if(rec.flow==="CHG"&&rec.status==="complete")rowIssues.push("Historical Change completion is not authenticated approval or release");
+  if(chgSubmitted){const problem=changeFlowIssue(rec,files);if(problem)rowIssues.push(problem);}
+  if(rec.flow==="REV"){const problem=reviewFlowIssue(rec,files);if(problem)rowIssues.push(problem);}
+  const assignments=rec.flow==="REV"||chgSubmitted?[]:queueAssignments(rec,def,actor,people.resolve);
+  const advice=chgSubmitted?source.filter(x=>x.rec.flow==="REV"&&x.rec.reviewBasis?.guid===rec.guid&&x.rec.reviewBasis.proposalHash===rec.changeProposal?.hash&&x.rec.reviewRecommendation):[];
+  if(chgSubmitted){
+   const roles=[{role:"Engineering owner",who:rec.vals["chg.owner"]??""},...(rec.rows.appr??[]).filter(r=>r.n==="Yes").map(r=>({role:"Discipline: "+r.d,who:r.a??""}))];
+   for(const a of roles){const matched=reviewRoles(rec,a.who).includes(a.role),c=advice.filter(x=>x.rec.author===a.who&&x.rec.vals["rev.role"]===a.role),valid=c.length===1&&!reviewFlowIssue(c[0]!.rec,files);
+    assignments.push({role:a.role,who:a.who,decision:valid?"Local: "+c[0]!.rec.vals["rev.decision"]:c.length?"Review hold":matched?"Pending":a.who===rec.author?"Independent reviewer required":"Assignment unconfirmed",recorded:valid,mine:matched&&actor===a.who,section:"Proposal review (local assignment only)"});
+   }
+  }
+
   if(rec.pick){if(ix&&!ix.notes.has(rec.pick))rowIssues.push("Selected element unavailable");else claims.push({path:rec.pick,reason:"Selected element"});}
   if(ix)for(const sec of secs){
    if(sectionState(def,rec,sec)!=="submitted"||!sec.blocks.some(b=>b.t==="table"&&b.id==="imp"&&flowShown(def,rec,b)))continue;
@@ -76,8 +91,9 @@ export function engineeringWorkQueue(files:Map<string,string>,ix:ModelIndex|null
     else rowIssues.push("Included parent not uniquely resolved: "+pn+" "+queueText(r.rev));
    }
   }
-  const handoff=rec.status==="complete"&&!pending.length&&!deferred.length&&!rowIssues.length&&assignments.every(a=>a.recorded&&queuePositive(a.decision)&&!!a.who)&&!["reject","rejected","pending"].includes(queueNorm(queueText(rec.vals["a.final"])));
-  items.push({guid:rec.guid,flowId:rec.flowId,path,name:def.name,author:rec.author,authorLabel:people.label(rec.author),pick:rec.pick,pickTitle:rec.pickTitle,eco:queueText(rec.vals["rs.econo"]),updated:queueText(rec.events[rec.events.length-1]?.at)||queueText(rec.created),mine:!!actor&&rec.author===actor,status:rec.status,submitted:secs.length-pending.length,total:secs.length,deferred,next:pending[0]?.title??"",missing:pending[0]?missingRequired(def,rec,pending[0]):[],assignments,claims,issues:rowIssues,overlap:[],handoff});
+  if(chgSubmitted)for(const r of rec.rows["chg.impact"]??[])if(r.decision==="In scope"&&r.owner&&!claims.some(c=>c.path===r.owner))claims.push({path:r.owner,reason:"Included in pinned Change proposal (not approved)"});
+  const handoff=rec.flow!=="RDL"&&rec.flow!=="CHG"&&rec.flow!=="REV"&&rec.status==="complete"&&!pending.length&&!deferred.length&&!rowIssues.length&&assignments.every(a=>a.recorded&&queuePositive(a.decision)&&!!a.who)&&!["reject","rejected","pending"].includes(queueNorm(queueText(rec.vals["a.final"])));
+  items.push({guid:rec.guid,flowId:rec.flowId,path,name:def.name,author:rec.author,authorLabel:people.label(rec.author),pick:rec.pick,pickTitle:rec.pickTitle,eco:queueText(rec.vals["rs.econo"]),updated:rec.reviewRecommendation?.at||rec.changeProposal?.at||queueText(rec.events[rec.events.length-1]?.at)||queueText(rec.created),mine:!!actor&&rec.author===actor,status:rec.status,submitted:secs.length-pending.length,total:secs.length,deferred,next:chgSubmitted?(rowIssues.length?"Submitted proposal · review hold":advice.length?"Recommendations recorded · Review & approve (authorization held)":"Proposal submitted · Review & approve"):rec.flow==="CHG"?"Prepare pinned Change proposal":rec.flow==="REV"?(rec.reviewRecommendation?"Recommendation recorded · Authorization held":"Historical review · no authority"):prepared?"Draft prepared · follow-up / controlled review":pending[0]?.title??"",missing:pending[0]?missingRequired(def,rec,pending[0]):[],assignments,claims,issues:rowIssues,overlap:[],handoff});
  }catch(e){issues.push(path+": "+(e instanceof Error?e.message:String(e)));}
  const active=(i:QueueItem)=>i.status!=="complete"||i.issues.length>0;
  const byClaim=new Map<string,QueueItem[]>();
@@ -103,13 +119,13 @@ export function engineeringQueueRows(q:EngineeringQueue,v:EngineeringQueueView){
  if(v==="handoff")return q.items.filter(i=>i.handoff);
  return q.items;
 }
-export interface EngineeringQueueHost{inspect():Promise<EngineeringQueue>;openFlow(path:string):void;openNote(path:string):void;openCollaboration():void;openDrafts():void;openHandoff(path:string):void}
+export interface EngineeringQueueHost{openIntake?():void;inspect():Promise<EngineeringQueue>;openFlow(path:string):void;openNote(path:string):void;openCollaboration():void;openDrafts():void;openHandoff(path:string):void}
 export function mountEngineeringWorkQueue(root:HTMLElement,host:EngineeringQueueHost,initialView:EngineeringQueueView="mine"){
  const doc=root.ownerDocument,make=(tag:string,text="",parent=root)=>{const e=doc.createElement(tag);e.textContent=text;parent.appendChild(e);return e;};
  const btn=(parent:HTMLElement,label:string,fn:()=>void)=>{const b=make("button",label,parent) as HTMLButtonElement;b.onclick=fn;return b;};
  root.replaceChildren();make("h3","Engineering work");make("p","Working-tree flow records only; other engineers' unshared drafts are not visible. Claims and assignments are advisory.");
  const controls=make("div");controls.style.display="flex";controls.style.flexWrap="wrap";controls.style.gap="5px";
- const refresh=btn(controls,"Refresh work",()=>void load());btn(controls,"Local drafts",()=>host.openDrafts());btn(controls,"Git review",()=>host.openCollaboration());
+ const refresh=btn(controls,"Refresh work",()=>void load());btn(controls,"Local drafts",()=>host.openDrafts());btn(controls,"Git review",()=>host.openCollaboration());if(host.openIntake)btn(controls,"Intake review",()=>host.openIntake!());
  const status=make("p");status.setAttribute("role","status");const tabs=make("div");tabs.style.display="flex";tabs.style.flexWrap="wrap";tabs.style.gap="5px";
  const filter=make("input") as HTMLInputElement;filter.type="search";filter.placeholder="Filter ID, ECO, element, author";filter.setAttribute("aria-label","Filter engineering work");
  const body=make("div");let data:EngineeringQueue|null=null,view:EngineeringQueueView=initialView,limit=50,busy=false,closed=false;

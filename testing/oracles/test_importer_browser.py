@@ -276,8 +276,8 @@ class VaultUpdateBrowser(unittest.TestCase):
 
 # D-0172: the children carry a lettered CL1, because CL1 -0 is not a revision and makes no note (BOM-073)
 BOM_TSV = "\n".join(["Parent Part Number\tParent CL1\tParent CL2\tParent Part Name\tParent Source\tParent State\tLinenumber\tChild Part Number\tChild CL1\tChild CL2\tChild Name\tChild Source\tChild State\tSSC\tReference Designator\tCild Notes\tFrom\tTO\tAmount\tUnit\tParentCL1CL2",
-    "81076-002\t-N\t99\tCABLE ASSY\tbuy\tPRODUCTIONPREPARATION\t1\t81097\tA\t01\tCONNECTOR HOUSING\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t2\tea\t81076-002-N99",
-    "81076-002\t-N\t99\tCABLE ASSY\tbuy\tPRODUCTIONPREPARATION\t4\t82439-006-M\tA\t01\tWIRE 22AWG\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t0.559\tM\t81076-002-N99"]) + "\n"
+    "85001-002\t-N\t99\tCABLE ASSY\tbuy\tPRODUCTIONPREPARATION\t1\t85003\tA\t01\tCONNECTOR HOUSING\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t2\tea\t85001-002-N99",
+    "85001-002\t-N\t99\tCABLE ASSY\tbuy\tPRODUCTIONPREPARATION\t4\t85008-006-M\tA\t01\tWIRE 22AWG\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t0.559\tM\t85001-002-N99"]) + "\n"
 
 
 @unittest.skipIf(sync_playwright is None or not HTML.exists(), "playwright or built importer unavailable")
@@ -359,7 +359,7 @@ class InterruptedExistingImportBrowser(unittest.TestCase):
             pg.evaluate("() => { guardedWrite = window.__originalGuardedWrite; }")
             pg.click("#workOut >> text=Resume")
             pg.wait_for_function("document.getElementById('workMsg').textContent.includes('wrote')")
-            self.assertIsNotNone(pg.evaluate("window.__readPart('81076-002')"), "the paused part is written by Resume")
+            self.assertIsNotNone(pg.evaluate("window.__readPart('85001-002')"), "the paused part is written by Resume")
             self.assertNotIn("Unfinished", pg.inner_text("#workOut"))
             self.assertIn("Import record:", pg.inner_text("#workMsg"))
             b.close()
@@ -385,7 +385,7 @@ class BomUpdateBrowser(unittest.TestCase):
             pg.wait_for_function("!document.querySelector('main').inert")
             pg.set_input_files("#bomFile", str(v1)); pg.wait_for_function("document.getElementById('bomStatus').textContent.includes('bom1.tsv')")
             pg.uncheck("#toolUpd"); pg.click("#genAdd"); pg.wait_for_function("document.getElementById('genStatus').textContent.includes('Wrote')")
-            note = pg.evaluate("window.__readPart('81076-002')")
+            note = pg.evaluate("window.__readPart('85001-002')")
             self.assertIn("importHash:", note); self.assertIn("importSource: bom1.tsv", note)
             # D-0175: the import check runs after the write and finds every record in the vault
             pg.wait_for_selector("#checkOut >> text=Complete")
@@ -403,11 +403,11 @@ class BomUpdateBrowser(unittest.TestCase):
             self.assertIn("Part description changed", out); self.assertIn("Assembly line changed", out)
             # Scope review is a private, read-only evidence export, not authorization.
             import json
-            original = pg.evaluate("window.__readPart('81076-002 -N')")
+            original = pg.evaluate("window.__readPart('85001-002 -N')")
             self.assertTrue(pg.is_visible("#bomScopePanel"))
             self.assertEqual(pg.input_value("#bomScopeClaim"), "partial")
-            self.assertIn("81076-002 | -N", pg.inner_text("#bomScopeTarget"))
-            pg.fill("#bomScopeConfirm", "81076-002 | -N")
+            self.assertIn("85001-002 | -N", pg.inner_text("#bomScopeTarget"))
+            pg.fill("#bomScopeConfirm", "85001-002 | -N")
             pg.fill("#bomScopeReason", "Synthetic partial input")
             with pg.expect_download() as exported:
                 pg.click("#bomScopeExport")
@@ -421,7 +421,7 @@ class BomUpdateBrowser(unittest.TestCase):
             self.assertEqual(len(previews), 1)
             self.assertEqual((previews[0]["oldValue"], previews[0]["newValue"]), ("2", "3"))
             self.assertFalse(previews[0]["authorizesWrite"])
-            self.assertEqual(pg.evaluate("window.__readPart('81076-002 -N')"), original)
+            self.assertEqual(pg.evaluate("window.__readPart('85001-002 -N')"), original)
             self.assertEqual(pg.input_value("tbody[data-cat=LINE_CHANGED] select.decision"), "review")
             # D-0199: changes are never applied at import; they are flagged on the note and recorded for review
             self.assertEqual(pg.input_value("tbody[data-cat=DESCRIPTION] select.decision"), "review")
@@ -429,7 +429,7 @@ class BomUpdateBrowser(unittest.TestCase):
             self.assertEqual(pg.input_value("tbody[data-cat=DESCRIPTION] select.decision"), "review", "a change cannot be approved at import")
             self.assertFalse(pg.is_disabled("#bomApply")); self.assertRegex(pg.inner_text("#bomApply"), r"flag \d+ for review")
             pg.click("#bomApply"); pg.wait_for_function("document.getElementById('bomUpdStatus').textContent.includes('Applied')")
-            note = pg.evaluate("window.__readPart('81076-002 -N')")
+            note = pg.evaluate("window.__readPart('85001-002 -N')")
             self.assertNotIn("description: CABLE ASSEMBLY", note, "the description is not overwritten")
             self.assertRegex(note, r"> \[!flagConflict\] Import IMP-\d{6}-\d{6}-[a-z-]+: \d+ value\(s\) to review")
             self.assertIn("CABLE ASSEMBLY", note, "the imported value is listed on the note for review")
@@ -454,11 +454,11 @@ class BomUpdateBrowser(unittest.TestCase):
             # differences stay offered for review; applying again adds no second flag for the same item (IMP-076)
             pg.click("#bomScan"); pg.wait_for_function("document.getElementById('bomUpdStatus').textContent.includes('Nothing has been written')")
             out = pg.inner_text("#bomUpdOut"); self.assertIn("Assembly line changed", out, "the existing line remains pending review"); self.assertIn("Part description changed", out)
-            before_flag = pg.evaluate("window.__readPart('81076-002 -N')")
+            before_flag = pg.evaluate("window.__readPart('85001-002 -N')")
             pg.wait_for_timeout(1100)  # import ids are per second
             pg.click("#bomApply"); pg.wait_for_function("/Applied|Scan again/.test(document.getElementById('bomUpdStatus').textContent)")
             self.assertIn("Applied", pg.inner_text("#bomUpdStatus"))
-            self.assertEqual(pg.evaluate("window.__readPart('81076-002 -N')").count("[!flagConflict] Import"), before_flag.count("[!flagConflict] Import"))
+            self.assertEqual(pg.evaluate("window.__readPart('85001-002 -N')").count("[!flagConflict] Import"), before_flag.count("[!flagConflict] Import"))
             b.close()
 
     def _scanned_update(self, pw, d, errors):
@@ -490,7 +490,7 @@ class BomUpdateBrowser(unittest.TestCase):
         errors = []
         with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
             b, pg = self._scanned_update(pw, d, errors)
-            path = pg.evaluate("window.__partPath('81076-002 -N')")
+            path = pg.evaluate("window.__partPath('85001-002 -N')")
             self.assertIsNotNone(path)
             edited = pg.evaluate("window.__read(%r)" % path) + "\nEdited by hand after the scan.\n"
             pg.evaluate("([p, t]) => window.__write(p, t)", [path, edited])
@@ -545,7 +545,7 @@ class BomUpdateBrowser(unittest.TestCase):
             pg.select_option("#collab", "git")   # D-0196: this test is about BOMs, not the SharePoint work folder
             pg.set_input_files("#bomFile", str(v1)); pg.wait_for_function("document.getElementById('bomStatus').textContent.includes('bom1.tsv')")
             pg.click("#genAdd"); pg.wait_for_function("document.getElementById('genStatus').textContent.includes('Wrote')")
-            first = pg.evaluate("window.__readPart('81076-002')"); vy = pg.evaluate("window.__read('.vault.yaml')")
+            first = pg.evaluate("window.__readPart('85001-002')"); vy = pg.evaluate("window.__read('.vault.yaml')")
             self.assertRegex(vy, r"(?m)^collaboration: git$", "a new vault records its collaboration mode")
             pg.wait_for_function("document.getElementById('vaultStatus').textContent.includes('existing vault')")   # the page reads the folder again after writing
             selected_uid = pg.evaluate("selectedVaultUid")
@@ -554,13 +554,13 @@ class BomUpdateBrowser(unittest.TestCase):
             pg.wait_for_function("!document.querySelector('main').inert")
             pg.set_input_files("#bomFile", str(v2)); pg.wait_for_function("document.getElementById('bomStatus').textContent.includes('bom2.tsv')")
             pg.click("#genAdd"); pg.wait_for_function("/Wrote|Nothing to change|nothing written/.test(document.getElementById('genStatus').textContent)")
-            self.assertEqual(pg.evaluate("window.__readPart('81076-002')"), first, "an existing part is not replaced")
+            self.assertEqual(pg.evaluate("window.__readPart('85001-002')"), first, "an existing part is not replaced")
             self.assertEqual(pg.evaluate("window.__read('.vault.yaml')"), vy, "the vault identity is not rewritten")
             self.assertEqual(pg.evaluate("selectedVaultUid"), selected_uid, "same vault context persists through both imports")
             self.assertFalse(pg.is_disabled("#bomScan"), "the update scan is available")
             # a write that would put a different note on an existing path, or reuse an id, is refused
-            clash = pg.evaluate("""() => { const t = (id, uid) => `---\nid: ${id}\nuid: ${uid}\n---\n`; const [pp, old] = vaultFiles.find(([p]) => p.endsWith('/81076-002.md')); const id = /^id: (\\S+)$/m.exec(old)[1]; const uid = /^uid: (\\S+)$/m.exec(old)[1];
-              return [writeClashes([{ path: pp, content: t(id, uid) }]), writeClashes([{ path: pp, content: t(id, 'other') }]), writeClashes([{ path: 'BOM/Parts/ZZ.md', content: t(id, 'u2') }]), (vaultFiles.push(['99_System/02_AI/EX.md', '# x\\n```\\nid: REQ-00042\\nuid: 1\\n```\\n']), writeClashes([{ path: 'REQ/REQ-00042.md', content: t('REQ-00042', 'u3') }]))]; }""")
+            clash = pg.evaluate("""() => { const t = (id, uid) => `---\nid: ${id}\nuid: ${uid}\n---\n`; const [pp, old] = vaultFiles.find(([p]) => p.endsWith('/85001-002.md')); const id = /^id: (\\S+)$/m.exec(old)[1]; const uid = /^uid: (\\S+)$/m.exec(old)[1];
+              return [writeClashes([{ path: pp, content: old }]), writeClashes([{ path: pp, content: t(id, 'other') }]), writeClashes([{ path: 'BOM/Parts/ZZ.md', content: t(id, 'u2') }]), (vaultFiles.push(['99_System/02_AI/EX.md', '# x\\n```\\nid: REQ-00042\\nuid: 1\\n```\\n']), writeClashes([{ path: 'REQ/REQ-00042.md', content: t('REQ-00042', 'u3') }]))]; }""")
             self.assertEqual(clash[0], []); self.assertIn("different note", clash[1][0]); self.assertIn("already belongs", clash[2][0]); self.assertEqual(clash[3], [], "an id in an example in the text is not a note's id (D-0077)")
             b.close()
         self.assertEqual(errors, [])
@@ -570,7 +570,7 @@ class BomUpdateBrowser(unittest.TestCase):
         errors = []
         with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
             v1 = pathlib.Path(d) / "bom1.tsv"; v1.write_text(BOM_TSV)
-            extra = "81076-002\t-N\t99\tCABLE ASSY\tbuy\tPRODUCTIONPREPARATION\t5\t09999\tA\t01\tNEW GROMMET\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t1\tea\t81076-002-N99\n"
+            extra = "85001-002\t-N\t99\tCABLE ASSY\tbuy\tPRODUCTIONPREPARATION\t5\t09999\tA\t01\tNEW GROMMET\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t1\tea\t85001-002-N99\n"
             v2 = pathlib.Path(d) / "bom2.tsv"; v2.write_text(BOM_TSV.replace("\t2\tea\t", "\t3\tea\t") + extra)
             b = pw.chromium.launch(executable_path="/opt/pw-browsers/chromium" if pathlib.Path("/opt/pw-browsers/chromium").is_file() else None)
             pg = b.new_page()
@@ -606,10 +606,10 @@ class BomUpdateBrowser(unittest.TestCase):
             self.assertEqual(decision("NEW_PART"), "deny")
             pg.click("#bomApply")
             pg.wait_for_function("document.getElementById('bomUpdStatus').textContent.includes('required note was denied')")
-            self.assertNotIn("09999", pg.evaluate("window.__readPart('81076-002 -N')"))
+            self.assertNotIn("09999", pg.evaluate("window.__readPart('85001-002 -N')"))
             pg.click("button.bomBulk[data-cat=NEW_PART][data-decision=approve]")
             pg.click("#bomApply"); pg.wait_for_function("document.getElementById('bomUpdStatus').textContent.includes('Applied')")
-            note = pg.evaluate("window.__readPart('81076-002 -N')")
+            note = pg.evaluate("window.__readPart('85001-002 -N')")
             self.assertIn("09999", note, "the new line was written")
             self.assertRegex(note, r"part connectorHousing[^\n]*\[2\]", "the original quantity remains")
             self.assertIn("LINE_CHANGED", note)
@@ -638,7 +638,7 @@ class ExchangePackageBrowser(unittest.TestCase):
             pg.uncheck("#toolUpd"); pg.click("#genAdd"); pg.wait_for_function("document.getElementById('genStatus').textContent.includes('Wrote')")
             pg.wait_for_selector("#checkOut >> text=Complete")
             pg.evaluate("window.__write('Docs/spec.pdf', '%PDF-1.4 fake')")
-            part = pg.evaluate("window.__readPart('81076-002')")
+            part = pg.evaluate("window.__readPart('85001-002')")
             # export
             pg.click("#pick"); pg.wait_for_function("document.getElementById('vaultStatus').textContent.includes('existing vault')")
             pg.click("#taskMaintenance")
@@ -661,10 +661,10 @@ class ExchangePackageBrowser(unittest.TestCase):
             pg.click("#xchPreview"); pg.wait_for_function("document.getElementById('xchStatus').textContent.includes('Ready')")
             counts = pg.inner_text("#xchCounts")
             self.assertRegex(counts, r"^\d+ to add · 2 already present · 0 conflict\(s\) · \d+ skipped")
-            self.assertIsNone(pg.evaluate("window.__readPart('81076-002')"), "preview writes nothing")
+            self.assertIsNone(pg.evaluate("window.__readPart('85001-002')"), "preview writes nothing")
             pg.click("#xchApply"); pg.wait_for_selector("#xchDone")
             self.assertIn("Import check complete", pg.inner_text("#xchStatus"))
-            self.assertEqual(pg.evaluate("window.__readPart('81076-002')"), part, "the note arrives byte for byte")
+            self.assertEqual(pg.evaluate("window.__readPart('85001-002')"), part, "the note arrives byte for byte")
             self.assertEqual(pg.evaluate("window.__read('Docs/spec.pdf')"), "%PDF-1.4 fake")
             self.assertEqual(pg.evaluate("window.__read('README.md')"), "# my readme\n")
             rec = pg.evaluate("(async () => { const r = await navigator.storage.getDirectory(); const d = await (await r.getDirectoryHandle('_ops')).getDirectoryHandle('ImportReceipts'); const o = []; for await (const [n, h] of d.entries()) if (n.startsWith('IMP-')) o.push(JSON.parse(await (await h.getFile()).text())); return o; })()")
@@ -678,11 +678,11 @@ class ExchangePackageBrowser(unittest.TestCase):
 
 
 def make_redline_xlsx(path):
-    """A small redline workbook, deflate-compressed like Excel writes it: 87965 struck out, 3870313 new, one alternate row."""
+    """A small redline workbook, deflate-compressed like Excel writes it: 85013 struck out, 3000011 new, one alternate row."""
     head = ["0", "1", "Structure", "Number", "Name", "CL1", "CL2", "Manufacturer", "Manufacturer Part Number", "Line Number", "Quantity", "Unit"]
     rows = [dict(zip("ABCDEFGHIJKL", head)),
-            {"A": "0", "C": "0", "D": "3704592", "E": "BRACKET ASSY", "F": "B", "G": "03"},
-            {"B": "1", "C": "1", "D": ("87965", "3870313"), "E": "SUPPORT AW", "F": "A", "G": "02", "H": "CIRCLE AW", "I": "AW 250", "J": "8", "K": "4.318", "L": "Meter"},
+            {"A": "0", "C": "0", "D": "3000010", "E": "BRACKET ASSY", "F": "B", "G": "03"},
+            {"B": "1", "C": "1", "D": ("85013", "3000011"), "E": "SUPPORT AW", "F": "A", "G": "02", "H": "CIRCLE AW", "I": "AW 250", "J": "8", "K": "4.318", "L": "Meter"},
             {"H": "EATON B-LINE", "I": "AW250"}]
     sst, xml = [], []
     for r, row in enumerate(rows, 1):
@@ -716,10 +716,10 @@ class RedlineXlsxInBrowser(unittest.TestCase):
             with pg.expect_download() as dl:
                 pg.click("#genNew")
             z = zipfile.ZipFile(dl.value.path())
-            top = [z.read(n).decode() for n in z.namelist() if (n.startswith("BOM/Parts/") and re.search(r"/3704592 [^/]+\.md$", n))][0]
-            self.assertIn("P_3870313", top); self.assertIn("was 87965 before this release", top); self.assertNotIn("P_87965", top)
-            self.assertTrue(any((n.startswith("BOM/Parts/") and n.endswith("/3870313.md")) for n in z.namelist()))
-            alt = [z.read(n).decode() for n in z.namelist() if (n.startswith("BOM/Parts/") and re.search(r"/3870313 [^/]+\.md$", n))][0]
+            top = [z.read(n).decode() for n in z.namelist() if (n.startswith("BOM/Parts/") and re.search(r"/3000010 [^/]+\.md$", n))][0]
+            self.assertIn("P_3000011", top); self.assertIn("was 85013 before this release", top); self.assertNotIn("P_85013", top)
+            self.assertTrue(any((n.startswith("BOM/Parts/") and n.endswith("/3000011.md")) for n in z.namelist()))
+            alt = [z.read(n).decode() for n in z.namelist() if (n.startswith("BOM/Parts/") and re.search(r"/3000011 [^/]+\.md$", n))][0]
             self.assertIn("manufacturer2: EATON B-LINE", alt); self.assertIn("mfgPn2: AW250", alt)
             b.close()
 
@@ -750,13 +750,13 @@ class StagedImportBrowser(unittest.TestCase):
             pg.set_input_files("#bomFile", str(src)); pg.wait_for_function("document.getElementById('bomStatus').textContent.includes('bom.tsv')")
             pg.uncheck("#toolUpd"); pg.check("#stageOnly")
             pg.click("#genAdd"); pg.wait_for_function("document.getElementById('genStatus').textContent.includes('Staged')")
-            self.assertIsNone(pg.evaluate("window.__readPart('81076-002')"), "staging writes nothing into the vault")
+            self.assertIsNone(pg.evaluate("window.__readPart('85001-002')"), "staging writes nothing into the vault")
             self.assertIn("Staged IMP-", pg.inner_text("#workOut"))
             # review item 12: a rescan reuses runs already read from the work folder
             self.assertTrue(pg.evaluate("(async () => { const a = (await stagedRuns())[0]; await rescanVault(); const b = (await stagedRuns())[0]; return !!a && a === b; })()"))
             pg.click("#workOut >> text=Promote")
             pg.wait_for_function("document.getElementById('workMsg').textContent.includes('wrote')")
-            self.assertIsNotNone(pg.evaluate("window.__readPart('81076-002')"))
+            self.assertIsNotNone(pg.evaluate("window.__readPart('85001-002')"))
             self.assertIn("Import record:", pg.inner_text("#workMsg"))
             self.assertNotIn("Staged", pg.inner_text("#workOut"))
             b.close()
@@ -781,7 +781,7 @@ class WorkFolderPerVaultBrowser(unittest.TestCase):
         errors = []
         with tempfile.TemporaryDirectory() as d, sync_playwright() as pw:
             one = pathlib.Path(d) / "bom.tsv"; one.write_text(BOM_TSV)
-            two = pathlib.Path(d) / "bom-other.tsv"; two.write_text(BOM_TSV.replace("81076-002", "81099-009"))
+            two = pathlib.Path(d) / "bom-other.tsv"; two.write_text(BOM_TSV.replace("85001-002", "85004-009"))
             b = pw.chromium.launch(executable_path="/opt/pw-browsers/chromium" if pathlib.Path("/opt/pw-browsers/chromium").is_file() else None)
             pg = b.new_page()
             pg.on("pageerror", lambda e: errors.append(str(e)))
@@ -857,6 +857,6 @@ class CollaborationModeBrowser(unittest.TestCase):
             pg.set_input_files("#bomFile", str(src)); pg.wait_for_function("document.getElementById('bomStatus').textContent.includes('bom.tsv')")
             pg.uncheck("#toolUpd")
             pg.click("#genAdd"); pg.wait_for_function("document.getElementById('genStatus').textContent.includes('work folder')")
-            self.assertIsNone(pg.evaluate("window.__readPart('81076-002')"), "a SharePoint vault is not written without a local work folder")
+            self.assertIsNone(pg.evaluate("window.__readPart('85001-002')"), "a SharePoint vault is not written without a local work folder")
             b.close()
         self.assertEqual(errors, [])

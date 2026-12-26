@@ -29,6 +29,13 @@ const apply = (f: Map<string, string>, p: EditPlan): Map<string, string> => {
 };
 const ix0 = build(base);
 const CTRL = "02 Product/Controller~2.md", PART = [...base.keys()].find((k) => k.startsWith("BOM/Parts/") && k.endsWith("/SYN-CTRL-1.md"))!;
+// Seeded abstract definitions legitimately change sequential fixture IDs.
+const identity = (path: string) => { const n = ix0.notes.get(path); assert.ok(n?.def && n.meta.id && n.meta.uid, path); return {id:n.meta.id,uid:n.meta.uid,symbol:n.def.symbol}; };
+const ctrl = identity(CTRL), extraCtrl = identity("02 Product/Power Train/Controller.md");
+const generic = [...ix0.notes.values()].find(n => n.def?.name === "GenericModule")!;
+assert.ok(generic.def);
+const genericSymbol = generic.def.symbol;
+
 
 test("the BOM part is named by its part number and the EA controller carries the same number", () => {
   assert.ok(base.has(PART), [...base.keys()].filter((k) => k.startsWith("BOM")).join());
@@ -76,7 +83,7 @@ test("merging leaves one note per part: the BOM note keeps its identity and take
   assert.match(n, /- EA GUID: \{O0000002/);
   assert.match(n, /- BOM Part Number: SYN-CTRL-1/);
   assert.match(n, /## Aliases\n\n- Controller\n/);
-  assert.match(n, /## Former ids\n\n- OBJ-00005 \(uid 20210309180000000skellyspencer\)/);
+  assert.ok(n.includes(`## Former ids\n\n- ${ctrl.id} (uid ${ctrl.uid})`));
   assert.match(n, /^- Port spare .*was added from an assembly/m, "the EA note's review lines survive");
   assert.doesNotMatch(n, /aliasOf/);
   assert.equal((n.match(/^## SysML v2/gm) ?? []).length, 1);
@@ -87,10 +94,10 @@ test("the merged vault is valid, scans clean, and nothing points at the removed 
   assert.deepEqual(MDSE.validate(f2.get(PART)!, classes), []);
   assert.deepEqual(ix2.duplicates, []);
   const charger = f2.get("02 Product/Charger.md")!;
-  assert.match(f1.get("02 Product/Charger.md")!, /part controller : OBJ_00005::Controller/);
+  assert.ok(f1.get("02 Product/Charger.md")!.includes(`part controller : ${ctrl.symbol};`));
   const sym = ix2.notes.get(PART)!.def!.symbol;
   assert.ok(charger.includes(`part controller : ${sym}`), "typed usages now point at the surviving definition");
-  assert.doesNotMatch(charger, /OBJ_00005::Controller/);
+  assert.ok(!charger.includes(ctrl.symbol));
   assert.ok(ix2.edges.some((e) => e.kind === "hasPort" && e.from === PART), "its ports are in the model graph under the BOM note");
 });
 
@@ -103,7 +110,7 @@ test("a link keeps its old words: [[Controller~2]] becomes [[SYN-CTRL-1|Controll
 
 test("a member both notes define differently is kept apart and shown, not lost or overwritten", () => {
   const f = new Map(f1);
-  f.set(PART, f.get(PART)!.replace("part def P_SYN_CTRL_1", "part def P_SYN_CTRL_1").replace(/(part def P_SYN_CTRL_1[^{]*\{\n)/, "$1        port ctrlIn : OBJ_00003::GenericModule;\n"));
+  f.set(PART, f.get(PART)!.replace("part def P_SYN_CTRL_1", "part def P_SYN_CTRL_1").replace(/(part def P_SYN_CTRL_1[^{]*\{\n)/, `$1        port ctrlIn : ${genericSymbol};\n`));
   const ix = build(f), m = M.planNoteMerge(ix, f);
   assert.deepEqual(m.problems, []);
   assert.equal(m.notCarried, 1);
@@ -132,7 +139,7 @@ test("two notes merged into one survivor in one batch, and an alias chain resolv
   const out = apply(f, m);
   assert.ok(/^status: Retired$/m.test(out.get(extra)!) && /^status: Retired$/m.test(out.get(CTRL)!) && !/^status: Retired$/m.test(out.get(PART)!));
   const n = out.get(PART)!;
-  assert.match(n, /OBJ-00004 \(uid /); assert.match(n, /OBJ-00005 \(uid /);
+  assert.ok(n.includes(`${extraCtrl.id} (uid ${extraCtrl.uid})`)); assert.ok(n.includes(`${ctrl.id} (uid ${ctrl.uid})`));
   for (const x of build(out).notes.values()) { assert.deepEqual(x.warnings, [], x.path); assert.deepEqual(x.issues, [], x.path); }
 });
 
@@ -176,7 +183,7 @@ test("a changed BOM updates a merged part without touching what the model added 
   const n = r.writes.find((w) => w.path === PART)!.content;
   assert.match(n, /^description: CONTROLLER BOARD V2$/m); assert.match(n, /attribute revision = "-199";/);
   assert.deepEqual(modelOnly(n), before, "the model's members are exactly as they were");
-  assert.match(n, /:> OBJ_00003::GenericModule/, "the specialization added by the merge stays");
+  assert.ok(n.includes(`:> ${genericSymbol}`), "the specialization added by the merge stays");
   assert.match(n, /## Merged from Controller/); assert.match(n, /Synthetic charge controller\./);
   assert.match(n, /^eaType: Class:Hardware Component$/m);
   assert.equal(bomOwnedHash(n), /^importHash: (\w+)$/m.exec(n)![1]);
@@ -199,7 +206,7 @@ test("a person's change to a member the BOM owns marks the note's items as edite
 });
 
 /* ---- choosing the owner of each area at the merge (D-0053) ---- */
-const withDup = new Map(f1); withDup.set(CTRL, f1.get(CTRL)!.replace("        port can :", "        part dup : OBJ_00003::GenericModule;\n        port can :"));
+const withDup = new Map(f1); withDup.set(CTRL, f1.get(CTRL)!.replace("        port can :", `        part dup : ${genericSymbol};\n        port can :`));
 const ixDup = buildIndex(withDup, { classes });
 const rowsDup = M.mgOwnerRows(withDup, CTRL, PART) as M.MgAreaRow[];
 const recommended = (): M.MgOwners => Object.fromEntries(rowsDup.map((r) => [r.id, r.recommended])) as M.MgOwners;
@@ -207,7 +214,7 @@ const mergeWith = (over: Partial<M.MgOwners>): string => {
   const p = M.planNoteMerge(ixDup, withDup, undefined, new Map([[CTRL, { ...recommended(), ...over }]]));
   assert.deepEqual(p.problems, []); return p.writes.find((w) => w.path === PART)!.after;
 };
-const dupLine = /^ {8}part dup : OBJ_00003::GenericModule;$/m;
+const dupLine = new RegExp(`^ {8}part dup : ${genericSymbol};$`, "m");
 const inBlock = (n: string): string => MDSE.extractSysml(n) as string;
 
 test("the owner table has seven areas and recommends keeping both in every area (D-0087)", () => {

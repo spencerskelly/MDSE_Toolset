@@ -164,6 +164,13 @@ function lifecycleHistory(host,commits){
    const current=b.byUid.get(uid);
    if(!current){add("GOVERNED_UID_REMOVED_IN_COMMIT",old.path);continue;}
    if(retired(old)&&!retired(current))add("RETIRED_NOTE_REACTIVATION_REQUIRES_REVIEW",current.path);
+   // Concrete part numbers are permanent from first assignment, even in
+   // private offline commits that have not yet entered the protected base.
+   // A revision identity (CL1) is also preserved after assignment.
+   if(old.type==="Object"&&old.subtype==="part"&&old.part){
+    if(old.part!==current.part)add("ASSIGNED_PART_NUMBER_CHANGED_IN_COMMIT",current.path);
+    if(old.rev&&old.rev!==current.rev)add("ASSIGNED_PART_REVISION_CHANGED_IN_COMMIT",current.path);
+   }
    // Retirement can produce a minimal stub (WKB-040); preserve that existing
    // representation. Explicit part availability otherwise cannot silently
    // fall back to Workbench's implicit current classification.
@@ -193,6 +200,17 @@ export async function validateVaultPublication(repo,base,head,policyValue){
   if(!current)problems.push({code:"GOVERNED_UID_REMOVED",path:old.path});
   else if(old.id!==current.id||old.part!==current.part||old.rev!==current.rev||old.eco!==current.eco)problems.push({code:"ESTABLISHED_IDENTITY_CHANGED",path:current.path,other:old.path});
  }
+ // Former identifiers are permanent reservations even if an older vault
+ // no longer carries the retired note itself. Check the full pinned snapshots,
+ // not a mutable index or an untrusted candidate ledger.
+ const beforeIds=MDSE.identityInventory(a.notes),afterIds=MDSE.identityInventory(b.notes);
+ for(const [uid,n] of bi.byUid)if(!ai.byUid.has(uid)){
+  if(beforeIds.formerIds.has(n.id)||!retired(n)&&[...(afterIds.formerIds.get(n.id)??[])].some(p=>p!==n.path))problems.push({code:"FORMER_MODEL_ID_REUSED",path:n.path});
+  if(beforeIds.formerUids.has(uid)||!retired(n)&&[...(afterIds.formerUids.get(uid)??[])].some(p=>p!==n.path))problems.push({code:"FORMER_MODEL_UID_REUSED",path:n.path});
+ }
+ const retiredIds=new Set([...bi.byUid.values()].filter(retired).map(n=>n.id));
+ for(const [value,paths] of beforeIds.formerIds)if(!afterIds.formerIds.has(value)&&!retiredIds.has(value))problems.push({code:"FORMER_MODEL_ID_RESERVATION_REMOVED",path:[...paths][0]});
+ for(const [value,paths] of beforeIds.formerUids)if(!afterIds.formerUids.has(value)&&!retired(bi.byUid.get(value)??{}))problems.push({code:"FORMER_MODEL_UID_RESERVATION_REMOVED",path:[...paths][0]});
  // Inspect numbering changes in every introduced commit, not just the final
  // ledger. Read only exact pinned blobs for the two known numbering paths.
  const baseFiles=new Map(a.notes),headFiles=new Map(b.notes);
@@ -253,4 +271,17 @@ export function readBranchImpactSnapshots(repo,protectedTip,head){
  const bases=host.out("merge-base","--all",protectedTip,head).trim().split(/\r?\n/);
  requireCheck(bases.length===1&&publicationOid(bases[0])&&bases[0]!==head,"Ambiguous or empty branch delta");
  return readImpactSnapshots(repo,bases[0],head);
+}
+
+// Validate projected Markdown identities using the same trusted checks as publication.
+// This is a preview helper, not a publication gate or authority.
+export function inspectProjectedPublicationNotes(notes,changedPaths){
+ return identities([...notes],new Set(changedPaths)).problems;
+}
+
+// The preview uses the same number history and master consistency rules that
+// would apply to one integration commit; final validation still reads Git.
+export function inspectProjectedNumberPublication(before,after){
+ const a=identities([...before],new Set()),b=identities([...after],new Set());
+ return validateNumberPublication(before,after,a.byUid,b.byUid,[{commit:"preview",register:after.get(NUMBER_REGISTER_PATH),policy:after.get(NUMBER_POLICY_PATH)}]).problems;
 }

@@ -16,6 +16,7 @@ import {prepareIsolatedStage} from "../../../tools/core/src/isolated_stage.ts";
 import {gitScopeFingerprint} from "../../../tools/core/src/git_operation_journal.ts";
 import {engineeringNoteReview} from "../../../tools/core/src/engineering_conflict.ts";
 import {execFileSync} from "node:child_process";
+import {runControlledWorkbenchQualification} from "../../qualification/controlled-workbench.mjs";
 
 const [binary,sha,...extra]=process.argv.slice(2);
 assert.equal(extra.length,0);assert.match(sha??"",/^[a-f0-9]{64}$/);
@@ -36,7 +37,7 @@ try{
  const host=createDesktopDirectoryHost(fs,path,[{scope:"vault",port:bind(root,id)},{scope:"redline-output",port:bind(output,outputId)}]);
  const installationRoot=path.join(path.dirname(path.resolve(binary)),"pilot-installation");fs.mkdirSync(installationRoot);
  const installed=path.join(installationRoot,"mdse_directory_provider.node");fs.copyFileSync(binary,installed,fs.constants.COPYFILE_EXCL);
- const key=generateKeyPairSync("ed25519"),now=new Date(),release="0.20.123",sourceCommit=process.env.GITHUB_SHA;
+ const key=generateKeyPairSync("ed25519"),now=new Date(),release=JSON.parse(fs.readFileSync(new URL("../../../package.json",import.meta.url),"utf8")).version,sourceCommit=process.env.GITHUB_SHA;
  const manifestBytes=Buffer.from(JSON.stringify({schema:"mdse-provider-candidate/1",purpose:"candidate-review-only",release,sourceCommit,sha256:sha,contractVersion:1,platform:"win32",arch:"x64",minimumNapi:8,filename:"mdse_directory_provider.node",size:fs.statSync(installed).size}));
  const bindingBytes=Buffer.from(JSON.stringify({schema:"mdse-desktop-pilot-binding/1",purpose:"desktop-pilot-only",release,sourceCommit,artifactSha256:sha,issuedAt:new Date(now.getTime()-1000).toISOString(),expiresAt:new Date(now.getTime()+3600000).toISOString(),bindings:[{scope:"vault",root,rootIdentity:id},{scope:"redline-output",root:output,rootIdentity:outputId}]}));
  let trustChecks=0;
@@ -125,8 +126,20 @@ try{
  assert.throws(()=>port.flushDirectory(root),/refused/);assert.throws(()=>bind(root,id),/identity mismatch/);
  fs.rmdirSync(root);fs.renameSync(retainedRoot,root);writer.flush(root);
  assert.equal(fs.readFileSync(exported,"utf8"),"%PDF-synthetic");
- console.log(JSON.stringify({schema:"mdse-existing-root-native-evidence/1",sourceCommit:process.env.GITHUB_SHA,binarySha256:sha,
+ // Exact compiled Workbench redline roundtrip against new disposable
+ // NTFS roots using this same native candidate. Root observation here is
+ // synthetic fixture setup, not independently trusted production evidence.
+ const controlledWorkbench=await runControlledWorkbenchQualification({
+  bindHost:({vault,output})=>createDesktopDirectoryHost(fs,path,[
+   {scope:"vault",port:bind(vault,addon.observeRootIdentity(vault))},
+   {scope:"redline-output",port:bind(output,addon.observeRootIdentity(output))}
+  ]),retainOnFailure:true
+ });
+ assert.equal(controlledWorkbench.platform,"win32");
+ assert(controlledWorkbench.cases.every(c=>c.status==="pass"));
+ const result={schema:"mdse-existing-root-native-evidence/1",sourceCommit:process.env.GITHUB_SHA,binarySha256:sha,controlledWorkbench,
   fixtureOnly:true,authorizesWrite:false,productionQualified:false,powerLossQualified:false,
-  cases:["existing arbitrary-depth directories","ordinary managed target and journal","independent external root","wrong root and alias refusal","replacement refusal","retained source and export"]}));
+  cases:["existing arbitrary-depth directories","ordinary managed target and journal","independent external root","wrong root and alias refusal","replacement refusal","retained source and export"]};
+ console.log(JSON.stringify(result));
  passed=true;
 }finally{if(passed)fs.rmSync(fixture,{recursive:true,force:true});else console.error("Failed disposable fixture retained");}

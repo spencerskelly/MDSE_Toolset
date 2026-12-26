@@ -72,3 +72,12 @@ test("registry reconciliation flags only real missing, unregistered, and duplica
   assert.equal(findings.filter(f=>f.issue==="unregistered").length,2);
   assert.equal(findings.filter(f=>f.issue==="duplicate-master").length,2);
 });
+
+test("interactive consecutive issue rechecks existing and consumed numbers; no stale or skipped PN",()=>{
+ const files=new Map<string,string>([[N.NUMBER_POLICY_PATH,approved("50000","59999")]]);
+ assert.doesNotThrow(()=>N.assertSequentialPartIssues(files,[{before:null,after:part("50000")},{before:null,after:part("50001")}]));
+ assert.throws(()=>N.assertSequentialPartIssues(files,[{before:null,after:part("50001")}]),/consecutive/);
+ files.set("Parts/50000.md",part("50000"));
+ assert.throws(()=>N.assertSequentialPartIssues(files,[{before:null,after:part("50000")}]),/consecutive/);
+ assert.doesNotThrow(()=>N.assertSequentialPartIssues(files,[{before:null,after:part("50001")}]));
+});

@@ -1,0 +1,600 @@
+{
+  "schemaVersion": "mdse-concept-identities/1",
+  "identities": [
+    {
+      "key": "PhysicalObject",
+      "id": "OBJ-00001",
+      "uid": "20261221000000001mdseconcept--"
+    },
+    {
+      "key": "Product",
+      "id": "OBJ-00002",
+      "uid": "20261221000000002mdseconcept--"
+    },
+    {
+      "key": "Charger",
+      "id": "OBJ-00003",
+      "uid": "20261221000000003mdseconcept--"
+    },
+    {
+      "key": "BatteryMonitor",
+      "id": "OBJ-00004",
+      "uid": "20261221000000004mdseconcept--"
+    },
+    {
+      "key": "Module",
+      "id": "OBJ-00005",
+      "uid": "20261221000000005mdseconcept--"
+    },
+    {
+      "key": "ElectronicControlUnit",
+      "id": "OBJ-00006",
+      "uid": "20261221000000006mdseconcept--"
+    },
+    {
+      "key": "PrintedCircuitBoardAssembly",
+      "id": "OBJ-00007",
+      "uid": "20261221000000007mdseconcept--"
+    },
+    {
+      "key": "ElectricalModule",
+      "id": "OBJ-00008",
+      "uid": "20261221000000008mdseconcept--"
+    },
+    {
+      "key": "MechanicalModule",
+      "id": "OBJ-00009",
+      "uid": "20261221000000009mdseconcept--"
+    },
+    {
+      "key": "CableModule",
+      "id": "OBJ-00010",
+      "uid": "20261221000000010mdseconcept--"
+    },
+    {
+      "key": "Assembly",
+      "id": "OBJ-00011",
+      "uid": "20261221000000011mdseconcept--"
+    },
+    {
+      "key": "ElectricalAssembly",
+      "id": "OBJ-00012",
+      "uid": "20261221000000012mdseconcept--"
+    },
+    {
+      "key": "MechanicalAssembly",
+      "id": "OBJ-00013",
+      "uid": "20261221000000013mdseconcept--"
+    },
+    {
+      "key": "CableAssembly",
+      "id": "OBJ-00014",
+      "uid": "20261221000000014mdseconcept--"
+    },
+    {
+      "key": "HMIAssembly",
+      "id": "OBJ-00015",
+      "uid": "20261221000000015mdseconcept--"
+    },
+    {
+      "key": "Component",
+      "id": "OBJ-00016",
+      "uid": "20261221000000016mdseconcept--"
+    },
+    {
+      "key": "ElectronicComponent",
+      "id": "OBJ-00017",
+      "uid": "20261221000000017mdseconcept--"
+    },
+    {
+      "key": "PassiveComponent",
+      "id": "OBJ-00018",
+      "uid": "20261221000000018mdseconcept--"
+    },
+    {
+      "key": "Resistor",
+      "id": "OBJ-00019",
+      "uid": "20261221000000019mdseconcept--"
+    },
+    {
+      "key": "Capacitor",
+      "id": "OBJ-00020",
+      "uid": "20261221000000020mdseconcept--"
+    },
+    {
+      "key": "Inductor",
+      "id": "OBJ-00021",
+      "uid": "20261221000000021mdseconcept--"
+    },
+    {
+      "key": "Thermistor",
+      "id": "OBJ-00022",
+      "uid": "20261221000000022mdseconcept--"
+    },
+    {
+      "key": "Semiconductor",
+      "id": "OBJ-00023",
+      "uid": "20261221000000023mdseconcept--"
+    },
+    {
+      "key": "Diode",
+      "id": "OBJ-00024",
+      "uid": "20261221000000024mdseconcept--"
+    },
+    {
+      "key": "LED",
+      "id": "OBJ-00025",
+      "uid": "20261221000000025mdseconcept--"
+    },
+    {
+      "key": "Transistor",
+      "id": "OBJ-00026",
+      "uid": "20261221000000026mdseconcept--"
+    },
+    {
+      "key": "MOSFET",
+      "id": "OBJ-00027",
+      "uid": "20261221000000027mdseconcept--"
+    },
+    {
+      "key": "IGBT",
+      "id": "OBJ-00028",
+      "uid": "20261221000000028mdseconcept--"
+    },
+    {
+      "key": "IntegratedCircuit",
+      "id": "OBJ-00029",
+      "uid": "20261221000000029mdseconcept--"
+    },
+    {
+      "key": "ElectricalComponent",
+      "id": "OBJ-00030",
+      "uid": "20261221000000030mdseconcept--"
+    },
+    {
+      "key": "SwitchingDevice",
+      "id": "OBJ-00031",
+      "uid": "20261221000000031mdseconcept--"
+    },
+    {
+      "key": "Relay",
+      "id": "OBJ-00032",
+      "uid": "20261221000000032mdseconcept--"
+    },
+    {
+      "key": "Contactor",
+      "id": "OBJ-00033",
+      "uid": "20261221000000033mdseconcept--"
+    },
+    {
+      "key": "Fuse",
+      "id": "OBJ-00034",
+      "uid": "20261221000000034mdseconcept--"
+    },
+    {
+      "key": "Transformer",
+      "id": "OBJ-00035",
+      "uid": "20261221000000035mdseconcept--"
+    },
+    {
+      "key": "Battery",
+      "id": "OBJ-00036",
+      "uid": "20261221000000036mdseconcept--"
+    },
+    {
+      "key": "MechanicalComponent",
+      "id": "OBJ-00037",
+      "uid": "20261221000000037mdseconcept--"
+    },
+    {
+      "key": "Fastener",
+      "id": "OBJ-00038",
+      "uid": "20261221000000038mdseconcept--"
+    },
+    {
+      "key": "Enclosure",
+      "id": "OBJ-00039",
+      "uid": "20261221000000039mdseconcept--"
+    },
+    {
+      "key": "HeatSink",
+      "id": "OBJ-00040",
+      "uid": "20261221000000040mdseconcept--"
+    },
+    {
+      "key": "Connector",
+      "id": "OBJ-00041",
+      "uid": "20261221000000041mdseconcept--"
+    },
+    {
+      "key": "Wire",
+      "id": "OBJ-00042",
+      "uid": "20261221000000042mdseconcept--"
+    },
+    {
+      "key": "Cable",
+      "id": "OBJ-00043",
+      "uid": "20261221000000043mdseconcept--"
+    },
+    {
+      "key": "Display",
+      "id": "OBJ-00044",
+      "uid": "20261221000000044mdseconcept--"
+    },
+    {
+      "key": "Packaging",
+      "id": "OBJ-00045",
+      "uid": "20261221000000045mdseconcept--"
+    },
+    {
+      "key": "Material",
+      "id": "OBJ-00046",
+      "uid": "20261221000000046mdseconcept--"
+    },
+    {
+      "key": "DigitalObject",
+      "id": "OBJ-00047",
+      "uid": "20261221000000047mdseconcept--"
+    },
+    {
+      "key": "DigitalProduct",
+      "id": "OBJ-00048",
+      "uid": "20261221000000048mdseconcept--"
+    },
+    {
+      "key": "Firmware",
+      "id": "OBJ-00049",
+      "uid": "20261221000000049mdseconcept--"
+    },
+    {
+      "key": "DigitalComponent",
+      "id": "OBJ-00050",
+      "uid": "20261221000000050mdseconcept--"
+    },
+    {
+      "key": "Kit",
+      "id": "OBJ-00051",
+      "uid": "20261221000000051mdseconcept--"
+    },
+    {
+      "key": "PowerConverter",
+      "id": "OBJ-00052",
+      "uid": "20261221000000052mdseconcept--"
+    },
+    {
+      "key": "BarePrintedCircuitBoard",
+      "id": "OBJ-00053",
+      "uid": "20261221000000053mdseconcept--"
+    },
+    {
+      "key": "PowerPCBA",
+      "id": "OBJ-00054",
+      "uid": "20261221000000054mdseconcept--"
+    },
+    {
+      "key": "ControlPCBA",
+      "id": "OBJ-00055",
+      "uid": "20261221000000055mdseconcept--"
+    },
+    {
+      "key": "CommunicationsPCBA",
+      "id": "OBJ-00056",
+      "uid": "20261221000000056mdseconcept--"
+    },
+    {
+      "key": "MagneticComponent",
+      "id": "OBJ-00057",
+      "uid": "20261221000000057mdseconcept--"
+    },
+    {
+      "key": "FerriteCore",
+      "id": "OBJ-00058",
+      "uid": "20261221000000058mdseconcept--"
+    },
+    {
+      "key": "Optocoupler",
+      "id": "OBJ-00059",
+      "uid": "20261221000000059mdseconcept--"
+    },
+    {
+      "key": "Sensor",
+      "id": "OBJ-00060",
+      "uid": "20261221000000060mdseconcept--"
+    },
+    {
+      "key": "CurrentSensor",
+      "id": "OBJ-00061",
+      "uid": "20261221000000061mdseconcept--"
+    },
+    {
+      "key": "TemperatureSensor",
+      "id": "OBJ-00062",
+      "uid": "20261221000000062mdseconcept--"
+    },
+    {
+      "key": "SurgeProtectionDevice",
+      "id": "OBJ-00063",
+      "uid": "20261221000000063mdseconcept--"
+    },
+    {
+      "key": "CircuitBreaker",
+      "id": "OBJ-00064",
+      "uid": "20261221000000064mdseconcept--"
+    },
+    {
+      "key": "OvercurrentProtectionDevice",
+      "id": "OBJ-00065",
+      "uid": "20261221000000065mdseconcept--"
+    },
+    {
+      "key": "ElectricalFilter",
+      "id": "OBJ-00066",
+      "uid": "20261221000000066mdseconcept--"
+    },
+    {
+      "key": "FuseHolder",
+      "id": "OBJ-00067",
+      "uid": "20261221000000067mdseconcept--"
+    },
+    {
+      "key": "RelaySocket",
+      "id": "OBJ-00068",
+      "uid": "20261221000000068mdseconcept--"
+    },
+    {
+      "key": "TerminalBlock",
+      "id": "OBJ-00069",
+      "uid": "20261221000000069mdseconcept--"
+    },
+    {
+      "key": "ConnectorContact",
+      "id": "OBJ-00070",
+      "uid": "20261221000000070mdseconcept--"
+    },
+    {
+      "key": "ConnectorHousing",
+      "id": "OBJ-00071",
+      "uid": "20261221000000071mdseconcept--"
+    },
+    {
+      "key": "WireTermination",
+      "id": "OBJ-00072",
+      "uid": "20261221000000072mdseconcept--"
+    },
+    {
+      "key": "WireHarness",
+      "id": "OBJ-00073",
+      "uid": "20261221000000073mdseconcept--"
+    },
+    {
+      "key": "PowerCord",
+      "id": "OBJ-00074",
+      "uid": "20261221000000074mdseconcept--"
+    },
+    {
+      "key": "Busbar",
+      "id": "OBJ-00075",
+      "uid": "20261221000000075mdseconcept--"
+    },
+    {
+      "key": "ElectromechanicalActuator",
+      "id": "OBJ-00076",
+      "uid": "20261221000000076mdseconcept--"
+    },
+    {
+      "key": "Fan",
+      "id": "OBJ-00077",
+      "uid": "20261221000000077mdseconcept--"
+    },
+    {
+      "key": "Meter",
+      "id": "OBJ-00078",
+      "uid": "20261221000000078mdseconcept--"
+    },
+    {
+      "key": "Antenna",
+      "id": "OBJ-00079",
+      "uid": "20261221000000079mdseconcept--"
+    },
+    {
+      "key": "Indicator",
+      "id": "OBJ-00080",
+      "uid": "20261221000000080mdseconcept--"
+    },
+    {
+      "key": "MountingBracket",
+      "id": "OBJ-00081",
+      "uid": "20261221000000081mdseconcept--"
+    },
+    {
+      "key": "Panel",
+      "id": "OBJ-00082",
+      "uid": "20261221000000082mdseconcept--"
+    },
+    {
+      "key": "Cover",
+      "id": "OBJ-00083",
+      "uid": "20261221000000083mdseconcept--"
+    },
+    {
+      "key": "Seal",
+      "id": "OBJ-00084",
+      "uid": "20261221000000084mdseconcept--"
+    },
+    {
+      "key": "Guard",
+      "id": "OBJ-00085",
+      "uid": "20261221000000085mdseconcept--"
+    },
+    {
+      "key": "MechanicalSupport",
+      "id": "OBJ-00086",
+      "uid": "20261221000000086mdseconcept--"
+    },
+    {
+      "key": "Rail",
+      "id": "OBJ-00087",
+      "uid": "20261221000000087mdseconcept--"
+    },
+    {
+      "key": "Fitting",
+      "id": "OBJ-00088",
+      "uid": "20261221000000088mdseconcept--"
+    },
+    {
+      "key": "Handle",
+      "id": "OBJ-00089",
+      "uid": "20261221000000089mdseconcept--"
+    },
+    {
+      "key": "OpticalGuide",
+      "id": "OBJ-00090",
+      "uid": "20261221000000090mdseconcept--"
+    },
+    {
+      "key": "Tank",
+      "id": "OBJ-00091",
+      "uid": "20261221000000091mdseconcept--"
+    },
+    {
+      "key": "Screw",
+      "id": "OBJ-00092",
+      "uid": "20261221000000092mdseconcept--"
+    },
+    {
+      "key": "Bolt",
+      "id": "OBJ-00093",
+      "uid": "20261221000000093mdseconcept--"
+    },
+    {
+      "key": "Nut",
+      "id": "OBJ-00094",
+      "uid": "20261221000000094mdseconcept--"
+    },
+    {
+      "key": "Washer",
+      "id": "OBJ-00095",
+      "uid": "20261221000000095mdseconcept--"
+    },
+    {
+      "key": "Rivet",
+      "id": "OBJ-00096",
+      "uid": "20261221000000096mdseconcept--"
+    },
+    {
+      "key": "Spacer",
+      "id": "OBJ-00097",
+      "uid": "20261221000000097mdseconcept--"
+    },
+    {
+      "key": "ThreadedInsert",
+      "id": "OBJ-00098",
+      "uid": "20261221000000098mdseconcept--"
+    },
+    {
+      "key": "RetainingClip",
+      "id": "OBJ-00099",
+      "uid": "20261221000000099mdseconcept--"
+    },
+    {
+      "key": "CableRetention",
+      "id": "OBJ-00100",
+      "uid": "20261221000000100mdseconcept--"
+    },
+    {
+      "key": "CableGland",
+      "id": "OBJ-00101",
+      "uid": "20261221000000101mdseconcept--"
+    },
+    {
+      "key": "Hinge",
+      "id": "OBJ-00102",
+      "uid": "20261221000000102mdseconcept--"
+    },
+    {
+      "key": "IdentificationLabel",
+      "id": "OBJ-00103",
+      "uid": "20261221000000103mdseconcept--"
+    },
+    {
+      "key": "ShippingContainer",
+      "id": "OBJ-00104",
+      "uid": "20261221000000104mdseconcept--"
+    },
+    {
+      "key": "ProtectivePackaging",
+      "id": "OBJ-00105",
+      "uid": "20261221000000105mdseconcept--"
+    },
+    {
+      "key": "Adhesive",
+      "id": "OBJ-00106",
+      "uid": "20261221000000106mdseconcept--"
+    },
+    {
+      "key": "Sealant",
+      "id": "OBJ-00107",
+      "uid": "20261221000000107mdseconcept--"
+    },
+    {
+      "key": "ThermalInterfaceMaterial",
+      "id": "OBJ-00108",
+      "uid": "20261221000000108mdseconcept--"
+    },
+    {
+      "key": "Coating",
+      "id": "OBJ-00109",
+      "uid": "20261221000000109mdseconcept--"
+    },
+    {
+      "key": "Lubricant",
+      "id": "OBJ-00110",
+      "uid": "20261221000000110mdseconcept--"
+    },
+    {
+      "key": "Tape",
+      "id": "OBJ-00111",
+      "uid": "20261221000000111mdseconcept--"
+    },
+    {
+      "key": "Foam",
+      "id": "OBJ-00112",
+      "uid": "20261221000000112mdseconcept--"
+    },
+    {
+      "key": "Sleeving",
+      "id": "OBJ-00113",
+      "uid": "20261221000000113mdseconcept--"
+    },
+    {
+      "key": "RawStock",
+      "id": "OBJ-00114",
+      "uid": "20261221000000114mdseconcept--"
+    },
+    {
+      "key": "SoftwareTool",
+      "id": "OBJ-00115",
+      "uid": "20261221000000115mdseconcept--"
+    },
+    {
+      "key": "DeploymentPackage",
+      "id": "OBJ-00116",
+      "uid": "20261221000000116mdseconcept--"
+    },
+    {
+      "key": "ConfigurationData",
+      "id": "OBJ-00117",
+      "uid": "20261221000000117mdseconcept--"
+    },
+    {
+      "key": "ThreadedFastener",
+      "id": "OBJ-00118",
+      "uid": "20261221000000118mdseconcept--"
+    },
+    {
+      "key": "ConductorProduct",
+      "id": "OBJ-00119",
+      "uid": "20261221000000119mdseconcept--"
+    }
+  ]
+}

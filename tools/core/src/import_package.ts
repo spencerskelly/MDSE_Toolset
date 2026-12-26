@@ -11,7 +11,9 @@ import type {ImportRowEvidence} from "./import_reconciliation.ts";
 export const IMPORT_PACKAGE_LIMIT=64*1024*1024;
 export interface ImportSource {kind:"BOM"|"sales"|"EA";name:string;sha256:string}
 export interface ImportWrite {path:string;before:string|null;after:string}
-export interface ImportPackage {schema:1;kind:"bom-update"|"ea-model";actor:string;createdAt:string;sources:ImportSource[];vaultFingerprint:string;snapshotFingerprint:string;writes:ImportWrite[];proposalReport:string;rowEvidence?:ImportRowEvidence;eaEvidence?:EaImportEvidence;fingerprint:string}
+export interface BomIntakeDecision {pn:string;abstractUid:string|null;objectType:"Part"|"Assembly"|"Product";controlMethod?:"revision";reason:string}
+export interface BomIntakeWitness {sheet:string|null;gridSha256:string;review?:{originalFingerprint:string;actor:string;decisions:BomIntakeDecision[]};requestRef?:{path:string;hash:string};reason?:string}
+export interface ImportPackage {schema:1;kind:"bom-update"|"ea-model";actor:string;createdAt:string;sources:ImportSource[];vaultFingerprint:string;snapshotFingerprint:string;writes:ImportWrite[];proposalReport:string;rowEvidence?:ImportRowEvidence;eaEvidence?:EaImportEvidence;bomIntake?:BomIntakeWitness;fingerprint:string}
 const importHashPattern=/^[0-9a-f]{64}$/;
 const importIsHash=(v:unknown):v is string=>typeof v==="string"&&importHashPattern.test(v);
 export async function importPackageHash(text:string):Promise<string>{
@@ -57,6 +59,17 @@ export async function parseImportPackage(raw:string):Promise<ImportPackage>{
  const p=JSON.parse(raw) as ImportPackage;
  if(!p||p.schema!==1||!["bom-update","ea-model"].includes(p.kind)||typeof p.actor!=="string"||!/^[A-Za-z0-9_-]{3,80}$/.test(p.actor)||typeof p.createdAt!=="string"||!Number.isFinite(Date.parse(p.createdAt))||!importIsHash(p.vaultFingerprint)||!importIsHash(p.snapshotFingerprint)||!importIsHash(p.fingerprint)||typeof p.proposalReport!=="string"||!Array.isArray(p.sources)||p.sources.length<1||p.sources.length>2||p.sources[0]?.kind!==(p.kind==="ea-model"?"EA":"BOM")||p.sources.some(s=>!s||!["BOM","sales","EA"].includes(s.kind)||typeof s.name!=="string"||!s.name||s.name.length>512||!importIsHash(s.sha256)))throw Error("Invalid BOM change package");
  if((p.kind==="ea-model"&&(p.sources.length!==1||!p.eaEvidence||p.rowEvidence!==undefined))||(p.kind==="bom-update"&&(p.eaEvidence!==undefined||(p.sources.length===2&&p.sources[1]?.kind!=="sales"))))throw Error("Invalid source sequence");
+ if(p.bomIntake!==undefined){
+  const b=p.bomIntake;
+  if(p.kind!=="bom-update"||!b||!(b.sheet===null||typeof b.sheet==="string"&&b.sheet.length<=512)||!importIsHash(b.gridSha256))throw Error("Invalid BOM worksheet witness");
+  if(b.reason!==undefined&&(typeof b.reason!=="string"||!b.reason.trim()||b.reason.length>20000))throw Error("Invalid BOM work reason");
+  if(b.requestRef&&(!/^_ops\/Requests\/\d{17}[a-z-]{13}\.md$/.test(b.requestRef.path)||!importIsHash(b.requestRef.hash)))throw Error("Invalid BOM request reference");
+  if(b.review!==undefined){
+   const r=b.review;
+   if(!r||!importIsHash(r.originalFingerprint)||typeof r.actor!=="string"||!/^[A-Za-z0-9_-]{3,80}$/.test(r.actor)||!Array.isArray(r.decisions)||r.decisions.length>25000)throw Error("Invalid BOM classification review");
+   const seen=new Set<string>();for(const d of r.decisions){if(!d||typeof d.pn!=="string"||!d.pn||seen.has(d.pn)||!(d.abstractUid===null||typeof d.abstractUid==="string"&&/^\d{17}[a-z-]{13}$/.test(d.abstractUid))||!["Part","Assembly","Product"].includes(d.objectType)||d.controlMethod!==undefined&&d.controlMethod!=="revision"||typeof d.reason!=="string"||!d.reason.trim()||d.reason.length>2000)throw Error("Invalid classification decision");seen.add(d.pn);}
+  }
+ }
  const {fingerprint,...data}=p;
  if(await importPackageHash(JSON.stringify(data))!==fingerprint)throw Error("Import package fingerprint mismatch");
  importValidateWrites(p.writes,p.kind);if(p.rowEvidence!==undefined)validateImportRowEvidence(p.rowEvidence);if(p.eaEvidence!==undefined){validateEaEvidence(p.eaEvidence);for(const f of p.eaEvidence.attachments)if(f.data!==undefined)await decodeAttachmentPayload(f);}return p;

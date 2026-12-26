@@ -1,0 +1,2066 @@
+{
+  "schemaVersion": "mdse-concept-catalog/0.2",
+  "status": "review-candidate",
+  "concepts": [
+    {
+      "key": "PhysicalObject",
+      "folder": "0_Concepts/05_Concept_Review",
+      "description": "Tangible engineering object",
+      "parents": [],
+      "features": [
+        {
+          "name": "mass",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "kg",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "overallLength",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "overallWidth",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "overallHeight",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "operatingTemperatureMin",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "degC",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "operatingTemperatureMax",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "degC",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Product",
+      "folder": "0_Concepts/01_Products",
+      "description": "Independently offered physical product",
+      "parents": [
+        "PhysicalObject"
+      ],
+      "features": []
+    },
+    {
+      "key": "Charger",
+      "folder": "0_Concepts/01_Products/011_Charger",
+      "description": "Equipment delivering controlled charging power",
+      "parents": [
+        "Product"
+      ],
+      "features": [
+        {
+          "name": "ratedOutputPower",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "W",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedOutputVoltage",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedOutputCurrent",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "chargeBattery",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "BatteryMonitor",
+      "folder": "0_Concepts/01_Products/012_Battery_Monitor",
+      "description": "Equipment monitoring battery conditions",
+      "parents": [
+        "Product"
+      ],
+      "features": [
+        {
+          "name": "measurementVoltageMax",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "measurementCurrentMax",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "monitorBattery",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Module",
+      "folder": "0_Concepts/02_Modules",
+      "description": "Functional physical unit",
+      "parents": [
+        "PhysicalObject"
+      ],
+      "features": []
+    },
+    {
+      "key": "ElectronicControlUnit",
+      "folder": "0_Concepts/02_Modules/021_ECU",
+      "description": "Physical controller executing control logic",
+      "parents": [
+        "Module"
+      ],
+      "features": [
+        {
+          "name": "supplyVoltageMin",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "supplyVoltageMax",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "executeControl",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "PrintedCircuitBoardAssembly",
+      "folder": "0_Concepts/02_Modules/022_PCBA",
+      "description": "Populated printed circuit board",
+      "parents": [
+        "Module"
+      ],
+      "features": [
+        {
+          "name": "boardThickness",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "ElectricalModule",
+      "folder": "0_Concepts/02_Modules/023_Electrical_Module",
+      "description": "Functional electrical unit",
+      "parents": [
+        "Module"
+      ],
+      "features": [
+        {
+          "name": "ratedPower",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "W",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "MechanicalModule",
+      "folder": "0_Concepts/02_Modules/024_Mechanical_Module",
+      "description": "Functional mechanical unit",
+      "parents": [
+        "Module"
+      ],
+      "features": []
+    },
+    {
+      "key": "CableModule",
+      "folder": "0_Concepts/02_Modules/025_Cable_Module",
+      "description": "Functional cable unit",
+      "parents": [
+        "Module"
+      ],
+      "features": []
+    },
+    {
+      "key": "Assembly",
+      "folder": "0_Concepts/03_Assemblies",
+      "description": "Controlled collection of physical constituents",
+      "parents": [
+        "PhysicalObject"
+      ],
+      "features": []
+    },
+    {
+      "key": "ElectricalAssembly",
+      "folder": "0_Concepts/03_Assemblies/032_Electrical_ASM",
+      "description": "Physical assembly of electrical constituents",
+      "parents": [
+        "Assembly"
+      ],
+      "features": []
+    },
+    {
+      "key": "MechanicalAssembly",
+      "folder": "0_Concepts/03_Assemblies/033_Mechanical_ASM",
+      "description": "Physical assembly of mechanical constituents",
+      "parents": [
+        "Assembly"
+      ],
+      "features": []
+    },
+    {
+      "key": "CableAssembly",
+      "folder": "0_Concepts/03_Assemblies/034_Wire&Cable_ASM",
+      "description": "Assembled conductors and terminations",
+      "parents": [
+        "Assembly"
+      ],
+      "features": [
+        {
+          "name": "cableLength",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedVoltage",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedCurrent",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "HMIAssembly",
+      "folder": "0_Concepts/03_Assemblies/035_HMI_ASM",
+      "description": "Physical human-machine interface assembly",
+      "parents": [
+        "Assembly"
+      ],
+      "features": []
+    },
+    {
+      "key": "Component",
+      "folder": "0_Concepts/04_Components",
+      "description": "Physical constituent of an engineering structure",
+      "parents": [
+        "PhysicalObject"
+      ],
+      "features": []
+    },
+    {
+      "key": "ElectronicComponent",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Electronic circuit constituent",
+      "parents": [
+        "Component"
+      ],
+      "features": [
+        {
+          "name": "packageDesignation",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "mountingStyle",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "PassiveComponent",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Passive electronic constituent",
+      "parents": [
+        "ElectronicComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "Resistor",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Component providing resistance",
+      "parents": [
+        "PassiveComponent"
+      ],
+      "features": [
+        {
+          "name": "nominalResistance",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "ohm",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "resistanceTolerance",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "%",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedPower",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "W",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "provideResistance",
+          "kind": "action",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "resistiveTechnology",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Capacitor",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Component providing capacitance",
+      "parents": [
+        "PassiveComponent"
+      ],
+      "features": [
+        {
+          "name": "nominalCapacitance",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "F",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "capacitanceTolerance",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "%",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedVoltage",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "storeElectricCharge",
+          "kind": "action",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "dielectricType",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "polarityDesignation",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Inductor",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Component providing inductance",
+      "parents": [
+        "PassiveComponent",
+        "MagneticComponent"
+      ],
+      "features": [
+        {
+          "name": "nominalInductance",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "H",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "inductanceTolerance",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "%",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedCurrent",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "storeMagneticEnergy",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Thermistor",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Temperature-dependent resistor",
+      "parents": [
+        "Resistor"
+      ],
+      "features": [
+        {
+          "name": "referenceTemperature",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "degC",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "temperatureCoefficient",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "1/K",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "temperatureCharacteristic",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Semiconductor",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Semiconductor device",
+      "parents": [
+        "ElectronicComponent"
+      ],
+      "features": [
+        {
+          "name": "junctionTemperatureMax",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "degC",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Diode",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Rectifying semiconductor device",
+      "parents": [
+        "Semiconductor"
+      ],
+      "features": [
+        {
+          "name": "reverseVoltageMax",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "forwardCurrentMax",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "conductPreferentially",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "LED",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Light-emitting diode",
+      "parents": [
+        "Diode"
+      ],
+      "features": [
+        {
+          "name": "dominantWavelength",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "nm",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "emitLight",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Transistor",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Controlled semiconductor device",
+      "parents": [
+        "Semiconductor"
+      ],
+      "features": [
+        {
+          "name": "ratedBlockingVoltage",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedConductionCurrent",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "MOSFET",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Field-effect transistor with insulated gate",
+      "parents": [
+        "Transistor"
+      ],
+      "features": [
+        {
+          "name": "onResistance",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "ohm",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "IGBT",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Insulated-gate bipolar transistor",
+      "parents": [
+        "Transistor"
+      ],
+      "features": [
+        {
+          "name": "saturationVoltage",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "IntegratedCircuit",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Integrated semiconductor circuit",
+      "parents": [
+        "Semiconductor"
+      ],
+      "features": [
+        {
+          "name": "supplyVoltageMin",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "supplyVoltageMax",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "ElectricalComponent",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Electrical constituent",
+      "parents": [
+        "Component"
+      ],
+      "features": []
+    },
+    {
+      "key": "SwitchingDevice",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Device switching an electrical path",
+      "parents": [
+        "ElectricalComponent"
+      ],
+      "features": [
+        {
+          "name": "contactVoltageRating",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "contactCurrentRating",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "switchElectricalPath",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Relay",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Electrically actuated relay; actuation technology unspecified",
+      "parents": [
+        "SwitchingDevice"
+      ],
+      "features": []
+    },
+    {
+      "key": "Contactor",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Electrically operated power switching device",
+      "parents": [
+        "SwitchingDevice"
+      ],
+      "features": []
+    },
+    {
+      "key": "Fuse",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Sacrificial circuit protection device",
+      "parents": [
+        "OvercurrentProtectionDevice"
+      ],
+      "features": [
+        {
+          "name": "ratedCurrent",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedVoltage",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "interruptRating",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "interruptOvercurrent",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Transformer",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Magnetically coupled electrical windings",
+      "parents": [
+        "ElectricalComponent"
+      ],
+      "features": [
+        {
+          "name": "ratedApparentPower",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "VA",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "primaryVoltage",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "secondaryVoltage",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "transferElectricalEnergy",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Battery",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Electrochemical energy storage unit",
+      "parents": [
+        "ElectricalComponent"
+      ],
+      "features": [
+        {
+          "name": "nominalVoltage",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedCapacity",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "Ah",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "storeElectricalEnergy",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "MechanicalComponent",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Mechanical constituent",
+      "parents": [
+        "Component"
+      ],
+      "features": [
+        {
+          "name": "materialDesignation",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "surfaceFinish",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Fastener",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Part joining physical constituents",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "Enclosure",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Housing for equipment",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "HeatSink",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Passive thermal dissipation structure",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": [
+        {
+          "name": "thermalResistance",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "K/W",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "dissipateHeat",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Connector",
+      "folder": "0_Concepts/04_Components/044_Interface_Part",
+      "description": "Device making a separable connection",
+      "parents": [
+        "Component"
+      ],
+      "features": [
+        {
+          "name": "positionCount",
+          "kind": "attribute",
+          "type": "ScalarValues::Integer",
+          "unit": "count",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedVoltage",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedCurrent",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "establishConnection",
+          "kind": "action",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "matingInterfaceDesignation",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "keyingDesignation",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "terminationStyle",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Wire",
+      "folder": "0_Concepts/04_Components/045_Wire&Cable_Part",
+      "description": "Individual conductor",
+      "parents": [
+        "ElectricalComponent",
+        "ConductorProduct"
+      ],
+      "features": [
+        {
+          "name": "conductorArea",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm2",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedVoltage",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Cable",
+      "folder": "0_Concepts/04_Components/045_Wire&Cable_Part",
+      "description": "Cable stock or controlled unassembled cable",
+      "parents": [
+        "ConductorProduct"
+      ],
+      "features": [
+        {
+          "name": "conductorCount",
+          "kind": "attribute",
+          "type": "ScalarValues::Integer",
+          "unit": "count",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedVoltage",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Display",
+      "folder": "0_Concepts/04_Components/046_HMI_Part",
+      "description": "Device presenting visual information",
+      "parents": [
+        "Component"
+      ],
+      "features": [
+        {
+          "name": "presentInformation",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Packaging",
+      "folder": "0_Concepts/04_Components/048_Shipped_Part",
+      "description": "Physical packaging constituent",
+      "parents": [
+        "Component"
+      ],
+      "features": []
+    },
+    {
+      "key": "Material",
+      "folder": "0_Concepts/04_Components/049_Material",
+      "description": "Substance or material specification, not an individual physical component",
+      "parents": [],
+      "features": [
+        {
+          "name": "density",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "kg/m3",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "materialDesignation",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "materialGrade",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "DigitalObject",
+      "folder": "0_Concepts/05_Concept_Review",
+      "description": "Versionable nonphysical engineering object",
+      "parents": [],
+      "features": []
+    },
+    {
+      "key": "DigitalProduct",
+      "folder": "0_Concepts/01_Products/013_Digital",
+      "description": "Independently delivered digital product",
+      "parents": [
+        "DigitalObject"
+      ],
+      "features": []
+    },
+    {
+      "key": "Firmware",
+      "folder": "0_Concepts/02_Modules/026_Firmware",
+      "description": "Software executing on embedded hardware",
+      "parents": [
+        "DigitalObject"
+      ],
+      "features": [
+        {
+          "name": "targetArchitecture",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "DigitalComponent",
+      "folder": "0_Concepts/04_Components/047_Digital_Part",
+      "description": "Reusable digital constituent",
+      "parents": [
+        "DigitalObject"
+      ],
+      "features": []
+    },
+    {
+      "key": "Kit",
+      "folder": "0_Concepts/01_Products/014_Kit",
+      "description": "Controlled collection supplied as a kit; sale role must be independently established",
+      "parents": [
+        "PhysicalObject"
+      ],
+      "features": []
+    },
+    {
+      "key": "PowerConverter",
+      "folder": "0_Concepts/02_Modules/023_Electrical_Module",
+      "description": "Functional unit converting electrical power",
+      "parents": [
+        "ElectricalModule"
+      ],
+      "features": [
+        {
+          "name": "inputVoltageMin",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "inputVoltageMax",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "outputVoltageNominal",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "efficiency",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "%",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "convertElectricalPower",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "BarePrintedCircuitBoard",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Unpopulated printed circuit substrate",
+      "parents": [
+        "ElectronicComponent"
+      ],
+      "features": [
+        {
+          "name": "boardThickness",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "copperLayerCount",
+          "kind": "attribute",
+          "type": "ScalarValues::Integer",
+          "unit": "count",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "PowerPCBA",
+      "folder": "0_Concepts/02_Modules/022_PCBA",
+      "description": "Populated board primarily performing power functions",
+      "parents": [
+        "PrintedCircuitBoardAssembly"
+      ],
+      "features": [
+        {
+          "name": "ratedPower",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "W",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "ControlPCBA",
+      "folder": "0_Concepts/02_Modules/022_PCBA",
+      "description": "Populated board primarily performing control functions",
+      "parents": [
+        "PrintedCircuitBoardAssembly"
+      ],
+      "features": [
+        {
+          "name": "executeControl",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "CommunicationsPCBA",
+      "folder": "0_Concepts/02_Modules/022_PCBA",
+      "description": "Populated board primarily performing communications functions",
+      "parents": [
+        "PrintedCircuitBoardAssembly"
+      ],
+      "features": [
+        {
+          "name": "communicateData",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "MagneticComponent",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Component providing a magnetic function",
+      "parents": [
+        "ElectronicComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "FerriteCore",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Magnetic core material formed for use in a component",
+      "parents": [
+        "MagneticComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "Optocoupler",
+      "folder": "0_Concepts/04_Components/041_Electronic_Part",
+      "description": "Optically coupled signal isolation component",
+      "parents": [
+        "Semiconductor"
+      ],
+      "features": [
+        {
+          "name": "isolationVoltage",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "transferSignalAcrossIsolation",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Sensor",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Device sensing a physical quantity",
+      "parents": [
+        "ElectricalComponent"
+      ],
+      "features": [
+        {
+          "name": "sensePhysicalQuantity",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "CurrentSensor",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Sensor measuring electrical current",
+      "parents": [
+        "Sensor"
+      ],
+      "features": [
+        {
+          "name": "measurementCurrentMax",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "TemperatureSensor",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Sensor measuring temperature",
+      "parents": [
+        "Sensor"
+      ],
+      "features": [
+        {
+          "name": "measurementTemperatureMin",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "degC",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "measurementTemperatureMax",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "degC",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "SurgeProtectionDevice",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Device intended to limit transient overvoltage",
+      "parents": [
+        "ElectricalComponent"
+      ],
+      "features": [
+        {
+          "name": "surgeEnergyRating",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "J",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "CircuitBreaker",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Resettable circuit interruption device",
+      "parents": [
+        "SwitchingDevice",
+        "OvercurrentProtectionDevice"
+      ],
+      "features": [
+        {
+          "name": "interruptRating",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "OvercurrentProtectionDevice",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Device providing overcurrent protection",
+      "parents": [
+        "ElectricalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "ElectricalFilter",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Device providing electrical filtering",
+      "parents": [
+        "ElectricalComponent"
+      ],
+      "features": [
+        {
+          "name": "filterElectricalSignal",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "FuseHolder",
+      "folder": "0_Concepts/04_Components/044_Interface_Part",
+      "description": "Holder for a fuse",
+      "parents": [
+        "Component"
+      ],
+      "features": [
+        {
+          "name": "ratedCurrent",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "ratedVoltage",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "V",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "RelaySocket",
+      "folder": "0_Concepts/04_Components/044_Interface_Part",
+      "description": "Socket for a relay",
+      "parents": [
+        "Component"
+      ],
+      "features": [
+        {
+          "name": "positionCount",
+          "kind": "attribute",
+          "type": "ScalarValues::Integer",
+          "unit": "count",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "TerminalBlock",
+      "folder": "0_Concepts/04_Components/044_Interface_Part",
+      "description": "Grouped conductor terminations",
+      "parents": [
+        "Connector"
+      ],
+      "features": []
+    },
+    {
+      "key": "ConnectorContact",
+      "folder": "0_Concepts/04_Components/044_Interface_Part",
+      "description": "Conductive contact constituent of a connector",
+      "parents": [
+        "Component"
+      ],
+      "features": [
+        {
+          "name": "ratedCurrent",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "contactFinish",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "ConnectorHousing",
+      "folder": "0_Concepts/04_Components/044_Interface_Part",
+      "description": "Mechanical constituent providing connector contact retention",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "WireTermination",
+      "folder": "0_Concepts/04_Components/045_Wire&Cable_Part",
+      "description": "Means terminating an electrical conductor",
+      "parents": [
+        "Component"
+      ],
+      "features": [
+        {
+          "name": "conductorAreaMin",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm2",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "conductorAreaMax",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm2",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "terminationStyle",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "WireHarness",
+      "folder": "0_Concepts/03_Assemblies/034_Wire&Cable_ASM",
+      "description": "Controlled assembly of multiple routed wires or cables",
+      "parents": [
+        "CableAssembly"
+      ],
+      "features": []
+    },
+    {
+      "key": "PowerCord",
+      "folder": "0_Concepts/03_Assemblies/034_Wire&Cable_ASM",
+      "description": "Cable assembly intended for connecting power",
+      "parents": [
+        "CableAssembly"
+      ],
+      "features": []
+    },
+    {
+      "key": "Busbar",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Rigid conductive distribution member",
+      "parents": [
+        "ElectricalComponent"
+      ],
+      "features": [
+        {
+          "name": "ratedCurrent",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "A",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "conductorArea",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm2",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "ElectromechanicalActuator",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Converts electrical input into mechanical movement",
+      "parents": [
+        "ElectricalComponent"
+      ],
+      "features": [
+        {
+          "name": "produceMotion",
+          "kind": "action",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Fan",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Air-moving device",
+      "parents": [
+        "ElectromechanicalActuator"
+      ],
+      "features": [
+        {
+          "name": "airflow",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "m3/s",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Meter",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Instrument measuring and presenting or reporting a quantity",
+      "parents": [
+        "ElectricalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "Antenna",
+      "folder": "0_Concepts/04_Components/042_Electrical_Part",
+      "description": "Device coupling radio-frequency signals and electromagnetic fields",
+      "parents": [
+        "ElectricalComponent"
+      ],
+      "features": [
+        {
+          "name": "frequencyMin",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "Hz",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "frequencyMax",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "Hz",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Indicator",
+      "folder": "0_Concepts/04_Components/046_HMI_Part",
+      "description": "Device providing a visible or audible indication",
+      "parents": [
+        "Component"
+      ],
+      "features": []
+    },
+    {
+      "key": "MountingBracket",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Structural part used to mount or retain equipment",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "Panel",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Plate or panel constituent of an assembly",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": [
+        {
+          "name": "thickness",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Cover",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Part covering or closing an opening",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "Seal",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Part intended to seal an interface",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "Guard",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Physical barrier intended to inhibit contact or ingress",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "MechanicalSupport",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Structural support member",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "Rail",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Elongated mounting support",
+      "parents": [
+        "MechanicalSupport"
+      ],
+      "features": []
+    },
+    {
+      "key": "Fitting",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Part providing a mechanical connection or transition",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "Handle",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Part providing a manual grip or manipulation surface",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "OpticalGuide",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Part directing or transmitting visible light",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "Tank",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Container intended for fluid storage",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": [
+        {
+          "name": "capacity",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "L",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Screw",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Threaded fastening part",
+      "parents": [
+        "ThreadedFastener"
+      ],
+      "features": [
+        {
+          "name": "shankLength",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Bolt",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Threaded fastening part typically used with a nut",
+      "parents": [
+        "ThreadedFastener"
+      ],
+      "features": [
+        {
+          "name": "shankLength",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Nut",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Internally threaded fastening part",
+      "parents": [
+        "ThreadedFastener"
+      ],
+      "features": []
+    },
+    {
+      "key": "Washer",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Part distributing load or providing a fastening interface",
+      "parents": [
+        "Fastener"
+      ],
+      "features": [
+        {
+          "name": "innerDiameter",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "outerDiameter",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "thickness",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Rivet",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Fastening part forming a permanent joint",
+      "parents": [
+        "Fastener"
+      ],
+      "features": [
+        {
+          "name": "shankDiameter",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Spacer",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Part maintaining separation",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": [
+        {
+          "name": "spacing",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "ThreadedInsert",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Inserted threaded fastening member",
+      "parents": [
+        "ThreadedFastener"
+      ],
+      "features": []
+    },
+    {
+      "key": "RetainingClip",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Part retaining or securing another constituent",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "CableRetention",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Part retaining, guiding or protecting a cable",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "CableGland",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Cable entry fitting providing mechanical retention",
+      "parents": [
+        "CableRetention"
+      ],
+      "features": []
+    },
+    {
+      "key": "Hinge",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Part providing constrained pivoting movement",
+      "parents": [
+        "MechanicalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "IdentificationLabel",
+      "folder": "0_Concepts/05_Concept_Review",
+      "description": "Physical label conveying identification or information; final placement requires an identification category decision",
+      "parents": [
+        "Component"
+      ],
+      "features": [
+        {
+          "name": "substrateMaterial",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "markingMethod",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "ShippingContainer",
+      "folder": "0_Concepts/04_Components/048_Shipped_Part",
+      "description": "Container intended for shipping",
+      "parents": [
+        "Packaging"
+      ],
+      "features": []
+    },
+    {
+      "key": "ProtectivePackaging",
+      "folder": "0_Concepts/04_Components/048_Shipped_Part",
+      "description": "Material or article explicitly intended for packaging protection",
+      "parents": [
+        "Packaging"
+      ],
+      "features": []
+    },
+    {
+      "key": "Adhesive",
+      "folder": "0_Concepts/04_Components/049_Material",
+      "description": "Material intended for bonding",
+      "parents": [
+        "Material"
+      ],
+      "features": []
+    },
+    {
+      "key": "Sealant",
+      "folder": "0_Concepts/04_Components/049_Material",
+      "description": "Material intended for sealing",
+      "parents": [
+        "Material"
+      ],
+      "features": []
+    },
+    {
+      "key": "ThermalInterfaceMaterial",
+      "folder": "0_Concepts/04_Components/049_Material",
+      "description": "Material intended to improve thermal contact",
+      "parents": [
+        "Material"
+      ],
+      "features": [
+        {
+          "name": "thermalConductivity",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "W/(m*K)",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Coating",
+      "folder": "0_Concepts/04_Components/049_Material",
+      "description": "Material applied as a surface coating",
+      "parents": [
+        "Material"
+      ],
+      "features": []
+    },
+    {
+      "key": "Lubricant",
+      "folder": "0_Concepts/04_Components/049_Material",
+      "description": "Material used to reduce friction or protect a surface",
+      "parents": [
+        "Material"
+      ],
+      "features": []
+    },
+    {
+      "key": "Tape",
+      "folder": "0_Concepts/04_Components/049_Material",
+      "description": "Material supplied in tape form",
+      "parents": [
+        "Material"
+      ],
+      "features": [
+        {
+          "name": "width",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "thickness",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "Foam",
+      "folder": "0_Concepts/04_Components/049_Material",
+      "description": "Cellular material",
+      "parents": [
+        "Material"
+      ],
+      "features": []
+    },
+    {
+      "key": "Sleeving",
+      "folder": "0_Concepts/04_Components/049_Material",
+      "description": "Material supplied in tubular or sleeving form",
+      "parents": [
+        "Material"
+      ],
+      "features": [
+        {
+          "name": "innerDiameter",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "RawStock",
+      "folder": "0_Concepts/04_Components/049_Material",
+      "description": "Material supplied for fabrication",
+      "parents": [
+        "Material"
+      ],
+      "features": []
+    },
+    {
+      "key": "SoftwareTool",
+      "folder": "0_Concepts/04_Components/047_Digital_Part",
+      "description": "Software supporting engineering or operations",
+      "parents": [
+        "DigitalComponent"
+      ],
+      "features": [
+        {
+          "name": "supportedPlatform",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "DeploymentPackage",
+      "folder": "0_Concepts/04_Components/047_Digital_Part",
+      "description": "Packaged digital deployment artifact",
+      "parents": [
+        "DigitalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "ConfigurationData",
+      "folder": "0_Concepts/04_Components/047_Digital_Part",
+      "description": "Versionable digital configuration",
+      "parents": [
+        "DigitalComponent"
+      ],
+      "features": []
+    },
+    {
+      "key": "ThreadedFastener",
+      "folder": "0_Concepts/04_Components/043_Mechanical_Part",
+      "description": "Fastening constituent with screw-thread geometry",
+      "parents": [
+        "Fastener"
+      ],
+      "features": [
+        {
+          "name": "threadNominalDiameter",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "threadPitch",
+          "kind": "attribute",
+          "type": "ScalarValues::Real",
+          "unit": "mm",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "threadDesignation",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "threadSystem",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        }
+      ]
+    },
+    {
+      "key": "ConductorProduct",
+      "folder": "0_Concepts/04_Components/045_Wire&Cable_Part",
+      "description": "Conductive stock or cable product with documented conductor and insulation construction",
+      "parents": [
+        "Component"
+      ],
+      "features": [
+        {
+          "name": "conductorMaterial",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        },
+        {
+          "name": "insulationMaterial",
+          "kind": "attribute",
+          "type": "ScalarValues::String",
+          "multiplicity": "0..1"
+        }
+      ]
+    }
+  ]
+}

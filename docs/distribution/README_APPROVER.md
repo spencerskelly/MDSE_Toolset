@@ -2,7 +2,13 @@
 
 The selected private GitHub or GitLab repository is the intended approval authority. This candidate's desktop author codes are not yet authenticated; do not approve a production release from this package alone.
 
-## Before review
+## Proposal review (candidate)
+
+Open Workbench → Review and approve, select an exact submitted Change proposal (or accept Request Review), inspect its pinned scope, evidence and original intent, then record one local recommendation with role, coverage, decision and rationale. The designated owner and impacted discipline reviewers must ultimately independently authorize the proposal; local codes and role assignments are advisory only. Do not implement, allocate parts, issue an ECO, release or close solely because a recommendation was recorded. Actual implementation authorization is held pending authenticated provider integration. See [Review guide](Workflow_Guides/REV_Review_and_approve.md).
+
+The next stage, after separately qualified authorization and implementation/verification, requires distinct approval for the exact actual release scope. No-change/document-only closure needs owner-reviewed immutable rationale; ECO only when released definition or controlled document requires it. Current release authority also remains held.
+
+## Before release review
 
 Confirm the private repository/project, assigned branch and exact pull/merge-request head. Confirm the author is bound to the correct provider identity and the reviewer is independent. The protected baseline, required approvals, trusted CI and release-authority membership must be qualified by IT. Workbench reports and locally entered approval fields are engineering evidence, not authenticated approval.
 

@@ -20,7 +20,7 @@ MAX_FILE = 64 * 1024 * 1024
 MAX_TOTAL = 512 * 1024 * 1024
 TOP = {
     ".editorconfig", ".gitattributes", ".gitignore", ".nvmrc",
-    "AGENTS.md", "CONTRIBUTING.md", "README.md", "SECURITY.md",
+    "AGENTS.md", "CONTRIBUTING.md", "README.md", "SECURITY.md", "CHANGELOG.md",
     "package.json", "package-lock.json", "tsconfig.base.json",
     "tsconfig.check.json", "tsconfig.check-workbench-shell.json",
     "tsconfig.check-testbench-shell.json",
@@ -34,7 +34,9 @@ DOCS = {
     "docs/TOOLSET_DEPLOYMENT.md", "docs/TOOLSET_UPDATE.md",
     "docs/WORKBENCH_NAVIGATION.md", "docs/WORKSPACE_ENROLLMENT.md",
     "docs/WORKSPACE_MANAGEMENT.md", "docs/WINDOWS_HOST_TRUST.md",
-    "docs/WINDOWS_DURABILITY_PROVIDER.md",
+    "docs/ABSTRACT_CONCEPT_LIBRARY.md", "docs/CONTROLLED_WINDOWS_OPERATION.md", "docs/ENGINEERING_INTAKE_QUEUE.md",
+    "docs/IDENTITY_TRANSITION.md", "docs/LOCAL_INTAKE_PILOT.md", "docs/OFFLINE_ID_PUBLICATION.md",
+    "docs/WINDOWS_DURABILITY_PROVIDER.md", "docs/STORAGE_AUTHORITY_AND_AI.md",
 }
 ACCEPTANCE = {
     "testing/acceptance/register.json", "testing/acceptance/application-write-paths.json",
@@ -45,11 +47,12 @@ ACCEPTANCE = {
 PREFIXES = (
     "tools/", "scripts/", ".github/workflows/", "governance/ai/",
     "governance/language/", "governance/schemas/", "docs/product-definition/",
-    "docs/distribution/", "testing/fixtures/", "testing/oracles/", "testing/policy/",
+    "docs/distribution/", "docs/development/", "docs/history/", "testing/fixtures/", "testing/oracles/", "testing/policy/",
 )
 # Transitional rules needed by the independent build; not a history export.
 EXACT = TOP | DOCS | ACCEPTANCE | {
     "governance/RULESET.md", "governance/register/rules-register.csv",
+    "governance/concepts/candidate.json", "governance/concepts/identities.json", "governance/concepts/candidate.sysml",
     "testing/README.md", "testing/requirements.txt",
 }
 REQUIRED = {
@@ -59,6 +62,7 @@ REQUIRED = {
     "scripts/github-workspace.mjs", "scripts/gitlab-workspace.mjs", "scripts/git-workspace-provider.mjs", "scripts/git-workspace-binding.mjs", "scripts/git-workspace-binding-trust.mjs",
     "docs/distribution/README_IT_SOURCE.md", "docs/product-definition/03_Requirements.md",
     "governance/RULESET.md", "governance/register/rules-register.csv",
+    "governance/concepts/candidate.json", "governance/concepts/identities.json", "governance/concepts/candidate.sysml",
     "scripts/package-it-source.py", "scripts/check-public-data.py",
     "scripts/release-evidence.mjs", "scripts/release-evidence.test.mjs", "docs/RELEASE_EVIDENCE_CONTRACT.md",
     "scripts/release-post-merge.mjs", "scripts/release-post-merge.test.mjs",

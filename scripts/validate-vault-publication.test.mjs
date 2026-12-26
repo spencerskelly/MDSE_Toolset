@@ -123,3 +123,37 @@ test("obsolete part can be moved with its UID and explicit availability intact",
  fs.renameSync(path.join(f.root,"Parts/A.md"),path.join(f.root,"Parts/A-moved.md"));
  const r=await f.check(f.commit());assert.equal(r.status,"checks-pass",JSON.stringify(r.problems));
 });
+test("reserved AI proposal paths are held even under explicitly allowed engineering folders",async t=>{
+ const f=fixture(t);f.write("Parts/MDSE-AI-Operations/proposal.md","unapproved AI result");
+ f.write("Parts/_mdse_ai/work.md","unapproved material");
+ const r=await f.check(f.commit());
+ assert(r.problems.some(p=>p.code==="PUBLICATION_SCOPE"&&p.path==="Parts/MDSE-AI-Operations/proposal.md"));
+ assert(r.problems.some(p=>p.code==="PUBLICATION_SCOPE"&&p.path==="Parts/_mdse_ai/work.md"));
+});
+
+test("publication rejects claiming or removing a formerly allocated number across branches",async t=>{
+ const f=fixture(t);
+ const history=note(1,"P1")+"\n## Former ids\n\n- OBJ-00012 (uid 20261218000000012aaaaaaaaaaaaa)\n";
+ f.write("Parts/A.md",history);const old=f.commit();
+ f.write("Parts/New.md",note(12,"P12"));f.write("Parts/A.md",note(1,"P1"));const head=f.commit();
+ const r=await validateVaultPublication(f.root,old,head,policy);
+ for(const code of ["FORMER_MODEL_ID_REUSED","FORMER_MODEL_UID_REUSED","FORMER_MODEL_ID_RESERVATION_REMOVED","FORMER_MODEL_UID_RESERVATION_REMOVED"])assert(r.problems.some(p=>p.code===code),code);
+});
+
+test("independent clones choosing the same next ID cannot publish to the combined latest base",async t=>{
+ const f=fixture(t);
+ f.git("checkout","-b","other",f.base);
+ f.write("Parts/Other.md",note(4,"OTHER").replace("id: OBJ-00004","id: OBJ-00003"));const other=f.commit();
+ f.git("checkout","main");f.write("Parts/Main.md",note(3,"MAIN"));const latest=f.commit();
+ f.git("cherry-pick",other);const combined=f.git("rev-parse","HEAD");
+ const result=await validateVaultPublication(f.root,latest,combined,policy);
+ assert.equal(result.status,"held");assert(result.problems.some(p=>p.code==="DUPLICATE_ID"));
+ assert(!result.problems.some(p=>p.code==="DUPLICATE_UID"));
+});
+
+test("new explicitly assigned PN cannot skip the next consecutive number even when in approved range",async t=>{
+ const f=numberedFixture(t);
+ f.write("Parts/Next.md",note(4,"50002").replace("partNumber: 50002","partNumber: 50002\nnumberingStatus: Assigned"));
+ f.write(NUMBER_REGISTER_PATH,renderNumberRegister([f.a,entry("50002","Parts/Next.md")]));
+ const r=await f.check(f.commit());assert(r.problems.some(p=>p.code==="PART_NUMBER_NOT_CONSECUTIVE"));
+});

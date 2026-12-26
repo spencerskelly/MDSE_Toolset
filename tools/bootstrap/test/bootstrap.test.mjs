@@ -89,7 +89,7 @@ test("run: verified legacy release repairs governed keys and preserves user sett
  const files={...base,".obsidian/plugins/templater-obsidian/data.json":JSON.stringify({templates_folder:"wrong",mine:5})};
  const {app,en,f,core}=fakeApp(files,["mdse-bootstrap"]);Notice.log=[];
  await new BS(app,{id:"mdse-bootstrap"}).run(true);
- assert.ok(en.has("mdse-workbench")&&en.has("mdse-testbench")&&en.has("obsidian-git")&&en.has("templater-obsidian"));
+ assert.ok(en.has("mdse-workbench")&&en.has("mdse-testbench")&&!en.has("obsidian-git")&&en.has("templater-obsidian"));
  const t=JSON.parse(f.get(".obsidian/plugins/templater-obsidian/data.json"));assert.equal(t.mine,5);assert.equal(t.templates_folder,"99_System/05_Templates");
  assert.ok(!core.has("templates"));
 });
@@ -168,4 +168,12 @@ test("Bootstrap and shared reader both hold changed reviewed evidence and contra
  };
  x.records.set(key,raw+" ");await check();x.records.set(key,raw);
  x.records.set(x.root+"/"+x.id+".receipt.json",JSON.stringify({id:x.id,state:"completed",attempted:[".obsidian/app.json"],verified:[".obsidian/app.json"],conflicts:[]}));await check();
+});
+
+test("offline base pins Git plugin but leaves it inactive, including Bootstrap repair",async()=>{
+ assert.ok(base[".obsidian/plugins/obsidian-git/main.js"]);
+ assert.ok(!JSON.parse(base[".obsidian/community-plugins.json"]).includes("obsidian-git"));
+ const files={...base,".vault.yaml":base[".vault.yaml"].replace("author: UNINITIALIZED","author: example------")};
+ const {app,en}=fakeApp(files,["mdse-bootstrap"]);await new BS(app,{id:"mdse-bootstrap"}).run(true);
+ assert.ok(en.has("mdse-workbench"));assert.ok(!en.has("obsidian-git"));
 });

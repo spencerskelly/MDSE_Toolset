@@ -1,6 +1,7 @@
 /* The Obsidian interface: a right-sidebar panel that follows the selected note, and a main-window table view. Both read the
  * one shared index the plugin builds; neither has its own file list (Obsidian's file explorer is the browser). Plain DOM;
  * every vault string goes in as text. The only writes are the two Review actions the host performs (D-0025). */
+import { mountParameterExplorer } from "./parameter_explorer.ts";
 import { h, STYLE, csvCell, download } from "./ui.ts";
 import type { Child } from "./ui.ts";
 import type { EdgeRef, ModelIndex, Note } from "./index.ts";
@@ -90,6 +91,7 @@ export interface PanelApp {
   /** The note cards chosen on a canvas, in the order chosen (D-0084). Two or more open the Common related lens; one is the same as select. */
   setCanvasSelection(paths: string[]): void;
   setLens(lens: V.Lens): void;
+  startFlow(id:string,selected?:string,requestPath?:string):string;
   resumeDraft(guid:string):string;
   openSavedFlow(path:string):string;
   /** Restore a workflow tab's own state, independent of other open Workbench tabs. */
@@ -819,6 +821,7 @@ export function mountPanel(root: HTMLElement, host: PanelHost, opt: { mode: "pan
     draw();
   };
   function draw(): void {
+    if(lens==="flow"&&FU.currentFlow()){sel=FU.currentFlow()!.rec.pick;pinned=true;}
     const n = note(sel);
     const contextMode = h("div", { class: "contextmode", role: "group", "aria-label": "Engineering item selection mode" },
       h("span", { class: "mut", style: "font-size:12px" }, "Selection:"),
@@ -827,6 +830,7 @@ export function mountPanel(root: HTMLElement, host: PanelHost, opt: { mode: "pan
       h("button", { type: "button", "aria-pressed": pinned ? "true" : "false",
         title: "Keep this engineering item fixed while working elsewhere", onclick: () => setContextPinned(true) }, "Pin"),
       pinned ? h("span", { class: "mut", style: "font-size:12px" }, "Item stays fixed") : null);
+    if(n&&lens!=="flow"&&lens!=="note")contextMode.append(h("button",{class:"sm",type:"button",title:"Open the selected note in an editor tab without changing this view",onclick:()=>{pinned=true;host.openNote(n.path);}},"Open note in tab"));
     if (n && host.openWorkflow && !compact) contextMode.append(
       h("label", { class: "mut", style: "font-size:12px", title: "Show the selected engineering item in the existing Workbench" },
         "Open item in ", h("select", {
@@ -880,7 +884,7 @@ export function mountPanel(root: HTMLElement, host: PanelHost, opt: { mode: "pan
     const lensArea = (v: V.Lens): typeof workArea | null => {
       if (v === "review") return null;
       // Discovery and canvas utilities are cross-workflow; they must not reset an active work-area filter.
-      if (["common", "pick", "terms", "similar", "layout", "compare", "flow", "tables"].includes(v)) return workArea;
+      if (["common", "pick", "terms", "parameters", "similar", "layout", "compare", "flow", "tables"].includes(v)) return workArea;
       // Requirements is shared: Define edits intent; Verify initially examines verification coverage.
       if (v === "requirements" && workArea === "verify") return "verify";
       if (["structure", "internal", "keywords", "compare", "merge", "layout"].includes(v)) return "structure";
@@ -912,7 +916,7 @@ export function mountPanel(root: HTMLElement, host: PanelHost, opt: { mode: "pan
           else { reviewReturn = lens; lens = "review"; }
           draw();
         } }, lens === "review" ? "Back from Review" : "Review"));
-    if (host.edit) {                                                                            // D-0169, WKB-076
+    if (host.edit && !host.openWorkspaceSection) {                                              // plugin uses its task-first top bar
       const fm = host.openWorkspaceSection?FU.flowMenu(null):FU.flowMenu(host.edit.files(), host.edit.store), cur = FU.currentFlow();
       const flowSel = h("select", { "aria-label": "Flow", class: lens === "flow" ? "cur" : "",
         title: "Start a flow on the selected note, or reopen a saved one. A flow is a guided form, section by section; submitting a section saves it in " + "_ops/Flows.",
@@ -939,6 +943,7 @@ export function mountPanel(root: HTMLElement, host: PanelHost, opt: { mode: "pan
       const rv = workareas.querySelector("button.review");
       if (rv) workareas.insertBefore(flowSel, rv); else workareas.append(flowSel);
     }
+    if (host.openWorkspaceSection) for(const b of [...workareas.querySelectorAll("button")])if(!b.classList.contains("review"))b.remove();
     if (host.quickCreate) {
       const available = QC.quickTemplatesFor(workArea);
       const menu = h("select", { "aria-label": "New item from workflow template",
@@ -1099,12 +1104,13 @@ export function mountPanel(root: HTMLElement, host: PanelHost, opt: { mode: "pan
       else if (lens === "keywords") body.append(keywordsView());
       else if (lens === "pick") body.append(pickView());
       else if (lens === "terms") body.append(termsView());
+      else if (lens === "parameters") body.append(mountParameterExplorer(ix, p => host.openNote(p)));
       else if (lens === "common") body.append(commonView());
       else if (lens === "layout") body.append(layoutView());
       else if (lens === "similar") body.append(similarView());
       else if (lens === "flow") {
         if (!host.edit) body.append(h("div", { class: "mut" }, "Flows need a vault they can write to (the Obsidian plugin)."));
-        else { if (flowEl) (flowEl as HTMLElement & { refresh?: () => void }).refresh?.(); else flowEl = FU.flowView({ getIx: () => ix, host: host.edit, open: (p) => host.openNote(p), done: (m, u) => { msg = m; undo = u; if (!FU.currentFlow()) { flowEl = null; lens = WORKFLOW_ENTRY_LENS[workArea]; } draw(); } }); body.append(flowEl); }
+        else { if (flowEl) (flowEl as HTMLElement & { refresh?: () => void }).refresh?.(); else flowEl = FU.flowView({ getIx: () => ix, host: host.edit, open: (p) => host.openNote(p), onRetarget:(p)=>{sel=p;pinned=true;draw();}, done: (m, u) => { msg = m; undo = u; if (!FU.currentFlow()) { flowEl = null; lens = WORKFLOW_ENTRY_LENS[workArea]; host.openWorkspaceSection?.("home"); } draw(); } }); body.append(flowEl); }
       }
       else if (lens === "edit" && host.edit) { if (!editEl || editSel !== sel) { editSel = sel; editEl = editView({ getIx: () => ix!, getSel: () => sel, host: host.edit, done: (m, u) => { msg = m; undo = u; editEl = null; draw(); }, open: (p) => host.openNote(p) }); } body.append(editEl); }
       else {
@@ -1116,7 +1122,14 @@ export function mountPanel(root: HTMLElement, host: PanelHost, opt: { mode: "pan
       }
     } catch (e) { body.append(h("div", { class: "callout flagConflict" }, h("b", {}, "This view failed to draw"), String((e as Error)?.message ?? e))); console.error(e); }
     captureContext();
-    if (compact) { wrap.classList.remove("tb"); wrap.replaceChildren(header, workareas, searchBox, toolbar, acts, ...(status ? [status] : []), body); }
+    if (compact) {
+      wrap.classList.remove("tb");
+      if(host.openWorkspaceSection){
+        const extras=h("details",{style:"padding:4px 8px"},h("summary",{},"Tools & model context"),header,workareas,searchBox,toolbar,acts);
+        if(lens==="flow")wrap.replaceChildren(extras,...(status?[status]:[]),body);
+        else wrap.replaceChildren(searchBox,toolbar,extras,...(status?[status]:[]),body);
+      }else wrap.replaceChildren(header,workareas,searchBox,toolbar,acts,...(status?[status]:[]),body);
+    }
     else wrap.replaceChildren(header, searchBox, lenses, ...(status ? [status] : []), body);
   }
   draw();
@@ -1134,6 +1147,7 @@ export function mountPanel(root: HTMLElement, host: PanelHost, opt: { mode: "pan
       else if (paths.length >= 2) lens = "common";
       editEl = null; draw();                                                               // not editing here (returned above)
     },
+    startFlow(id,selected,requestPath) {if(!host.edit)return "Flow editing unavailable";if(!permitNavigation())return "Current editor retained.";const err=FU.beginFlow(id,ix,selected??sel,host.edit,new Date(),requestPath);if(err)return err;flowEl=null;lens="flow";pinned=true;sel=FU.currentFlow()?.rec.pick??sel;msg="";draw();return "";},
     openSavedFlow(path) {if(!host.edit)return "Flow editing unavailable";if(!permitNavigation())return "Current editor retained.";const err=FU.openFlowRecord(path,host.edit);if(err)return err;flowEl=null;lens="flow";pinned=true;sel=FU.currentFlow()?.rec.pick??sel;msg="";draw();return "";},
     resumeDraft(guid) { if(!host.edit)return "Draft editing unavailable";if(!permitNavigation())return "Current editor retained.";const err=FU.openDraft(guid,host.edit);if(err)return err;flowEl=null;lens="flow";pinned=true;sel=FU.currentFlow()?.rec.pick??sel;msg="";draw();return ""; },
     setLens(l) { if(l===lens)return;if(!permitNavigation())throw Error("Current editor retained.");lens = l; if (l === "edit") pinned = true; editEl = null; draw(); },

@@ -6,7 +6,7 @@ import path from "node:path";
 import {fileURLToPath} from "node:url";
 
 const levelNames=new Set(["Product","Assembly","Part"]);
-const readFields=["type","uid","partNumber","revision","objectType","level","bomRole","bomCategory","partCategory","salesRole","controlMethod"];
+const readFields=["type","uid","partNumber","revision","objectType","level","bomRole","bomCategory","bomType","partCategory","salesRole","controlMethod"];
 const categories=new Set(["charger","bmid","kit"]);
 function scalar(raw){
  const s=raw.trim();
@@ -38,18 +38,21 @@ export function parseReviewNote(rel,text){
  return {path:rel,level,fields,ownedUsageLines,problem:issues.length?issues.join("; "):null};
 }
 export function classifyReview(notes){
- const groups=new Map(),uids=new Map(),unresolved=[],findings=[];
+ const groups=new Map(),uids=new Map(),unresolved=[],findings=[],heldPns=new Set();
  for(const n of notes){
-  if(n.problem||!n.fields?.partNumber||!n.fields.uid){unresolved.push({path:n.path,reason:n.problem||"identity missing"});continue;}
-  const key=n.fields.partNumber;
+  // Even a malformed note can identify an existing PN or UID. Do not let
+  // its omission make the remaining group appear unique or safe.
+  const key=n.fields?.partNumber,uid=n.fields?.uid;
+  if(uid){if(!uids.has(uid))uids.set(uid,[]);uids.get(uid).push(n);}
+  if(n.problem||!key||!uid){unresolved.push({path:n.path,reason:n.problem||"identity missing"});if(key)heldPns.add(key);continue;}
   if(!groups.has(key))groups.set(key,[]);groups.get(key).push(n);
-  const uid=n.fields.uid;if(!uids.has(uid))uids.set(uid,[]);uids.get(uid).push(n);
  }
  const duplicateUids=new Set([...uids].filter(([,v])=>v.length>1).map(([k])=>k));
  for(const [pn,members] of groups){
   const masters=members.filter(n=>!n.fields.revision),revs=members.filter(n=>n.fields.revision);
   const why=[],levels=[...new Set(members.map(n=>n.level))].sort();
   const revisionKeys=revs.map(n=>n.fields.revision);
+  if(heldPns.has(pn))why.push("unresolved note with same part number");
   if(masters.length!==1)why.push("expected exactly one master");
   if(new Set(revisionKeys).size!==revisionKeys.length)why.push("duplicate CL1 identity");
   if(members.some(n=>duplicateUids.has(n.fields.uid)))why.push("duplicate UID");
@@ -69,7 +72,7 @@ export function classifyReview(notes){
   if(candidate!=="Review"&&levels.some(l=>l!==candidate))why.push("folder differs from candidate");
   if(levels.includes("Product")&&!saleEvidence)why.push("Product folder lacks qualifying sales evidence");
   const review=blocked||candidate==="Review"||levels.length>1||levels.some(l=>l!==candidate)||!!(f.objectType&&f.objectType!==candidate);
-  findings.push({partNumber:pn,candidate,review,reason:why,recordedType:f.objectType??"",recordedSalesRole:f.salesRole??"",folderLevels:levels,masterCount:masters.length,revisionCount:revs.length,usageBearingNotes:structure.length,notes:members.map(n=>({path:n.path,uid:n.fields.uid,revision:n.fields.revision??"",ownedUsageLines:n.ownedUsageLines})).sort((a,b)=>a.path.localeCompare(b.path))});
+  findings.push({partNumber:pn,candidate,review,reason:why,recordedType:f.objectType??"",recordedSalesRole:f.salesRole??"",recordedBomType:f.bomType??"",recordedBomCategory:f.bomCategory??"",recordedPartCategory:f.partCategory??"",folderLevels:levels,masterCount:masters.length,revisionCount:revs.length,usageBearingNotes:structure.length,notes:members.map(n=>({path:n.path,uid:n.fields.uid,revision:n.fields.revision??"",ownedUsageLines:n.ownedUsageLines})).sort((a,b)=>a.path.localeCompare(b.path))});
  }
  const counts={Product:0,Assembly:0,Part:0,Review:0};
  for(const f of findings)counts[f.candidate]++;

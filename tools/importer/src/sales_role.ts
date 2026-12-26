@@ -1,14 +1,14 @@
 /* Sales role and product family (draft, owner decisions of 2026-11-08; no rule number yet).
  * `salesRole` says how a part number earns its place in the ledger and the BOMs: product, spare, or PIA (part in assembly).
  * A product's category is its family (Charger, BMID, Kit) instead of the word table of bom_category.ts. The family applies to a sold top-level part only:
- * on every top-level part it would label cables and old sub-assemblies that happen to use a family word (339 unsold top-level parts in the real BOM set, checked 2026-11-08). */
+ * on every top-level part it would label cables and old sub-assemblies that happen to use a family word. */
 import { DEFAULT_COMPANY_TERMS } from "./company_terms.ts";
 import type { CompanyTerms } from "./company_terms.ts";
 export type SalesRole = "product" | "spare" | "PIA";
 export type ProductFamily = "Charger" | "BMID" | "Kit";
 
 /* D-0174: the family words are company terms (Company Terms note in the vault); the defaults are made up.
- * Whole words, or words that start with a prefix followed by digits (QRT27, KTR420). */
+ * Whole words, or words that start with a prefix followed by digits (DQD27, DKA420). */
 export function productFamilyOf(description: string, t: CompanyTerms = DEFAULT_COMPANY_TERMS): ProductFamily | null {
   const bmid = new Set(t.bmidWords), charger = new Set(t.chargerWords), prefix = t.chargerPrefixes.length ? new RegExp(`^(${t.chargerPrefixes.map((x) => x.replace(/[^A-Z0-9]/g, "")).filter(Boolean).join("|")})\\d`) : null;
   const words = description.toUpperCase().match(/[A-Z][A-Z0-9]*/g) ?? [];

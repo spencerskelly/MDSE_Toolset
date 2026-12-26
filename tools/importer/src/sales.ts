@@ -1,7 +1,7 @@
 /* NetSuite sales ledger reader (draft, owner decisions of 2026-11-08; no rule number yet).
  * Reads a sales-actuals export as a Grid and totals, per item, the net units and the average sale price over the whole file.
  * Customer columns are never read: no customer name or id reaches a result, a finding or a note.
- * Item names in the ledger are a part number with its CL1 appended (`3413953A`, `88159-0`, `89680-002-G`); `salesKeys` lists the part numbers a name could be. */
+ * Item names in the ledger are a part number with its CL1 appended (`3000009A`, `85014-0`, `85017-002-G`); `salesKeys` lists the part numbers a name could be. */
 import type { Cell, Finding, Grid } from "./bom.ts";
 
 const salesNorm = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, "");

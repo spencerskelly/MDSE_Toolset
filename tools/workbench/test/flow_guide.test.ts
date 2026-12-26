@@ -26,7 +26,7 @@ test("a guide walks every section in order and names every field, required mark 
     }
   }
   const chg = G.renderGuide(F.flowDef("CHG")!);
-  assert.match(chg, /\| Material \| Yes \| Choose: Aluminum 6061, .*\|/);
+  assert.match(chg, /\| Material \| Yes \| Choose: — \(not selected\), Aluminum 6061, .*\|/);
   assert.match(chg, /Shown only when the element type is mechanical/);
   assert.match(chg, /\| Affected part or assembly \| Yes \| Filled from the selected note; a change shows the old value\./);
   assert.match(chg, /Filled from the model: the parents that use the selected element\./);
@@ -39,7 +39,7 @@ test("the tool writes a guide when it is missing or an out-of-date generated cop
   assert.equal(G.guideNeedsWrite(wanted, wanted), false);
   assert.equal(G.guideNeedsWrite(wanted.replace("## 1. Driving reason", "## 1. Driving reason (old)"), wanted), true);
   assert.equal(G.guideNeedsWrite("# Our own redline guide\n", wanted), false);
-  assert.equal(G.allGuides().size, 11);
+  assert.equal(G.allGuides().size, 14);
 });
 
 test("guide regeneration requires an exact matching frontmatter owner and flow ID",()=>{
@@ -50,4 +50,30 @@ test("guide regeneration requires an exact matching frontmatter owner and flow I
  assert.equal(G.guideNeedsWrite(changed.replace("mdseGuide: RDL","mdseGuide: CHG"),wanted),false);
  assert.equal(G.guideNeedsWrite(changed.replace("generatedBy: "+G.GUIDE_MARK,"generatedBy: "+G.GUIDE_MARK+"\ngeneratedBy: other"),wanted),false);
  assert.equal(G.guideNeedsWrite(changed.replace("generatedBy: "+G.GUIDE_MARK+"\n","")+"\ngeneratedBy: "+G.GUIDE_MARK,wanted),false);
+});
+
+import {requestFields,requestUrgencies} from "../src/work_requests.ts";
+test("every selectable field and editable table column lists every defined choice in its section, including blank",()=>{
+ for(const d of F.flowDefs()){
+  const guide=G.renderGuide(d),sections=F.flowSections(d);
+  const req=guide.split("## Request work or start work")[1]!.split("## How")[0]!;
+  assert.ok(req.includes(requestUrgencies(d.id).join(" / ")));
+  const esc=(s:string)=>s.replace(/\|/g,"\\|");
+  const label=(s:string)=>s||"— (not selected)";
+  for(const f of requestFields(d)){
+   const row=req.split("\n").find(l=>l.startsWith("| "+esc(f.label)+" |"));assert.ok(row,d.id+" request "+f.label);
+   if(f.opts)assert.ok(row.includes(f.opts.map(label).map(esc).join(", ")));
+  }
+  sections.forEach((s,i)=>{
+   const section=guide.split("\n## "+(i+1)+". "+s.title+"\n")[1]!.split("\n## ")[0]!;
+   for(const b of s.blocks){
+    for(const f of b.fields??[]){
+     const row=section.split("\n").find(l=>l.startsWith("| "+esc(f.label)+" |"));assert.ok(row,d.id+" "+f.label);
+     if(f.kind==="select")assert.ok(row.includes("Choose: "+(f.opts??[]).map(label).map(esc).join(", ")),d.id+" "+f.label);
+     if(f.optsFrom)assert.ok(row.includes(f.optsFrom));
+    }
+    for(const c of b.cols??[])if(c.edit&&c.opts)assert.ok(section.includes(c.label+" (editable; choose: "+c.opts.map(label).join(" / ")),d.id+" "+c.label);
+   }
+  });
+ }
 });

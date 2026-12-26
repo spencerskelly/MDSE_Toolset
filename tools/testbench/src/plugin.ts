@@ -39,6 +39,19 @@ class TestbenchSettingTab extends obsidian.PluginSettingTab {
       .addText((t: any) => t.setPlaceholder(DEFAULTS.reportFolder).setValue(p.settings.reportFolder).onChange(async (v: string) => { p.settings.reportFolder = v.trim() || DEFAULTS.reportFolder; await save(); }));
     new obsidian.Setting(el).setName("Capture inbox").setDesc("The folder this bench's scope or DAQ saves to: a full path on this computer or a network share, or a folder in the vault. New files are offered for the current step.")
       .addText((t: any) => t.setPlaceholder("for example D:\\ScopeExports").setValue(p.settings.inboxFolder).onChange(async (v: string) => { p.settings.inboxFolder = v.trim(); await save(); }));
+    const mapInput=el.createEl("input",{attr:{type:"file",accept:".json"}});
+    new obsidian.Setting(el).setName("Load workspace location map").setDesc("Use the dedicated capture-inbox root from the same private map as Importer and Workbench. Reports remain vault-relative.").addButton((b:any)=>b.setButtonText("Review capture inbox").onClick(async()=>{
+      try{
+        const f=mapInput.files?.[0],a=p.app.vault.adapter;
+        if(!f||f.size>1024*1024||typeof a.getBasePath!=="function")throw Error("Select the location map (up to 1 MiB) in a desktop vault.");
+        const uid=TB.workspaceVaultUid(await a.read(".vault.yaml")),map=TB.desktopMappedLocations(JSON.parse(await f.text()),uid,a.getBasePath(),["capture-inbox"]),folder=map.get("capture-inbox");
+        if(!window.confirm("Use this capture inbox?\n"+folder+"\nNo files will be moved."))return;
+        if(TB.workspaceVaultUid(await a.read(".vault.yaml"))!==uid)throw Error("Vault changed; review again.");
+        const old=p.settings.inboxFolder;p.settings.inboxFolder=folder;
+        try{await save();}catch(e){p.settings.inboxFolder=old;throw e;}
+        this.display();new obsidian.Notice("MDSE: capture inbox mapped.");
+      }catch(e:any){new obsidian.Notice("MDSE: location map held: "+String(e?.message??e),10000);}
+    }));
     new obsidian.Setting(el).setName("Tested by").setDesc("Filled in on new runs.")
       .addText((t: any) => t.setValue(p.settings.testedBy).onChange(async (v: string) => { p.settings.testedBy = v.trim(); await save(); }));
     new obsidian.Setting(el).setName("Keep original photos").setDesc("Off: photos are shrunk to 2000 px (JPEG) before they are stored, which keeps the vault small.")
@@ -289,6 +302,14 @@ module.exports = class MdseTestbench extends obsidian.Plugin {
     return this.coordinateWorkspace("test-report-transaction",()=>this.applyPlanUnlocked(plan));
   }
   async applyPlanUnlocked(plan: { summary: string; writes: Array<{ path: string; before: string | null; after: string; remove?: boolean }>; problems: string[] }) {
+    if(plan.writes.some(w=>w.path.startsWith("_ops/Flows/"))){
+      const w=plan.writes[0],rec=w?TB.parseFlowNote(w.after):null;
+      if(plan.writes.length!==1||!rec||rec.flow!=="TPL"||rec.author!==this.author||w.remove||w.path!==`_ops/Flows/${rec.flowId}.md`)throw Error("Testbench may only save the shared TPL draft by its registered local author.");
+      const live=new Map<string,string>();
+      for(const file of this.app.vault.getMarkdownFiles())live.set(file.path,await this.app.vault.read(file));
+      const issue=TB.validateRequestFlowWrite(w.after,live),d=TB.flowDef("TPL"),fresh=TB.planSaveFlow(d,rec,live);
+      if(issue||fresh.problems.length||fresh.writes.length!==1||fresh.writes[0].before!==w.before||fresh.writes[0].after!==w.after)throw Error(issue||fresh.problems[0]||"Exact plan source changed; review again.");
+    }
     const writes=TB.tbTransactionWrites(plan) as Array<{path:string;before:string|null;after:string|null}>;
     await this.runReportTransaction(plan.summary,writes);
     const undo=()=>this.coordinateWorkspace("test-report-undo",async()=>{

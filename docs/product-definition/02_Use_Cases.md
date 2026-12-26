@@ -4,15 +4,15 @@
 |---|---|---|
 | UC-01 | Engineer imports EA/BOM/enhancement data into a new or existing vault | Every source record dispositioned; conflicts reviewable |
 | UC-02 | Engineer finds parts, requirements, definitions and relationships | UID-based navigation and accurate model views |
-| UC-03 | Engineer creates or updates controlled model records | Valid semantics, explicit change and recoverable write |
+| UC-03 | Engineer starts, requests or performs work to create or update controlled model records | Traceable original request, editable task inputs and current authoritative references; urgency and handoff when requested; valid semantics, explicit change and recoverable write |
 | UC-04 | Engineer reviews drawings and creates redlines | Original retained; correct PN/revision/hash association |
 | UC-05 | Validation plans and records testing | Requirement trace and preserved evidence |
-| UC-06 | Engineer submits change for independent review | Authenticated actor and exact reviewed changes |
+| UC-06 | Engineer submits online or offline change for independent review | Current protected target, conflict-free identity reconciliation, authenticated actor and exact reviewed changes |
 | UC-07 | IT installs, verifies, updates or recovers the toolset | Verified packages and preserved vault content |
-| UC-08 | Maintainer independently builds and improves tools | Repeatable build, tests and versioned artifacts |
+| UC-08 | Product owner/maintainer defines, builds and improves MDSE in the separate development repository | Reviewed definitions, repeatable build, tests and versioned artifacts |
 | UC-09 | AI assists preparation within approved data boundaries | Traceable inputs, human review, no implicit publication |
 
-These are target workflows, not a statement that all are implemented.
+These are target workflows, not a statement that all are implemented. Use the [workflow catalog and review queue](workflows/README.md) to refine each outcome, critical/conditional milestones, optional functions and actual evidence before changing its interface.
 
 ## AI-assisted preparation
 
@@ -48,9 +48,9 @@ Check performs full planning before writes: BLOCKED on translation/BOM/path fail
 
 ## Workbench navigation and context
 
-Provide search by filename, part number, ID, aliases and displayed name/description. Display citation identity alongside readable title; treat plain name/partNumber properties as text. Preserve work context when opening results; workflow views, editing, review and tables stay in the Workbench panel or pop-out. Note and Canvas artifacts use separate, reusable editor tabs. Pin active flow and explicit workflow handoff context; generated canvases use the initiating Workbench item, not arbitrary global active note.
+Provide search by filename, part number, ID, approved aliases/former names and displayed name/description, plus original request wording, clarifications and retained work context. Distinguish a historical request match from a verified part result; use the current authoritative display name for the resolved part without rewriting original wording. Respect permissions and show ambiguity. Display citation identity alongside readable title; treat plain name/partNumber properties as text. Preserve work context when opening results; workflow views, editing, review and tables stay in the Workbench panel or pop-out. Note and Canvas artifacts use separate, reusable editor tabs. Pin active flow and explicit workflow handoff context; generated canvases use the initiating Workbench item, not arbitrary global active note.
 
-Offer grouped navigation, find, trace, create/edit, review and canvas views, with read-only restrictions evident. Frequent functions may have direct shortcuts as well as a complete selector. Fold sections/groups, offer expand/collapse all and preserve section state while navigating. Provide type/folder grouping, all/none selection controls, and note search that keeps selections across filtering. Selection of one note card selects its note; multiple selected cards support common-related queries including shared relations to all or at least two of three or more selected notes. Find similar groups by resolved common neighbor, kind and direction; exclude retired notes. Keep filters, context and in-progress forms across refresh.
+Lead with My work, Start task and Find & explore; keep Workspace administration separate. Task-based navigation is the default route for creating/reviewing engineering work. Offer grouped navigation, find, trace, create/edit, review and canvas views in context, with read-only restrictions evident. Frequent functions may have direct shortcuts as well as a complete selector. Fold sections/groups, offer expand/collapse all and preserve section state while navigating. Provide type/folder grouping, all/none selection controls, and note search that keeps selections across filtering. Selection of one note card selects its note; multiple selected cards support common-related queries including shared relations to all or at least two of three or more selected notes. Find similar groups by resolved common neighbor, kind and direction; exclude retired notes. Keep filters, context and in-progress forms across refresh.
 
 ## Guarded modeling and relationship editing
 

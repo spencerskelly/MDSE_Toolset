@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MDSE Workspace Location Manager</title>
+<style>
+:root{color-scheme:light dark;font:16px system-ui}body{max-width:1080px;margin:32px auto;padding:0 20px}header{border-bottom:2px solid #8796aa;margin-bottom:24px}h1{font-size:29px}h2{font-size:21px}p,li{line-height:1.5}section{border:1px solid #8796aa;border-radius:10px;padding:20px;margin:18px 0}label{display:block;font-weight:600;margin:10px 0 4px}input,select,textarea,button{font:inherit;padding:8px;border:1px solid #8796aa;border-radius:5px;box-sizing:border-box}input[type=text],textarea{width:100%}button{cursor:pointer;margin:8px 8px 0 0}button.primary{background:#205e8b;color:white}table{width:100%;border-collapse:collapse}td,th{padding:7px;text-align:left;border-bottom:1px solid #8796aa}td:first-child{width:150px}small{display:block;opacity:.85}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;background:#8796aa20;padding:12px} .notice{border-left:4px solid #db9632;padding:0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}@media(max-width:650px){.grid{display:block}}
+</style><body>
+<header><h1>Workspace Location Manager</h1><p>MDSE @@VERSION@@ · private location configuration and evidence companion</p></header>
+<p class="notice">This helper does not modify the vault, plugin settings, or source files. It produces private downloadable records. Save them in the workspace outside the Vault folder. No network requests, credentials, Node.js or installer.</p>
+<section><h2>1. Configure portable folder mappings</h2><p>Enter a local Windows workspace path. Set individual overrides for the Git clone, SharePoint or PDM folders. Optional PDM and AI roots remain unmapped until explicitly entered. Leave the override blank to follow the workspace. Keep root IDs stable and load the same saved map in Workbench and Testbench settings; select its mapped physical folders in Importer.</p>
+<label for="base">Workspace folder (not the Vault folder)</label><input id="base" type="text" placeholder="C:\MDSE">
+<label for="uid">Vault UID (from Vault/.vault.yaml)</label><input id="uid" type="text" placeholder="17 digits followed by 13 lowercase letters or hyphens">
+<table><thead><tr><th>Root ID / kind</th><th>Override path (optional)</th><th>Effective path</th></tr></thead><tbody id="rows"></tbody></table>
+<button id="save" class="primary">Download location map</button><label for="load">Load a previously saved map</label><input type="file" id="load" accept=".json,application/json"><pre id="mapstatus" aria-live="polite"></pre>
+<p><small>Vault, Intake, Work, Backups and Capture Inbox are workspace storage, not Workbench document roots. Keep the Git clone, work, recovery and redline export on approved local NTFS, outside synced folders. AI Operations, AI Evidence and AI Work are proposal-only; never select them as engineering document roots. PDM roots are reference-only; no files are copied. Folder mappings confer no access or write authority. Source Archive is a document root. Capture Inbox is a dedicated Testbench root. Add document-type roots in Workbench as needed. Maps do not automatically remap existing references or move physical files. Retain each historical map.</small></p></section>
+<section><h2>2. Collect source evidence</h2><p>Choose a folder containing files already staged in an approved location (or the original approved source). Select its logical root and enter the selected folder's relative path within that root. A manifest records exact selected bytes; no originals are copied.</p>
+<div class="grid"><div><label for="collector">Collected by</label><input type="text" id="collector" placeholder="Full name"></div><div><label for="source">Logical root ID</label><select id="source"></select></div></div>
+<label for="subdir">Selected folder path relative to root (blank if selecting the root itself)</label><input id="subdir" type="text" placeholder="Products/Synthetic/BOMs">
+<label for="purpose">Source, product / revision, and context</label><textarea id="purpose" rows="3" placeholder="Source system, applicable product or configuration, source revision if known"></textarea>
+<label for="collectFiles">Select directory</label><input id="collectFiles" type="file" webkitdirectory multiple>
+<button id="collect" class="primary">Download evidence manifest</button><pre id="collectStatus" aria-live="polite"></pre>
+<p><small>Save manifest in Intake/Collection. This is a staging record for future reviewed import, not an MDSE native intake receipt, approval, or automatic model write. Capture only authorized data. Unavailable or omitted files must be accounted for separately.</small></p></section>
+<section><h2>3. Compare a folder before and after a move</h2><p>Close Obsidian and all other writers first. Copy, do not cut. Select the same folder in each location (the workspace, Vault, or a single external root). Folder names may differ; relative file paths and SHA-256 must match.</p>
+<div class="grid"><div><label for="old">Original folder</label><input type="file" id="old" webkitdirectory multiple></div><div><label for="new">Copied folder</label><input type="file" id="new" webkitdirectory multiple></div></div>
+<button id="compare" class="primary">Compare selected files</button><button id="report" disabled>Download comparison</button><pre id="compareStatus" aria-live="polite"></pre>
+<p class="notice">Browser selection may omit hidden files, links, cloud-only files, empty folders and metadata. A match is only for the files actually supplied, not a full checkpoint, restore or deployment qualification. Verify hidden files including .vault.yaml and .obsidian separately, and use the official checkpoint tool when IT permits.</p></section>
+<script>
+'use strict';
+/*@@PORTABLE_LOCATIONS@@*/
+const roots=[
+ ['drawings','drawing','Drawings'],['datasheets','datasheet','Datasheets'],['redlines','drawing','Redlines'],
+ ['documents','document','Documents'],['design-files','document','Design Files'],['validation','document','Validation'],
+ ['regulations','document','Regulations'],['sourcing','document','Sourcing'],['source-archive','document','Source Archive'],
+ ['vault','workspace','Vault'],['intake','workspace','Intake'],['work','workspace','Work'],['backups','workspace','Backups'],['capture-inbox','workspace','Capture Inbox'],
+ ['pdm-drawings','drawing','',true],['pdm-design','document','',true],['ai-operations','proposal','',true],['ai-evidence','proposal','',true],['ai-work','proposal','',true]
+];
+const el=id=>document.getElementById(id);
+const uidOK=v=>/^\d{17}[a-z-]{13}$/.test(v);
+function absolute(p){try{portableLocationPath(p);return true;}catch{return /^[A-Za-z]:\\$/.test(p);}}
+function join(base,sub){return base.replace(/\\+$/,'')+'\\'+sub;}
+function relOK(p){return !!p&&!p.startsWith('/')&&!p.endsWith('/')&&p.split('/').every(x=>x&&x!=='.'&&x!=='..'&&!/[\\:\x00-\x1f<>|?*"]/.test(x));}
+function makeMap(base,uid,overrides){
+ if(!absolute(base))throw Error('Enter a full Windows workspace path, not a relative path, URL, or drive alias.');
+ if(!uidOK(uid))throw Error('Enter the exact UID from Vault/.vault.yaml.');
+ const map={schema:'mdse-portable-locations/1',vaultUid:uid,workspace:base,recordedAt:new Date().toISOString(),roots:roots.flatMap(([id,kind,folder,optional])=>{
+ const override=(overrides[id]||'').trim(); if(optional&&!override)return [];
+ return [{id,kind,defaultFolder:folder,override,effectivePath:override||join(base,folder)}];
+ })};
+ validatePortableLocationRoots(map.roots);
+ return map;
+}
+function loadMap(m){
+ if(!m||m.schema!=='mdse-portable-locations/1'||!Array.isArray(m.roots)||m.roots.some(x=>!roots.some(r=>r[0]===x.id))||roots.some(r=>!r[3]&&r[0]!=='capture-inbox'&&!m.roots.some(x=>x.id===r[0])))throw Error('Unsupported location map.');
+ validatePortableLocationRoots(m.roots);
+ const validated=makeMap(m.workspace,m.vaultUid,Object.fromEntries(m.roots.map(x=>[x.id,x.override])));
+ for(const x of m.roots){const rebuilt=validated.roots.find(r=>r.id===x.id);if(!rebuilt||portableLocationPath(x.effectivePath)!==portableLocationPath(rebuilt.effectivePath))throw Error('Recorded mapping differs from reconstructed mapping: '+x.id);}
+ return validated;
+}
+function getMap(){return makeMap(el('base').value.trim(),el('uid').value.trim(),Object.fromEntries(roots.map(([id])=>[id,el('root-'+id).value])));}
+function refresh(){let b=el('base').value.trim();for(const [id,,folder,optional] of roots){el('eff-'+id).textContent=el('root-'+id).value.trim()||(optional?'Not mapped':absolute(b)?join(b,folder):folder);}}
+function download(name,obj){const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)+'\n'],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);}
+async function fileInventory(list,progress){
+ if(!globalThis.crypto?.subtle)throw Error('SHA-256 is unavailable in this browser context; use an approved desktop browser or IT checkpoint tooling.');
+ const files=[...list];if(!files.length)throw Error('Select a nonempty directory.');
+ if(files.length>10000)throw Error('Select a smaller batch (maximum 10,000 files).');
+ const out=[],seen=new Set();let directory=null;
+ for(const f of files){const p=f.webkitRelativePath||'';const slash=p.indexOf('/');if(slash<1)throw Error('Use the directory picker, not individual file selection.');
+ const head=p.slice(0,slash),rel=p.slice(slash+1);if(directory!==null&&head!==directory)throw Error('Mixed selected directories');directory=head;
+ if(!relOK(rel))throw Error('Unsafe relative path: '+rel);const key=rel.normalize('NFKC').toLowerCase();if(seen.has(key))throw Error('Case-insensitive path collision: '+rel);seen.add(key);
+ if(f.size>128*1024*1024)throw Error('File exceeds browser limit of 128 MiB: '+rel+'; select a smaller folder or use approved IT tooling.');
+ progress(out.length+1,files.length,rel);const buf=await f.arrayBuffer();if(buf.byteLength!==f.size)throw Error('File size changed: '+rel);
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),x=>x.toString(16).padStart(2,'0')).join('');
+ out.push({path:rel,bytes:f.size,sha256:hash,lastModified:new Date(f.lastModified).toISOString()});
+ }return {directory,files:out.sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0)};
+}
+function diffInventories(a,b){const from=new Map(a.files.map(x=>[x.path,x])),to=new Map(b.files.map(x=>[x.path,x]));
+ const missing=[],added=[],changed=[];for(const [p,x] of from){const y=to.get(p);if(!y)missing.push(p);else if(x.bytes!==y.bytes||x.sha256!==y.sha256)changed.push(p);}
+ for(const p of to.keys())if(!from.has(p))added.push(p);
+ return {sourceCount:from.size,destinationCount:to.size,missing,added,changed,selectedFilesMatch:!(missing.length+added.length+changed.length)};
+}
+const stamp=()=>new Date().toISOString().replace(/[:.]/g,'-');
+for(const [id,kind,folder,optional] of roots){const row=el('rows').insertRow();const name=row.insertCell();name.textContent=id;const sm=document.createElement('small');sm.textContent=kind;name.append(sm);const c=row.insertCell(),inp=document.createElement('input');inp.type='text';inp.id='root-'+id;inp.placeholder=optional?'Optional — enter full path':folder;inp.addEventListener('input',refresh);c.append(inp);row.insertCell().id='eff-'+id;if(kind!=='workspace'&&kind!=='proposal'){const o=document.createElement('option');o.value=id;o.textContent=id;el('source').append(o);}}
+el('base').addEventListener('input',refresh);refresh();
+el('save').onclick=()=>{try{const m=getMap();download('MDSE-location-map-'+stamp()+'.json',m);el('mapstatus').textContent='Map prepared. Save outside Vault in Work. Load this map in Workbench and Testbench settings; confirm each actual folder in Importer.';}catch(e){el('mapstatus').textContent=e.message;}};
+el('load').onchange=async()=>{try{const m=JSON.parse(await el('load').files[0].text());if(el('uid').value.trim()&&el('uid').value.trim()!==m.vaultUid)throw Error('Map is for a different vault UID.');
+ const validated=loadMap(m);el('base').value=validated.workspace;el('uid').value=validated.vaultUid;for(const [id] of roots)el('root-'+id).value=validated.roots.find(x=>x.id===id)?.override||'';refresh();el('mapstatus').textContent='Map loaded. Review paths and save a new record after edits.';}catch(e){el('mapstatus').textContent='Held: '+e.message;}};
+el('collect').onclick=async()=>{const btn=el('collect');btn.disabled=true;try{const m=getMap(),collector=el('collector').value.trim(),context=el('purpose').value.trim(),id=el('source').value,sub=el('subdir').value.trim();if(!m.roots.some(x=>x.id===id&&x.kind!=='proposal'))throw Error('Select an explicitly mapped engineering source root.');if(!collector||!context||sub&&!relOK(sub))throw Error('Enter collector and context; use forward slashes for relative subfolder.');
+ const inv=await fileInventory(el('collectFiles').files,(i,n,p)=>el('collectStatus').textContent='Hashing '+i+'/'+n+': '+p);const batch={schema:'mdse-manual-collection/1',status:'collected-not-reviewed',batchId:crypto.randomUUID(),vaultUid:m.vaultUid,recordedAt:new Date().toISOString(),collector,context,rootId:id,rootPathAtCollection:m.roots.find(x=>x.id===id).effectivePath,selectedFolder:inv.directory,relativeSubfolder:sub,files:inv.files.map(x=>({...x,path:sub?sub+'/'+x.path:x.path}))};
+ download('MDSE-collection-'+batch.batchId+'.json',batch);el('collectStatus').textContent='Manifest prepared for '+batch.files.length+' files. Retain actual originals at the recorded source and save JSON in Intake/Collection.';}catch(e){el('collectStatus').textContent='Held: '+e.message;}finally{btn.disabled=false;}};
+let lastReport=null;for(const i of ['old','new'])el(i).onchange=()=>{lastReport=null;el('report').disabled=true;el('compareStatus').textContent='Selection changed. Compare again.';};
+el('compare').onclick=async()=>{el('compare').disabled=true;el('old').disabled=true;el('new').disabled=true;el('report').disabled=true;lastReport=null;try{const m=getMap();const a=await fileInventory(el('old').files,(i,n,p)=>el('compareStatus').textContent='Original '+i+'/'+n+': '+p);const b=await fileInventory(el('new').files,(i,n,p)=>el('compareStatus').textContent='Copy '+i+'/'+n+': '+p);const d=diffInventories(a,b);lastReport={schema:'mdse-selected-files-comparison/1',vaultUid:m.vaultUid,recordedAt:new Date().toISOString(),scope:'Browser-selected files only; not a full checkpoint',source:a,destination:b,result:d};el('compareStatus').textContent=(d.selectedFilesMatch?'MATCH for selected files only':'HOLD — differences detected')+'\n'+JSON.stringify(d,null,2);el('report').disabled=false;}catch(e){el('compareStatus').textContent='Held: '+e.message;}finally{el('compare').disabled=false;el('old').disabled=false;el('new').disabled=false;}};
+el('report').onclick=()=>{if(lastReport)download('MDSE-folder-comparison-'+stamp()+'.json',lastReport);};
+</script></body></html>

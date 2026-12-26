@@ -36,6 +36,8 @@ In Workbench settings, configure the logical external roots provided by IT: draw
 
 ## 4. Daily operation (target process; current tools require some manual steps)
 
+Use the [user workflow reference](Workflow_Guides/README.md) for all form options, requirements, conditions, request paths and next steps. Open **?** in Workbench form flows for the matching generated guide. BOM and engineering collection have separate numbered guides. Only reviewed designs are identified as such.
+
 | Task | Where |
 | --- | --- |
 | Start/resume a change branch | Approved Git client; branch convention from engineering |
@@ -67,3 +69,12 @@ If identity, file hashes, plugin versions, conflicts or journal status are wrong
 ## Keep your collected data when updating
 
 Never replace a populated vault with a new base vault or importer ZIP. Save Workbench drafts and Testbench runs, then close Obsidian. Ask IT to make and verify a full private checkpoint (including local-only files), apply the reviewed configuration update in place, and reopen the same vault after version checks. Confirm existing parts, revision links, redline working copies and saved test runs reopen. Keep previous tool packages and checkpoints. SharePoint originals and any data outside the vault require their own backup. If an update is interrupted or schema differs, stop and retain the old vault and all evidence; do not reimport or delete.
+
+### Separate storage locations (candidate)
+
+Open **Workspace Location Manager.html** from the matching distribution. Enter the initialized vault UID; use the local workspace and optionally override the vault path, SharePoint document folders and existing network PDM references. Retain existing root IDs for linked files. Map optional PDM roots only when distinct from existing drawing/design roots. Never map the same location twice or nest one configured root in another. Save the private map outside Vault; load it in Workbench and Testbench and explicitly select read-only locations in Importer. On relocation create a reviewed map for the same vault UID. Keep AI proposal roots separate and never place them in the engineering vault. No files are moved or published by mapping.
+
+
+### Verify shared file access
+
+Git holds the vault; CAD/drawings remain in the approved PDM network location and other documents in SharePoint. A root ID is a logical folder boundary shared across users, not a drive letter. Configure each user's actual local path for that same boundary; keep the private map out of Git. Use **Verify shared document references on this computer** in the command palette or Workbench settings. Choose all roots or one root and run the check. Fix missing/unmapped/held sources without editing the shared paths or hashes; changed content requires deliberate source version review. A cached copy cannot establish shared availability. Ask IT to correct ACLs or connectivity instead of copying a restricted file. See DOC Association guide.
