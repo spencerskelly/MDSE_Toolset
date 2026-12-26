@@ -457,6 +457,14 @@ test("a part is sorted into a folder by level and category, and carries bomCateg
   assert.ok(r.findings.some((x) => x.code === "CATEGORIES" && /Uncategorized 1/.test(x.message)));
 });
 
+test("a product family name from Company Terms is not offered as a category keyword (BOM-063, D-0174)", () => {
+  const H = FLAT_HEAD + "\tCategory", row = (pn: string, cn: string): string => ["TOP-1", "-A", "01", "TOP ASSEMBLY", "make", "PRODUCTION", "1", pn, "-A", "01", cn, "buy", "PRODUCTION", "", "", "", "", "", "1", "ea", "TOP-1-A01", "Oddments"].join("\t");
+  const grid = parseDelimited([H, row("W-1", "WIDGET DKA LEFT"), row("W-2", "WIDGET DKA RIGHT")].join("\n"));
+  const words = (pending: Array<[string, string]>): string => buildBom(grid, { ...baseOpts, pending }).findings.find((x) => x.code === "CATEGORY_WORDS")!.message;
+  assert.match(words([]), /widget 2/); assert.doesNotMatch(words([]), /dka/, "a default family name is skipped");
+  assert.match(words([["99_System/06_Config/Company Terms.md", "- Charger words: OTHER\n"]]), /dka 2/, "the vault's own list decides");
+});
+
 test("a category column, the BOM-063 keywords and the source column set the folder, bomCategory and makeBuy (BOM-061, BOM-062, BOM-063)", () => {
   const H = "Parent Part Number\tParent CL1\tParent CL2\tParent Part Name\tParent Source\tParent State\tLinenumber\tChild Part Number\tChild CL1\tChild CL2\tChild Name\tChild Source\tChild State\tSSC\tReference Designator\tCild Notes\tFrom\tTO\tAmount\tUnit\tParentCL1CL2" + "\tChild Category";
   const row = (pn: string, cn: string, src: string, cat: string): string => ["TOP-1", "-A", "01", "TOP ASSEMBLY", "make", "PRODUCTION", "1", pn, "-A", "01", cn, src, "PRODUCTION", "", "", "", "", "", "1", "ea", "TOP-1-A01", cat].join("\t");

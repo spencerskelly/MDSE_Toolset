@@ -2,6 +2,10 @@
 
 Reviewed 2026-12-24. This is the active handoff, not release approval. Read the [Product Definition](product-definition/README.md) first. The repository is documentation/software development only, never an engineering vault. No company data.
 
+## Branch reconciliation: 0.20.175
+
+See [branch reconciliation](development/BRANCH_CONSOLIDATION_0.20.175.md). Exact 0.20.174 source remains the base; preserve newer intake and workflow integrity, reconcile divergent branch histories and fix the final Change disclosure race. Full qualification and actual desktop acceptance remain unobserved.
+
 ## Task-first browser reconciliation: 0.20.174
 
 Built from exact published 0.20.173; corrected model context follow/pin, disclosure redraw, and stale importer work-folder display. Updated browser oracles for approved task-first navigation and retained numbered-identity Undo. See [browser checkpoint](development/BROWSER_REGRESSION_0.20.174.md). Subsequent Procedure revision Apply stays held; no desktop qualification or merge claimed.

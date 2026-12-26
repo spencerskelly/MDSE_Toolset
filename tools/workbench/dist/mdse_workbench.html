@@ -8632,7 +8632,7 @@ function bomReport(ix            , root        , o                   = {})      
 }
 
 const BOM_REPORT_COLUMNS = ["Level", "Part Number", "Description", "Qty", "Unit", "Revision", "Category", "Make/Buy", "Manufacturer", "Manufacturer Part Number", "Note"]         ;
-/** Excel turns 88159 into 7802 and 5-10 into a date when it opens a CSV. A value Excel would read as a number or date is written as ="value", which Excel keeps as text. */
+/** Excel turns 85014 into 7802 and 5-10 into a date when it opens a CSV. A value Excel would read as a number or date is written as ="value", which Excel keeps as text. */
 const REPORT_EXCEL_RISK = /^[0-9.\-\/:+ ]+$|^[0-9.]+e[+-]?\d+$/i;
 const reportCell = (v                 , text = false)         => { const s = String(v), q = `"${s.replace(/"/g, '""')}"`; return text && REPORT_EXCEL_RISK.test(s) ? `="${s.replace(/"/g, '""')}"` : q; };
 /** The report as CSV for Excel: a UTF-8 byte-order mark, CRLF lines, every field quoted, part numbers kept as text. Several sources on one line are joined with "; " in the same order in both columns. */
@@ -21876,10 +21876,24 @@ function flowView(ctx         )              {
   let changeView                                                                             =null;
   // Exact snapshot references keep repeated UI redraws cheap without assuming a host Map is immutable.
   let validationView                                                                                                                       =null;
-  let planningOpen = false, planningGuid = "";
+  let planningOpen = false, renderedGuid = "";
+  let planningElement                        =null;
+  const sectionElements=new Map                           ();
   let note = "", busy = false, rdlStage="", rdlGuid="", targetSearch="", newSearch="", newSearchGuid="",spSearch="";
   const scrollBox = ()                     => { let e                     = root.parentElement; while (e && e.scrollHeight <= e.clientHeight) e = e.parentElement; return e; };
-  const redraw = ()       => { const sb = scrollBox(), top = sb?.scrollTop ?? 0; root.replaceChildren(...draw().filter((c)                     => !!c)); if (sb) sb.scrollTop = top; };
+  const redraw = ()       => {
+    // Read actual disclosure state before replacement: native toggle events are
+    // queued and can arrive after a host refresh has detached the old nodes.
+    const guid=CUR?.rec.guid??"";
+    if(guid!==renderedGuid){open.clear();planningOpen=false;renderedGuid=guid;
+      if(CUR){const secs=F.flowSections(CUR.def),first=secs.find(s=>F.submittable(s)&&F.sectionState(CUR .def,CUR .rec,s)!=="submitted")??secs[0];if(first)open.add(first.key);}
+    }else{
+      if(planningElement)planningOpen=planningElement.open;
+      for(const [key,d] of sectionElements){if(d.open)open.add(key);else open.delete(key);}
+    }
+    planningElement=null;sectionElements.clear();
+    const sb=scrollBox(),top=sb?.scrollTop??0;root.replaceChildren(...draw().filter((c)                 =>!!c));if(sb)sb.scrollTop=top;
+  };
   // Typing never rebuilds the form: a rebuild while focus moves to the next field or a button would lose the focus
   // or swallow the click. Text fields update their own "changed" mark; the rest of the form catches up on the next
   // button or menu action, all of which redraw.
@@ -21915,8 +21929,8 @@ function flowView(ctx         )              {
       h("div", { class: "cnt mut" }, (saved ? `Saved as ${F.flowPath(rec.flowId)}. Each submit saves it again.` : "Not saved yet. The first submitted section saves the flow.") + (ctx.host.store ? " Edits in between are kept on this computer." : "")),
       h("div", { class: "acts2" },
         saved ? h("button", { class: "sm", onclick: () => ctx.open(F.flowPath(rec.flowId)) }, "Open the record note") : null,
-        h("button", { class: "sm", onclick: () => { for (const s of secs) open.add(s.key); redraw(); } }, "Expand all"),
-        h("button", { class: "sm", onclick: () => { open.clear(); redraw(); } }, "Collapse all"),
+        h("button", { class: "sm", onclick: () => { for (const d of sectionElements.values())d.open=true; redraw(); } }, "Expand all"),
+        h("button", { class: "sm", onclick: () => { for (const d of sectionElements.values())d.open=false; redraw(); } }, "Collapse all"),
         h("button", { class: "sm", onclick: () => { if(flowSubmitting)return;closeFlow(); ctx.done("Flow closed. Reopen your saved record or local draft from My work.", null); } }, "Close flow"))),
       RESTORED ? h("div", { class: "cnt" }, `Restored unsaved edits from this computer (${RESTORED.slice(0, 16).replace("T", " ")}).`) : null,
       review.length ? h("div",{class:"err"},"Outstanding review: "+review.map(f=>f.label).join("; ")+". The flow cannot complete until resolved.") : null,
@@ -21924,7 +21938,6 @@ function flowView(ctx         )              {
       ...others(rec),
       note ? h("div", { class: "err" }, note) : null,
       !rec.pick && def.id !== "NEW" ? h("div", { class: "err" }, `No note was selected when this flow started. It expects: ${def.pick}.`) : null);
-    if (!open.size) { const first = subs.find((s) => F.sectionState(def, rec, s) !== "submitted"); open.add((first ?? secs[0] ).key); }
     if((def.id==="SPC"||def.id==="CHG")&&liveTarget&&["Requirement","Verification","Procedure","Setup","Failure Mode"].includes(liveTarget.type)&&!liveTarget.meta.partNumber){
       const handoffs=F.nativeNonpartHandoffs(ctx.host.files(),rec.pick,def.id);
       return [head,h("div",{class:"grp"},h("b",{},"Native nonpart scope · proposal inspection"),h("p",{class:"hint"},"No PN or CL1/CL2 assigned. Inspect current checked handoffs from the definition flow. Controlled submission/release remains held pending versioning and authenticated role qualification."),...handoffs.map(p=>h("details",{},h("summary",{},p.path),h("button",{class:"sm",onclick:()=>ctx.open(p.path)},"Open checked proposal"),h("pre",{style:"white-space:pre-wrap"},JSON.stringify(p,null,2)))),!handoffs.length?h("p",{},"No current checked definition proposal with this handoff route. Prepare it in Requirements, FMEA or Verification definition first."):null)];
@@ -21946,10 +21959,8 @@ function flowView(ctx         )              {
           const draft=beginFlow("REV",ix,"",ctx.host);if(draft||!CUR){note=draft||"Unable to create review draft";redraw();return;}
           CUR.rec.reviewBasis=result.basis;CUR.rec.pick=result.basis.target;CUR.rec.pickTitle=result.rec.pickTitle;touched();redraw();
         }},"Start review of this exact proposal"):null,changeContextCard(rec)];
-      if(planningGuid!==rec.guid){planningGuid=rec.guid;planningOpen=false;}
       const planning=h("details",{class:"change-planning"},h("summary",{},"Existing planning sections (optional detail; original gates retained)"),...secs.map((sec,i)=>section(def,rec,sec,i,ix)))                      ;
-      planning.open=planningOpen;
-      planning.addEventListener("toggle",()=>{if(planning.isConnected&&CUR?.rec.guid===rec.guid)planningOpen=planning.open;});
+      planning.open=planningOpen;planningElement=planning;
       return [head,changePreparationCard(def,rec,ix),changeContextCard(rec),planning];
     }
     return [head, def.id==="NEW"?newPartSearch(rec,ix,original):null,def.id==="NEW"?newRapidDefinition(rec,ix):null,...secs.map((s, i) => section(def, rec, s, i, ix))];
@@ -22258,9 +22269,8 @@ function flowView(ctx         )              {
   function section(def           , rec              , s               , i        , ix                   )              {
     const st = F.sectionState(def, rec, s), can = F.submittable(s), review=F.flowReviewFields(def,rec,s);
     const chip = !can ? null : st === "submitted" ? h("span", { class: review.length?"chip st":"chip ok" }, review.length?"Submitted — Review":"Submitted") : st === "stale" ? h("span", { class: "chip st" }, "Edited since submitted") : h("span", { class: "chip" }, "Not submitted");
-    const d = h("details", { class: "fs" }, h("summary", {}, `${i + 1}. ${s.title}`, chip))                      ;
-    d.open = open.has(s.key);
-    d.addEventListener("toggle", () => { if (d.open) open.add(s.key); else open.delete(s.key); });
+    const d = h("details", { class: "fs", "data-section-key":s.key }, h("summary", {}, `${i + 1}. ${s.title}`, chip))                      ;
+    d.open = open.has(s.key);sectionElements.set(s.key,d);
     const hd = s.head;
     d.append(h("div", { class: "who" }, [hd.codes, hd.who].filter(Boolean).join(" · ")), hd.intro ? h("div", { class: "intro" }, hd.intro) : "");
     if(def.id==="SPC"&&s.key==="propose-specifications")d.append(specifyCard(rec,ix));

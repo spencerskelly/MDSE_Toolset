@@ -622,6 +622,16 @@ class WorkbenchPlugin(unittest.TestCase):
             self.assertEqual(pg.evaluate("window.__leaves.main.length"), 0, "a flow opens inside the Workbench, not in a tab")
             self.assertIn("Works on: Charger", pg.locator(".mdfl .fhd").inner_text())
             sec = pg.locator(".mdfl details.fs").first
+            # A host index refresh can arrive before the native details toggle event.
+            # Toggle closed/open and immediately refresh in the same browser task.
+            pg.evaluate("""() => {
+                const view = window.__leaves.right[0].view.app_;
+                document.querySelector('.change-planning > summary').click();
+                view.refresh();
+                document.querySelector('.change-planning > summary').click();
+                view.refresh();
+            }""")
+            self.assertTrue(pg.locator(".change-planning").evaluate("el => el.open"))
             sec.locator("select[aria-label='Reason type']").select_option("Issue or defect")
             sec.locator("textarea[aria-label='Reason statement']").fill("Synthetic test reason")
             before = set(pg.evaluate("Object.keys(window.__notes)"))

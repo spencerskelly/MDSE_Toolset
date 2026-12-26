@@ -1,5 +1,7 @@
 # Historical branch reconciliation — 0.20.126
 
+> **Historical branch review.** Do not recreate or merge retired refs based on this record. Verify the current remote and read the [current checkpoint](REBASELINE_CHECKPOINT.md).
+
 Review base: 0d4526a1221d490143eaa17e147b795d4a89de39. This is a source/history reconciliation, not release authorization. No shipped runtime, vault schema, generated plugins or package version changes in this merge.
 
 ## Already incorporated (ancestor of main)

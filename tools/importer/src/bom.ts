@@ -329,7 +329,7 @@ function bomUsageDiffs(a: Usage, b: Usage, dates: boolean): Array<[string, strin
 const bomUsageDiff = (a: Usage, b: Usage, dates: boolean): string => bomUsageDiffs(a, b, dates).map(([n, x, y]) => `${n} ${JSON.stringify(x)} kept, ${JSON.stringify(y)} other`).join("; ");
 const bomUsageSig = (u: Usage): string => `${u.childRev}|${BOM_DISCRETE.has(u.unit.toLowerCase()) && /^\d+$/.test(u.amount) && +u.amount > 0 ? (+u.amount === 1 ? "1" : u.amount) : u.amount ? u.amount + " " + u.unit : "1"}`.trim();
 
-const STOP = new Set(["the","and","for","with","assy","asm","cec","ktr","pwr","fst"]);
+const STOP = new Set(["the","and","for","with","assy","asm","cec","pwr"]);
 export function buildBom(grid: Grid, o: BomOptions): BomResult {
   const parsed = parseBom(grid), findings = [...parsed.findings], problems: string[] = [];
   const revMode = o.revisionNotes === true, pnEncoding = o.identityEncoding === "pn-v1", inventory = bomRevisionInventory(parsed);
@@ -341,6 +341,7 @@ export function buildBom(grid: Grid, o: BomOptions): BomResult {
   const rulesText = [...(o.existing?.files ?? []), ...o.pending].find(([p]) => p === CATEGORY_RULES_PATH)?.[1];
   const parsedRules = rulesText === undefined ? null : parseCategoryRules(rulesText), catRules = parsedRules?.rules ?? DEFAULT_CATEGORY_RULES, productLines = parsedRules?.productLines ?? DEFAULT_PRODUCT_LINES;
   const termsOf = companyTermsOf([...(o.existing?.files ?? []), ...o.pending]), terms = termsOf.terms;   // D-0174
+  const familyWords = new Set(terms.chargerWords.map((w) => w.toLowerCase()));   // product family names say nothing about a part's type
   if (termsOf.problems.length) findings.push({ level: "warn", code: "COMPANY_TERMS_LINES", message: `${COMPANY_TERMS_PATH}: ${termsOf.problems.slice(0, 3).join("; ")}${termsOf.problems.length > 3 ? `; and ${termsOf.problems.length - 3} more` : ""}. Those lines were ignored.` });
   if (parsedRules && !parsedRules.rules) findings.push({ level: "warn", code: "CATEGORY_RULES_BAD", message: `${CATEGORY_RULES_PATH} was not used, so the built-in categories apply: ${parsedRules.problems.slice(0, 3).join("; ")}${parsedRules.problems.length > 3 ? `; and ${parsedRules.problems.length - 3} more` : ""}.` });
   const catOf = (d: string): string => bomCategoryOf(d, catRules);
@@ -892,7 +893,7 @@ export function buildBom(grid: Grid, o: BomOptions): BomResult {
     for (const pn of partPns) {
       if (existingBy.has(pn) && !o.update) continue;
       const l = latest.get(pn) ?? { name: "", category: "", source: "" }, c = (latest.has(pn) ? catForPn(pn, l) : catFor(l)) || "Top assembly (Assembly folder)", named = (l.category ?? "").trim(), src = (l.source ?? "").trim(); cc.set(c, (cc.get(c) ?? 0) + 1); nParts++;
-      if (named && !bomCategoryInTable(named, catRules)) { badCat.set(c, (badCat.get(c) ?? 0) + 1); const w = catWords.get(c) ?? new Map<string, number>(); for (const x of new Set(l.name.toLowerCase().split(/[^a-z]+/).filter((y) => y.length > 2 && !STOP.has(y)))) w.set(x, (w.get(x) ?? 0) + 1); catWords.set(c, w); }
+      if (named && !bomCategoryInTable(named, catRules)) { badCat.set(c, (badCat.get(c) ?? 0) + 1); const w = catWords.get(c) ?? new Map<string, number>(); for (const x of new Set(l.name.toLowerCase().split(/[^a-z]+/).filter((y) => y.length > 2 && !STOP.has(y) && !familyWords.has(y)))) w.set(x, (w.get(x) ?? 0) + 1); catWords.set(c, w); }
       if (bomMakeBuyOf(src) === "other") { const k = src || "(blank)"; otherMb.set(k, (otherMb.get(k) ?? 0) + 1); }   // BOM-061
     }
     // D-0149: one part number carries one category (the latest line's); say where the lines disagree so the BOM can be fixed at its source

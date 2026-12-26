@@ -1,6 +1,12 @@
 {
-  "version": "0.20.172",
+  "version": "0.20.173",
   "history": [
+    {
+      "version": "0.20.173",
+      "date": "2026-12-26",
+      "status": "candidate",
+      "summary": "Consolidate branch history, category hints, and stable flow disclosure"
+    },
     {
       "version": "0.20.172",
       "date": "2026-12-26",

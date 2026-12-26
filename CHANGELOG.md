@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.175 — Consolidate branch history, category hints, and stable flow disclosure (2026-12-26)
+
+- **Workbench 0.17.117 / Testbench 0.2.79 / Importer and toolset 0.20.175:** Consolidate branch history, category hints, and stable flow disclosure
+- **Release status:** internal candidate; not deployed.
+
 ### Candidate toolset 0.20.174 — Task-first browser regression reconciliation and stable model context (2026-12-26)
 
 - **Workbench 0.17.116 / Testbench 0.2.78 / Importer and toolset 0.20.174:** Task-first browser regression reconciliation and stable model context
@@ -30,6 +35,21 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 - **Before the next import into an existing vault**, list your own product lines on the `- Product lines:` line of `99_System/06_Config/BOM Categories.md`. A vault without that line uses the fictional defaults, so its products would be filed as assemblies.
 - The original cleanup branch used Importer 0.20.125-cleanup.1 and Workbench 0.17.83-cleanup.1 (both bundle the default list); Testbench and Bootstrap unchanged; no vault schema change.
 - Five compatibility rules lost only their example names (IMP-095, BOM-029, BOM-067, WKB-068, WKB-085); the pinned inventory hashes were updated to match.
+
+### Candidate toolset 0.20.129 — Workbench migration progress (2026-12-21)
+
+- Existing intake review opens a validated, read-only location progress overview and searchable exception details, with old snapshot support; no new writer, automatic AI or file action.
+- Workbench 0.17.85; Importer 0.20.127; Testbench 0.2.50 (shared bundled source version); candidate only.
+
+### Candidate toolset 0.20.128 — Guided private intake action drafts (2026-12-20)
+
+- Workbench Engineering imports drafts explicit scoped queue, preparation, manual returned JSON and reviewed decision actions against a private snapshot. Local companion checks current state and reuses existing queue functions; no vault writer or AI calls.
+- Workbench 0.17.84; Importer 0.20.126; Testbench 0.2.49 (shared bundled source version); candidate only.
+
+### Candidate toolset 0.20.127 — Read-only intake integration (2026-12-20)
+
+- Existing Engineering imports and My work expose a vault-UID-bound, checksummed private intake snapshot. No AI calls, new register, file actions, or vault writes.
+- Workbench 0.17.83; Importer 0.20.125; Testbench 0.2.48 (shared bundled source version); candidate only, not deployed.
 
 ### Candidate toolset 0.20.126 — Windows checkpoint package path correction (2026-12-19)
 

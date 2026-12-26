@@ -68,7 +68,7 @@ export function bomReport(ix: ModelIndex, root: string, o: BomReportOptions = {}
 }
 
 export const BOM_REPORT_COLUMNS = ["Level", "Part Number", "Description", "Qty", "Unit", "Revision", "Category", "Make/Buy", "Manufacturer", "Manufacturer Part Number", "Note"] as const;
-/** Excel turns 88159 into 7802 and 5-10 into a date when it opens a CSV. A value Excel would read as a number or date is written as ="value", which Excel keeps as text. */
+/** Excel turns 85014 into 7802 and 5-10 into a date when it opens a CSV. A value Excel would read as a number or date is written as ="value", which Excel keeps as text. */
 const REPORT_EXCEL_RISK = /^[0-9.\-\/:+ ]+$|^[0-9.]+e[+-]?\d+$/i;
 const reportCell = (v: string | number, text = false): string => { const s = String(v), q = `"${s.replace(/"/g, '""')}"`; return text && REPORT_EXCEL_RISK.test(s) ? `="${s.replace(/"/g, '""')}"` : q; };
 /** The report as CSV for Excel: a UTF-8 byte-order mark, CRLF lines, every field quoted, part numbers kept as text. Several sources on one line are joined with "; " in the same order in both columns. */
