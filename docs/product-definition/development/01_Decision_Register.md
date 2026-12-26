@@ -51,6 +51,7 @@ Rules: never reuse or renumber an ID. Never delete an entry; mark it Superseded 
 | DEC-041 | The first test is a short Procedure revision session, followed by a full example session. | Owner answer, 2026-12-26; [walkthroughs](../../distribution/Walkthroughs/README.md) |
 | DEC-042 | When a note that a Procedure references changes, a reviewed step can update the reference as a new version, after comparing the earlier and current note. | Owner answer on OPEN-14, 2026-12-26 |
 | DEC-043 | A newer BOM changes or removes lines of an existing revision only after a person confirms that the file is complete for that revision. Replaced lines stay in the note as history. Without the confirmation, differences are review items. | Owner answer, 2026-12-26; [data contract](../05_Data_Contract.md). Replaces the automatic rule of historical D-0207 |
+| DEC-044 | Development continues from the published branch, with the features that existed only in the source ZIP added to it. | Owner answer, 2026-12-26; [status](05_Status_and_Roadmap.md) |
 
 This table does not replace the detailed owner-agreed rows inside each workflow definition. Those remain approved where they say so.
 
@@ -86,6 +87,14 @@ These details were needed to build DEC-036 and DEC-042. They can still be change
 | PROP-10 | Updating a reference requires a written reason, and any registered author may do it. | Same rule as adoption, DEC-037. | Limit it to the Procedure author, or make the reason optional. |
 | PROP-11 | The exact earlier text must be available. MDSE now retains it with each version; if it was not retained, the user selects a backup copy that must match exactly. Without it, the update is refused. | The owner asked to see the old and new note. A hash alone shows nothing to compare. | Allow the update with a warning when no earlier text exists. |
 | PROP-12 | One version is recorded per updated reference, and it can be undone. | Each change gets its own comparison and reason. | Update several references in one version. |
+
+### DEC-044 details: awaiting owner confirmation
+
+| ID | As built in 0.20.176 | Alternative |
+|---|---|---|
+| PROP-16 | The ZIP's version history is used. A Procedure proposal is locked when it is applied, so it can still be corrected after the last review section. | The published branch locked it at the last review section, so each correction needed a new flow. |
+| PROP-17 | "Part of ECO" starts unanswered, except where a form already started as standalone. An existing ECO needs its number. | Start as "Add to an existing ECO", as before. |
+| PROP-18 | Date fields accept only real dates. Test, closing, sent and review dates cannot be in the future. | Accept any text. |
 
 ### DEC-043 details: awaiting owner confirmation
 

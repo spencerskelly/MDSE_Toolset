@@ -115,6 +115,7 @@ export function mountRequestEntry(root:HTMLElement,def:FlowDef,host:RequestEntry
   }
   if(!q&&selected&&!pn.value&&partWording.value===selected.title&&!matches.length){make("div",selected.title,found);if(host.openNote)btn(found,"Open note in tab",()=>host.openNote!(selected.path));}
   if(!q&&matches.length===1)contextLabel.textContent="Current model match (read-only; engineer confirms target)";
+  if(!q&&pn.value.trim()&&!matches.length)contextLabel.textContent="This part number and revision are not in this vault. You can still send the request; the engineer will confirm the part.";
  };
  find.oninput=showContext;pn.oninput=showContext;revision.oninput=showContext;showContext();
  const recipient=field("Requested engineer (optional)",false,[""]) as HTMLSelectElement;

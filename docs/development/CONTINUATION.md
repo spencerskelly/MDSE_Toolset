@@ -1,5 +1,7 @@
 # Continuation — Procedure lineage candidate
 
+> Record of the published branch up to 0.20.175. For later work read the current [continuation](../product-definition/development/09_Continuation.md).
+
 1. Read AGENTS.md, the product definitions, the recovery and decision registers, and current checkpoint. Read live remote refs.
 2. Current recovered source is 0.20.170, reconciled with the remote privacy cleanup and published as 0.20.171. The 0.20.172 closeout repairs CI policy and strict TypeScript; see [flow update closeout](FLOW_UPDATE_CLOSEOUT.md). 0.20.173 adds source-level immutable Procedure lineage and checked proposal retention; subsequent Apply intentionally remains held. See [lineage checkpoint](PROCEDURE_LINEAGE_0.20.173.md). 0.20.174 reconciles the task-first browser oracles and context/vault switch defects; see [browser checkpoint](BROWSER_REGRESSION_0.20.174.md).
 3. 0.20.175 reconciles all live branch histories, preserves newer intake and task definitions, adds the Company Terms category hint and fixes the final Change disclosure browser race. Read [branch consolidation](BRANCH_CONSOLIDATION_0.20.175.md).

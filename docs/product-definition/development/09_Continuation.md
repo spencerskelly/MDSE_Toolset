@@ -1,6 +1,6 @@
 # Continuation instructions
 
-The newest source is `MDSE_Source_0.20.175.zip`. It has no transfer package of its own: start from that ZIP, check it against its `package-manifest.json`, and use the steps below from step 3. The file names below are those of the last full transfer package, 0.20.172.
+The newest source is 0.20.176 in the repository. Start from the latest commit on its development branch, then follow the steps from "Set up and test". All suites pass, including `check:types` and `test:oracles`. `npm run bump` works in the repository. The rest of this page also covers the last full transfer package, 0.20.172, where 18 browser tests and the type check still failed.
 
 For the session that continues after 0.20.172. The transfer package is enough; no chat history or older repository is needed.
 

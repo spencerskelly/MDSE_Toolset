@@ -229,8 +229,10 @@ function whatToEnter(f: F.FlowField): string {
     parts.push("A previously stored non-empty value may also be displayed.");
     if (!f.from) parts.push("Default: " + optionLabel(f.v ?? "") + ".");
   }
+  if (f.kind === "date") parts.push("A real date, YYYY-MM-DD." + (F.PAST_DATES.includes(f.id) ? " It cannot be in the future." : ""));
+  if (f.id === "rs.econo") parts.push("Required when Part of ECO is Add to an existing ECO.");
   if (f.hint) parts.push(f.hint);
-  else if (f.ph && f.kind !== "select") { const t = /^\[.*\]$/.test(f.ph) ? f.ph.slice(1, -1) : f.ph.trim(); parts.push(t.charAt(0).toUpperCase() + t.slice(1) + (/[.?!…]$/.test(t) ? "" : ".")); }
+  else if (f.ph && f.kind !== "select" && f.kind !== "date") { const t = /^\[.*\]$/.test(f.ph) ? f.ph.slice(1, -1) : f.ph.trim(); parts.push(t.charAt(0).toUpperCase() + t.slice(1) + (/[.?!…]$/.test(t) ? "" : ".")); }
   if (f.v && f.kind !== "select" && !f.from) parts.push(`Starts as ${f.v}.`);
   return parts.join(" ") || "Free text.";
 }
@@ -287,7 +289,7 @@ export function renderGuide(def: F.FlowDef): string {
       if (b.t === "group" && b.fields?.length) {
         out.push(`**${b.label ?? "Fields"}**${b.crit && !/critical/i.test(b.label ?? "") ? " (critical)" : ""}${b.show ? " — " + G_SHOW[b.show] : ""}`, "");
         if (b.caption) out.push(b.caption, "");
-        out.push("| Field | Required | What to enter |", "| --- | --- | --- |", ...b.fields.map((f) => `| ${gEsc(f.label)} | ${f.req && f.kind !== "read" ? "Yes" : ""} | ${gEsc(["DOC","TPL","VCS","RQD","FME"].includes(def.id)&&f.id==="rs.eco"?whatToEnter(f).replace("Default: Add to an existing ECO.","Default for new "+def.id+" work: Standalone (no ECO)."):whatToEnter(f))} |`), "");
+        out.push("| Field | Required | What to enter |", "| --- | --- | --- |", ...b.fields.map((f) => `| ${gEsc(f.label)} | ${f.req && f.kind !== "read" ? "Yes" : ""} | ${gEsc(["DOC","TPL","VCS","RQD","FME"].includes(def.id)&&f.id==="rs.eco"?whatToEnter(f).replace("Default: — (not selected).","Default for new "+def.id+" work: Standalone (no ECO)."):whatToEnter(f))} |`), "");
       } else if (b.t === "table") {
         out.push(`**Table: ${b.title ?? b.id}**${b.show ? " — " + G_SHOW[b.show] : ""}`, "");
         if (b.note) out.push(b.note + (b.note.endsWith(".") ? "" : "."), "");

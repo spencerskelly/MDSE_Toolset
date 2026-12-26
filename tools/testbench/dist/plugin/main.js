@@ -7294,8 +7294,9 @@ const REASON_BLOCKS              = [
     "id": "rs.eco",
     "label": "Part of ECO",
     "kind": "select",
-    "v": "Add to an existing ECO",
+    "v": "",
     "opts": [
+     "",
      "Add to an existing ECO",
      "Start a new ECO",
      "Standalone (no ECO)"
@@ -8364,6 +8365,7 @@ const FLOW_DEFS            = [
      {
       "id": "rel.date",
       "label": "Release date",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[date]"
@@ -9254,6 +9256,7 @@ const FLOW_DEFS            = [
      {
       "id": "rel.date",
       "label": "Recorded / proposed release date",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[date]"
@@ -9662,6 +9665,7 @@ const FLOW_DEFS            = [
      {
       "id": "s.date",
       "label": "Date sent",
+      "kind": "date",
       "v": "",
       "ph": "[date sent]"
      },
@@ -9730,6 +9734,7 @@ const FLOW_DEFS            = [
      {
       "id": "l.review",
       "label": "Review by",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[date]"
@@ -9833,6 +9838,7 @@ const FLOW_DEFS            = [
      {
       "id": "x.date",
       "label": "Review date",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[review date]"
@@ -10097,6 +10103,7 @@ const FLOW_DEFS            = [
      {
       "id": "r.due",
       "label": "Target date",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      },
@@ -10212,6 +10219,7 @@ const FLOW_DEFS            = [
      {
       "id": "c.date",
       "label": "Closed on",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      }
@@ -10527,6 +10535,7 @@ const FLOW_DEFS            = [
      {
       "id": "a.date",
       "label": "Decision date",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      }
@@ -11849,12 +11858,14 @@ const FLOW_DEFS            = [
      {
       "id": "pl.start",
       "label": "Planned start",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      },
      {
       "id": "pl.end",
       "label": "Planned end",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      },
@@ -12054,6 +12065,7 @@ const FLOW_DEFS            = [
      {
       "id": "u.date",
       "label": "Test date",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[date]"
@@ -13816,7 +13828,7 @@ const V = { qtyOf, LIMIT_LEVELS, structure, measuredOf, bom, bomCategoryOfNote, 
 
 
                      
-                                                                                                                                 
+                                                                                                                                          
                                                                          
                                                                                      
                 
@@ -14197,6 +14209,29 @@ function missingRequired(def         , rec            , s             )         
   for (const b of s.blocks) { if (!flowShown(def, rec, b)) continue; for (const f of b.fields ?? []) if (f.req && !(def.id==="RDL"&&["rs.type","r.reason"].includes(f.id)) && f.kind !== "read" && !(rec.vals[f.id] ?? "").trim() && !flowNeedsReview(rec,f)) out.push(f.label); }
   return out;
 }
+/** A real calendar date written as YYYY-MM-DD. */
+function isFlowDate(v        )          {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if (!m || Number(m[1]) < 1900) return false;
+  const d = new Date(v + "T00:00:00Z"); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+/** Dates that record something already done, so they cannot lie ahead. */
+const PAST_DATES = ["u.date", "c.date", "s.date", "x.date"];
+/** What is wrong in one section, by field id: required fields left empty and values that cannot be right. Free wording
+ * is not judged. Checked when the section is submitted, so earlier submitted records are not reopened. */
+function fieldProblems(def         , rec            , s             , now      )                      {
+  const out = new Map                (), val = (id        )         => (rec.vals[id] ?? "").trim();
+  const last = new Date(now.getTime() + 86400000).toISOString().slice(0, 10);             // one day of slack for time zones
+  for (const b of s.blocks) { if (!flowShown(def, rec, b)) continue; for (const f of b.fields ?? []) {
+    if (f.kind === "read") continue;
+    const v = val(f.id);
+    if (!v) { if (f.req && !(def.id === "RDL" && ["rs.type", "r.reason"].includes(f.id)) && !flowNeedsReview(rec, f)) out.set(f.id, "Required"); continue; }
+    if (f.kind === "date" && !isFlowDate(v)) out.set(f.id, "Enter a real date as YYYY-MM-DD");
+    else if (f.kind === "date" && PAST_DATES.includes(f.id) && v > last) out.set(f.id, "This date is in the future");
+    if (f.id === "rs.eco" && v === "Add to an existing ECO" && !val("rs.econo")) out.set("rs.econo", "Enter the ECO number, or change Part of ECO");
+    if (f.id === "pl.end" && isFlowDate(v) && isFlowDate(val("pl.start")) && v < val("pl.start")) out.set(f.id, "Planned end is before planned start");
+  } }
+  return out;
+}
 /** Submit one section. Returns the new record, or the reason it cannot be submitted. */
 function submitSection(def         , rec            , key        , by        , now      )                                          {
   if(def.id!==rec.flow)return {error:"Flow definition does not match record."};
@@ -14234,6 +14269,8 @@ function submitSection(def         , rec            , key        , by        , n
   }
   const miss = missingRequired(def, rec, s);
   if (miss.length) return { error: `Fill in ${miss.join(", ")} first.` };
+  const wrong = fieldProblems(def, rec, s, now);
+  if (wrong.size) return { error: [...wrong].map(([id, m]) => `${allFields(def).find((f) => f.id === id)?.label ?? id}: ${m}.`).join(" ") };
   const at = now.toISOString(), wasSubmitted = !!rec.sub[key];
   const next             = { ...rec, sub: { ...rec.sub, [key]: { at, by, hash: flowHash(sectionContent(def, rec, s)) } }, events: [...rec.events, { at, by, ev: wasSubmitted ? "reopened" : "section_submitted", section: key }] };
   if (wasSubmitted) next.events.push({ at, by, ev: "section_submitted", section: key });
@@ -14761,6 +14798,11 @@ function planWorkRequest(flow       ,input                 ,actor       ,files  
  if(!REQUEST_AUTHOR.test(actor))return {summary:"",writes:[],problems:["Register an author code to submit a request."]};
  const r            ={...input,values:{...input.values},schema:1,guid:edUid(actor,now,new Set(listWorkRequests(files).items.map(x=>x.rec.guid))),flow,requester:actor,created:now.toISOString()};
  if(flow==="RDL"&&!input.pn.trim()&&!input.partWording.trim())return {summary:"",writes:[],problems:["Provide a part number or an unresolved description of the item needing redline."]};
+ if(!input.description.trim())return {summary:"",writes:[],problems:["Enter what needs to be done and why."]};
+ if(input.urgency!=="Routine"&&!input.urgencyReason.trim())return {summary:"",writes:[],problems:["Enter why this is "+input.urgency.toLowerCase()+"."]};
+ // The local calendar day: a request for today is valid in every time zone.
+ const day=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+ if(input.neededBy&&input.neededBy<day)return {summary:"",writes:[],problems:["Needed by is in the past. Choose a later date or leave it empty."]};
  if(!validRequest(r))return {summary:"",writes:[],problems:["Provide a valid request, including the requested work and urgency."]};
  const path=requestPath(r);if(files.has(path))return {summary:"",writes:[],problems:["Request ID collision. Retry without overwriting."]};
  // JSON strings preserve whitespace, line breaks and requester wording exactly. No model YAML metadata.
@@ -14953,7 +14995,8 @@ function planNewReuseDraft(rec           ,ix           ,files                   
  if(rec.flow!=="NEW"||rec.author!==actor||rec.vals["new.draftPath"])return fail("Open your own NEW task without an already created draft.");
  const c=nrCheckSource(rec,ix,files);if(typeof c==="string")return fail(c);
  const role=rec.vals["n.type"]??"",title=rec.vals["n.desc"]?.trim()??"",reason=rec.vals["rs.stmt"]?.trim()??"";
- if(!["Product","Assembly","Part"].includes(role)||!title||!reason||rec.vals["new.review"]!=="Yes")return fail("Confirm duplicate review, new description, purpose and Product / Assembly / Part.");
+ const need=[title?"":"New description",["Product","Assembly","Part"].includes(role)?"":"Object role",reason?"":"Why this is a new definition",rec.vals["new.review"]==="Yes"?"":"Duplicate / reuse review completed"].filter(Boolean);
+ if(need.length)return fail("Fill in first: "+need.join(", ")+".");
  const rows=rec.rows[NEW_CARRY]??[],specs=rec.rows[NEW_SPECS]??[];
  if(role==="Part"&&rows.some(r=>r.action!=="Remove"))return fail("A Part cannot carry a BOM in this workflow. Choose Assembly or Product, or remove all occurrences explicitly.");
  const base=planAddElement(ix,classes,{type:"Object",subtype:"part",title,folder:"1_Structures/18_Structure_Review",author:actor,now});
@@ -15197,7 +15240,7 @@ function h(tag        , attrs                          = {}, ...kids         )  
 
 
 
-const F = { FLOWS_DIR, FLOW_GROUPS, flowDefs, flowDef, flowSections, allFields, noteValue, dynValue, linkedRequirements, verificationRequirements, verificationContext, verificationRows, validationCaptureIssue, validationHistoryChanged, captureDefinitionContext, captureTestPlanContext, flowTableRows, newPartReuseCandidates, authorName, nextFlowId, flowPath, flowDraftBaseline, startFlow, flowShown, submittable, fieldOptions, sectionContent, flowHash, sectionState, flowNeedsReview, flowReviewFields, setFlowReview, missingRequired, submitSection, changeFlowIssue, prepareChangeProposal, REV_DECISIONS, REV_READ, reviewSource, reviewRoles, reviewRecordHash, reviewFlowIssue, prepareReviewRecommendation, redlineIdentity, redlineTargetIssue, pinRedlineTarget, retargetRedline, redlinePreparedIssue, recordPreparedRedline, firmwareYaml, planGroups, renderFlowNote, parseFlowNote, flowListVersion, listFlows, definitionFlowIssue, planSaveFlow, requirementDraftPreview, seedNativeProcedureRevision, plainNativeDraftPreview, procedureDraftPreview, nativeDraftPreview, planReviewedRequirementDraft, nativeNonpartHandoffs, planOwnerIssueReview };
+const F = { FLOWS_DIR, FLOW_GROUPS, flowDefs, flowDef, flowSections, allFields, noteValue, dynValue, linkedRequirements, verificationRequirements, verificationContext, verificationRows, validationCaptureIssue, validationHistoryChanged, captureDefinitionContext, captureTestPlanContext, flowTableRows, newPartReuseCandidates, authorName, nextFlowId, flowPath, flowDraftBaseline, startFlow, flowShown, submittable, fieldOptions, sectionContent, flowHash, sectionState, flowNeedsReview, flowReviewFields, setFlowReview, missingRequired, isFlowDate, PAST_DATES, fieldProblems, submitSection, changeFlowIssue, prepareChangeProposal, REV_DECISIONS, REV_READ, reviewSource, reviewRoles, reviewRecordHash, reviewFlowIssue, prepareReviewRecommendation, redlineIdentity, redlineTargetIssue, pinRedlineTarget, retargetRedline, redlinePreparedIssue, recordPreparedRedline, firmwareYaml, planGroups, renderFlowNote, parseFlowNote, flowListVersion, listFlows, definitionFlowIssue, planSaveFlow, requirementDraftPreview, seedNativeProcedureRevision, plainNativeDraftPreview, procedureDraftPreview, nativeDraftPreview, planReviewedRequirementDraft, nativeNonpartHandoffs, planOwnerIssueReview };
 const WR = { REQUEST_DIR, requestDefinition, requestFields, requestUrgencies, requestPath, parseWorkRequest, listWorkRequests, planWorkRequest, requestReference, readRequestReference, seedRequestWork, requestCandidates, linkedRequestFlows, requestMatches, validateRequestFlowRecord, validateRequestFlowWrite };
 const X = { EXT_BLOCK, EXT_KINDS, EXT_HEADING, DEFAULT_EXT_ROOTS, renderExtBlock, parseExtBlock, extRefsOf, nameMatchesPn, drawingRevisionMatches, isRedlineName, revFromName, EXT_FILE_TYPES, skippedName, extNorm, findExtFiles, scanExtTree, userZoneEnd, externalDocumentHref, exactExternalDocumentRef, registeredDocumentRefs, scopedExternalPageRef, verifyPortableDocument, withExtRef, withoutExtRef, planAddExtRef, planRemoveExtRef, extTargetOf, manufacturerPartKey, manufacturerPartsOf, manufacturerDocumentCoverage, noteDocumentControl, documentPresentation, extCheck, extViewPlan, extCacheEvict, extPageLink, extScopedPageLink, extLinkTarget, pdfCommentsOf, renderCommentSection, withCommentSection, planCommentSection, matchDocumentToPart, planAddExtRefs, planCurrentDrawing };
 
@@ -15350,13 +15393,15 @@ const FLOW_STYLE = `
 .mdfl .who{font-size:11.5px;color:var(--mut)}.mdfl .intro{font-size:12.5px;margin:4px 0 6px}
 .mdfl .grp{margin:8px 0}.mdfl .grp>b{font-size:12px}.mdfl .grp.crit>b{color:var(--acc)}.mdfl .grp .cap{font-size:11.5px;color:var(--mut)}
 .mdfl label.fl{display:block;font-size:12px;color:var(--mut);margin:6px 0 2px}.mdfl label.fl .req{color:#b3261e}
-.mdfl input[type=text],.mdfl select,.mdfl textarea{width:100%;box-sizing:border-box}.mdfl textarea{min-height:56px}
+.mdfl input[type=text],.mdfl input[type=date],.mdfl select,.mdfl textarea{width:100%;box-sizing:border-box}.mdfl textarea{min-height:56px}
 .mdfl .chg input,.mdfl .chg select,.mdfl .chg textarea{outline:2px solid #2557d6;outline-offset:-1px}.mdfl .was{font-size:11px;color:#2557d6}
 .mdfl .ro{font-size:12.5px;padding:2px 0}.mdfl .hint{font-size:11px;color:var(--mut)}.mdfl .tag{font-size:10.5px;color:var(--mut);margin-left:4px}
 .mdfl .tbl{overflow-x:auto;margin:6px 0}.mdfl table{border-collapse:collapse;font-size:12px;width:100%}.mdfl th,.mdfl td{border-top:1px solid var(--line);padding:2px 3px;text-align:left;vertical-align:top}
 .mdfl td input,.mdfl td select{min-width:70px}.mdfl .yaml{font-family:var(--font-monospace,monospace);font-size:11.5px;border:1px solid var(--line);border-radius:6px;padding:4px 6px}
 .mdfl .yaml .c{background:#e8efff}.mdfl .subrow{display:flex;gap:8px;align-items:center;margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);font-size:12.5px}
 .mdfl .err{color:#b3261e;font-size:12px}
+.mdfl .fnote{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:flex-start;justify-content:space-between;font-size:12.5px;padding:6px 8px;margin:0 0 8px;border:1px solid var(--line);border-left:3px solid var(--acc,#2557d6);border-radius:6px;background:var(--background-primary,#fff);color:var(--text-normal,inherit)}
+.mdfl .bad input,.mdfl .bad select,.mdfl .bad textarea{outline:2px solid #b3261e;outline-offset:-1px}.mdfl .ctx>summary{cursor:pointer;font-size:12.5px;padding:4px 0}
 `;
 
 /** The view. It keeps its own element and redraws in place, so typing never loses focus. */
@@ -15369,20 +15414,26 @@ function flowView(ctx         )              {
   let planningOpen = false, renderedGuid = "";
   let planningElement                        =null;
   const sectionElements=new Map                           ();
+  /** The last refused Submitted tick: shown beside that tick and on the fields it names, not at the top of the form. */
+  let refused                                                                                   = null;
+  let contextOpen                 = null;
   let note = "", busy = false, rdlStage="", rdlGuid="", targetSearch="", newSearch="", newSearchGuid="",spSearch="";
   const scrollBox = ()                     => { let e                     = root.parentElement; while (e && e.scrollHeight <= e.clientHeight) e = e.parentElement; return e; };
   const redraw = ()       => {
     // Read actual disclosure state before replacement: native toggle events are
     // queued and can arrive after a host refresh has detached the old nodes.
     const guid=CUR?.rec.guid??"";
-    if(guid!==renderedGuid){open.clear();planningOpen=false;renderedGuid=guid;
+    if(guid!==renderedGuid){open.clear();planningOpen=false;refused=null;contextOpen=null;renderedGuid=guid;
       if(CUR){const secs=F.flowSections(CUR.def),first=secs.find(s=>F.submittable(s)&&F.sectionState(CUR .def,CUR .rec,s)!=="submitted")??secs[0];if(first)open.add(first.key);}
     }else{
       if(planningElement)planningOpen=planningElement.open;
       for(const [key,d] of sectionElements){if(d.open)open.add(key);else open.delete(key);}
     }
     planningElement=null;sectionElements.clear();
-    const sb=scrollBox(),top=sb?.scrollTop??0;root.replaceChildren(...draw().filter((c)                 =>!!c));if(sb)sb.scrollTop=top;
+    const sb=scrollBox(),top=sb?.scrollTop??0;const body=draw().filter((c)                 =>!!c);
+    // The message stays in view wherever the engineer is in a long form.
+    if(note&&CUR)body.unshift(h("div",{class:"fnote",role:"status"},h("span",{},note),h("button",{class:"sm","aria-label":"Dismiss message",onclick:()=>{note="";redraw();}},"×")));
+    root.replaceChildren(...body);if(sb)sb.scrollTop=top;
   };
   // Typing never rebuilds the form: a rebuild while focus moves to the next field or a button would lose the focus
   // or swallow the click. Text fields update their own "changed" mark; the rest of the form catches up on the next
@@ -15426,7 +15477,6 @@ function flowView(ctx         )              {
       review.length ? h("div",{class:"err"},"Outstanding review: "+review.map(f=>f.label).join("; ")+". The flow cannot complete until resolved.") : null,
       rec.requestRef?h("details",{},h("summary",{},"Original request · "+(original?.urgency??"review required")),original?h("div",{},h("p",{style:"white-space:pre-wrap"},original.description),h("p",{},"Requested target: "+[original.pn,original.revision,original.partWording].filter(Boolean).join(" · ")),h("p",{},"Requested by "+F.authorName(ctx.host.files(),original.requester)+(original.recipient?" · For "+F.authorName(ctx.host.files(),original.recipient):"")),h("p",{},[original.urgencyReason,original.neededBy?"Needed by "+original.neededBy:""].filter(Boolean).join(" · ")),...WR.requestFields(def).filter(f=>original.values[f.id]).map(f=>h("p",{style:"white-space:pre-wrap"},f.label+": "+original.values[f.id])),h("div",{class:"ids"},rec.requestRef .path)):h("div",{class:"err"},"Original request unavailable or changed. Submission is held.")):null,
       ...others(rec),
-      note ? h("div", { class: "err" }, note) : null,
       !rec.pick && def.id !== "NEW" ? h("div", { class: "err" }, `No note was selected when this flow started. It expects: ${def.pick}.`) : null);
     if((def.id==="SPC"||def.id==="CHG")&&liveTarget&&["Requirement","Verification","Procedure","Setup","Failure Mode"].includes(liveTarget.type)&&!liveTarget.meta.partNumber){
       const handoffs=F.nativeNonpartHandoffs(ctx.host.files(),rec.pick,def.id);
@@ -15436,11 +15486,11 @@ function flowView(ctx         )              {
     if(def.id==="SPC"&&rec.author!==ctx.host.author())return [head,h("p",{class:"hint"},"Other-author specification record is read-only."),h("button",{class:"sm",onclick:()=>ctx.open(F.flowPath(rec.flowId))},"Open saved record")];
     if(isDefinitionDraftFlow(def.id)){
       const ro=rec.status!=="open"||rec.author!==ctx.host.author()||rec.flow==="FME"&&!!rec.vals["fme.ratingMode"]&&rec.vals["fme.ratingMode"]!=="Unrated — review pending";
-      return [head,h("p",{class:"hint"},"Reusable definition proposal; checked existing Draft Requirement wording, a Procedure version or a first Setup / Failure Mode section can be explicitly applied on guarded desktop. No approval, result or plan is created."),validationCard(rec,ro),ro?h("div",{},h("p",{class:"hint"},"Other-author or historical draft is read-only."),saved?h("button",{class:"sm",onclick:()=>ctx.open(F.flowPath(rec.flowId))},"Open retained record"):null):null,...(ro?[definitionCatalog(rec,true)]:secs.map((s,i)=>section(def,rec,s,i,ix)))];
+      return [head,h("p",{class:"hint"},"Reusable definition proposal; checked existing Draft Requirement wording, a Procedure version or a first Setup / Failure Mode section can be explicitly applied on guarded desktop. No approval, result or plan is created."),contextFold(rec,validationCard(rec,ro)),ro?h("div",{},h("p",{class:"hint"},"Other-author or historical draft is read-only."),saved?h("button",{class:"sm",onclick:()=>ctx.open(F.flowPath(rec.flowId))},"Open retained record"):null):null,...(ro?[definitionCatalog(rec,true)]:secs.map((s,i)=>section(def,rec,s,i,ix)))];
     }
     if(def.id==="TPL"){
       if(rec.status==="complete"||rec.vals["is.status"]==="Issued"||rec.sub["issue-the-plan"]||rec.author!==ctx.host.author())return [head,h("p",{class:"hint"},"Historical, issued or other-author plan is read-only. Open the retained record; no issue authorization is inferred. An owner-approved amendment must preserve the prior version, delta, reason, affected occurrences and fresh pins; no amendment write or delegation is enabled."),saved?h("button",{class:"sm",onclick:()=>ctx.open(F.flowPath(rec.flowId))},"Open retained record"):null,validationCard(rec,true)];
-      return [head,validationCard(rec),...secs.map((s,i)=>section(def,rec,s,i,ix))];
+      return [head,contextFold(rec,validationCard(rec)),...secs.map((s,i)=>section(def,rec,s,i,ix))];
     }
     if(def.id==="CHG"){
       if(rec.status==="complete"||rec.changeProposal||rec.author!==ctx.host.author())return [head,h("p",{class:"hint"},rec.changeProposal?"Submitted proposal is retained read-only. Open the saved note for review; no actual ECO approval or publication.": "Historical or other-author form retained read-only."),saved?h("button",{class:"sm",onclick:()=>ctx.open(F.flowPath(rec.flowId))},"Open saved record"):null,
@@ -15456,6 +15506,16 @@ function flowView(ctx         )              {
     return [head, def.id==="NEW"?newPartSearch(rec,ix,original):null,def.id==="NEW"?newRapidDefinition(rec,ix):null,...secs.map((s, i) => section(def, rec, s, i, ix))];
   }
 
+  /** The linked-context comparison, folded to one line while nothing differs, so the first field stays in view. */
+  function contextFold(rec             ,card            )            {
+    const b=rec.validationBases?.at(-1),live=validationView?.guid===rec.guid?validationView.live:null;
+    if(!b)return card;
+    const same=!!live&&validationBasisHash(b)===validationBasisHash(live),findings=b.issues.length;
+    const d=h("details",{class:"ctx"},h("summary",{},(same?"Linked items unchanged since this draft started":"Linked items changed or unavailable — review")+" · "+b.pins.length+" item(s)"+(findings?" · "+findings+" finding(s) to review":"")),card)                      ;
+    d.open=contextOpen??!same;
+    d.addEventListener("toggle",()=>{if(d.isConnected)contextOpen=d.open;});
+    return d;
+  }
   function validationCard(rec             ,readOnly=false)            {
     const isDef=isDefinitionDraftFlow(rec.flow),capture=isDef?F.captureDefinitionContext:F.captureTestPlanContext;
     const b=rec.validationBases?.at(-1),box=h("div",{class:"fhd"},h("b",{},readOnly?"Validation context · retained record":"Validation context · draft"),h("p",{class:"hint"},"Compare retained context with the current model. Review evidence; the draft changes only when you explicitly capture and select."));
@@ -15555,7 +15615,7 @@ function flowView(ctx         )              {
     const action=(label       ,fn         ,disabled=false)=>h("button",{class:"sm",type:"button",disabled:disabled||busy||!mine||saved||undefined,onclick:fn},label);
     const original=rec.requestRef?WR.readRequestReference(rec.requestRef,files):null;
     const requestCard=(r                    ,path       )=>h("details",{},h("summary",{},"Original request"),r?h("div",{},h("p",{style:"white-space:pre-wrap"},r.description),h("p",{},[r.requester,r.recipient,r.pn,r.revision,r.partWording,r.urgency,r.urgencyReason,r.neededBy].filter(Boolean).join(" · ")),...Object.entries(r.values).map(([k,v])=>h("p",{},k+": "+v))):h("p",{class:"err"},"Original request unavailable or changed."),link(path,"Open original request"));
-    const header=h("div",{class:"fhd"},ctx.host.openGuide?h("button",{class:"fhelp",onclick:()=>ctx.host.openGuide (def).catch(e=>{note=String(e);redraw();})},"?"):null,h("b",{},"Review and approve"),h("div",{class:"ids"},rec.flowId),h("p",{class:"hint"},rec.reviewRecommendation?"Local recommendation recorded · AUTHORIZATION HELD":saved?"Historical Review record — not authenticated approval":"Local review preparation only. No ECO, approval, release or publication."),rec.requestRef?requestCard(original,rec.requestRef.path):null,note?h("p",{class:"err"},note):null,h("button",{class:"sm",onclick:()=>{closeFlow();ctx.done("Review closed; retained draft or evidence remains.",null);}},"Close flow"));
+    const header=h("div",{class:"fhd"},ctx.host.openGuide?h("button",{class:"fhelp",onclick:()=>ctx.host.openGuide (def).catch(e=>{note=String(e);redraw();})},"?"):null,h("b",{},"Review and approve"),h("div",{class:"ids"},rec.flowId),h("p",{class:"hint"},rec.reviewRecommendation?"Local recommendation recorded · AUTHORIZATION HELD":saved?"Historical Review record — not authenticated approval":"Local review preparation only. No ECO, approval, release or publication."),rec.requestRef?requestCard(original,rec.requestRef.path):null,h("button",{class:"sm",onclick:()=>{closeFlow();ctx.done("Review closed; retained draft or evidence remains.",null);}},"Close flow"));
     if(saved&&!rec.reviewRecommendation)return [header,link(F.flowPath(rec.flowId),"Open historical record")];
     if(!b){
       const rawPath=h("input",{type:"text",placeholder:"Exact CHG record path", "aria-label":"Exact Change proposal path"})                    ;
@@ -15607,7 +15667,7 @@ function flowView(ctx         )              {
     const rowText=(r          ,k       ,label       )=>{const v=h("textarea",{"aria-label":label})                       ;v.value=r[k]??"";v.addEventListener("input",()=>{r[k]=v.value;touched();});return h("label",{class:"fl"},label,v);};
     const rowChoose=(r          ,k       ,label       ,opts         )=>h("label",{class:"fl"},label,h("select",{"aria-label":label,onchange:(e      )=>{r[k]=(e.target                     ).value;touched();redraw();}},...opts.map(o=>h("option",{value:o,selected:o===r[k]||undefined},o))));
     if(!b)return h("div",{class:"grp"},h("b",{},"1. Confirm exact affected element"),h("p",{class:"hint"},"Capture the working-tree source, exact UID, PN, revision/control method, direct occurrences, all observed parents and related context. A permanent PN and unambiguous native identity are needed. This does not change the note."),
-      action("Capture exact target",()=>{const basis=captureChangeBasis(ctx.host.files(),rec.pick);if(!basis){note="Target missing, ambiguous or not a numbered concrete element. Select the exact target in a new task.";redraw();return;}rec.changeBasis=basis;rec.rows[CHG_IMPACT]=changeImpactRows(basis);rec.rows[CHG_REFS]??=[];rec.vals["chg.route"]??="Review required";rec.vals["chg.compat"]??="Review required";rec.vals["chg.owner"]??=rec.author;rec.vals["chg.priorLabel"]??=/^[A-Z]\d{2}$/.test(basis.revision)?basis.revision:"";touched();redraw();}));
+      action("Capture exact target",()=>{const basis=captureChangeBasis(ctx.host.files(),rec.pick);if(!basis){changeSearch??="";note="This item cannot be changed here: it needs a part number and one exact match in the vault. Find the part below.";redraw();return;}rec.changeBasis=basis;rec.rows[CHG_IMPACT]=changeImpactRows(basis);rec.rows[CHG_REFS]??=[];rec.vals["chg.route"]??="Review required";rec.vals["chg.compat"]??="Review required";rec.vals["chg.owner"]??=rec.author;rec.vals["chg.priorLabel"]??=/^[A-Z]\d{2}$/.test(basis.revision)?basis.revision:"";touched();redraw();}),changeTargetSearch(rec,ix));
     const route=rec.vals["chg.route"],revRoute=["Same PN — CL1","Same PN — CL2"].includes(route??"");
     const refs=rec.rows[CHG_REFS]??=[],impact=rec.rows[CHG_IMPACT]??=[];
     const sourcePath=h("input",{type:"text","aria-label":"Exact source note path",placeholder:"Exact vault-relative source note path"})                    ;
@@ -15637,6 +15697,23 @@ function flowView(ctx         )              {
       h("details",{},h("summary",{},"Review items ("+issues.length+")"),...issues.map(e=>h("p",{class:"err"},e))),
       action("Save local draft",()=>void (async()=>{try{if(!ctx.host.store)throw Error("No local draft store.");ctx.host.store.saveDraft(rec,CUR .baseline);await ctx.host.store.flush?.();note=ctx.host.store.flush?"Local draft saved.":"Local draft captured; disk durability not confirmed.";redraw();}catch(e){note=String(e);redraw();}})()),
       action("Submit pinned proposal for review",()=>void submitChange()));
+  }
+  /** Find a numbered part when the selected item cannot be changed. Starts a separate Change; this draft is kept. */
+  let changeSearch            =null;
+  function changeTargetSearch(rec             ,ix                )                 {
+    const current=ix?.notes.get(rec.pick);
+    if(!ix||rec.author!==ctx.host.author()||changeSearch===null&&current?.meta.partNumber)return null;
+    const input=h("input",{type:"text","aria-label":"Find the part to change",placeholder:"PN, revision or description"})                    ,list=h("div",{});input.value=changeSearch??"";
+    const show=()=>{changeSearch=input.value;const q=input.value.trim().toLowerCase();list.replaceChildren();if(!q)return;
+      const hits=[...ix.notes.values()].filter(n=>n.meta.partNumber&&[n.title,n.meta.partNumber,n.meta.revision,n.meta.description].filter(Boolean).join(" ").toLowerCase().includes(q)).slice(0,20);
+      for(const n of hits)list.append(h("div",{class:"cnt"},[n.meta.partNumber,n.meta.revision,n.meta.description||n.title].filter(Boolean).join(" · ")," ",h("button",{class:"sm",type:"button",onclick:()=>{
+        const kept={"rs.type":rec.vals["rs.type"]??"","rs.stmt":rec.vals["rs.stmt"]??""},error=beginFlow("CHG",ix,n.path,ctx.host);
+        if(error||!CUR){note=error||"Could not start the Change.";redraw();return;}
+        Object.assign(CUR.rec.vals,kept);changeSearch=null;note="Started a Change on "+n.title+". The earlier draft is kept in My work.";touched();ctx.onRetarget?.(n.path);redraw();
+      }},"Change this part")));
+      if(!hits.length)list.append(h("div",{class:"hint"},"No numbered part matches."));};
+    input.addEventListener("input",show);show();
+    return h("div",{class:"grp"},h("b",{},"Find the part to change"),input,list);
   }
   async function submitChange()              {
     if(!CUR||busy||flowSubmitting||CUR.rec.flow!=="CHG")return;
@@ -15794,6 +15871,7 @@ function flowView(ctx         )              {
       const box = h("input", { type: "checkbox", checked: st === "submitted" || undefined, disabled: (st === "submitted" || busy) || undefined,
         title: miss.length ? "Fill in: " + miss.join(", ") : "Records this section, including any outstanding review items, and saves the flow" })                    ;
       box.addEventListener("change", () => { if (box.checked) void submit(s.key); });
+      if (refused && refused.guid === rec.guid && refused.key === s.key) d.append(h("div", { class: "err", role: "alert" }, "Not submitted. " + refused.error));
       d.append(h("label", { class: "subrow" }, box,
         h("span", {}, h("b", {}, "Submitted"), review.length?" — record progress with outstanding review items; not final acceptance.":" — I checked this section and the values are correct.",
           st === "stale" ? h("span", { class: "err" }, " Edited since it was submitted; submit it again.") : "",
@@ -15865,11 +15943,17 @@ function flowView(ctx         )              {
     let inp             ;
     if (f.kind === "select") inp = h("select", { "aria-label": f.label }, ...F.fieldOptions(f, rec).map((o) => h("option", { value: o, selected: o === cur || undefined }, o || "—")));
     else if (f.kind === "area") inp = h("textarea", { "aria-label": f.label, placeholder: f.ph ?? "" });
+    // An older record may hold a date in other words: keep it visible and editable as text.
+    else if (f.kind === "date" && (!cur || F.isFlowDate(cur))) inp = h("input", { type: "date", "aria-label": f.label });
     else inp = h("input", { type: "text", "aria-label": f.label, placeholder: f.ph ?? "" });
     if (f.kind !== "select") (inp                    ).value = cur;
     const was = h("div", { class: "was" }, `${def.wasLabel} ${base || "—"}`), box = h("div", { class: chg ? "chg" : "" }, lab, inp, chg ? was : "", f.hint ? h("div", { class: "hint" }, f.hint) : "");
-    const mark = ()       => { const c = base !== undefined && (rec.vals[f.id] ?? "") !== base; box.className = c ? "chg" : ""; if (c && !was.isConnected) inp.after(was); else if (!c) was.remove(); };
-    inp.addEventListener("input", () => { rec.vals[f.id] = (inp                    ).value; if(rec.vals[f.id] .trim())F.setFlowReview(rec,f,false); touched(); if (f.kind !== "select") mark(); });
+    const wrong = refused?.guid === rec.guid ? refused.fields.get(f.id) : undefined, warn = wrong ? h("div", { class: "err" }, wrong) : null;
+    if (warn) { inp.setAttribute("aria-invalid", "true"); inp.after(warn); }
+    const settle = ()       => { if (!warn || !refused) return; refused.fields.delete(f.id); if (!refused.fields.size) refused = null; inp.removeAttribute("aria-invalid"); warn.remove(); };
+    const mark = ()       => { const c = base !== undefined && (rec.vals[f.id] ?? "") !== base; box.className = (c ? "chg" : "") + (warn?.isConnected ? " bad" : ""); if (c && !was.isConnected) inp.after(was); else if (!c) was.remove(); };
+    if (warn) box.className += " bad";
+    inp.addEventListener("input", () => { settle(); rec.vals[f.id] = (inp                    ).value; if(rec.vals[f.id] .trim())F.setFlowReview(rec,f,false); touched(); if (f.kind !== "select") mark(); });
     inp.addEventListener("change", () => { rec.vals[f.id] = (inp                    ).value; if(rec.vals[f.id] .trim())F.setFlowReview(rec,f,false); note = ""; touched(); if (f.kind === "select") redraw(); else mark(); });
     if(def.id==="VCS"&&f.id==="vcs.kind"){
       const raw=ctx.host.files().get(F.flowPath(rec.flowId)),prior=raw?F.parseFlowNote(raw):null;
@@ -15897,7 +15981,6 @@ function flowView(ctx         )              {
       n?flowElementTools(ix,rec.pick,ctx.open):null,
       rec.requestRef?more("Original request",original?h("div",{},h("p",{style:"white-space:pre-wrap"},original.description),h("p",{},[original.pn,original.revision,original.partWording,original.urgency,original.urgencyReason,original.neededBy].filter(Boolean).join(" · ")),h("p",{},"Requested by "+F.authorName(files,original.requester)),...WR.requestFields(def).filter(f=>original.values[f.id]).map(f=>h("div",{},f.label+": "+original.values[f.id])),btn("Open original request note",()=>ctx.open(rec.requestRef .path))):h("div",{class:"err"},"Original request missing or changed.")):null,
       hold?h("div",{class:"err"},hold):null,
-      note?h("div",{role:"status",class:"hint"},note):null,
       !mine?h("div",{class:"hint"},"Read-only: this work belongs to "+F.authorName(files,rec.author)+"."):null);
     const historical=more("Record details & history",h("div",{class:"ids"},rec.guid),files.has(F.flowPath(rec.flowId))?btn("Open saved flow note",()=>ctx.open(F.flowPath(rec.flowId))):null,
       h("div",{class:"hint"},"Stored section keys, original fields and historical evidence are retained."),
@@ -16245,9 +16328,11 @@ function flowView(ctx         )              {
     if(["SPC","TPL"].includes(def.id)&&before.author!==ctx.host.author()){note="Other-author work is read-only.";redraw();return;}
     if(F.flowDraftBaseline(ctx.host.files().get(F.flowPath(before.flowId))??null)!==baseline){note="Shared flow changed since this editing session began. Local draft retained; review before submitting.";redraw();return;}
     const r = F.submitSection(def, before, key, ctx.host.author() || before.author, new Date());
-    if ("error" in r) { note = r.error; redraw(); return; }
+    const refuse = (error        )       => { const s = F.flowSections(def).find((x) => x.key === key); note = ""; refused = { guid: before.guid, key, error, fields: s ? F.fieldProblems(def, before, s, new Date()) : new Map() }; redraw(); };
+    refused = null;
+    if ("error" in r) { refuse(r.error); return; }
     const plan = F.planSaveFlow(def, r.rec, ctx.host.files());
-    if (plan.problems.length) { note = plan.problems[0] ; redraw(); return; }
+    if (plan.problems.length) { refuse(plan.problems.join(" ")); return; }
     busy = true;flowSubmitting=true;redraw();root.inert=true;
     try {
       const res = await ctx.host.applyPlan(plan);
@@ -16501,8 +16586,10 @@ function whatToEnter(f             )         {
     parts.push("A previously stored non-empty value may also be displayed.");
     if (!f.from) parts.push("Default: " + optionLabel(f.v ?? "") + ".");
   }
+  if (f.kind === "date") parts.push("A real date, YYYY-MM-DD." + (F.PAST_DATES.includes(f.id) ? " It cannot be in the future." : ""));
+  if (f.id === "rs.econo") parts.push("Required when Part of ECO is Add to an existing ECO.");
   if (f.hint) parts.push(f.hint);
-  else if (f.ph && f.kind !== "select") { const t = /^\[.*\]$/.test(f.ph) ? f.ph.slice(1, -1) : f.ph.trim(); parts.push(t.charAt(0).toUpperCase() + t.slice(1) + (/[.?!…]$/.test(t) ? "" : ".")); }
+  else if (f.ph && f.kind !== "select" && f.kind !== "date") { const t = /^\[.*\]$/.test(f.ph) ? f.ph.slice(1, -1) : f.ph.trim(); parts.push(t.charAt(0).toUpperCase() + t.slice(1) + (/[.?!…]$/.test(t) ? "" : ".")); }
   if (f.v && f.kind !== "select" && !f.from) parts.push(`Starts as ${f.v}.`);
   return parts.join(" ") || "Free text.";
 }
@@ -16559,7 +16646,7 @@ function renderGuide(def           )         {
       if (b.t === "group" && b.fields?.length) {
         out.push(`**${b.label ?? "Fields"}**${b.crit && !/critical/i.test(b.label ?? "") ? " (critical)" : ""}${b.show ? " — " + G_SHOW[b.show] : ""}`, "");
         if (b.caption) out.push(b.caption, "");
-        out.push("| Field | Required | What to enter |", "| --- | --- | --- |", ...b.fields.map((f) => `| ${gEsc(f.label)} | ${f.req && f.kind !== "read" ? "Yes" : ""} | ${gEsc(["DOC","TPL","VCS","RQD","FME"].includes(def.id)&&f.id==="rs.eco"?whatToEnter(f).replace("Default: Add to an existing ECO.","Default for new "+def.id+" work: Standalone (no ECO)."):whatToEnter(f))} |`), "");
+        out.push("| Field | Required | What to enter |", "| --- | --- | --- |", ...b.fields.map((f) => `| ${gEsc(f.label)} | ${f.req && f.kind !== "read" ? "Yes" : ""} | ${gEsc(["DOC","TPL","VCS","RQD","FME"].includes(def.id)&&f.id==="rs.eco"?whatToEnter(f).replace("Default: — (not selected).","Default for new "+def.id+" work: Standalone (no ECO)."):whatToEnter(f))} |`), "");
       } else if (b.t === "table") {
         out.push(`**Table: ${b.title ?? b.id}**${b.show ? " — " + G_SHOW[b.show] : ""}`, "");
         if (b.note) out.push(b.note + (b.note.endsWith(".") ? "" : "."), "");

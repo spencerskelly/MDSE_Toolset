@@ -16,6 +16,10 @@ The working repository was reconstructed from those 923 files. It has no Git anc
 
 Work continued in the same local repository from commit `f31dc4917100cdffd05caa572f8715204abee880`, the exact source of 0.20.171. That source ZIP has SHA-256 `b7874210ee36a6e59ff4a95a79b136e7637f5b6d120eda96bdc48838106dd5ad`, and its transfer package has `20a9b413b15febfa30b5f8eb7fff5e09b7bd6fdceb670b9d5f4a2d4974ab9320`.
 
+## Input for 0.20.176
+
+Two inputs: the published branch at commit `56564fc7a4559f048019b920619141cc2d9ab26f`, and `MDSE_Source_0.20.175.zip`, SHA-256 `50ca0743839f00486f4ff7378f8bd4bbe191537d91120802f8b1cb0565691ff6`. They were merged against commit `c782835`, the recovered 0.20.170 source with fictional names.
+
 ## Input for 0.20.173 to 0.20.175
 
 0.20.173 is the exact 0.20.172 source with fictional names. 0.20.174 was built on `MDSE_Source_0.20.173.zip`, SHA-256 `f39425ee291c9f62212be780b5b0151fef8ec38b25c1ec0c02ab8e2c2a8b620d`. 0.20.175 was built on `MDSE_Source_0.20.174.zip`, SHA-256 `b270ff84c01921592418f477c850afe5aee2244cf166dbda623e1f90dc19da40`. None has a candidate or transfer package yet; each is a source ZIP.

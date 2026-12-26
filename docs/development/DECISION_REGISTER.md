@@ -1,5 +1,7 @@
 # Engineering decision index (consolidated)
 
+> Record of the published branch up to 0.20.175. For later work read the current [decision register](../product-definition/development/01_Decision_Register.md).
+
 This index records approved direction and points to authoritative product definitions. It supplements, never replaces, the existing rule/decision registers, machine-readable contracts, and workflow specifications. Conflicts are held for owner disposition. Historical alternatives and unqualified features are not new approvals.
 
 | Domain | Approved direction | Authoritative or supporting repository references |

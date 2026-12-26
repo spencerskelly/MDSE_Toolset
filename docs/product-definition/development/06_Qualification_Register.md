@@ -2,6 +2,17 @@
 
 Results observed on 2026-12-26 on Linux with Node 22.24.0 and Python 3.13. They cover source-level behavior with synthetic or public fixtures. They are not desktop, provider or production qualification.
 
+## Results for 0.20.176
+
+| Suite | Passed | Failed | Skipped |
+|---|---:|---:|---:|
+| Workbench | 513 | 0 | 0 |
+| Importer | 319 | 0 | 0 |
+| Core, Testbench, Bootstrap, scripts and migration | 537 | 0 | 1 |
+| Browser, parser and policy tests | 91 | 0 | 0 |
+
+The type check, generated-file checks, golden charger fixture and Importer browser smoke check pass. Everything below this section describes the source ZIP versions up to 0.20.175.
+
 ## Automated source-level results
 
 | Suite | 0.20.170 rerun | 0.20.171 | 0.20.172 | 0.20.174 | 0.20.175 | Failed | Skipped |
@@ -20,7 +31,7 @@ In 0.20.171, three existing test files were changed because approved behavior ch
 
 In 0.20.174, `bom_update.test.ts` and `import_check.test.ts` were changed because approved behavior changed: three tests that apply changed or removed lines now supply the DEC-043 confirmation. New tests: three in `bom_update.test.ts`, one in `bom_intake.test.ts`, and `test_bom_scope_browser.py`. They use fictional BOMs. A real BOM export has not been tried.
 
-## Failing checks
+## Failing checks up to 0.20.175 (all pass in 0.20.176)
 
 Both existed in 0.20.170 and were not run in its original verification. Neither got worse in 0.20.171, 0.20.172 or 0.20.174. In 0.20.174 and 0.20.175 the same 18 browser tests fail and 50 pass.
 

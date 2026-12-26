@@ -1,5 +1,7 @@
 # 0.20.173 — Procedure lineage continuation
 
+> Record of the published branch up to 0.20.175. For later work read the current [status](../product-definition/development/05_Status_and_Roadmap.md); its preview-only design was replaced in 0.20.176.
+
 Baseline: exact public 0.20.172 commit `59a9c36f2246d11dc4a93df81a9d96aa9435adb6`. All 21 flow updates retained; data outside the public tool repo remains untouched. Owner decisions A/B/C/D and the original 0.20.170 continuation remain in force.
 
 ## Implemented

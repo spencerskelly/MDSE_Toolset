@@ -101,8 +101,8 @@ Why this work is being done
 
 | Field | Required | What to enter |
 | --- | --- | --- |
-| Part of ECO |  | Choose: Add to an existing ECO, Start a new ECO, Standalone (no ECO). A previously stored non-empty value may also be displayed. Default: Add to an existing ECO. |
-| ECO number |  | ECO number. |
+| Part of ECO |  | Choose: — (not selected), Add to an existing ECO, Start a new ECO, Standalone (no ECO). A previously stored non-empty value may also be displayed. Default: — (not selected). |
+| ECO number |  | Required when Part of ECO is Add to an existing ECO. ECO number. |
 | Raised by |  | Name. |
 
 **Done when:** Reason type and Reason statement are filled in. Tick Submitted when checked; submission records work evidence, not approval.
@@ -471,7 +471,7 @@ Columns: Item (editable; free text); Rev (editable; free text); BOM lines change
 | Sections submitted |  | Shown by the tool (read only). |
 | Approver | Yes | Lead Engineer. |
 | Approval decision |  | Choose: Pending, Approved, Rejected. A previously stored non-empty value may also be displayed. Default: Pending. |
-| Release date | Yes | Date. |
+| Release date | Yes | A real date, YYYY-MM-DD. |
 
 **Close the loop**
 

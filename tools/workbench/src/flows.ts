@@ -34,7 +34,7 @@ import type {ExtRef} from "./ext_files.ts";
 import {extRefsOf,manufacturerPartsOf} from "./ext_files.ts";
 
 export interface FlowField {
-  id: string; label: string; kind?: "text" | "area" | "read" | "select"; v?: string; req?: boolean; ph?: string; opts?: string[];
+  id: string; label: string; kind?: "text" | "area" | "read" | "select" | "date"; v?: string; req?: boolean; ph?: string; opts?: string[];
   tag?: string; hint?: string; dyn?: string; y?: string; ylist?: boolean;
   /** note property (or @-derived value) that fills the field when the flow starts */
   from?: string;
@@ -415,6 +415,29 @@ export function missingRequired(def: FlowDef, rec: FlowRecord, s: FlowSection): 
   for (const b of s.blocks) { if (!flowShown(def, rec, b)) continue; for (const f of b.fields ?? []) if (f.req && !(def.id==="RDL"&&["rs.type","r.reason"].includes(f.id)) && f.kind !== "read" && !(rec.vals[f.id] ?? "").trim() && !flowNeedsReview(rec,f)) out.push(f.label); }
   return out;
 }
+/** A real calendar date written as YYYY-MM-DD. */
+export function isFlowDate(v: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); if (!m || Number(m[1]) < 1900) return false;
+  const d = new Date(v + "T00:00:00Z"); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+/** Dates that record something already done, so they cannot lie ahead. */
+export const PAST_DATES = ["u.date", "c.date", "s.date", "x.date"];
+/** What is wrong in one section, by field id: required fields left empty and values that cannot be right. Free wording
+ * is not judged. Checked when the section is submitted, so earlier submitted records are not reopened. */
+export function fieldProblems(def: FlowDef, rec: FlowRecord, s: FlowSection, now: Date): Map<string, string> {
+  const out = new Map<string, string>(), val = (id: string): string => (rec.vals[id] ?? "").trim();
+  const last = new Date(now.getTime() + 86400000).toISOString().slice(0, 10);             // one day of slack for time zones
+  for (const b of s.blocks) { if (!flowShown(def, rec, b)) continue; for (const f of b.fields ?? []) {
+    if (f.kind === "read") continue;
+    const v = val(f.id);
+    if (!v) { if (f.req && !(def.id === "RDL" && ["rs.type", "r.reason"].includes(f.id)) && !flowNeedsReview(rec, f)) out.set(f.id, "Required"); continue; }
+    if (f.kind === "date" && !isFlowDate(v)) out.set(f.id, "Enter a real date as YYYY-MM-DD");
+    else if (f.kind === "date" && PAST_DATES.includes(f.id) && v > last) out.set(f.id, "This date is in the future");
+    if (f.id === "rs.eco" && v === "Add to an existing ECO" && !val("rs.econo")) out.set("rs.econo", "Enter the ECO number, or change Part of ECO");
+    if (f.id === "pl.end" && isFlowDate(v) && isFlowDate(val("pl.start")) && v < val("pl.start")) out.set(f.id, "Planned end is before planned start");
+  } }
+  return out;
+}
 /** Submit one section. Returns the new record, or the reason it cannot be submitted. */
 export function submitSection(def: FlowDef, rec: FlowRecord, key: string, by: string, now: Date): { rec: FlowRecord } | { error: string } {
   if(def.id!==rec.flow)return {error:"Flow definition does not match record."};
@@ -452,6 +475,8 @@ export function submitSection(def: FlowDef, rec: FlowRecord, key: string, by: st
   }
   const miss = missingRequired(def, rec, s);
   if (miss.length) return { error: `Fill in ${miss.join(", ")} first.` };
+  const wrong = fieldProblems(def, rec, s, now);
+  if (wrong.size) return { error: [...wrong].map(([id, m]) => `${allFields(def).find((f) => f.id === id)?.label ?? id}: ${m}.`).join(" ") };
   const at = now.toISOString(), wasSubmitted = !!rec.sub[key];
   const next: FlowRecord = { ...rec, sub: { ...rec.sub, [key]: { at, by, hash: flowHash(sectionContent(def, rec, s)) } }, events: [...rec.events, { at, by, ev: wasSubmitted ? "reopened" : "section_submitted", section: key }] };
   if (wasSubmitted) next.events.push({ at, by, ev: "section_submitted", section: key });

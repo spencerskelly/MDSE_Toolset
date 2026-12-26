@@ -50,6 +50,11 @@ export function planWorkRequest(flow:string,input:WorkRequestInput,actor:string,
  if(!REQUEST_AUTHOR.test(actor))return {summary:"",writes:[],problems:["Register an author code to submit a request."]};
  const r:WorkRequest={...input,values:{...input.values},schema:1,guid:edUid(actor,now,new Set(listWorkRequests(files).items.map(x=>x.rec.guid))),flow,requester:actor,created:now.toISOString()};
  if(flow==="RDL"&&!input.pn.trim()&&!input.partWording.trim())return {summary:"",writes:[],problems:["Provide a part number or an unresolved description of the item needing redline."]};
+ if(!input.description.trim())return {summary:"",writes:[],problems:["Enter what needs to be done and why."]};
+ if(input.urgency!=="Routine"&&!input.urgencyReason.trim())return {summary:"",writes:[],problems:["Enter why this is "+input.urgency.toLowerCase()+"."]};
+ // The local calendar day: a request for today is valid in every time zone.
+ const day=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+ if(input.neededBy&&input.neededBy<day)return {summary:"",writes:[],problems:["Needed by is in the past. Choose a later date or leave it empty."]};
  if(!validRequest(r))return {summary:"",writes:[],problems:["Provide a valid request, including the requested work and urgency."]};
  const path=requestPath(r);if(files.has(path))return {summary:"",writes:[],problems:["Request ID collision. Retry without overwriting."]};
  // JSON strings preserve whitespace, line breaks and requester wording exactly. No model YAML metadata.

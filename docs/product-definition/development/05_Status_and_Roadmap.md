@@ -1,16 +1,27 @@
 # Development status and roadmap
 
-Updated 2026-12-26 for toolset 0.20.175. This is a local evaluation candidate. It is not a release and is not approved for production. Product priorities are in the [roadmap](../08_Roadmap.md); older increments are in the [checkpoint history](../../REBASELINE_CHECKPOINT.md).
+Updated 2026-12-26 for toolset 0.20.176. This is a local evaluation candidate. It is not a release and is not approved for production. Product priorities are in the [roadmap](../08_Roadmap.md); older increments are in the [checkpoint history](../../REBASELINE_CHECKPOINT.md).
 
 ## Versions
 
-| Component | 0.20.171 | 0.20.172 | 0.20.173 | 0.20.174 | 0.20.175 |
-|---|---|---|---|---|---|
-| Toolset | 0.20.171 | 0.20.172 | 0.20.173 | 0.20.174 | 0.20.175 |
-| Workbench | 0.17.113 | 0.17.114 | 0.17.115 | 0.17.116 | 0.17.117 |
-| Importer | 0.20.169 | 0.20.170 | 0.20.171 | 0.20.172 | 0.20.173 |
-| Testbench | 0.2.76 | 0.2.77 | 0.2.77 | 0.2.78 | 0.2.79 |
-| Bootstrap | 0.1.10 | 0.1.10 | 0.1.10 | 0.1.10 | 0.1.10 |
+| Component | 0.20.171 | 0.20.172 | 0.20.173 | 0.20.174 | 0.20.175 | 0.20.176 |
+|---|---|---|---|---|---|---|
+| Toolset | 0.20.171 | 0.20.172 | 0.20.173 | 0.20.174 | 0.20.175 | 0.20.176 |
+| Workbench | 0.17.113 | 0.17.114 | 0.17.115 | 0.17.116 | 0.17.117 | 0.17.118 |
+| Importer | 0.20.169 | 0.20.170 | 0.20.171 | 0.20.172 | 0.20.173 | 0.20.174 |
+| Testbench | 0.2.76 | 0.2.77 | 0.2.77 | 0.2.78 | 0.2.79 | 0.2.80 |
+| Bootstrap | 0.1.10 | 0.1.10 | 0.1.10 | 0.1.10 | 0.1.10 | 0.1.10 |
+
+The published branch used the numbers 0.20.171 to 0.20.175 for different work. The table and the sections up to 0.20.175 describe the source ZIP; see the [checkpoint history](../../REBASELINE_CHECKPOINT.md) for the branch.
+
+## Implemented in 0.20.176
+
+- The published branch and the source ZIP are combined (DEC-044).
+- A refused section explains itself beside its Submitted box and marks each field. Other messages stay in view while the form is scrolled.
+- Requirements, FMEA, Verification definition and Test plan fold the linked-item comparison to one line while nothing has changed.
+- Dates must be real dates. An existing ECO needs its number. Earlier submitted records are not reopened.
+- Change offers a part search when the selected item has no part number. New part and requests name what is missing. A request warns when its part number is not in the vault.
+- The Importer browser smoke check matches the current page.
 
 ## Implemented in 0.20.175
 
@@ -55,9 +66,9 @@ No vault migration is needed. Setup and Failure Mode revisions, Verification wri
 2. Fix what they find. A failure in session 1 comes before any new feature.
 3. Define how an operator resolves a mixed transaction journal (OPEN-12). This is the main remaining recovery gap.
 4. Before a second tester joins, solve OPEN-03. On Windows this version refuses to write to a Git or managed vault, so shared testing cannot start.
-5. Update the 16 outdated browser tests and review the other 2. Fix the 15 type errors.
+5. Simplify the forms further: one form each in Change and New part, fewer answers to log an Issue, and common tasks on My work. Changing which answers are required needs owner approval.
 6. Design reviewed removal or substitution of a reference whose note is retired or deleted (rest of OPEN-14), and explicit reordering of Procedure steps.
-7. Get owner confirmation of PROP-08 to PROP-15.
+7. Get owner confirmation of PROP-08 to PROP-18.
 8. Recover the documents behind the 29 broken links from the original repository, if the owner authorizes reading it.
 9. Qualify Setup revision with the same history method, then Failure Mode revision, one at a time.
 10. Define the native relationship from Verification to Procedure and Setup without inventing SysML symbols.

@@ -93,8 +93,8 @@ Why this work is being done
 
 | Field | Required | What to enter |
 | --- | --- | --- |
-| Part of ECO |  | Choose: Add to an existing ECO, Start a new ECO, Standalone (no ECO). A previously stored non-empty value may also be displayed. Default for new TPL work: Standalone (no ECO). |
-| ECO number |  | ECO number. |
+| Part of ECO |  | Choose: — (not selected), Add to an existing ECO, Start a new ECO, Standalone (no ECO). A previously stored non-empty value may also be displayed. Default for new TPL work: Standalone (no ECO). |
+| ECO number |  | Required when Part of ECO is Add to an existing ECO. ECO number. |
 | Raised by |  | Name. |
 
 **Done when:** Reason type and Reason statement are filled in. Tick Submitted when checked; submission records work evidence, not approval.
@@ -197,8 +197,8 @@ Columns: Include (editable; choose: No / Yes; new row defaults to No; current st
 
 | Field | Required | What to enter |
 | --- | --- | --- |
-| Planned start |  | Date. |
-| Planned end |  | Date. |
+| Planned start |  | A real date, YYYY-MM-DD. |
+| Planned end |  | A real date, YYYY-MM-DD. |
 | Plan owner |  | Name. |
 
 **Table: Plan-specific gap steps**

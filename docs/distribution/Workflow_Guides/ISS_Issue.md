@@ -88,8 +88,8 @@ Why this work is being done
 
 | Field | Required | What to enter |
 | --- | --- | --- |
-| Part of ECO |  | Choose: Add to an existing ECO, Start a new ECO, Standalone (no ECO). A previously stored non-empty value may also be displayed. Default: Add to an existing ECO. |
-| ECO number |  | ECO number. |
+| Part of ECO |  | Choose: — (not selected), Add to an existing ECO, Start a new ECO, Standalone (no ECO). A previously stored non-empty value may also be displayed. Default: — (not selected). |
+| ECO number |  | Required when Part of ECO is Add to an existing ECO. ECO number. |
 | Raised by |  | Name. |
 
 **Done when:** Reason type and Reason statement are filled in. Tick Submitted when checked; submission records work evidence, not approval.
@@ -195,7 +195,7 @@ Enough for someone else to find it again
 | Resolution | Yes | Choose: — (not selected), Fix the design, Workaround, Accept as is, Defer, Not an issue. A previously stored non-empty value may also be displayed. Default: — (not selected). |
 | What will be done | Yes | The resolution in plain words. |
 | Resolution owner | Yes | Name. |
-| Target date |  | Date. |
+| Target date |  | A real date, YYYY-MM-DD. |
 | Needs verification |  | Choose: Yes, No. A previously stored non-empty value may also be displayed. Default: Yes. |
 
 **Table: Flows this resolution starts**
@@ -232,7 +232,7 @@ Columns: Flow (read only); Needed (editable; choose: Yes / No; new row defaults 
 | Issue status |  | Choose: Open, Resolved, Verified, Closed. A previously stored non-empty value may also be displayed. Default: Open. |
 | Resolved in rev |  | Rev. |
 | Verified by |  | Test report ID or name. |
-| Closed on |  | Date. |
+| Closed on |  | A real date, YYYY-MM-DD. It cannot be in the future. |
 
 **Done when:** the questions above are answered and every required field is filled. Tick Submitted.
 

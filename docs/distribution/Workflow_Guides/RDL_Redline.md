@@ -83,8 +83,8 @@ Why this work is being done
 
 | Field | Required | What to enter |
 | --- | --- | --- |
-| Part of ECO |  | Choose: Add to an existing ECO, Start a new ECO, Standalone (no ECO). A previously stored non-empty value may also be displayed. Default: Add to an existing ECO. |
-| ECO number |  | ECO number. |
+| Part of ECO |  | Choose: — (not selected), Add to an existing ECO, Start a new ECO, Standalone (no ECO). A previously stored non-empty value may also be displayed. Default: — (not selected). |
+| ECO number |  | Required when Part of ECO is Add to an existing ECO. ECO number. |
 | Raised by |  | Name. |
 
 **Milestone:** Refer to the active four-stage instructions above. Historical fields are retained without implying authorization.
@@ -228,7 +228,7 @@ Columns: # (editable; free text); Sheet and zone (editable; free text); Type (ed
 | Field | Required | What to enter |
 | --- | --- | --- |
 | Method |  | Choose: Email, Supplier portal, Shared folder. A previously stored non-empty value may also be displayed. Default: Email. |
-| Date sent |  | Date sent. |
+| Date sent |  | A real date, YYYY-MM-DD. It cannot be in the future. |
 | Sent status |  | For reference: Not sent yet |
 
 **Milestone:** Refer to the active four-stage instructions above. Historical fields are retained without implying authorization.
@@ -261,7 +261,7 @@ Columns: Deviation (editable; free text); Drawing and rev (editable; free text);
 | Field | Required | What to enter |
 | --- | --- | --- |
 | Owner | Yes | Who sees it through. |
-| Review by | Yes | Date. |
+| Review by | Yes | A real date, YYYY-MM-DD. |
 | Planned disposition |  | Choose: Undecided, Incorporate (start a change), Cancel. A previously stored non-empty value may also be displayed. Default: Undecided. |
 | Linked change |  | For reference: None yet |
 
@@ -300,7 +300,7 @@ Columns: Deviation item (editable; free text); Decision (editable; choose: Undec
 | --- | --- | --- |
 | Sections submitted |  | Shown by the tool (read only). |
 | Reviewer | Yes | Reviewer. |
-| Review date | Yes | Review date. |
+| Review date | Yes | A real date, YYYY-MM-DD. It cannot be in the future. |
 | What happens next |  | For reference: Incorporated items open a change from the change form |
 
 **Milestone:** Refer to the active four-stage instructions above. Historical fields are retained without implying authorization.

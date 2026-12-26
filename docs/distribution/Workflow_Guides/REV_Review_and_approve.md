@@ -81,8 +81,8 @@ Why this work is being done
 
 | Field | Required | What to enter |
 | --- | --- | --- |
-| Part of ECO |  | Choose: Add to an existing ECO, Start a new ECO, Standalone (no ECO). A previously stored non-empty value may also be displayed. Default: Add to an existing ECO. |
-| ECO number |  | ECO number. |
+| Part of ECO |  | Choose: — (not selected), Add to an existing ECO, Start a new ECO, Standalone (no ECO). A previously stored non-empty value may also be displayed. Default: — (not selected). |
+| ECO number |  | Required when Part of ECO is Add to an existing ECO. ECO number. |
 | Raised by |  | Name. |
 
 **Historical fields only:** the active task uses the pinned recommendation action above; no legacy section submission or local approval.
@@ -196,7 +196,7 @@ Columns: Function (read only); Approver (editable; free text); Decision (editabl
 | --- | --- | --- |
 | Overall decision |  | Choose: Pending, Approve, Approve with comments, Reject. A previously stored non-empty value may also be displayed. Default: Pending. |
 | Conditions or comments |  | Anything that must be done before release. |
-| Decision date |  | Date. |
+| Decision date |  | A real date, YYYY-MM-DD. |
 
 **Historical fields only:** the active task uses the pinned recommendation action above; no legacy section submission or local approval.
 

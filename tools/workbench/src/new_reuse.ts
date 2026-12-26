@@ -141,7 +141,8 @@ export function planNewReuseDraft(rec:FlowRecord,ix:ModelIndex,files:Map<string,
  if(rec.flow!=="NEW"||rec.author!==actor||rec.vals["new.draftPath"])return fail("Open your own NEW task without an already created draft.");
  const c=nrCheckSource(rec,ix,files);if(typeof c==="string")return fail(c);
  const role=rec.vals["n.type"]??"",title=rec.vals["n.desc"]?.trim()??"",reason=rec.vals["rs.stmt"]?.trim()??"";
- if(!["Product","Assembly","Part"].includes(role)||!title||!reason||rec.vals["new.review"]!=="Yes")return fail("Confirm duplicate review, new description, purpose and Product / Assembly / Part.");
+ const need=[title?"":"New description",["Product","Assembly","Part"].includes(role)?"":"Object role",reason?"":"Why this is a new definition",rec.vals["new.review"]==="Yes"?"":"Duplicate / reuse review completed"].filter(Boolean);
+ if(need.length)return fail("Fill in first: "+need.join(", ")+".");
  const rows=rec.rows[NEW_CARRY]??[],specs=rec.rows[NEW_SPECS]??[];
  if(role==="Part"&&rows.some(r=>r.action!=="Remove"))return fail("A Part cannot carry a BOM in this workflow. Choose Assembly or Product, or remove all occurrences explicitly.");
  const base=planAddElement(ix,classes,{type:"Object",subtype:"part",title,folder:"1_Structures/18_Structure_Review",author:actor,now});

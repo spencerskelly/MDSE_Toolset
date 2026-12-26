@@ -62,8 +62,9 @@ export const REASON_BLOCKS: FlowBlock[] = [
     "id": "rs.eco",
     "label": "Part of ECO",
     "kind": "select",
-    "v": "Add to an existing ECO",
+    "v": "",
     "opts": [
+     "",
      "Add to an existing ECO",
      "Start a new ECO",
      "Standalone (no ECO)"
@@ -1132,6 +1133,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "rel.date",
       "label": "Release date",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[date]"
@@ -2022,6 +2024,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "rel.date",
       "label": "Recorded / proposed release date",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[date]"
@@ -2430,6 +2433,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "s.date",
       "label": "Date sent",
+      "kind": "date",
       "v": "",
       "ph": "[date sent]"
      },
@@ -2498,6 +2502,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "l.review",
       "label": "Review by",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[date]"
@@ -2601,6 +2606,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "x.date",
       "label": "Review date",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[review date]"
@@ -2865,6 +2871,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "r.due",
       "label": "Target date",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      },
@@ -2980,6 +2987,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "c.date",
       "label": "Closed on",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      }
@@ -3295,6 +3303,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "a.date",
       "label": "Decision date",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      }
@@ -4617,12 +4626,14 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "pl.start",
       "label": "Planned start",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      },
      {
       "id": "pl.end",
       "label": "Planned end",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      },
@@ -4822,6 +4833,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "u.date",
       "label": "Test date",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[date]"
