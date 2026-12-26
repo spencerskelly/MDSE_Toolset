@@ -3,7 +3,9 @@
 import {validationCoverage,validationGapReview,validationBasisHash,validationSetupIssue,captureValidationBasis,compareValidationBases,validationRelatedChanges,validationTargetMatches,validationDefinitionCatalog,validationDefinitionSelect,validationDefinitionSourceIssue,isDefinitionDraftFlow,validationRepeatCase,validationSelectPlanSetup,validationWithdrawSetup,validationOccurrenceKey} from "./validation_planning.ts";
 import type {ValidationBasis,ValidationPin,ValidationLink,ValidationElementDelta} from "./validation_planning.ts";
 import {captureSpecBasis,specProposalRow,SPC_ROWS,SPC_REFS,specifyProposalIssues} from "./specify.ts";
-import {readNativeDefinition,nativeProcedureReferences,nextNativeStepId,procedureLineageIssue} from "./native_definition.ts";
+import {readNativeDefinition,nativeProcedureReferences,nextNativeStepId} from "./native_definition.ts";
+import {procedureLineageStatus,procedureReferenceReviews,matchReferenceCopy,planProcedureRecovery,parseProcedureWitness,witnessedProposal} from "./native_lineage.ts";
+import type {LineageRecoveryPin} from "./native_lineage.ts";
 import {buildIndex} from "./index.ts";
 import {captureChangeContext} from "./change_context.ts";
 import type {ChangeIdentity,ChangeOccurrence} from "./change_context.ts";
@@ -12,6 +14,7 @@ import { h } from "./ui.ts";
 import type { Child } from "./ui.ts";
 import type { ModelIndex } from "./index.ts";
 import type { EditPlan,EdClasses } from "./edit.ts";
+import {edDiff} from "./edit.ts";
 import {NEW_CARRY,NEW_SPECS,captureNewReuse,initializeNewReuse,planNewChildRequest,planNewReuseDraft,newNumberState,planNewNumberRequest} from "./new_reuse.ts";
 import {preliminaryPartReference} from "./numbering.ts";
 import * as F from "./flows.ts";
@@ -254,7 +257,7 @@ export function flowView(ctx: FlowCtx): HTMLElement {
     if(def.id==="SPC"&&rec.author!==ctx.host.author())return [head,h("p",{class:"hint"},"Other-author specification record is read-only."),h("button",{class:"sm",onclick:()=>ctx.open(F.flowPath(rec.flowId))},"Open saved record")];
     if(isDefinitionDraftFlow(def.id)){
       const ro=rec.status!=="open"||rec.author!==ctx.host.author()||rec.flow==="FME"&&!!rec.vals["fme.ratingMode"]&&rec.vals["fme.ratingMode"]!=="Unrated — review pending";
-      return [head,h("p",{class:"hint"},"Reusable definition proposal; checked existing Draft Requirement wording or first Procedure section can be explicitly applied on guarded desktop. No approval, result or plan is created."),saved&&F.retainedProcedureProposal(ctx.host.files().get(F.flowPath(rec.flowId))??"")?h("p",{class:"hint"},"Checked Procedure proposal retained. Preview remains available; start a fresh flow for corrections."):null,validationCard(rec,ro),ro?h("div",{},h("p",{class:"hint"},"Other-author or historical draft is read-only."),saved?h("button",{class:"sm",onclick:()=>ctx.open(F.flowPath(rec.flowId))},"Open retained record"):null):null,...(ro?[definitionCatalog(rec,true)]:secs.map((s,i)=>section(def,rec,s,i,ix)))];
+      return [head,h("p",{class:"hint"},"Reusable definition proposal; checked existing Draft Requirement wording, a Procedure version or a first Setup / Failure Mode section can be explicitly applied on guarded desktop. No approval, result or plan is created."),validationCard(rec,ro),ro?h("div",{},h("p",{class:"hint"},"Other-author or historical draft is read-only."),saved?h("button",{class:"sm",onclick:()=>ctx.open(F.flowPath(rec.flowId))},"Open retained record"):null):null,...(ro?[definitionCatalog(rec,true)]:secs.map((s,i)=>section(def,rec,s,i,ix)))];
     }
     if(def.id==="TPL"){
       if(rec.status==="complete"||rec.vals["is.status"]==="Issued"||rec.sub["issue-the-plan"]||rec.author!==ctx.host.author())return [head,h("p",{class:"hint"},"Historical, issued or other-author plan is read-only. Open the retained record; no issue authorization is inferred. An owner-approved amendment must preserve the prior version, delta, reason, affected occurrences and fresh pins; no amendment write or delegation is enabled."),saved?h("button",{class:"sm",onclick:()=>ctx.open(F.flowPath(rec.flowId))},"Open retained record"):null,validationCard(rec,true)];
@@ -603,9 +606,8 @@ export function flowView(ctx: FlowCtx): HTMLElement {
           finally{busy=false;flowSubmitting=false;root.inert=false;redraw();}
         })()},"Apply reviewed Draft "+wording) as HTMLButtonElement;
         check.addEventListener("change",()=>{apply.disabled=!check.checked;});
-        preview.replaceChildren(h("details",{open:true},h("summary",{},"Exact native content diff · NOT applied"),h("p",{class:"ids"},r.path+" · Source "+r.sourceHash+" · Proposal "+r.proposalHash),h("b",{},"Before"),h("pre",{style:"white-space:pre-wrap"},r.before),h("b",{},"After"),h("pre",{style:"white-space:pre-wrap"},r.after)),
-         ...(r.lineage?[h("details",{},h("summary",{},"Proposed immutable version "+r.lineage.version+" · not written"),h("p",{class:"ids"},r.lineage.witnessPath),h("pre",{style:"white-space:pre-wrap"},r.lineage.witness))]:[]),
-         r.previewOnly?h("p",{class:"hint"},"Existing Procedure revision is preview-only; version witness and transaction are not applied. Desktop transaction/Undo qualification pending."):ctx.host.reviewedRequirementDraft&&rec.vals["vcs.next"]==="Review native draft definition"?h("div",{},h("label",{},check," I reviewed the exact content, source and scope; this is a local Draft edit only. For Failure Mode, no prior rating assertion is being superseded."),apply):h("p",{class:"hint"},"Apply requires guarded desktop host and Review native draft definition handoff."));
+        preview.replaceChildren(h("details",{open:true},h("summary",{},"Exact native content diff · NOT applied"),h("p",{class:"ids"},r.path+" · Source "+r.sourceHash+" · Proposal "+r.proposalHash),r.history?h("p",{class:"ids"},"Apply also records version "+r.history.sequence+" · "+r.history.path+" · SHA-256 "+r.history.hash):null,...(r.kind==="Procedure"?competingProcedureDrafts(rec):[]),h("b",{},"Before"),h("pre",{style:"white-space:pre-wrap"},r.before),h("b",{},"After"),h("pre",{style:"white-space:pre-wrap"},r.after)),
+         r.previewOnly?h("p",{class:"hint"},"Preview only: this draft predates retained version history. Start a fresh revision draft to apply."):ctx.host.reviewedRequirementDraft&&rec.vals["vcs.next"]==="Review native draft definition"?h("div",{},h("label",{},check," I reviewed the exact content, source and scope; this is a local Draft edit only. For Failure Mode, no prior rating assertion is being superseded."),apply):h("p",{class:"hint"},"Apply requires guarded desktop host and Review native draft definition handoff."));
       }},"Preview native Draft "+wording),preview);
     }
     if (can) {
@@ -835,17 +837,127 @@ export function flowView(ctx: FlowCtx): HTMLElement {
     return box;
   }
 
+  /** Other open drafts for the same Procedure. The first one applied makes the rest stale; nothing is merged. */
+  function competingProcedureDrafts(rec:F.FlowRecord):HTMLElement[]{
+    const files=ctx.host.files();
+    return F.listFlows(files).filter(x=>x.rec.flow==="VCS"&&x.rec.pick===rec.pick&&x.rec.guid!==rec.guid&&x.rec.vals["vcs.kind"]==="Procedure"&&x.rec.vals["vcs.intent"]==="Revise existing definition"&&!witnessedProposal(files,x.path))
+      .map(x=>h("p",{class:"err"},"Another draft revises this Procedure: "+x.rec.flowId+" · "+x.rec.author+". Applying this one makes it stale."));
+  }
+  /** One review per changed reference: exact earlier note beside the current one, a reason, then one new version. */
+  function changedReferences(path:string,headHash:string,ro:boolean):HTMLElement[]{
+    return procedureReferenceReviews(ctx.host.files(),path).map(r=>{
+      const name=r.after?.path??r.before.path,box=h("div",{class:"grp"},h("p",{class:"err"},r.issue||"A note this Procedure refers to has changed: "+name+". Review the change before you revise the Procedure."),h("p",{class:"hint"},"Purpose of this reference: "+r.purpose));
+      if(r.issue||ro||!ctx.host.reviewedRequirementDraft)return box;
+      let prior=r.before.content;
+      const view=h("div",{}),reason=h("textarea",{"aria-label":"Why the Procedure still applies",rows:"2",maxlength:"2000"}) as HTMLTextAreaElement;
+      reason.addEventListener("input",()=>view.replaceChildren());
+      if(prior===null){
+        const file=h("input",{type:"file",accept:".md","aria-label":"Earlier copy of the changed note"}) as HTMLInputElement,result=h("p",{class:"hint"},"The earlier text was not retained by MDSE. Choose the same note from your backup.");
+        file.addEventListener("change",()=>void(async()=>{
+          const chosen=file.files?.[0];view.replaceChildren();if(!chosen)return;
+          // Decode without dropping a byte-order mark, so the exact recorded hash can match.
+          prior=matchReferenceCopy(new TextDecoder("utf-8",{ignoreBOM:true}).decode(await chosen.arrayBuffer()),r.before.sha256);
+          result.textContent=prior===null?"This file is not the version the Procedure recorded. Choose another copy.":"This is the exact version the Procedure recorded.";
+        })());
+        box.append(h("label",{},"Earlier copy of the changed note ",file),result);
+      }
+      box.append(h("label",{},"Why the Procedure still applies ",reason),h("button",{class:"sm",onclick:()=>{
+        const plan=planProcedureRecovery(ctx.host.files(),ctx.host.author(),{path,action:"replace-reference",headHash,at:new Date().toISOString(),reason:reason.value.trim(),refUid:r.ownerUid,...(r.before.content===null&&prior!==null?{priorText:prior}:{})});
+        if(plan.problems.length){view.replaceChildren(h("p",{class:"err"},plan.problems.join("; ")));return;}
+        const reference=parseProcedureWitness(plan.writes[0]!.after)!.reference!;
+        const check=h("input",{type:"checkbox","aria-label":"I compared both versions of the referenced note"}) as HTMLInputElement;
+        const apply=h("button",{class:"sm",disabled:true,onclick:()=>void(async()=>{
+          if(!check.checked||busy||flowSubmitting)return;
+          busy=true;flowSubmitting=true;root.inert=true;
+          try{const result=await ctx.host.applyPlan(plan);note=plan.summary;ctx.done(note,result.undo);}
+          catch(e){note="Reference update held: "+String(e);}
+          finally{busy=false;flowSubmitting=false;root.inert=false;redraw();}
+        })()},"Update reviewed reference") as HTMLButtonElement;
+        check.addEventListener("change",()=>{apply.disabled=!check.checked;});
+        const lf=(s:string)=>s.replace(/\r\n/g,"\n"),d=edDiff(lf(reference.before.content),lf(reference.after.content)),shown=(x:string[])=>x.join("\n").trim()||"(none)";
+        view.replaceChildren(h("p",{},plan.summary),h("p",{class:"ids"},reference.before.path===reference.after.path?reference.after.path:reference.before.path+" → "+reference.after.path),
+          h("b",{},"Changed part, earlier note"),h("pre",{style:"white-space:pre-wrap"},shown(d.removed)),h("b",{},"Changed part, current note"),h("pre",{style:"white-space:pre-wrap"},shown(d.added)),
+          h("details",{},h("summary",{},"Full earlier note"),h("pre",{style:"white-space:pre-wrap"},reference.before.content)),h("details",{},h("summary",{},"Full current note"),h("pre",{style:"white-space:pre-wrap"},reference.after.content)),
+          h("label",{},check," I compared both versions and the Procedure steps still apply. This records a version in my name; it is not an approval or release."),apply);
+      }},"Review updating this reference"),view);
+      return box;
+    });
+  }
+  /** Retained versions and explicit recovery. Read-only unless the guarded desktop host applies a reviewed recovery. */
+  function procedureHistory(path:string,ro:boolean):HTMLElement{
+    const s=procedureLineageStatus(ctx.host.files(),path),l=s.lineage;
+    if(s.state==="none"){
+      const hint=h("p",{class:"hint"},"No retained Procedure versions. History starts with the next applied version; earlier edits are not reconstructed."),refs=changedReferences(path,"unwitnessed",ro);
+      return refs.length?h("div",{},hint,...refs):hint;
+    }
+    const box=h("details",{class:"grp",open:s.state!=="current"||procedureReferenceReviews(ctx.host.files(),path).length>0||undefined},h("summary",{},"Procedure version history · "+(l.state==="valid"?l.entries.length+" retained":"held")));
+    if(s.reason)box.append(h("p",{class:"err"},s.reason));
+    for(const p of s.proposals)box.append(h("p",{class:p.issue==="changed"?"err":"hint"},"Applied proposal "+p.issue+": "+p.path+". The exact original is retained in the version record."));
+    if(l.state!=="valid")return box;
+    if(s.state==="current")box.append(...changedReferences(path,l.head.hash,ro));
+    for(const e of [...l.entries].reverse()){
+      const w=e.witness;
+      box.append(h("details",{},h("summary",{},"Version "+w.sequence+" · "+w.event+" · "+w.author+" · "+w.at.slice(0,16).replace("T"," ")),
+        h("button",{class:"sm",onclick:()=>ctx.open(e.file)},"Open version record"),h("p",{class:"ids"},"Witness SHA-256 "+e.hash+(w.proposal?" · proposal "+w.proposal.path:"")),w.reason===undefined?null:h("p",{class:"hint"},w.reference?"Reference to "+w.reference.after.path+" updated by "+w.author+". Reason: "+w.reason:"Edit made outside MDSE, adopted by "+w.author+". Reason: "+w.reason),
+        h("pre",{style:"white-space:pre-wrap"},e.afterSection??"No typed section at this version.")));
+    }
+    if(ro||!ctx.host.reviewedRequirementDraft)return box;
+    const at=new Date().toISOString(),act=(label:string,action:LineageRecoveryPin["action"],proposalPath?:string)=>{
+      const pin:LineageRecoveryPin={path,action,headHash:l.head.hash,at,...(proposalPath?{proposalPath}:{})},view=h("div",{});
+      box.append(h("button",{class:"sm",onclick:()=>{
+        const plan=planProcedureRecovery(ctx.host.files(),ctx.host.author(),pin);
+        if(plan.problems.length){view.replaceChildren(h("p",{class:"err"},plan.problems.join("; ")));return;}
+        const w=plan.writes[0]!;
+        view.replaceChildren(h("p",{},plan.summary),h("p",{class:"ids"},w.path),h("b",{},"Before"),h("pre",{style:"white-space:pre-wrap"},w.before??"(no file)"),h("b",{},"After"),h("pre",{style:"white-space:pre-wrap"},w.after),
+          h("button",{class:"sm",onclick:()=>void(async()=>{
+            if(busy||flowSubmitting)return;
+            busy=true;flowSubmitting=true;root.inert=true;
+            try{await ctx.host.applyPlan(plan);note=plan.summary;ctx.done(note,null);}
+            catch(e){note="Procedure recovery held: "+String(e);}
+            finally{busy=false;flowSubmitting=false;root.inert=false;redraw();}
+          })()},"Apply reviewed recovery"));
+      }},label),view);
+    };
+    if(s.state==="interrupted"){act("Review completing this version","complete");if(l.head.witness.event!=="Undo")act("Review withdrawing this version","withdraw");}
+    if(s.state==="modified")act("Review restoring the retained section","restore-section");
+    if(s.state==="modified"&&l.head.afterSection!==null){
+      // Adoption adds a version record only; the note already holds the edit.
+      const reason=h("textarea",{"aria-label":"Reason for adopting this edit",rows:"2",maxlength:"2000"}) as HTMLTextAreaElement,view=h("div",{});
+      reason.addEventListener("input",()=>view.replaceChildren());
+      box.append(h("label",{},"Reason for adopting this edit ",reason),h("button",{class:"sm",onclick:()=>{
+        const files=ctx.host.files(),plan=planProcedureRecovery(files,ctx.host.author(),{path,action:"adopt-edit",headHash:l.head.hash,at:new Date().toISOString(),reason:reason.value.trim()});
+        if(plan.problems.length){view.replaceChildren(h("p",{class:"err"},plan.problems.join("; ")));return;}
+        const n=buildIndex(files).notes.get(path)!,raw=files.get(path)!,live=readNativeDefinition(raw,n);
+        const check=h("input",{type:"checkbox","aria-label":"I reviewed the exact outside edit"}) as HTMLInputElement;
+        const apply=h("button",{class:"sm",disabled:true,onclick:()=>void(async()=>{
+          if(!check.checked||busy||flowSubmitting)return;
+          busy=true;flowSubmitting=true;root.inert=true;
+          try{await ctx.host.applyPlan(plan);note=plan.summary;ctx.done(note,null);}
+          catch(e){note="Procedure adoption held: "+String(e);}
+          finally{busy=false;flowSubmitting=false;root.inert=false;redraw();}
+        })()},"Adopt reviewed edit") as HTMLButtonElement;
+        check.addEventListener("change",()=>{apply.disabled=!check.checked;});
+        view.replaceChildren(h("p",{},plan.summary),h("p",{class:"ids"},"Adds "+plan.writes[0]!.path+". The note is not changed."),h("b",{},"Last recorded section"),h("pre",{style:"white-space:pre-wrap"},l.head.afterSection!),h("b",{},"Edited section now in the note"),h("pre",{style:"white-space:pre-wrap"},live.state==="valid"?raw.slice(live.start,live.end):""),
+          h("label",{},check," I reviewed the exact edit. Adopting it records a version in my name; it is not an approval or release."),apply);
+      }},"Review adopting this edit"),view);
+    }
+    for(const p of s.proposals)act("Review restoring "+p.path,"restore-proposal",p.path);
+    return box;
+  }
+
   function definitionCatalog(rec:F.FlowRecord,ro=false):HTMLElement{
     const files=ctx.host.files(),catalog=validationDefinitionCatalog(files),rows=rec.rows.vcsRefs??[],active=rows.filter(r=>r.state==="Active");
     const nativeIndex=buildIndex(files);
-    const nativeRead=(path:string)=>{const n=nativeIndex.notes.get(path),raw=files.get(path);if(!n||raw===undefined||!["Procedure","Setup","Failure Mode"].includes(n.type))return null;if([...nativeIndex.notes.values()].filter(x=>x.uid===n.uid||!!n.id&&x.id===n.id).length!==1||n.status==="Retired")return h("p",{class:"err"},"Ambiguous or retired native owner; hold.");const r=readNativeDefinition(raw,n);return r.state==="valid"?h("details",{},h("summary",{},"Native section · current source only"),h("pre",{style:"white-space:pre-wrap"},JSON.stringify(r.value,null,2)),h("p",{class:"hint"},(r.value.kind==="Procedure"?procedureLineageIssue(files,path):"")||nativeProcedureReferences(r.value,files)||"Exact note references current; no compatibility or execution authorization.")):h("p",{class:"hint"},r.state==="held"?r.reason:"No recognized typed section; legacy content retained.");};
+    const nativeRead=(path:string)=>{const n=nativeIndex.notes.get(path),raw=files.get(path);if(!n||raw===undefined||!["Procedure","Setup","Failure Mode"].includes(n.type))return null;if([...nativeIndex.notes.values()].filter(x=>x.uid===n.uid||!!n.id&&x.id===n.id).length!==1||n.status==="Retired")return h("p",{class:"err"},"Ambiguous or retired native owner; hold.");const r=readNativeDefinition(raw,n);return r.state==="valid"?h("details",{},h("summary",{},"Native section · current source only"),h("pre",{style:"white-space:pre-wrap"},JSON.stringify(r.value,null,2)),h("p",{class:"hint"},nativeProcedureReferences(r.value,files)||"Exact note references current; no compatibility or execution authorization.")):h("p",{class:"hint"},r.state==="held"?r.reason:"No recognized typed section; legacy content retained.");};
     const basis=rec.validationBases?.at(-1),inScope=(p:string)=>!!basis?.pins.some(x=>x.path===p);
     const box=h("div",{class:"grp"},h("b",{},"Exact definition references"),h("p",{class:"hint"},"Select references deliberately. Scope overlap is context only; other catalog items need explicit applicability rationale. Unknown capabilities remain unknown."));
     const currentNative=nativeRead(rec.pick);if(currentNative)box.append(currentNative);
     if(rec.flow==="VCS"&&rec.vals["vcs.kind"]==="Procedure"&&rec.vals["vcs.intent"]==="Revise existing definition"){
-      if(rec.vals["vcs.nativeProcedureSeed"])box.append(h("p",{class:"hint"},"Existing Procedure seeded · SHA-256 "+rec.vals["vcs.nativeProcedureSeed"]+" · revision preview only."));
-      else if(!ro&&nativeIndex.notes.has(rec.pick)&&readNativeDefinition(files.get(rec.pick)??"",nativeIndex.notes.get(rec.pick)!).state==="valid")box.append(h("button",{class:"sm",onclick:()=>{note=F.seedNativeProcedureRevision(rec,ctx.host.files())||"Exact Procedure and prior lineage checked; prior IDs/order and withdrawn steps retained. Preview only.";touched();redraw();}},"Load exact Procedure for revision preview"));
+      if(rec.vals["vcs.nativeProcedureSeed"])box.append(h("p",{class:"hint"},"Existing Procedure seeded · SHA-256 "+rec.vals["vcs.nativeProcedureSeed"]+" · history basis "+(rec.vals["vcs.nativeLineageHead"]||"not recorded (preview only)")+(rec.vals["vcs.nativeLineageMember"]?" · new steps follow "+rec.vals["vcs.nativeLineageMember"]:"")));
+      else if(rec.vals["vcs.nativeLineageHead"])box.append(h("p",{class:"hint"},"Undone Procedure history loaded · new steps follow "+rec.vals["vcs.nativeLineageMember"]));
+      else if(!ro&&nativeIndex.notes.has(rec.pick)&&(readNativeDefinition(files.get(rec.pick)??"",nativeIndex.notes.get(rec.pick)!).state==="valid"||procedureLineageStatus(files,rec.pick).state==="current"))box.append(h("button",{class:"sm",onclick:()=>{note=F.seedNativeProcedureRevision(rec,ctx.host.files())||"Exact Procedure and history basis loaded; prior IDs/order and withdrawn steps retained.";touched();redraw();}},"Load exact Procedure for revision"));
     }
+    if(nativeIndex.notes.get(rec.pick)?.type==="Procedure")box.append(procedureHistory(rec.pick,ro));
     if(rec.flow==="FME"){
       const selected=rec.vals["fme.subjectUid"]??"",choices=[{value:"",label:"— choose explicitly —"},...active.filter(r=>r.uid&&r.path!==rec.pick).map(r=>({value:r.uid!,label:r.type+" · "+r.title+" · "+r.path}))];
       if(selected&&!choices.some(o=>o.value===selected))choices.push({value:selected,label:"Withdrawn / unresolved subject · "+selected});
@@ -945,7 +1057,7 @@ export function flowView(ctx: FlowCtx): HTMLElement {
     if (!rows.length) tb.append(h("tr", {}, h("td", { colspan: String(cols.length + 1), class: "hint" }, b.src && b.src !== "files" ? "Nothing found in the vault for the selected note. Add rows by hand if needed." : "No rows yet.")));
     t.append(tb);
     return h("div", { class: "grp" }, h("b", {}, b.title ?? ""), b.note ? h("div", { class: "cap" }, b.note) : "", h("div", { class: "tbl" }, t),
-      fixed || id===SPC_REFS ? null : h("button", { class: "sm", onclick: () => { const row=Object.fromEntries(cols.map((c) => [c.k, c.opts ? c.opts[0] ?? "" : ""]));if(id==="vcsSteps"){row.stepId=nextNativeStepId(rows.map(r=>r.stepId??""));if(!row.stepId){note="Step identity held; existing IDs require review.";redraw();return;}}rows.push(row); touched(); redraw(); } }, "Add row"));
+      fixed || id===SPC_REFS ? null : h("button", { class: "sm", onclick: () => { const row=Object.fromEntries(cols.map((c) => [c.k, c.opts ? c.opts[0] ?? "" : ""]));if(id==="vcsSteps"){row.stepId=nextNativeStepId([...rows.map(r=>r.stepId??""),...(rec.vals["vcs.nativeLineageMember"]?[rec.vals["vcs.nativeLineageMember"]]:[])]);if(!row.stepId){note="Step identity held; existing IDs require review.";redraw();return;}}rows.push(row); touched(); redraw(); } }, "Add row"));
   }
 
   async function submit(key: string): Promise<void> {

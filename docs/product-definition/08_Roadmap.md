@@ -21,14 +21,14 @@ Priorities are product direction, not release status. See [current checkpoint](.
 | Decision | Proposed direction / consequence |
 | --- | --- |
 | Private Git provider and review rules | IT selects GitHub or GitLab and provisions actual project/roles; keep both fully supported. |
-| Permanent PN allocation offline | Use ERP/PDM-issued PNs or approved disjoint reserved ranges; no automatic PN reassignment. Final policy needed before multiple offline PN authors. |
+| Permanent PN allocation | Owner decision DEC-004 requires consecutive allocation through an authorized online process, so offline reserved ranges are no longer the proposed route. Still open: which system issues the number and how it is qualified. No automatic PN reassignment. |
 | Windows native trust and workspace | IT selects trusted signer, supported workstation, locations, ACLs and recovery policy; unqualified managed writes hold. |
 | Hybrid placement and abstract migration | Approve representative classification/mapping and quantity/port semantics privately before moving existing notes or activating new definitions. |
 | PN storage format migration | Review exact reference graph, version compatibility policy and all readers/writers/gates before an explicit migration; do not activate the candidate schema automatically. |
 | Workflow milestone and field mapping | Review each task in the [workflow catalog](workflows/README.md); distinguish optional request/acceptance, direct start, draft preparation, controlled issue, review and closure. Confirm which existing gates apply at which milestone before changing semantics. |
 | PCBA review and package inventory | Confirm safe kit distribution and actual installed versions; omit unapproved material, not required functionality. |
 
-Keep these open until the owner/IT explicitly resolves them. Update the owning definition when approved; no separate narrative decision log is needed.
+Keep these open until the owner/IT explicitly resolves them. When approved, update the owning definition and the [decision register](development/01_Decision_Register.md). The register replaces the earlier rule that no separate decision log is needed. Current status is in [development status](development/05_Status_and_Roadmap.md).
 
 **RDL 0.20.151:** draft-path candidate implemented; next workflow definition review is BOM. Separately qualify controlled issue, authenticated recipient/delivery and per-item disposition (including ECO/effectivity), plus real desktop save/recovery. No automatic release or closure.
 
@@ -38,4 +38,4 @@ Owner review needed before changing existing gates: define which element/work sc
 
 ### Native definition and plan issue decisions (0.20.168 review)
 
-Review the [proposed typed encoding, nonpart scope and issue/deviation boundaries](workflows/Native_Definition_And_Plan_Issue_Review.md). Owner approval and representative private source review are required; no new native schema, nonpart lifecycle route, plan issue or runtime authority is active. The existing checked Draft Requirement writer has integrity hardening only.
+Review the [proposed typed encoding, nonpart scope and issue/deviation boundaries](workflows/Native_Definition_And_Plan_Issue_Review.md). Owner approval and representative private source review are required; no new native schema, nonpart lifecycle route, plan issue or runtime authority is active. The existing checked Draft Requirement writer has integrity hardening only. Superseded in part: decisions A to D were approved in 0.20.169 and Procedure revision was implemented in 0.20.171; Setup and Failure Mode revisions stay guarded.

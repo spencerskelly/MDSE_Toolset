@@ -91,8 +91,12 @@ ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:6px 0}
 <p id="genStatus" style="margin:10px 0 0"></p><div id="genOut"></div><div id="checkOut"></div></section>
 
 <section class="card" id="cBomUpd" aria-labelledby="h-bu"><h2 id="h-bu">Update an existing vault from a BOM</h2>
-<p class="lead">For a later BOM export. Keep the working vault selected, choose a BOM, then scan. Nothing is written by the scan. You get the changes grouped by category. Additions (data the note lacks) are ticked for you; changes and removals are not. Tick or untick a whole category or single items. Only what the BOM wrote is compared and changed: in a note merged with its EA element, the ports, satisfy, connect and everything else from the model stay as they are. Notes whose BOM-written parts were edited after the last import are compared too: the BOM's value is offered back and every item for them is marked <i>[edited since last import]</i>, because applying it replaces the edit. Notes with no import stamp are listed and left alone.</p>
+<p class="lead">For a later BOM export. Keep the working vault selected, choose a BOM, then scan. Nothing is written by the scan. You get the changes grouped by category. Additions (data the note lacks) are ticked for you; changes and removals are not. A changed or missing line of an existing revision can be applied only after you confirm that the file is complete for that revision. Tick or untick a whole category or single items. Only what the BOM wrote is compared and changed: in a note merged with its EA element, the ports, satisfy, connect and everything else from the model stay as they are. Notes whose BOM-written parts were edited after the last import are compared too: the BOM's value is offered back and every item for them is marked <i>[edited since last import]</i>, because applying it replaces the edit. Notes with no import stamp are listed and left alone.</p>
 <div class="row"><button id="bomScan" class="alt" disabled>Scan for BOM changes</button><button id="bomPackage" disabled>Export BOM proposal for Workbench</button><button id="bomApply" class="alt" disabled>Legacy local apply</button><button id="bomObservations" class="alt" disabled>Export description observations</button><button id="bomNoWrite" class="alt" disabled>Export read-only reconciliation</button></div>
+<div id="bomConfirmPanel" hidden><h3>Is this file complete?</h3>
+<p>These revisions are already in the vault, and the file changes or no longer lists some of their lines. Tick a revision only if this file is its complete, latest BOM. Lines that are replaced stay in the note as history. If you are not sure, leave it unticked: the differences are then listed for review and nothing is replaced.</p>
+<div id="bomConfirmList"></div>
+<button id="bomConfirm" type="button" class="alt" disabled>Confirm the file is complete for the ticked revisions</button> <span id="bomConfirmStatus" role="status"></span></div>
 <div id="bomScopePanel" hidden><p class="mut">Private revision scope review — does not apply changes or approve release. Select one existing revision, inspect its scan, and record whether the source is complete or partial.</p>
 <label for="bomScopeTarget">Revision</label> <select id="bomScopeTarget"></select>
 <label for="bomScopeClaim">Source scope</label> <select id="bomScopeClaim"><option value="partial">Partial / uncertain</option><option value="complete">Assert complete</option></select>
@@ -470,7 +474,7 @@ function refreshButtons(){
  $("eaPackage").disabled=!(person&&source&&!bom&&existing);$("checkNow").disabled=!(ready&&existing);$("updPreview").disabled=!(person&&existing);$("identityReview").disabled=!(person&&existing);$("bomScan").disabled=!(person&&bom&&existing);
  $("updApply").disabled=!(write&&pendingUpdate&&pendingUpdate.root===vaultHandle);
  $("xchExport").disabled=!(person&&existing);$("xchPreview").disabled=!(person&&existing&&$("xchFile").files.length);$("xchApply").disabled=!(write&&pendingBringIn&&pendingBringIn.root===vaultHandle);
- if(scanMatches(bomScanned))bomSyncButtons();else {$("bomApply").disabled=$("bomPackage").disabled=$("bomObservations").disabled=$("bomNoWrite").disabled=$("bomScopeExport").disabled=true;$("bomScopePanel").hidden=true;}
+ if(scanMatches(bomScanned))bomSyncButtons();else {$("bomApply").disabled=$("bomPackage").disabled=$("bomObservations").disabled=$("bomNoWrite").disabled=$("bomScopeExport").disabled=$("bomConfirm").disabled=true;$("bomScopePanel").hidden=$("bomConfirmPanel").hidden=true;}
  $("genHint").textContent=!person?"Enter your name first.":!ready?(zip?"Build an empty base vault now, or choose a QEAX or BOM.":write&&!existing?"Initialize this empty folder, or choose a source first.":"Choose a QEAX or BOM first."):!zip&&!live?"Choose a valid vault or switch to ZIP mode.":existing&&bom?"For subsequent BOMs, scan for BOM changes and review the proposals below.":"";
  $("st2").className=live||zip?"done":person?"now":"";$("st3").className=person?"now":"";$("clearVault").disabled=zip;$("taskMaintenance").disabled=!existing;
 }
@@ -810,7 +814,7 @@ function eaReceiptEntries(res) {
 /** BOM update items and holds: written items, and every item or hold that was not written (D-0191, D-0198). */
 function bomReceiptEntries(scan, applied, review, denied) {
   const out = [];
-  for (const i of applied) out.push({ path: i.path, uid: null, field: i.category + (i.key ? " " + i.key : ""), action: "added", previous: i.before || null, imported: i.after || null, previousSource: null, at: null, detail: i.summary });
+  for (const i of applied) out.push({ path: i.path, uid: null, field: i.category + (i.key ? " " + i.key : ""), action: isScopeLine(i) ? "replaced" : "added", previous: i.before || null, imported: i.after || null, previousSource: null, at: null, detail: i.summary + (isScopeLine(i) ? " (file confirmed complete for this revision by " + scan.actor + ")" : "") });
   for (const r of review) out.push({ path: r.path, uid: null, field: r.field, action: "review", previous: r.previous, imported: r.imported, previousSource: r.previousSource, at: null, detail: r.detail });
   for (const i of scan.items) if (denied.has(i.id)) out.push({ path: i.path, uid: null, field: i.category + (i.key ? " " + i.key : ""), action: "not-written", previous: i.before || null, imported: i.after || null, previousSource: null, at: null, detail: "Denied at import: " + i.summary });
   for (const h of scan.holds) if (!REVIEW_HOLDS.has(h.code)) out.push({ path: h.path, uid: null, field: h.code, action: "not-written", previous: null, imported: null, previousSource: null, at: null, detail: h.message });
@@ -1364,24 +1368,26 @@ const CAP = 200;
 /** D-0199: only additions are applied at import; a change or removal is a review item ("review") or denied for a wrong source. */
 /** A source observation is not approval to replace existing structure. */
 const bomApplies = (it) => !!it && it.kind === "add" && !(it.category==="PART_ATTRIBUTES"&&["objectType","partCategory","controlMethod"].includes(it.key));
-function bomDecisionFor(it, d) { return bomApplies(it) ? (d === "review" ? "approve" : d) : (d === "deny" ? "deny" : "review"); }
+/** DEC-043: a changed or removed line may be applied once its revision is confirmed complete. */
+const bomConfirmed = (it) => !!it && isScopeLine(it) && !!bomScanned?.scopes?.some((c) => c.path === it.path);
+function bomDecisionFor(it, d) { if (bomConfirmed(it)) return d === "approve" || d === "deny" ? d : "review"; return bomApplies(it) ? (d === "review" ? "approve" : d) : (d === "deny" ? "deny" : "review"); }
 function bomItem(id) { return bomScanned ? (bomScanned.itemById ? bomScanned.itemById.get(id) : (bomScanned.items || []).find((i) => i.id === id)) : undefined; }
-function bomApprovedIds() { return new Set(bomScanned ? [...bomScanned.decisions].filter(([id, d]) => d === "approve" && (bomItem(id) ? bomApplies(bomItem(id)) : true)).map(([id]) => id) : []); }
+function bomApprovedIds() { return new Set(bomScanned ? [...bomScanned.decisions].filter(([id, d]) => d === "approve" && (bomItem(id) ? bomApplies(bomItem(id)) || bomConfirmed(bomItem(id)) : true)).map(([id]) => id) : []); }
 function bomReviewCount() { return bomScanned ? [...bomScanned.decisions.values()].filter((d) => d === "review").length : 0; }
 function bomDeniedIds() { return new Set(bomScanned ? [...bomScanned.decisions].filter(([, d]) => d === "deny").map(([id]) => id) : []); }
 function bomSyncButtons() {
-  const n = bomApprovedIds().size, d = bomDeniedIds().size;
+  const ids = bomApprovedIds(), n = ids.size, d = bomDeniedIds().size, lines = [...ids].filter((id) => bomConfirmed(bomItem(id))).length;
   $("bomApply").disabled = !(vaultMode==="write"&&scanMatches(bomScanned)&&(n||d||bomReviewCount()));
   $("bomPackage").disabled = !(scanMatches(bomScanned)&&n);
   $("bomNoWrite").disabled=!(scanMatches(bomScanned)&&!n);
   $("bomObservations").disabled = !(scanMatches(bomScanned)&&bomScanned.items.some(i=>i.category==="DESCRIPTION"));
   $("bomScopeExport").disabled=!(scanMatches(bomScanned)&&$("bomScopeTarget").options.length);
-  $("bomApply").textContent = "Legacy local apply: " + n + " addition(s) · flag " + bomReviewCount() + " for review · record " + d + " denied";
+  $("bomApply").textContent = "Legacy local apply: " + (n - lines) + " addition(s)" + (lines ? " · " + lines + " confirmed line change(s)" : "") + " · flag " + bomReviewCount() + " for review · record " + d + " denied";
   const status = $("bomDecisionCount");
-  if (status) status.textContent = n + " additions selected · " + bomReviewCount() + " to review in the Workbench · " + d + " denied · " + (bomScanned.items.length - n - d - bomReviewCount()) + " pending. "+(n?"Next: Export BOM proposal for Workbench; retain original source file(s).":"No selected additions. Export read-only reconciliation; differences/holds remain unresolved, not release approval.");
+  if (status) status.textContent = (n - lines) + " additions selected · " + (lines ? lines + " confirmed line changes selected · " : "") + bomReviewCount() + " to review in the Workbench · " + d + " denied · " + (bomScanned.items.length - n - d - bomReviewCount()) + " pending. "+(n?"Next: Export BOM proposal for Workbench; retain original source file(s).":"No selected additions. Export read-only reconciliation; differences/holds remain unresolved, not release approval.");
 }
 function bomDecisionOptions(value, it) {
-  return (it && !bomApplies(it) ? [["review","Review in Workbench"],["deny","Deny (wrong source)"]] : [["pending","Pending"],["approve","Approve"],["deny","Deny"]]).map(([v,label]) => '<option value="' + v + '"' + (v === value ? ' selected' : '') + '>' + label + '</option>').join("");
+  return (bomConfirmed(it) ? [["approve","Apply (file confirmed complete)"],["review","Review in Workbench"],["deny","Deny (wrong source)"]] : it && !bomApplies(it) ? [["review","Review in Workbench"],["deny","Deny (wrong source)"]] : [["pending","Pending"],["approve","Approve"],["deny","Deny"]]).map(([v,label]) => '<option value="' + v + '"' + (v === value ? ' selected' : '') + '>' + label + '</option>').join("");
 }
 function bomDecisionRows(list) {
   return list.map(it => '<tr><td><select class="decision" aria-label="Decision for ' + esc(it.id) + '" data-id="' + esc(it.id) + '">' + bomDecisionOptions(bomScanned.decisions.get(it.id), it) + '</select></td><td><code>' + esc(it.path.split("/").pop().replace(/\.md$/i,"")) + '</code></td><td>' + esc(it.summary) + (it.edited && !it.summary.includes("edited since") ? ' [edited since last import]' : '') + '</td></tr>').join("");
@@ -1389,11 +1395,44 @@ function bomDecisionRows(list) {
 function bomBulkButtons(attr, key) {
   return ["approve","deny","pending"].map(d => '<button type="button" class="alt bomBulk" data-' + attr + '="' + key + '" data-decision="' + d + '">' + (d === "approve" ? "Approve all" : d === "deny" ? "Deny all" : "Reset to pending") + '</button>').join(" ");
 }
+/** DEC-043: the revisions whose lines the file changes or no longer lists, with what stops a confirmation. */
+function bomRenderConfirm(sc) {
+  const targets = bomScopeTargets(sc).filter((t) => sc.items.some((it) => it.path === t.path && isScopeLine(it)));
+  $("bomConfirmPanel").hidden = !targets.length; $("bomConfirmStatus").textContent = "";
+  $("bomConfirmList").innerHTML = targets.map((t) => {
+    const of = (c) => sc.items.filter((it) => it.path === t.path && it.category === c), blocks = bomScopeBlocks(sc, t.path), edited = sc.items.some((it) => it.path === t.path && isScopeLine(it) && it.edited);
+    return '<p><label><input type="checkbox" class="bomComplete" value="' + esc(t.path) + '"' + (blocks.length ? " disabled" : "") + '> <b>' + esc(t.label) + '</b>: ' + of("LINE_CHANGED").length + ' changed, ' + of("LINE_REMOVED").length + ' no longer listed' + (edited ? ' <span class="warn">(note edited since the last import; applying replaces edited lines)</span>' : '') + '</label>' + (blocks.length ? '<br><span class="warn">Cannot be confirmed: ' + esc(blocks.join("; ")) + '.</span>' : '') + '</p>';
+  }).join("");
+  $("bomConfirm").disabled = true;
+}
+/** Puts the decisions of all changed and removed lines in line with the confirmed revisions, and redraws the rows. */
+function bomSetScopes(scopes) {
+  bomScanned.scopes = scopes;
+  for (const it of bomScanned.items) if (isScopeLine(it) && bomScanned.decisions.get(it.id) !== "deny") bomScanned.decisions.set(it.id, bomConfirmed(it) ? "approve" : "review");
+  for (const el of $("bomUpdOut").querySelectorAll("select.decision")) { const it = bomItem(el.dataset.id); if (it && isScopeLine(it)) el.innerHTML = bomDecisionOptions(bomScanned.decisions.get(it.id), it); }
+  bomSyncButtons();
+}
+$("bomConfirmList").addEventListener("change", () => {
+  if (!scanMatches(bomScanned)) return;
+  if (bomScanned.scopes?.length) { bomSetScopes([]); $("bomConfirmStatus").textContent = "Selection changed. Confirm again."; }
+  $("bomConfirm").disabled = !$("bomConfirmList").querySelector("input:checked");
+});
+bindOperation("bomConfirm","click", async () => {
+  const sc = bomScanned;
+  try {
+    if (!scanMatches(sc)) throw Error("Scan the BOM again first");
+    const paths = [...$("bomConfirmList").querySelectorAll("input:checked")].map((x) => x.value);
+    if (await fileSha256(bom.file) !== sc.packageSources[0].sha256) throw Error("Source file changed since the scan. Reselect and scan again");
+    if (sc !== bomScanned || !scanMatches(sc)) throw Error("Selection changed; scan again");
+    bomSetScopes(confirmBomScopes(sc, paths, { actor: person.code, at: new Date().toISOString(), sourceSha256: sc.packageSources[0].sha256, gridSha256: sc.scopeGridHash }));
+    $("bomConfirmStatus").textContent = "Confirmed for " + paths.length + " revision(s). Their changed and removed lines are now selected below. Nothing has been written.";
+  } catch (e) { $("bomConfirmStatus").textContent = e.message || String(e); }
+});
 bindOperation("bomScan","click", () => scanBom());
 /** Scans the chosen BOM against the vault and lists the proposals (also run after an apply that met notes changed since its scan). */
 async function scanBom() {
   try {
-    $("bomApply").disabled = true; $("bomPackage").disabled = true; $("bomObservations").disabled = true; $("bomNoWrite").disabled=true; $("bomScopePanel").hidden=true; $("bomScopeExport").disabled=true; bomScanned = null; $("bomUpdOut").innerHTML = ""; $("bomUpdStatus").textContent = "Scanning the BOM against the vault. A large file takes a minute or two…"; await tick(); await rescanVault();
+    $("bomApply").disabled = true; $("bomPackage").disabled = true; $("bomObservations").disabled = true; $("bomNoWrite").disabled=true; $("bomScopePanel").hidden=true; $("bomConfirmPanel").hidden=true; $("bomScopeExport").disabled=true; bomScanned = null; $("bomUpdOut").innerHTML = ""; $("bomUpdStatus").textContent = "Scanning the BOM against the vault. A large file takes a minute or two…"; await tick(); await rescanVault();
     const fp = await fileSha256(bom.file), runDate = localIso();
     const sc = scanBomUpdate(bom.grid, { sourceName: bom.file.name, fingerprint: fp, runDate, authorCode: person.code, classes: CLASSES, existing: { hasVault: true, files: new Map(vaultFiles), allPaths: new Set(allPaths) }, pending: [], revisionNotes: true, sales: sales ? sales.totals : null, salesSource: sales ? sales.file.name : undefined });
     if (sc.result.status !== "WRITE_READY") { $("bomUpdStatus").innerHTML = `<span class=bad>${esc(sc.result.problems.join(" ") || "The BOM cannot be read.")}</span>`; return; }
@@ -1403,6 +1442,7 @@ async function scanBom() {
     for(const t of targets){const option=document.createElement("option");option.value=t.path;option.textContent=t.label;select.append(option);}
     $("bomScopePanel").hidden=!targets.length;$("bomScopeClaim").value="partial";$("bomScopeConfirm").value="";$("bomScopeReason").value="";
     sc.itemById = new Map(sc.items.map(it => [it.id, it]));
+    sc.scopes = []; bomRenderConfirm(sc);
     sc.decisions = new Map(sc.items.map(it => [it.id, bomApplies(it) ? "approve" : "review"]));
     sc.byCat = new Map(); for (const it of sc.items) (sc.byCat.get(it.category) ?? sc.byCat.set(it.category, []).get(it.category)).push(it);
     let html = "<p>" + sc.items.length + " change(s) proposed · " + sc.unchanged + " note(s) already match · " + sc.holds.length + " left alone</p>";
@@ -1419,7 +1459,7 @@ async function scanBom() {
     }
     const byHold = new Map(); for (const h of sc.holds) (byHold.get(h.code) ?? byHold.set(h.code, []).get(h.code)).push(h);
     for (const [code, list] of byHold) html += `<details><summary><b>${esc(HOLD_TEXT[code])}</b> · ${list.length}</summary><ul>${list.map((h) => `<li>${esc(h.message)}</li>`).join("")}</ul></details>`;   // GOV-034: every held note is listed
-    $("bomUpdOut").innerHTML = html; $("bomUpdStatus").innerHTML = "Additions are proposed by default; none have been applied. Existing assembly line changes and missing lines are review observations, not automatic replacements: the input may be partial. All changes and removals are recorded for Workbench review unless denied as a wrong source. Confirm complete revision scope and resolve the observations before changing released structure. Nothing has been written."; bomSyncButtons();
+    $("bomUpdOut").innerHTML = html; $("bomUpdStatus").innerHTML = "Additions are proposed by default; none have been applied. Existing assembly line changes and missing lines are review observations, not automatic replacements: the input may be partial. All changes and removals are recorded for Workbench review unless denied as a wrong source. If the file is the complete, latest BOM for a revision, confirm it above to apply its changed and removed lines. Nothing has been written."; bomSyncButtons();
     log(`bom update scan ${bom.file.name}: ${sc.items.length} changes, ${sc.holds.length} held, ${sc.unchanged} unchanged`);
   } catch (e) { reportFailure(e, "scan BOM changes"); }
 }
@@ -1480,10 +1520,10 @@ bindOperation("bomPackage","click", async () => {
     if(!scanMatches(sc)||!sc.packageVaultMarker)throw Error("Rescan the same BOM and target vault with a .vault.yaml marker");
     if(personalProfileUid(sc.packageVaultMarker))requirePersonalPerson(await readPersonalRegistryBrowser(vaultHandle),person.name,person.code);
     const approved=bomApprovedIds(),denied=bomDeniedIds();
-    const r=applyBomUpdate(sc,{approved,denied,sourceName:bom.file.name,runDate:sc.runDate});
+    const scopes=usedBomScopes(sc,sc.scopes,approved),r=applyBomUpdate(sc,{approved,denied,sourceName:bom.file.name,runDate:sc.runDate,scopes});
     const writes=r.writes.filter(f=>importSnapshotPath(f.path)).map(f=>{if(f.bytes)throw Error("Binary import handoff unavailable");return {path:f.path,before:sc.scanFiles.get(f.path)??null,after:f.content};}).filter(w=>w.before!==w.after);
     if(r.writes.some(f=>!importSnapshotPath(f.path)&&!/^99_System\/11_Import\/BOM Update [^/]+\.md$/.test(f.path)))throw Error("Unsupported output in managed import package");
-    const pack=await createImportPackage({actor:person.code,createdAt:new Date().toISOString(),sources:sc.packageSources,vaultFingerprint:await importPackageHash(sc.packageVaultMarker),snapshotFingerprint:await importSnapshotFingerprint(sc.scanFiles),writes,proposalReport:r.report,bomIntake:{sheet:bom.sheet,gridSha256:sc.scopeGridHash},rowEvidence:bomPackageRowEvidence(sc,approved,denied)});
+    const pack=await createImportPackage({actor:person.code,createdAt:new Date().toISOString(),sources:sc.packageSources,vaultFingerprint:await importPackageHash(sc.packageVaultMarker),snapshotFingerprint:await importSnapshotFingerprint(sc.scanFiles),writes,proposalReport:r.report,bomIntake:{sheet:bom.sheet,gridSha256:sc.scopeGridHash,...(scopes.length?{scopes}:{})},rowEvidence:bomPackageRowEvidence(sc,approved,denied)});
     if(sc!==bomScanned||sc.packageRoot!==vaultHandle||sc.packageBom!==bom||sc.packageSales!==sales)throw Error("Selection changed during package creation");
     const url=URL.createObjectURL(new Blob([JSON.stringify(pack)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="MDSE-BOM-"+pack.fingerprint.slice(0,16)+".json";a.click();
     $("bomUpdStatus").textContent="Exported "+writes.length+" proposed note changes as one dependency-closed group. Return to the open Import BOM workflow in Workbench, select the exported JSON, classify new PN families if needed, verify original source files, review and approve the group. No vault files written.";
@@ -1517,19 +1557,20 @@ bindOperation("bomApply","click", async () => {
     if(personalProfileUid(bomScanned.packageVaultMarker))requirePersonalPerson(await readPersonalRegistryBrowser(vaultHandle),person.name,person.code);
     invalidateMaintenance();
     const approved = bomApprovedIds(), denied = bomDeniedIds();
-    let r; try { r = applyBomUpdate(bomScanned, { approved, denied, sourceName: bom.file.name, runDate: bomScanned.runDate }); } catch (e) { $("bomUpdStatus").textContent = e.message || String(e); return; }
+    let r; try { r = applyBomUpdate(bomScanned, { approved, denied, sourceName: bom.file.name, runDate: bomScanned.runDate, scopes: usedBomScopes(bomScanned, bomScanned.scopes, approved) }); } catch (e) { $("bomUpdStatus").textContent = e.message || String(e); return; }
     // D-0199: differences are flagged on the note and recorded, never applied; an item already open on the note is not repeated
-    const importId = await freshImportId(), review = bomReviewItems(bomScanned, denied, lastImportedValues(await vaultReceipts()));
+    const importId = await freshImportId(), review = bomReviewItems(bomScanned, denied, lastImportedValues(await vaultReceipts()), new Set(r.applied.map((i) => i.id)));
+    const appliedLines = r.applied.filter(isScopeLine).length;
     const flagged = addImportReviewFlags(r.writes, bomScanned.scanFiles, review, importId, bom.file.name); r.writes = flagged.writes;
     const bad = badPaths(r.writes); if (bad.length) { $("bomUpdStatus").innerHTML = `<span class=bad>${bad.length} file name(s) cannot be written; nothing was written.</span>`; return; }
-    if (!confirm(`Flag ${flagged.added.length} new review item(s) and apply ${r.applied.length} addition(s)${r.alsoAdded.length ? ` (including ${r.alsoAdded.length} new part note(s) that an approved change refers to)` : ""}? ${denied.size} denied proposal(s) will be recorded. ${r.writes.length} file(s) will be written into "${vaultHandle.name}" (${r.writes.length - 1} notes and a report). No note files are deleted.`)) { $("bomUpdStatus").textContent = "Cancelled."; return; }
+    if (!confirm(`Flag ${flagged.added.length} new review item(s) and apply ${r.applied.length - appliedLines} addition(s)${appliedLines ? ` and ${appliedLines} changed or removed line(s) from the file you confirmed complete` : ""}${r.alsoAdded.length ? ` (including ${r.alsoAdded.length} new part note(s) that an approved change refers to)` : ""}? ${denied.size} denied proposal(s) will be recorded. ${r.writes.length} file(s) will be written into "${vaultHandle.name}" (${r.writes.length - 1} notes and a report). No note files are deleted.`)) { $("bomUpdStatus").textContent = "Cancelled."; return; }
     $("bomApply").disabled = true;
     // ADP-002: the same guarded write as an import: collision checks, verified recovery copies, an unchanged-since-scan
     // check before each write, read-back after it, and rollback if anything fails
     const scanned = bomScanned; bomScanned = null;
     const sources = await receiptSources([["bom", bom.file]]);
     const n = await safeImportWrite(r.writes, scanned.scanFiles, (done, total) => { $("bomUpdStatus").textContent = `Writing and checking ${done} of ${total}…`; }, { strictNew: true, importId, stage: $("stageOnly").checked, receipt: { sources, entries: bomReceiptEntries(scanned, r.applied, flagged.added, denied) } });
-    $("bomUpdOut").innerHTML = ""; $("bomUpdStatus").innerHTML = `<span class=ok>Applied ${r.applied.length} addition(s) and flagged ${flagged.added.length} value(s) for review; wrote and verified ${n} file(s), including the report in 99_System/11_Import. Scan again to see what is left.</span>`; $("bomUpdOut").innerHTML = receiptHtml() + heldHtml() + pipelineHtml(); log(`bom update applied: ${r.applied.length} changes, ${n} files`); if ($("stageOnly").checked) $("bomUpdStatus").textContent = "Staged in the local work folder; no vault files written. Promote the run to apply.";
+    $("bomUpdOut").innerHTML = ""; $("bomUpdStatus").innerHTML = `<span class=ok>Applied ${r.applied.length - appliedLines} addition(s)${appliedLines ? ` and ${appliedLines} confirmed line change(s)` : ""} and flagged ${flagged.added.length} value(s) for review; wrote and verified ${n} file(s), including the report in 99_System/11_Import. Scan again to see what is left.</span>`; $("bomUpdOut").innerHTML = receiptHtml() + heldHtml() + pipelineHtml(); log(`bom update applied: ${r.applied.length} changes, ${n} files`); if ($("stageOnly").checked) $("bomUpdStatus").textContent = "Staged in the local work folder; no vault files written. Promote the run to apply.";
     else if (lastPipeline?.failed.length) $("bomUpdStatus").textContent = `Paused after ${n} verified write(s). Resume the retained run before applying further changes.`;
     await postWriteCheck({ eaRun: null, withBom: true, written: lastWrittenPaths, afterWrite: true }, "bomUpdStatus"); // D-0175, D-0202
     // Review 2026-12-10 item 11 (D-0200): notes changed since the scan were not overwritten; scan again so their re-planned proposals are shown

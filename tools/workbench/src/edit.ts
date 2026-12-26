@@ -7,7 +7,7 @@ import type { ModelIndex, Note } from "./index.ts";
 import { scanSysml } from "./sysml_scan.ts";
 
 export interface EditWrite { path: string; /** null = a new file */ before: string | null; after: string; /** the file is deleted (merge); `before` is what it held, so the undo can bring it back */ remove?: boolean }
-export interface EditPlan { summary: string; writes: EditWrite[]; problems: string[]; readChecks?: {path:string;sha256:string}[]; reviewedRequirementDraft?: {proposalPath:string;proposalHash:string;sourceHash:string;afterHash:string} }
+export interface EditPlan { summary: string; writes: EditWrite[]; problems: string[]; readChecks?: {path:string;sha256:string}[]; reviewedRequirementDraft?: {proposalPath:string;proposalHash:string;sourceHash:string;afterHash:string}; lineageRecovery?: {path:string;action:"complete"|"withdraw"|"restore-section"|"restore-proposal"|"adopt-edit"|"replace-reference";headHash:string;at:string;proposalPath?:string;reason?:string;refUid?:string;priorText?:string} }
 export interface EdClass { prefix: string; subtype: string[]; prefixBySubtype?: Record<string, string> }
 export type EdClasses = Record<string, EdClass>;
 

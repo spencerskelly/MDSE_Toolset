@@ -12,6 +12,7 @@ These living documents define intended product behavior, scope and acceptance. O
 | [06_Security](06_Security.md) | Security and trust boundaries |
 | [07_Verification](07_Verification.md) | Verification and acceptance |
 | [08_Roadmap](08_Roadmap.md) | Prioritized work |
+| [Development documentation](development/README.md) | Mandatory for every development session: decisions, status, qualification, protocol and continuation |
 | [Workflow experience](Workflow_Experience.md) | Task-first interface principles and acceptance |
 | [Workflow catalog](workflows/README.md) | Review individual outcomes, steps, inputs, tools and open decisions |
 

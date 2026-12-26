@@ -1,6 +1,6 @@
 # Verification
 
-Evidence is pinned to source commit, dependency versions, platform and artifact hashes. Track intended behavior, implementation, automated verification and production qualification separately.
+Current results and holds are in the [qualification register](development/06_Qualification_Register.md). Evidence is pinned to source commit, dependency versions, platform and artifact hashes. Track intended behavior, implementation, automated verification and production qualification separately.
 
 Mandatory release gates: unit and integration tests; TypeScript checks; independent parser and fixture checks; native filesystem and recovery behavior; offline browser workflow; upgrade of supported populated vaults; redline integrity; package extraction and independent build; security/dependency/license evaluation; actual internal GitHub/GitLab two-user approval, denial and offline-collision tests (both supported provider routes); IT and engineering release authorization.
 

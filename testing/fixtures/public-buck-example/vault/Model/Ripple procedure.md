@@ -63,7 +63,7 @@ Source: [TI SLUU943A, sections 5 and 8.5](https://www.ti.com/lit/ug/sluu943a/slu
       "ownerUid": "20261225000000004publicexample",
       "kind": "Setup",
       "path": "Model/Bench setup.md",
-      "sha256": "06643b48b07a9a57486b5aa79090d209f089381665457b4b8e35f2678e295d56",
+      "sha256": "0bbdc349c7a4db262b7d73d02cddb0bc9468b76b0420b2eb3727c6be8d9bb6b6",
       "purpose": "Exact setup context, not a capability assertion"
     }
   ]

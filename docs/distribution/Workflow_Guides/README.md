@@ -18,7 +18,7 @@ Use with the matching candidate on a verified disposable vault. This reference d
 | Compare alternates | [Options and alternates](OPT_Options_and_alternates.md) | Existing form |
 | Define or revise specifications | [Specify](SPC_Specify.md) | Pinned proposals; native nonpart handoff inspection only |
 | Record firmware change | [Firmware](FWC_Firmware.md) | Existing form |
-| Prepare reusable Verification, Procedure or Setup | [Verification definition](VCS_Verification_definition.md) | First additive Draft Procedure and Unknown Setup candidate; subsequent Procedure revision preview only; Verification case proposal only |
+| Prepare reusable Verification, Procedure or Setup | [Verification definition](VCS_Verification_definition.md) | Draft Procedure versions with retained history; first Setup and Failure Mode section; other definitions proposal-only |
 | Define or review a requirement | [Requirements](RQD_Requirements.md) | Pinned proposal; narrow Draft wording edit only |
 | Record failure mode and risk assessment | [FMEA](FME_FMEA.md) | First additive Unrated Failure Mode candidate; earlier rated records retained read-only |
 | Plan verification | [Test plan](TPL_Test_plan.md) | Connected draft planning and owner issue preparation; actual issue/amendment held |

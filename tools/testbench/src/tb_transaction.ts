@@ -8,7 +8,7 @@ export interface TbTextPlan {summary:string;writes:readonly {path:string;before:
 export function tbTransactionWrites(plan:TbTextPlan):TxWrite<string>[]{
  if(plan.problems.length||!plan.writes.length)throw Error(plan.problems[0]??"Nothing to write.");
  const writes=plan.writes.map(w=>{
-  if(!documentSafeRelative(w.path)||!w.path.toLowerCase().endsWith(".md")||w.path.normalize("NFKC").toLowerCase().startsWith("_ops/transactions/")||!(w.before===null||typeof w.before==="string")||typeof w.after!=="string")throw Error("Invalid Testbench transaction target: "+w.path);
+  if(!documentSafeRelative(w.path)||!w.path.toLowerCase().endsWith(".md")||w.path.normalize("NFKC").toLowerCase().startsWith("_ops/transactions/")||w.path.normalize("NFKC").toLowerCase().startsWith("_ops/definitionhistory/")||!(w.before===null||typeof w.before==="string")||typeof w.after!=="string")throw Error("Invalid Testbench transaction target: "+w.path);
   return {path:w.path,before:w.before,after:w.remove?null:w.after};
  });
  txValidate(writes);

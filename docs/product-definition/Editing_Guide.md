@@ -7,7 +7,7 @@ Use the MDSE_Toolset checkout as a plain Markdown Obsidian vault for software de
 1. Open the checked-out **MDSE_Toolset root** using Obsidian's Open folder as vault. Open the root [README](../../README.md) as the home note; bookmark it if desired.
 2. Use core Obsidian navigation, search, properties, backlinks and bookmarks. Keep Restricted Mode on; no MDSE Bootstrap, Workbench, Testbench or Importer setup is needed. Never point an engineering tool at this checkout.
 3. Edit on a focused Git branch. Review precisely what changed with Git, commit only public-safe documentation, and use a reviewed PR. Root `.obsidian/` is local-only; do not commit workspace state, attachments, credentials, engineering examples or unpublished notes with company data.
-4. Keep Obsidian and Git readable using relative Markdown links, stable file names and headings. Do not rename or move contract files merely to adjust the navigation tree. Use Git issues for implementation tasks, not a second decision database.
+4. Keep Obsidian and Git readable using relative Markdown links, stable file names and headings. Do not rename or move contract files merely to adjust the navigation tree. Use Git issues for implementation tasks, not as a second decision register.
 
 ## What to change
 
@@ -21,7 +21,7 @@ Use the MDSE_Toolset checkout as a plain Markdown Obsidian vault for software de
 - [Roadmap](08_Roadmap.md): priority and decisions requiring owner/IT input.
 - [Workflow experience](Workflow_Experience.md) and [workflow catalog](workflows/README.md): walk through individual task outcomes, classify steps/fields, agree the shortest safe path and supporting tools. Review the draft and preserve stored field/section compatibility before implementing.
 
-For an approved change, update its owning definition directly; link to it rather than restating it. For an unresolved question, record it in the roadmap with the options, proposed direction, consequence and decision needed. Once resolved, update the definition and retire the question. Drafts do not authorize code changes. Material changes are reviewed; routine implementation fixes need no decision log.
+For an approved change, update its owning definition directly and add one line to the [decision register](development/01_Decision_Register.md) that links to it. For an unresolved question, record it in the roadmap with the options, proposed direction, consequence and decision needed. Once resolved, update the definition and retire the question. Drafts do not authorize code changes. Material changes are reviewed; routine implementation fixes need no decision log.
 
 ## Acceptance of a definition
 

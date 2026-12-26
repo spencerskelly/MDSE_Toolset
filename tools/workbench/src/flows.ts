@@ -12,8 +12,9 @@
  * - Flow IDs are PREFIX-yymm-nnnn, numbered from the flow records in this working tree; the GUID is a 30-character
  *   time-and-author token in the model UID format, so it is unique across people and branches. */
 import {captureValidationBasis,validationBasisHash,validationBasisIssue,validationDraftProblems,isValidationBasis,validationTargetMatches,validationDefinitionProblems,validationDefinitionSourceIssue,validationDefinitionHistoryIssue,validationDefinitionCatalog,isDefinitionDraftFlow,validationPlanHistoryIssue,validationPlanSourceIssue,validationCoverage,validationOccurrenceKey} from "./validation_planning.ts";
-import {previewNativeAdditive,previewNativeProcedureRevision,readNativeDefinition,nativeProcedureReferences,nativeStepNumber,procedureLineageIssue,previewProcedureLineage} from "./native_definition.ts";
+import {previewNativeAdditive,previewNativeProcedureRevision,readNativeDefinition,nativeProcedureReferences,nativeStepNumber,procedureNewMemberIssue} from "./native_definition.ts";
 import type {NativeProcedure,NativeDefinition} from "./native_definition.ts";
+import {procedureLineageStatus,highestProcedureMember,planProcedureWitness,witnessedProposal} from "./native_lineage.ts";
 import type {ValidationBasis} from "./validation_planning.ts";
 import {specifyBasisIssue,specifyProposalIssues,specifyRequirementIssues} from "./specify.ts";
 import type {SpecBasis} from "./specify.ts";
@@ -373,6 +374,7 @@ export function sectionContent(def: FlowDef, rec: FlowRecord, s: FlowSection): R
     // Optional new evidence keys do not invalidate pre-0.20.170 records.
     if(rec.vals["fme.subjectUid"])o["failureSubject"]=rec.vals["fme.subjectUid"];
     if(rec.vals["vcs.nativeProcedureSeed"])o["procedureSeed"]=rec.vals["vcs.nativeProcedureSeed"];
+    if(rec.vals["vcs.nativeLineageHead"])o["procedureLineage"]=[rec.vals["vcs.nativeLineageHead"],rec.vals["vcs.nativeLineageMember"]??""];
     if(s.key==="define-reusable-content")o["scope"]=sectionContent(def,rec,flowSections(def).find(x=>x.key==="define-scope")!);
     if(s.key==="record-review-handoff"){o["reason"]=sectionContent(def,rec,flowSections(def).find(x=>x.key==="driving-reason")!);o["scope"]=sectionContent(def,rec,flowSections(def).find(x=>x.key==="define-scope")!);o["content"]=sectionContent(def,rec,flowSections(def).find(x=>x.key==="define-reusable-content")!);}
   }
@@ -659,6 +661,7 @@ export function renderFlowNote(def: FlowDef, rec: FlowRecord): string {
     body.push(`## ${s.title}`, "", `Submitted ${at.at} by ${at.by}.`, "");
     if(s.key==="define-scope"&&rec.flow==="FME"&&rec.vals["fme.subjectUid"])body.push("- **Exact proposed subject UID:** "+rec.vals["fme.subjectUid"],"");
     if(s.key==="define-scope"&&rec.flow==="VCS"&&rec.vals["vcs.nativeProcedureSeed"])body.push("- **Existing Procedure seed SHA-256:** "+rec.vals["vcs.nativeProcedureSeed"],"");
+    if(s.key==="define-scope"&&rec.flow==="VCS"&&rec.vals["vcs.nativeLineageHead"])body.push("- **Procedure history at draft start:** "+rec.vals["vcs.nativeLineageHead"]+(rec.vals["vcs.nativeLineageMember"]?" · highest recorded member "+rec.vals["vcs.nativeLineageMember"]:""),"");
     for (const b of s.blocks) {
       if (!flowShown(def, rec, b)) continue;
       const fields = (b.fields ?? []).map((f) => {
@@ -732,17 +735,10 @@ export function definitionFlowIssue(rec:FlowRecord,files:Map<string,string>):str
  if(raw&&(!prior||prior.flow!==rec.flow||prior.guid!==rec.guid||prior.author!==rec.author||prior.created!==rec.created||prior.pick!==rec.pick||prior.status!=="open"||validationHistoryChanged(prior,rec)))return "Existing definition draft or retained source history differs.";
  if(prior?.flow==="FME"&&prior.vals["fme.ratingMode"]&&prior.vals["fme.ratingMode"]!=="Unrated — review pending")return "Historical rated proposal retained read-only; start a new unrated draft.";
  if(prior?.vals["vcs.nativeProcedureSeed"]&&prior.vals["vcs.nativeProcedureSeed"]!==rec.vals["vcs.nativeProcedureSeed"])return "Retain exact prior Procedure seed; start a fresh draft for changed source.";
+ if(prior&&["vcs.nativeLineageHead","vcs.nativeLineageMember"].some(k=>prior.vals[k]&&prior.vals[k]!==rec.vals[k]))return "Retain the exact Procedure history basis; start a fresh draft.";
  return prior?validationDefinitionHistoryIssue(prior,rec):"";
 }
-/** Once checked for native review, a Procedure proposal is historical evidence.
- * Correct it with a fresh proposal rather than editing or deleting this record. */
-export function retainedProcedureProposal(raw:string):boolean{
- const rec=parseFlowNote(raw),d=flowDef("VCS")!;
- return !!rec&&rec.flow==="VCS"&&rec.vals["vcs.kind"]==="Procedure"&&rec.vals["vcs.intent"]==="Revise existing definition"&&rec.vals["vcs.next"]==="Review native draft definition"&&flowSections(d).filter(submittable).every(sec=>sectionState(d,rec,sec)==="submitted");
-}
 export function planSaveFlow(def: FlowDef, rec: FlowRecord, files: Map<string, string>): EditPlan {
-  const priorProcedure=files.get(flowPath(rec.flowId));
-  if(priorProcedure&&retainedProcedureProposal(priorProcedure))return {summary:"",writes:[],problems:["Checked Procedure proposal is retained read-only; start fresh work for corrections."]};
   if(def.id!==rec.flow)return {summary:"",writes:[],problems:["Wrong flow definition."]};
   if(rec.requestRef){
     const {path,hash}=rec.requestRef;
@@ -750,6 +746,8 @@ export function planSaveFlow(def: FlowDef, rec: FlowRecord, files: Map<string, s
     if(listFlows(files).some(x=>x.rec.guid!==rec.guid&&x.rec.requestRef?.path===path))return {summary:"",writes:[],problems:["Another flow references this request. Review before saving."]};
   }
   if(isDefinitionDraftFlow(rec.flow)){
+    const applied=witnessedProposal(files,flowPath(rec.flowId));
+    if(applied)return {summary:"",writes:[],problems:["This proposal is retained evidence for Procedure version "+applied.sequence+". Start a fresh draft."]};
     const issue=definitionFlowIssue(rec,files);
     if(def.id!==rec.flow||issue)return {summary:"",writes:[],problems:[issue||"Wrong definition flow."]};
   }
@@ -794,7 +792,7 @@ export function planSaveFlow(def: FlowDef, rec: FlowRecord, files: Map<string, s
 
 /** Narrow, non-applying native preview. Only existing Draft requirement wording has a qualified native editor contract.
  * Local handoff is author attestation, NOT independently authenticated engineering approval. Do not return an EditPlan. */
-export function requirementDraftPreview(rec:FlowRecord,files:Map<string,string>):{error:string}|{path:string;before:string;after:string;sourceHash:string;proposalPath:string;proposalHash:string;previewOnly?:boolean;kind?:string;lineage?:{version:number;witnessPath:string;witness:string}}{
+export function requirementDraftPreview(rec:FlowRecord,files:Map<string,string>):{error:string}|{path:string;before:string;after:string;sourceHash:string;proposalPath:string;proposalHash:string;previewOnly?:boolean;kind?:string;history?:{path:string;before:null;after:string;hash:string;sequence:number}}{
  if(rec.flow!=="RQD"||rec.vals["vcs.intent"]!=="Revise existing definition")return {error:"Only revision of existing draft requirement wording can be previewed here."};
  const def=flowDef("RQD")!,path=flowPath(rec.flowId),raw=files.get(path);
  if(!raw||raw!==renderFlowNote(def,rec)||definitionFlowIssue(rec,files)||flowSections(def).filter(submittable).some(s=>sectionState(def,rec,s)!=="submitted"))return {error:"Save and check all sections against current exact sources first."};
@@ -809,27 +807,33 @@ export function requirementDraftPreview(rec:FlowRecord,files:Map<string,string>)
 /** Explicit Procedure seed from exact current typed source. No inferred relationships
  * or replacement of entered steps/reference pins. Existing scope is already captured. */
 export function seedNativeProcedureRevision(rec:FlowRecord,files:Map<string,string>):string{
- if(rec.flow!=="VCS"||rec.status!=="open"||rec.vals["vcs.kind"]!=="Procedure"||rec.vals["vcs.intent"]!=="Revise existing definition"||rec.vals["vcs.nativeProcedureSeed"]||(rec.rows.vcsSteps??[]).length||(rec.rows.vcsRefs??[]).length)return "Start a fresh Procedure revision draft with no entered steps or references.";
+ if(rec.flow!=="VCS"||rec.status!=="open"||rec.vals["vcs.kind"]!=="Procedure"||rec.vals["vcs.intent"]!=="Revise existing definition"||rec.vals["vcs.nativeProcedureSeed"]||rec.vals["vcs.nativeLineageHead"]||(rec.rows.vcsSteps??[]).length||(rec.rows.vcsRefs??[]).length)return "Start a fresh Procedure revision draft with no entered steps or references.";
  const n=buildIndex(files).notes.get(rec.pick),raw=files.get(rec.pick);
  if(!n||raw===undefined||validationDefinitionSourceIssue(rec,files))return "Capture exact current Procedure source first.";
- const old=readNativeDefinition(raw,n);if(old.state!=="valid"||old.value.kind!=="Procedure")return "No supported typed Procedure to load.";
- const lineageIssue=procedureLineageIssue(files,rec.pick);if(lineageIssue)return lineageIssue;
+ const lineage=procedureLineageStatus(files,n.path);
+ if(!["none","current"].includes(lineage.state))return lineage.reason;
+ const basis={"vcs.nativeLineageHead":lineage.lineage.state==="valid"?lineage.lineage.head.hash:"unwitnessed","vcs.nativeLineageMember":highestProcedureMember(lineage.lineage)};
+ const old=readNativeDefinition(raw,n);
+ // An undone first encoding leaves a plain note whose recorded member IDs stay reserved.
+ if(old.state==="absent"&&lineage.state==="current"){Object.assign(rec.vals,basis);return "";}
+ if(old.state!=="valid"||old.value.kind!=="Procedure")return "No supported typed Procedure to load.";
  const value=old.value;
  if(value.steps.some(r=>!nativeStepNumber(r.id)))return "Unsupported prior member IDs; retain source for separate review.";
- const issue=nativeProcedureReferences(value,files);if(issue)return issue;
+ const issue=nativeProcedureReferences(value,files);if(issue)return issue+". Review and update the changed reference first.";
  const catalog=validationDefinitionCatalog(files),refs:FlowRow[]=[];
  for(const ref of value.refs){const p=catalog.find(p=>p.uid===ref.ownerUid&&p.path===ref.path&&p.type===ref.kind&&p.hash===ref.sha256);if(!p)return "Existing reference is not in the exact current catalog.";refs.push({...p,state:"Active",reason:ref.purpose});}
  const steps=[...value.order.map(id=>value.steps.find(r=>r.id===id)!),...value.steps.filter(r=>r.state==="Withdrawn")];
  const fields={"vcs.name":n.title,"vcs.source":value.purpose,"vcs.applicability":value.applicability,"vcs.entry":value.entry,"vcs.exit":value.exit,"vcs.safety":value.safety};
  for(const [key,val] of Object.entries(fields))if(rec.vals[key]?.trim()&&rec.vals[key]!==val)return "Entered "+key+" differs from source; retain work and start a fresh draft to seed.";
- Object.assign(rec.vals,fields,{"vcs.nativeProcedureSeed":flowDraftBaseline(raw)!});
+ Object.assign(rec.vals,fields,{"vcs.nativeProcedureSeed":flowDraftBaseline(raw)!},basis);
  rec.rows.vcsSteps=steps.map(r=>({stepId:r.id,state:r.state,action:r.action,expected:r.expected,dependency:r.prerequisite,evidence:r.evidence}));
  rec.rows.vcsRefs=refs;
  return "";
 }
 
-/** Only first additive encoding may produce an Apply route; seeded Procedure
- * revision is preview-only until immutable history/desktop qualification. */
+/** First additive encoding, or a subsequent Procedure revision bound to retained version history.
+ * Setup and Failure Mode stay first-additive only. A Procedure draft seeded before version history
+ * existed (no recorded history basis) remains preview-only. */
 export function plainNativeDraftPreview(rec:FlowRecord,files:Map<string,string>):ReturnType<typeof requirementDraftPreview>{
  const kind=rec.flow==="FME"?"Failure Mode":rec.flow==="VCS"?rec.vals["vcs.kind"]:"";
  if(!["Procedure","Setup","Failure Mode"].includes(kind??"")||rec.vals["vcs.intent"]!=="Revise existing definition")return {error:"Select an existing plain Draft Procedure, Setup or Failure Mode."};
@@ -852,15 +856,23 @@ export function plainNativeDraftPreview(rec:FlowRecord,files:Map<string,string>)
   if(v["fme.ratingMode"]!=="Unrated — review pending"||!refs.some(r=>r.ownerUid===subject))return {error:"Select one exact active reference explicitly as the Failure Mode subject. Unrated only."};
   value={...common,kind:"Failure Mode",subjectUid:subject,function:v["fme.function"]??"",mode:v["fme.mode"]??"",cause:v["fme.cause"]??"",effects:v["fme.effect"]??"",prevention:v["fme.prevention"]??"",detection:v["fme.detection"]??"",evidence:v["fme.evidence"]??"",mitigation:v["fme.mitigation"]??"",rating:"Unrated"};
  }
- const seed=v["vcs.nativeProcedureSeed"],previewOnly=value.kind==="Procedure"&&!!seed;
- const result=previewOnly&&value.kind==="Procedure"?previewNativeProcedureRevision(files,n.path,value,seed!):previewNativeAdditive(files,n.path,value);
- if("error" in result)return result;
- if(previewOnly&&value.kind==="Procedure"){
-  const candidate=previewProcedureLineage(files,n.path,result.after,path,raw,rec.author);
-  if("error" in candidate)return candidate;
-  return {path:n.path,before:candidate.before,after:candidate.after,sourceHash:flowDraftBaseline(candidate.before)!,proposalPath:path,proposalHash:flowDraftBaseline(raw)!,kind:value.kind,previewOnly:true,lineage:{version:candidate.version,witnessPath:candidate.witnessPath,witness:candidate.witness}};
+ const base={path:n.path,proposalPath:path,proposalHash:flowDraftBaseline(raw)!,kind:value.kind};
+ if(value.kind!=="Procedure"){
+  const result=previewNativeAdditive(files,n.path,value);
+  return "error" in result?result:{...base,...result,sourceHash:flowDraftBaseline(result.before)!};
  }
- return {path:n.path,...result,sourceHash:flowDraftBaseline(result.before)!,proposalPath:path,proposalHash:flowDraftBaseline(raw)!,kind:value.kind,...(previewOnly?{previewOnly:true}:{})};
+ const seed=v["vcs.nativeProcedureSeed"],basis=v["vcs.nativeLineageHead"]??"",status=procedureLineageStatus(files,n.path),lineage=status.lineage;
+ if(!["none","current"].includes(status.state))return {error:status.reason};
+ if(lineage.state==="valid"?basis!==lineage.head.hash:!!basis&&basis!=="unwitnessed")return {error:"Procedure history changed since this draft was started, or this proposal was already applied. Start a fresh draft."};
+ const recorded=lineage.state==="valid"?lineage.allocated:[];
+ if(!seed&&recorded.length){const issue=procedureNewMemberIssue(value.steps,recorded);if(issue)return {error:issue+" Undone members stay reserved."};}
+ const result=seed?previewNativeProcedureRevision(files,n.path,value,seed,recorded):previewNativeAdditive(files,n.path,value);
+ if("error" in result)return result;
+ const preview={...base,...result,sourceHash:flowDraftBaseline(result.before)!};
+ if(seed&&!basis)return {...preview,previewOnly:true};
+ const witness=planProcedureWitness(files,n,rec.author,rec.sub["record-review-handoff"]!.at,{path,flowId:rec.flowId,guid:rec.guid,content:raw},result.before,result.after);
+ if("error" in witness)return witness;
+ return {...preview,history:{path:witness.write.path,before:null,after:witness.write.after,hash:witness.hash,sequence:witness.sequence}};
 }
 export function procedureDraftPreview(rec:FlowRecord,files:Map<string,string>):ReturnType<typeof requirementDraftPreview>{
  if(rec.flow!=="VCS"||rec.vals["vcs.kind"]!=="Procedure")return {error:"Select Procedure."};
@@ -877,9 +889,9 @@ export function planReviewedRequirementDraft(files:Map<string,string>,by:string,
  if(!raw||!rec||rec.author!==by||!by||flowPath(rec.flowId)!==pin.proposalPath||flowDraftBaseline(raw)!==pin.proposalHash||rec.vals["vcs.next"]!=="Review native draft definition")return hold("Exact saved author-reviewed proposal and native draft review route required.");
  const p=nativeDraftPreview(rec,files);
  if("error" in p)return hold(p.error);
- if(p.previewOnly)return hold("Existing Procedure revision is preview-only; immutable witness candidate exists, desktop transaction/Undo qualification pending.");
+ if(p.previewOnly)return hold("This Procedure draft is preview-only: it predates retained version history. Start a fresh revision draft.");
  if(p.sourceHash!==pin.sourceHash||flowDraftBaseline(p.after)!==pin.afterHash)return hold("Source or preview changed; review again.");
- return {summary:"Apply reviewed local Draft "+(p.kind?p.kind+" section":"Requirement wording")+" (no lifecycle approval). Proposal "+pin.proposalPath,writes:[{path:p.path,before:p.before,after:p.after}],problems:[],reviewedRequirementDraft:pin};
+ return {summary:"Apply reviewed local Draft "+(p.kind?p.kind+" section":"Requirement wording")+" (no lifecycle approval). Proposal "+pin.proposalPath,writes:[...(p.history?[{path:p.history.path,before:null,after:p.history.after}]:[]),{path:p.path,before:p.before,after:p.after}],problems:[],reviewedRequirementDraft:pin};
 }
 
 /** Exact nonpart handoff observation for the existing Specify/Change panels.

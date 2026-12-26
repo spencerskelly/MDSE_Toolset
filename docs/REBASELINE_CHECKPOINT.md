@@ -1,22 +1,46 @@
 # Current development checkpoint
 
-Reviewed 2026-12-24. This is the active handoff, not release approval. Read the [Product Definition](product-definition/README.md) first. The repository is documentation/software development only, never an engineering vault. No company data.
+Reviewed 2026-12-26. This is the checkpoint history, not release approval. Read the [development documentation](product-definition/development/README.md) and [Product Definition](product-definition/README.md) first. The repository is documentation/software development only, never an engineering vault. No company data.
 
-## Branch reconciliation: 0.20.175
+## Combined version: 0.20.176
+
+Two versions had been numbered 0.20.171 to 0.20.175 in parallel, both from 0.20.170. This version starts from the published branch (0.20.175) and adds the work that existed only in the source ZIP: applied Procedure revisions with retained history, adoption of an outside edit, reviewed reference updates, the BOM completeness confirmation (DEC-043), decisions DEC-031 to DEC-043 and the two walkthroughs. The sections below headed "Published branch" and "Source ZIP" describe the separate versions. See [status](product-definition/development/05_Status_and_Roadmap.md).
+
+## Published branch — Branch reconciliation: 0.20.175
 
 See [branch reconciliation](development/BRANCH_CONSOLIDATION_0.20.175.md). Exact 0.20.174 source remains the base; preserve newer intake and workflow integrity, reconcile divergent branch histories and fix the final Change disclosure race. Full qualification and actual desktop acceptance remain unobserved.
 
-## Task-first browser reconciliation: 0.20.174
+## Published branch — Task-first browser reconciliation: 0.20.174
 
 Built from exact published 0.20.173; corrected model context follow/pin, disclosure redraw, and stale importer work-folder display. Updated browser oracles for approved task-first navigation and retained numbered-identity Undo. See [browser checkpoint](development/BROWSER_REGRESSION_0.20.174.md). Subsequent Procedure revision Apply stays held; no desktop qualification or merge claimed.
 
-## Flow update closeout: 0.20.172 (not Procedure lineage)
+## Published branch — Flow update closeout: 0.20.172 (not Procedure lineage)
 
 Exact remote 0.20.171 branch published and independently checked; all 21 saved flow source candidates 150–170 audited. Narrow IT-source boundary restored and inherited strict TypeScript issues corrected without weakening guards. See [flow closeout](development/FLOW_UPDATE_CLOSEOUT.md). Protected main remains unchanged pending required review/qualification. No subsequent Procedure Apply, real desktop or production qualification claimed.
 
-## Repository reconciliation: 0.20.171 (not Procedure lineage)
+## Published branch — Repository reconciliation: 0.20.171 (not Procedure lineage)
 
 Exact archived 0.20.170 source recovered. Ported the recent remote synthetic/defaults cleanup onto it. See [recovery register](development/RECOVERY_REGISTER.md), [decision index](development/DECISION_REGISTER.md), and [continuation](development/CONTINUATION.md). Repository synchronization and human confidentiality review remain outstanding until observed and recorded. No release qualification or native Procedure revision Apply.
+
+## Source ZIP — 0.20.175 — category hint words
+
+Toolset 0.20.175, Importer 0.20.173, Workbench 0.17.117, Testbench 0.2.79, Bootstrap 0.1.10. The category keyword hint reads product family words from the vault's `Company Terms.md`. Everything else is as in 0.20.174.
+
+## Source ZIP — 0.20.174 — newer BOM for an existing revision
+
+Toolset 0.20.174, Importer 0.20.172, Workbench 0.17.116, Testbench 0.2.78, Bootstrap 0.1.10. Built on the 0.20.173 source. A person can confirm in the Importer that a file is the complete, latest BOM for an existing revision; its changed and removed lines are then applied and the earlier lines stay in the note (DEC-043). Redline, older and partly unread files cannot be confirmed. The Workbench checks each confirmed package again. PROP-13 to PROP-15 await the owner. No Windows, Obsidian or real BOM qualification, and no remote writes.
+
+## Source ZIP — 0.20.173 — fictional names
+
+Toolset 0.20.173, Importer 0.20.171, Workbench 0.17.115, Testbench 0.2.77, Bootstrap 0.1.10. The 0.20.172 source with fictional product lines, product family words and test data. No logic change. List your own product lines in `BOM Categories.md` before the next import.
+
+## Source ZIP — 0.20.172 — reviewed adoption, reference update and first user test
+
+Toolset 0.20.172, Importer 0.20.170, Workbench 0.17.114, Testbench 0.2.77, Bootstrap 0.1.10. Continues directly from local commit f31dc49 (0.20.171). Any registered author can adopt a reviewed outside edit to a typed Procedure section as a new version. A changed reference can be updated after comparing the exact earlier and current note. Owner answers DEC-031 to DEC-042 recorded. Two Windows and Obsidian walkthroughs added; every form step rehearsed in the built plugin with an Obsidian stand-in. No real desktop, provider or production qualification, and no remote writes.
+
+## Source ZIP — 0.20.171 — native definition lineage candidate
+
+Toolset 0.20.171, Importer 0.20.169, Workbench 0.17.113, Testbench 0.2.76, Bootstrap 0.1.10. Exact 0.20.170 candidate, 49 outer checksums and 923 source files verified first. Draft Procedure revisions can now be reviewed and applied on the guarded desktop host, with create-only hash-chained version records, Undo evidence and reviewed recovery. Setup and Failure Mode revisions stay guarded. Canonical [development documentation](product-definition/development/README.md) added: decision register, integrity rules, workflow and qualification registers, AI protocol, provenance and continuation. Source-level tests only; two inherited failing checks are listed in the [qualification register](product-definition/development/06_Qualification_Register.md). No real Windows/Obsidian, provider, PDM/SharePoint/SMB, parser or production qualification, and no remote writes.
 
 ## Latest local continuation: 0.20.170 — populated native definition candidate
 

@@ -7,6 +7,7 @@ import {tmpdir} from "node:os";
 import path from "node:path";
 import {createDesktopDirectoryHost,resolveDesktopDirectoryPort} from "../../core/src/workspace_coordination.ts";
 import { stripTypeScriptTypes } from "node:module";
+import {isDefinitionHistoryPath,definitionHistoryWriteIssue} from "../src/native_lineage.ts";
 
 // Execute the actual plugin shell against a minimal Obsidian API. Unlike a
 // source-only regex test, these cases exercise the navigation callbacks.
@@ -23,7 +24,7 @@ const sandbox = {
     if (name === "crypto") return {createHash};
     throw new Error("Unexpected module: " + name);
   },
-  WB: {}, CLASSES: {}, MDSE: {}, setTimeout, clearTimeout, console,
+  WB: {isDefinitionHistoryPath,definitionHistoryWriteIssue}, CLASSES: {}, MDSE: {}, setTimeout, clearTimeout, console,
 };
 vm.runInNewContext(pluginSource + "\nmodule.exports.__navTest = { openArtifact, hostFor };", sandbox, { filename: "plugin.ts" });
 const Plugin = (sandbox.module as any).exports;

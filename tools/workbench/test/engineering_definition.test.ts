@@ -107,7 +107,8 @@ test("Procedure authoring is exact, first additive only, author and saved propos
  assert.equal(p.after.slice(p.after.indexOf("## Source: EA")),original.slice(original.indexOf("## Source: EA")));
  assert.equal(p.after.slice(0,p.after.indexOf("## MDSE native definition")),original.slice(0,original.indexOf("## Source: EA")));
  const pin={proposalPath:p.proposalPath,proposalHash:p.proposalHash,sourceHash:p.sourceHash,afterHash:F.flowDraftBaseline(p.after)!};
- assert.equal(F.planReviewedRequirementDraft(f,author,pin).writes.length,1);assert.ok(F.planReviewedRequirementDraft(f,"other",pin).problems.length);
+ const planned=F.planReviewedRequirementDraft(f,author,pin).writes;// retained version record first, then the note
+ assert.deepEqual(planned.map(w=>[w.path,w.before]),[["_ops/DefinitionHistory/uid-PROC-1/v0001.md",null],[path,original]]);assert.equal(planned[1]!.after,p.after);assert.ok(F.planReviewedRequirementDraft(f,"other",pin).problems.length);
  f.set("duplicate.md",original.replaceAll("uid-PROC-1","different"));assert.ok(F.planReviewedRequirementDraft(f,author,pin).problems.length);f.delete("duplicate.md");
  f.set(path,p.after);assert.ok(F.planReviewedRequirementDraft(f,author,pin).problems.length);
 });

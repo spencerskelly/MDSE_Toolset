@@ -4,6 +4,7 @@
 import MDSE from "../../core/src/mdse_core.js";
 import { BOM_PLACEMENT_ROUTES } from "../../core/src/bom_placement_routes.ts";
 import { bomOwnedHash,bomSplitSysml } from "../../core/src/bom_own.ts";
+import { importMemberBody } from "../../core/src/import_reconciliation.ts";
 import { createImportPackage, importSnapshotPath, verifyImportTarget } from "../../core/src/import_package.ts";
 import type { BomIntakeDecision, ImportPackage, ImportWrite } from "../../core/src/import_package.ts";
 import { sha256Text } from "../../importer/src/sha256.ts";
@@ -175,7 +176,21 @@ export function validateBomIntakeClassification(pack:ImportPackage,files:Readonl
    const oldModel=MDSE.extractSysml(w.before)??"",nextModel=MDSE.extractSysml(w.after)??"",a=scanSysml(oldModel),b=scanSysml(nextModel);
    if(JSON.stringify(a.defs.map(d=>d.specializes))!==JSON.stringify(b.defs.map(d=>d.specializes)))throw Error("Existing specialization change requires separate review: "+w.path);
    const prior=bomSplitSysml(oldModel),proposed=bomSplitSysml(nextModel);
-   if(prior&&proposed){const byKey=new Map(proposed.members.map(m=>[m.key,m]));for(const member of prior.members)if(member.owned&&member.kind==="usage"&&JSON.stringify(byKey.get(member.key)?.lines)!==JSON.stringify(member.lines))throw Error("Existing BOM line replacement or removal requires separate review: "+w.path);}
+   if(prior&&proposed){
+    const byKey=new Map(proposed.members.map(m=>[m.key,m])),scope=pack.bomIntake.scopes?.find(c=>c.path===w.path);let changed=0,removed=0;
+    for(const member of prior.members){
+     const now=byKey.get(member.key);
+     if(JSON.stringify(now?.lines)===JSON.stringify(member.lines))continue;
+     if(!member.owned||member.kind!=="usage"&&member.kind!=="ref"){if(scope)throw Error("A confirmed BOM may change only BOM lines: "+w.path);continue;}
+     if(!scope)throw Error("Existing BOM line replacement or removal requires separate review: "+w.path);
+     // DEC-043: the source rows must agree with each change, and the earlier line must stay in the note
+     const rows=(pack.rowEvidence?.rows??[]).filter(r=>r.target===w.path&&r.member?.key===member.key);
+     if(now?!rows.length||rows.some(r=>r.member!.body!==importMemberBody(now.lines)):rows.length>0)throw Error("Confirmed BOM line differs from its source rows: "+w.path+" / "+member.key);
+     if(!w.after.includes("previous member: "+JSON.stringify(member.lines.join("\n"))))throw Error("The earlier BOM line is not retained in the note: "+w.path+" / "+member.key);
+     if(now)changed++;else removed++;
+    }
+    if(scope&&(scope.changed!==changed||scope.removed!==removed))throw Error("BOM completeness confirmation does not match the proposed lines: "+w.path);
+   }
    else if(oldModel!==nextModel)throw Error("Unrecognized existing model layout; separate review required: "+w.path);
   }
   for(const [pn,ws] of families)if(live.has(pn)){

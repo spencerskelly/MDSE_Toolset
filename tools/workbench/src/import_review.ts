@@ -244,6 +244,11 @@ export function mountImportReview(root:HTMLElement,host:ImportReviewHost,initial
    const issues=report.issues;
    if(pack.bomIntake?.review){add("p","Classification review retained · "+pack.bomIntake.review.decisions.length+" new PN families · "+(pack.bomIntake.sheet??"CSV / TSV"),body);const save=add("button","Save reviewed package for later",body);save.onclick=()=>download(pack,"MDSE_BOM_Reviewed_Package.json");}
    if(pack.kind==="bom-update"&&!pack.bomIntake)add("p","Legacy proposal: classification witness unavailable. Re-export with the current Importer for new BOM families.",body);
+   if(pack.bomIntake?.scopes?.length){
+    const scoped=add("details","",body) as HTMLDetailsElement;scoped.open=true;add("summary","Existing revisions updated from a file confirmed complete ("+pack.bomIntake.scopes.length+")",scoped);
+    add("p","These notes lose or change BOM lines. The earlier lines stay in each note as history. Check that the source really is the complete, latest BOM.",scoped);
+    for(const c of pack.bomIntake.scopes)add("p",c.pn+" | "+c.revision+" · "+c.changed+" changed, "+c.removed+" removed · confirmed by "+c.actor+" at "+c.at,scoped);
+   }
    add("p",pack.writes.length+" proposed notes · "+pack.kind+" · preparer "+pack.actor+" · "+pack.fingerprint,body);
    const source=add("div","",body);add("h4",pack.bomIntake?"4 · Verify original source files":"3 · Verify original source files",source);
    add("p","Select the original BOM, sales export or QEAX named in the package. Exact SHA-256 matches are required in this interface before approval; a match proves bytes, not correctness of interpretation.",source);

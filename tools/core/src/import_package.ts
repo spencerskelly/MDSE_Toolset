@@ -12,7 +12,11 @@ export const IMPORT_PACKAGE_LIMIT=64*1024*1024;
 export interface ImportSource {kind:"BOM"|"sales"|"EA";name:string;sha256:string}
 export interface ImportWrite {path:string;before:string|null;after:string}
 export interface BomIntakeDecision {pn:string;abstractUid:string|null;objectType:"Part"|"Assembly"|"Product";controlMethod?:"revision";reason:string}
-export interface BomIntakeWitness {sheet:string|null;gridSha256:string;review?:{originalFingerprint:string;actor:string;decisions:BomIntakeDecision[]};requestRef?:{path:string;hash:string};reason?:string}
+/** DEC-043: a person's statement that one source file is the complete, latest BOM for one existing revision.
+ * It permits changed and removed structure lines on that note only. It is not proof of completeness or an approval. */
+export interface BomScopeConfirmation {path:string;uid:string;pn:string;revision:string;statement:string;actor:string;at:string;sourceSha256:string;gridSha256:string;baselineNoteSha256:string;changed:number;removed:number}
+export const BOM_SCOPE_STATEMENT="This file is the complete, latest BOM for this revision. Update changed lines and remove lines it does not list.";
+export interface BomIntakeWitness {sheet:string|null;gridSha256:string;scopes?:BomScopeConfirmation[];review?:{originalFingerprint:string;actor:string;decisions:BomIntakeDecision[]};requestRef?:{path:string;hash:string};reason?:string}
 export interface ImportPackage {schema:1;kind:"bom-update"|"ea-model";actor:string;createdAt:string;sources:ImportSource[];vaultFingerprint:string;snapshotFingerprint:string;writes:ImportWrite[];proposalReport:string;rowEvidence?:ImportRowEvidence;eaEvidence?:EaImportEvidence;bomIntake?:BomIntakeWitness;fingerprint:string}
 const importHashPattern=/^[0-9a-f]{64}$/;
 const importIsHash=(v:unknown):v is string=>typeof v==="string"&&importHashPattern.test(v);
@@ -62,6 +66,17 @@ export async function parseImportPackage(raw:string):Promise<ImportPackage>{
  if(p.bomIntake!==undefined){
   const b=p.bomIntake;
   if(p.kind!=="bom-update"||!b||!(b.sheet===null||typeof b.sheet==="string"&&b.sheet.length<=512)||!importIsHash(b.gridSha256))throw Error("Invalid BOM worksheet witness");
+  if(b.scopes!==undefined){
+   if(!Array.isArray(b.scopes)||!b.scopes.length||b.scopes.length>25000)throw Error("Invalid BOM completeness confirmation");
+   const seen=new Set<string>(),byPath=new Map(Array.isArray(p.writes)?p.writes.map(w=>[w?.path,w] as const):[]);
+   for(const c of b.scopes){
+    const w=c?byPath.get(c.path):undefined;
+    if(!c||seen.has(c.path)||typeof w?.before!=="string"||c.statement!==BOM_SCOPE_STATEMENT||typeof c.actor!=="string"||!/^[A-Za-z0-9_-]{3,80}$/.test(c.actor)||typeof c.at!=="string"||!Number.isFinite(Date.parse(c.at))||c.sourceSha256!==p.sources[0]!.sha256||c.gridSha256!==b.gridSha256||![c.changed,c.removed].every(n=>Number.isSafeInteger(n)&&n>=0)||c.changed+c.removed<1)throw Error("Invalid BOM completeness confirmation");
+    const m=MDSE.parse(w.before).meta;
+    if(m.uid!==c.uid||m.partNumber!==c.pn||m.revision!==c.revision||!c.revision||await importPackageHash(w.before)!==c.baselineNoteSha256)throw Error("BOM completeness confirmation does not match the note: "+c.path);
+    seen.add(c.path);
+   }
+  }
   if(b.reason!==undefined&&(typeof b.reason!=="string"||!b.reason.trim()||b.reason.length>20000))throw Error("Invalid BOM work reason");
   if(b.requestRef&&(!/^_ops\/Requests\/\d{17}[a-z-]{13}\.md$/.test(b.requestRef.path)||!importIsHash(b.requestRef.hash)))throw Error("Invalid BOM request reference");
   if(b.review!==undefined){

@@ -7,7 +7,7 @@ import {bomOwnedHash} from "../../core/src/bom_own.ts";
 import MDSE from "../../core/src/mdse_core.js";
 import {sha256Text} from "../../importer/src/sha256.ts";
 import {parseDelimited} from "../../importer/src/bom.ts";
-import {scanBomUpdate,applyBomUpdate,bomPackageRowEvidence} from "../../importer/src/bom_update.ts";
+import {scanBomUpdate,applyBomUpdate,bomPackageRowEvidence,confirmBomScopes,isScopeLine} from "../../importer/src/bom_update.ts";
 import {bomIntakeRequest,compileBomIntakeReview,validateBomIntakeClassification} from "../src/bom_intake.ts";
 import {validateImportReview,projectImportCoverage} from "../src/import_review.ts";
 import {planWorkRequest,parseWorkRequest,requestDefinition,requestReference,readRequestReference} from "../src/work_requests.ts";
@@ -16,12 +16,13 @@ const classes=JSON.parse(readFileSync("tools/core/src/classes.json","utf8"));
 const marker="fixture marker",actor="skellyspencer",at="2026-12-24T10:00:00Z";
 const head="Parent Part Number\tParent CL1\tParent CL2\tParent Part Name\tParent Source\tParent State\tLinenumber\tChild Part Number\tChild CL1\tChild CL2\tChild Name\tChild Source\tChild State\tSSC\tReference Designator\tCild Notes\tFrom\tTO\tAmount\tUnit\tParentCL1CL2";
 const raw=head+"\nA-100\t-A\t01\tTEST ASSEMBLY\tmake\tX\t1\tB-200\t-A\t01\tTEST RESISTOR\tbuy\tX\t\t\t\t2/Jan/19\t\t2\tea\tA-100";
-async function fixture(files=new Map(Object.entries(seed)),source=raw,runDate=at){
+async function fixture(files=new Map(Object.entries(seed)),source=raw,runDate=at,complete=false){
  const grid=parseDelimited(source),fp=sha256Text(source);
  const sc=scanBomUpdate(grid,{sourceName:"fixture.tsv",fingerprint:fp,runDate,authorCode:actor,classes,existing:{hasVault:true,files},pending:[],earlierRevisions:"keep",revisionNotes:true});
- const approved=new Set(sc.items.filter(x=>!["LINE_REMOVED","LINE_CHANGED"].includes(x.category)).map(x=>x.id)),denied=new Set<string>();
- const r=applyBomUpdate(sc,{approved,denied,sourceName:"fixture.tsv",runDate});
- const pack=await createImportPackage({actor,createdAt:at,sources:[{kind:"BOM",name:"fixture.tsv",sha256:fp}],vaultFingerprint:await importPackageHash(marker),snapshotFingerprint:await importSnapshotFingerprint(files),writes:r.writes.filter(x=>importSnapshotPath(x.path)).map(x=>({path:x.path,before:files.get(x.path)??null,after:x.content})),proposalReport:r.report,rowEvidence:bomPackageRowEvidence(sc,approved,denied),bomIntake:{sheet:null,gridSha256:sha256Text(JSON.stringify(grid))}});
+ const gridSha256=sha256Text(JSON.stringify(grid)),scopes=complete?confirmBomScopes(sc,[...new Set(sc.items.filter(isScopeLine).map(i=>i.path))],{actor,at,sourceSha256:fp,gridSha256}):[];
+ const approved=new Set(sc.items.filter(x=>complete||!["LINE_REMOVED","LINE_CHANGED"].includes(x.category)).map(x=>x.id)),denied=new Set<string>();
+ const r=applyBomUpdate(sc,{approved,denied,sourceName:"fixture.tsv",runDate,scopes});
+ const pack=await createImportPackage({actor,createdAt:at,sources:[{kind:"BOM",name:"fixture.tsv",sha256:fp}],vaultFingerprint:await importPackageHash(marker),snapshotFingerprint:await importSnapshotFingerprint(files),writes:r.writes.filter(x=>importSnapshotPath(x.path)).map(x=>({path:x.path,before:files.get(x.path)??null,after:x.content})),proposalReport:r.report,rowEvidence:bomPackageRowEvidence(sc,approved,denied),bomIntake:{sheet:null,gridSha256,...(scopes.length?{scopes}:{})}});
  const req=bomIntakeRequest(pack,files,catalog);
  const find=(frag:string)=>req.catalog.find(x=>x.abstractPath.includes(frag))!;
  const response={schema:"mdse-bom-classification-response/1",sourcePackageFingerprint:pack.fingerprint,decisions:req.parts.map(p=>({pn:p.pn,abstractUid:p.pn==="A-100"?find("032_Electrical_ASM").uid:find("041_Electronic_Part").uid,objectType:p.pn==="A-100"?"Assembly":"Part",reason:"Synthetic engineering review"}))};
@@ -140,4 +141,24 @@ test("task-first BOM interface loads AI suggestions, supports manual correction,
  original.files=[new File([raw],"fixture.tsv")];await original.onchange();assert.equal(apply.disabled,true);check.checked=true;check.onchange();assert.equal(apply.disabled,false);
  apply.onclick();await tickIntake();await tickIntake();assert.equal(applied,1);assert.ok(find("h4","Verified application — review remaining findings"));
  view.destroy();
+});
+
+test("DEC-043: a package may change existing BOM lines only with a matching completeness confirmation, source rows and retained history",async()=>{
+ const two=raw+"\nA-100\t-A\t01\tTEST ASSEMBLY\tmake\tX\t2\tC-300\t-A\t01\tTEST CAPACITOR\tbuy\tX\t\t\t\t2/Jan/19\t\t1\tea\tA-100";
+ const a=await fixture(undefined,two),v=await compileBomIntakeReview(a.pack,a.files,marker,catalog,a.response,actor,{reason:"First"});
+ const files=new Map(a.files);for(const w of v.writes)files.set(w.path,w.after);
+ // line 1 changes from 2 to 5 and line 2 is no longer listed
+ const b=await fixture(files,raw.replace("\t2\tea\tA-100","\t5\tea\tA-100"),"2026-12-26T11:00:00Z",true);
+ assert.deepEqual(b.pack.bomIntake!.scopes!.map(c=>[c.pn,c.revision,c.changed,c.removed]),[["A-100","-A",1,1]]);
+ const ok=await compileBomIntakeReview(b.pack,files,marker,catalog,b.response,actor,{reason:"Newer BOM"});
+ assert.deepEqual(validateBomIntakeClassification(ok,files,catalog),[]);assert.deepEqual(ok.bomIntake!.scopes,b.pack.bomIntake!.scopes);
+ assert.deepEqual(await validateImportReview(ok,marker,files,{roots:["1_Structures"],extensions:[".md"]},{classes},false,catalog),[]);
+ const c=(await projectImportCoverage(ok,files)).proposed.counts!;assert.equal(c.differs+c.missing,0);
+ const again=async(f:(p:any)=>void)=>{const {schema,kind,fingerprint,...d}=structuredClone(ok) as any;f(d);return createImportPackage(d);};
+ const path=ok.bomIntake!.scopes![0]!.path,w=(d:any)=>d.writes.find((x:any)=>x.path===path);
+ assert.match(validateBomIntakeClassification(await again(d=>{delete d.bomIntake.scopes;}),files,catalog).join(),/requires separate review/);
+ assert.match(validateBomIntakeClassification(await again(d=>{d.bomIntake.scopes[0].removed=2;}),files,catalog).join(),/does not match the proposed lines/);
+ assert.match(validateBomIntakeClassification(await again(d=>{w(d).after=w(d).after.split("\n").filter((l:string)=>!l.startsWith("- Reviewed structure change")).join("\n");}),files,catalog).join(),/not retained/);
+ assert.match(validateBomIntakeClassification(await again(d=>{w(d).after=w(d).after.replace("[5]","[6]");}),files,catalog).join(),/differs from its source rows/);
+ for(const f of [(d:any)=>{d.bomIntake.scopes[0].sourceSha256="0".repeat(64);},(d:any)=>{d.bomIntake.scopes[0].statement="yes";},(d:any)=>{d.bomIntake.scopes[0].baselineNoteSha256="0".repeat(64);},(d:any)=>{d.bomIntake.scopes.push(d.bomIntake.scopes[0]);},(d:any)=>{d.bomIntake.scopes[0].path="BOM/none.md";}])await assert.rejects(again(f),/completeness confirmation/);
 });

@@ -9,6 +9,8 @@ import { bomOwnedHash, bomSplitSysml, bomAttrOf, bomOwnsOf } from "../../core/sr
 import type { BomArea } from "../../core/src/bom_own.ts";
 import type { BomOptions, BomResult, Grid } from "./bom.ts";
 import type { OutFile } from "./merge.ts";
+import { BOM_SCOPE_STATEMENT } from "../../core/src/import_package.ts";
+import type { BomScopeConfirmation } from "../../core/src/import_package.ts";
 import { yamlScalar } from "./notes.ts";
 
 export type UpdateCategory = "REVISION_METADATA" | "NEW_CL2" | "SOURCE_LINES" | "NEW_PART" | "NEW_REVISION" | "DESCRIPTION" | "MANUFACTURER" | "PART_ATTRIBUTES" | "LINE_ADDED" | "LINE_REMOVED" | "LINE_CHANGED" | "DRAWING" | "SUPERSEDES" | "EARLIER_REVISIONS" | "PART_NUMBER" | "CATEGORY";
@@ -59,6 +61,14 @@ export const importHashOf = (note: string): string | null => /^importHash: ([0-9
 const revOf = (p: Parts): string => ATTR(p.decl.filter((d) => d.key === "attr:revision").flatMap((d) => d.lines), "revision");
 export const ownedOf = (p: Parts, owns: Set<BomArea>): Decl[] => p.decl.filter((d) => d.owned && owns.has(d.area as BomArea));
 const lineWord = (d: Decl): string => { const l = ATTR(d.lines, "line"); const m = /^ {8}(?:part \w+ : (\S+)|ref item \w+ : (\S+))/.exec(d.lines[0]!); return `${l ? "line " + l + " " : ""}${(m?.[1] ?? m?.[2] ?? "").replace(/^.*::[PD]_/, "")}`; };
+/** What differs between two versions of a line, for example `quantity "2" → "3"`. */
+function lineDiff(was: Decl, now: Decl): string {
+  const type = (d: Decl): string => /^ {8}(?:part|ref item) \w+ : (\S+?)(?=[;\s]|$)/.exec(d.lines[0]!)?.[1] ?? "";
+  const values = (d: Decl): Map<string, string> => { const m = /^ {8}part \w+ : \S+ \[(\d+)\]/.exec(d.lines[0]!); return new Map([...attrsOf(d), ...(m ? [["quantity", m[1]!] as [string, string]] : [])]); };
+  const a = values(was), b = values(now), out = type(was) !== type(now) ? ["part or part revision"] : [];
+  for (const k of new Set([...a.keys(), ...b.keys()])) if ((a.get(k) ?? "") !== (b.get(k) ?? "")) out.push(`${k} ${JSON.stringify(a.get(k) ?? "")} → ${JSON.stringify(b.get(k) ?? "")}`);
+  return out.join("; ") || "other line content";
+}
 /** True when every manufacturer / part number pair of the vault note is still in the file, so applying only adds pairs (the numbering may shift). */
 const mfrPairs = (m: Array<[string, string]>): string[] => { const num = (k: string): string => k.replace(/^\D+/, ""), by = new Map<string, { m: string; p: string }>(); for (const [k, v] of m) { const e = by.get(num(k)) ?? by.set(num(k), { m: "", p: "" }).get(num(k))!; if (/^manufacturer/.test(k)) e.m = v; else e.p = v; } return [...by.values()].map((e) => `${e.m.toLowerCase()}\0${e.p.toLowerCase()}`); };
 const mfrAdds = (was: Array<[string, string]>, now: Array<[string, string]>): boolean => { const n = new Set(mfrPairs(now)); return mfrPairs(was).every((x) => n.has(x)); };
@@ -189,7 +199,7 @@ export function scanBomUpdate(grid: Grid, o: BomOptions): UpdateScan {
 }
 
 /* ---- apply ---- */
-export interface ApplyOptions { approved: Set<string>; denied?: Set<string>; sourceName: string; runDate: string }
+export interface ApplyOptions { approved: Set<string>; denied?: Set<string>; sourceName: string; runDate: string; /** DEC-043: revisions for which a person confirmed that the file is complete. */ scopes?: readonly BomScopeConfirmation[] }
 export interface ApplyResult { writes: OutFile[]; applied: UpdateItem[]; alsoAdded: UpdateItem[]; report: string }
 
 /** The approved items plus the new-part notes they point to, so an approved line never names a part that has no note. */
@@ -432,7 +442,7 @@ export function scanRevisionUpdate(grid: Grid, o: BomOptions): UpdateScan {
         const x = mO.get(d.key);
         if (!x) add("LINE_ADDED", f.path, pn, `${title}: line ${lineNo(d)} added: ${lineWord(d)}`, "", d.lines.join("\n"), d.key, "add");
         // D-0205: with a new CL2 value too, a differing line is offered (review only, D-0199); hidden here it surfaced only on the next scan
-        else if (bodyOf(x) !== bodyOf(d)) { add("LINE_CHANGED", f.path, pn, `${title}: line ${lineNo(d)} differs: vault ${lineWord(x)}, file ${lineWord(d)}`, x.lines.join("\n"), d.lines.join("\n"), d.key, "change"); }
+        else if (bodyOf(x) !== bodyOf(d)) { add("LINE_CHANGED", f.path, pn, `${title}: line ${lineNo(d)} differs: vault ${lineWord(x)}, file ${lineWord(d)} (${lineDiff(x, d)})`, x.lines.join("\n"), d.lines.join("\n"), d.key, "change"); }
       }
       // A missing line is a review observation, not proof of removal.
       for (const d of dO) if (!mG.has(d.key)) { add("LINE_REMOVED", f.path, pn, `${title}: line ${lineNo(d)} no longer listed: ${lineWord(d)}`, d.lines.join("\n"), "", d.key, "remove"); }
@@ -464,6 +474,9 @@ export function applyRevisionUpdate(scan: UpdateScan, o: ApplyOptions): ApplyRes
     const old = scan.current.get(path);
     if (old === undefined) throw Error("Existing revision update has no original baseline");
     if (items.some(i=>!bomOwnsOf(old).has(revisionUpdateArea(i.category,i.key)))) throw Error("BOM ownership does not authorize the approved revision update");
+    // DEC-043: a changed or removed line of an existing revision needs the confirmation for this exact note
+    const scope = items.some(isScopeLine) ? (o.scopes ?? []).find((c) => c.path === path) : undefined;
+    if (items.some(isScopeLine)) checkBomScope(scan, path, scope);
     const cats = (c: UpdateCategory): UpdateItem[] => items.filter((i) => i.category === c);
     let note = old;
     const yo = yamlOwned(old), yg = yamlOwned(gen);
@@ -492,8 +505,9 @@ export function applyRevisionUpdate(scan: UpdateScan, o: ApplyOptions): ApplyRes
       renameClashes(decl);
       note = MDSE.replaceSysmlBlock(note, [...po.head, ...decl.flatMap((d) => d.lines), ...po.tail].join("\n") + "\n");
       // D-0207: what the latest BOM replaced stays readable in the note
-      const replaced = structure.filter((i) => i.kind !== "add").map((i) => `- Reviewed structure change (${o.sourceName}, ${on}): ${i.summary.replace(/^[^:]*: /, "")} · previous member: ${JSON.stringify(i.before)}`);
+      const replaced = structure.filter((i) => i.kind !== "add").map((i) => `- Reviewed structure change (${o.sourceName}, ${on}): ${i.summary.replace(/^[^:]*: /, "")} · previous member: ${JSON.stringify(i.before)} · file confirmed complete for ${scope!.pn} | ${scope!.revision} by ${scope!.actor} at ${scope!.at}`);
       if (replaced.length) { const have = new Set(note.split("\n")); const fresh = replaced.filter((l) => !have.has(l)); if (fresh.length) note = addToBody(note, fresh.join("\n")); }
+      note = closeLineReviews(note, new Set(structure.filter(isScopeLine).map((i) => i.key)));
     }
     if (cats("EARLIER_REVISIONS").some(i=>i.key==="specHistory")) {
       const existing = new Set(note.split("\n")); const lines = cats("EARLIER_REVISIONS").filter(i=>i.key==="specHistory").flatMap(i=>i.after.split("\n")).filter(line=>!existing.has(line));
@@ -646,6 +660,52 @@ export function bomDescriptionReviewExport(scan:UpdateScan,grid:Grid,context:{so
 /** Read-only evidence for one existing revision's proposed structural changes.
  * A declared complete source is NOT authenticated approval or a proof of completeness.
  * No apply path consumes this record. Keep source and export private. */
+/* DEC-043: a person confirms that the file is the complete, latest BOM for an existing revision. Only then may its changed
+ * and removed lines be applied to that one note. The tool checks what it can see; completeness itself is the person's statement. */
+export const isScopeLine = (i:UpdateItem):boolean => i.category==="LINE_CHANGED"||i.category==="LINE_REMOVED";
+/** Reasons the file cannot be confirmed as complete for this revision; empty when it can. */
+export function bomScopeBlocks(scan:UpdateScan,path:string):string[]{
+ const target=bomScopeTargets(scan).find(t=>t.path===path);
+ if(!target)return ["The revision note cannot be identified exactly"];
+ const out:string[]=[],audit=scan.result.rowAudit??[];
+ if(scan.result.summary.layout!=="flat")out.push("A redline or indented file shows changes, not the complete BOM");
+ if(!audit.some(a=>a.target===path&&(a.disposition==="generated-part"||a.disposition==="generated-document")))out.push("The file has no usable lines for this revision");
+ // a row that could not be used and may belong to this revision: the file is not fully read
+ const open=audit.filter(a=>["rejected","held","review","existing-review"].includes(a.disposition)&&(a.target===path||!a.target&&(!a.parent||a.parent===target.pn&&(!a.parentRevision||a.parentRevision.startsWith(target.revision)))));
+ if(open.length)out.push("Source row(s) "+open.slice(0,10).map(a=>a.row).join(", ")+(open.length>10?" and "+(open.length-10)+" more":"")+" could not be used and may belong to this revision");
+ const holds=scan.holds.filter(h=>h.path===path&&h.code!=="NOT_OWNED");   // facts owned by the model do not affect the structure
+ if(holds.length)out.push("The note has unresolved import holds: "+holds.map(h=>h.message).join(" "));
+ const last=(t:string):string=>labelsOf(t).sort(bomRevCompare).at(-1)??"",had=last(scan.current.get(path)!),has=last(scan.generated.get(path)!);
+ if(had&&has&&bomRevCompare(has,had)<0)out.push(`The file is older: its latest revision is ${has}, the vault has ${had}`);
+ return out;
+}
+/** Records the confirmation for each selected revision. Throws when any of them cannot be confirmed. */
+export function confirmBomScopes(scan:UpdateScan,paths:readonly string[],context:{actor:string;at:string;sourceSha256:string;gridSha256:string}):BomScopeConfirmation[]{
+ return [...new Set(paths)].map(path=>{
+  const target=bomScopeTargets(scan).find(t=>t.path===path),lines=scan.items.filter(i=>i.path===path&&isScopeLine(i)),blocks=bomScopeBlocks(scan,path);
+  if(!target||blocks.length)throw Error("Cannot confirm "+(target?.label??path)+": "+blocks.join("; "));
+  if(!lines.length)throw Error("No changed or removed lines for "+target.label);
+  return {path,uid:target.uid,pn:target.pn,revision:target.revision,statement:BOM_SCOPE_STATEMENT,...context,baselineNoteSha256:sha256Text(scan.current.get(path)!),changed:lines.filter(i=>i.category==="LINE_CHANGED").length,removed:lines.filter(i=>i.category==="LINE_REMOVED").length};
+ });
+}
+/** The confirmations that the approved items use, counted by what is approved. */
+export function usedBomScopes(scan:UpdateScan,scopes:readonly BomScopeConfirmation[],approved:ReadonlySet<string>):BomScopeConfirmation[]{
+ return scopes.map(c=>{const n=(category:UpdateCategory):number=>scan.items.filter(i=>i.path===c.path&&i.category===category&&approved.has(i.id)).length;return {...c,changed:n("LINE_CHANGED"),removed:n("LINE_REMOVED")};}).filter(c=>c.changed+c.removed>0);
+}
+function checkBomScope(scan:UpdateScan,path:string,c:BomScopeConfirmation|undefined):void{
+ if(!c)throw Error("Changed or removed BOM lines need a confirmation that the file is complete for this revision: "+path);
+ const target=bomScopeTargets(scan).find(t=>t.path===path),blocks=bomScopeBlocks(scan,path);
+ if(!target||blocks.length||c.statement!==BOM_SCOPE_STATEMENT||c.uid!==target.uid||c.pn!==target.pn||c.revision!==target.revision||c.baselineNoteSha256!==sha256Text(scan.current.get(path)!))throw Error("The BOM completeness confirmation does not match "+path+(blocks.length?": "+blocks.join("; "):"")+". Scan again");
+}
+/** Takes the open review bullets of applied lines out of the note's import callouts; the import records keep them. */
+function closeLineReviews(note:string,keys:ReadonlySet<string>):string{
+ return note.replace(/^> \[!flagConflict\] Import IMP-[^\n]*(?:\n>[^\n]*)*\n*/gm,(block)=>{
+  const body=block.replace(/\n+$/,""),lines=body.split("\n"),kept=lines.filter(l=>{const m=/^> - LINE_(?:CHANGED|REMOVED) (.+?): `/.exec(l);return !m||!keys.has(m[1]!);});
+  if(kept.length===lines.length)return block;
+  const left=kept.filter(l=>l.startsWith("> - ")).length;
+  return left?[kept[0]!.replace(/: \d+ value\(s\) to review$/,": "+left+" value(s) to review"),...kept.slice(1)].join("\n")+block.slice(body.length):"";
+ });
+}
 const scopeLine = (i:UpdateItem):boolean => ["LINE_ADDED","LINE_CHANGED","LINE_REMOVED"].includes(i.category);
 export function bomScopeTargets(scan:UpdateScan){
  if(scan.shape!=="revision"||scan.result.status!=="WRITE_READY")return [];

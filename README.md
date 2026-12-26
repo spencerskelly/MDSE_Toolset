@@ -11,7 +11,7 @@ Markdown Systems Engineering (MDSE) — tools for traceable product modeling, en
 | Define MDSE | [Product Definition](docs/product-definition/README.md) |
 | Review engineering workflows and interface | [Workflow catalog](docs/product-definition/workflows/README.md), [Workflow experience](docs/product-definition/Workflow_Experience.md) |
 | Clarify instructions and decisions | [Editing and development guide](docs/product-definition/Editing_Guide.md), [AGENTS.md](AGENTS.md) |
-| Resume development | [Current status and next steps](docs/REBASELINE_CHECKPOINT.md) |
+| Resume development | [Development documentation](docs/product-definition/development/README.md) (read first), [checkpoint history](docs/REBASELINE_CHECKPOINT.md) |
 | Change software | [Development workflow](docs/DEVELOPMENT_WORKFLOW.md), [Contributing](CONTRIBUTING.md) |
 | Deploy and qualify | [IT setup](docs/IT_SETUP.md), [Release process](docs/RELEASE.md) |
 

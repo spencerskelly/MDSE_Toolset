@@ -10,6 +10,7 @@ import {publicationReader,publicationPathProblems,publicationOid} from "../tools
 import {parseCollaborationPolicy} from "../tools/core/src/collaboration_review.ts";
 import {newNumberIdentity,NUMBER_POLICY_PATH,NUMBER_REGISTER_PATH} from "../tools/workbench/src/numbering.ts";
 import {validateNumberPublication} from "./validate-vault-numbering.mjs";
+import {isDefinitionHistoryPath,procedureLineageStatus} from "../tools/workbench/src/native_lineage.ts";
 const classes=JSON.parse(readFileSync(new URL("../tools/core/src/classes.json",import.meta.url),"utf8"));
 const maxTree=100000,maxNotes=50000,maxNote=1024*1024,maxTotal=256*1024*1024;
 const utf=b=>new TextDecoder("utf-8",{fatal:true}).decode(b);
@@ -182,6 +183,22 @@ function lifecycleHistory(host,commits){
  }
  return problems;
 }
+// Retained Procedure versions are create-only in every introduced commit, and
+// each retained chain must verify against its note in the final snapshot.
+function definitionHistory(commits,rows,byUid){
+ const problems=[];
+ for(const c of commits)for(const change of c.changes)if(isDefinitionHistoryPath(change.path)&&change.status!=="A")problems.push({code:"DEFINITION_HISTORY_CHANGED",commit:c.oid,path:change.path});
+ const files=new Map(rows),owners=new Map();
+ for(const p of files.keys())if(isDefinitionHistoryPath(p)){const uid=p.split("/")[2];(owners.get(uid)??owners.set(uid,[]).get(uid)).push(p);}
+ const flows=owners.size?[...files].filter(([p])=>p.startsWith("_ops/Flows/")):[];
+ for(const [uid,paths] of owners){
+  const note=byUid.get(uid);
+  if(!note){problems.push({code:"DEFINITION_HISTORY_OWNER_MISSING",path:paths[0]});continue;}
+  const status=procedureLineageStatus(new Map([[note.path,files.get(note.path)],...paths.map(p=>[p,files.get(p)]),...flows]),note.path);
+  if(status.state!=="current")problems.push({code:"DEFINITION_HISTORY_HELD",path:note.path,detail:status.reason});
+ }
+ return problems;
+}
 export async function validateVaultPublication(repo,base,head,policyValue){
  const policy=policyFrom(policyValue),host=readHost(repo);
  requireCheck(publicationOid(base)&&publicationOid(head)&&base!==head,"Explicit distinct full commit OIDs required");
@@ -232,7 +249,7 @@ export async function validateVaultPublication(repo,base,head,policyValue){
  }
  requireCheck(register===headFiles.get(NUMBER_REGISTER_PATH)&&numberPolicy===headFiles.get(NUMBER_POLICY_PATH),"Numbering history differs from pinned head");
  const numberReview=validateNumberPublication(baseFiles,headFiles,ai.byUid,bi.byUid,numberHistory);
- problems.push(...numberReview.problems,...lifecycleHistory(host,history.commits));
+ problems.push(...numberReview.problems,...lifecycleHistory(host,history.commits),...definitionHistory(history.commits,b.notes,bi.byUid));
  // No candidate-supplied executable, policy, credentials or approval is used.
  // Results are private review records: paths may contain engineering data.
  return {schema:1,status:problems.length?"held":"checks-pass",base,head,commits:history.commits.length,baseNotes:ai.byUid.size,headNotes:bi.byUid.size,legacyUnregisteredNumbers:numberReview.legacyUnregistered,problemCount:problems.length,problems:problems.slice(0,2000),authorizesMerge:false,productionQualified:false,

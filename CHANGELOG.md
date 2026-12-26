@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.176 — Combine the published branch with the source ZIP features (2026-12-26)
+
+- **Workbench 0.17.118 / Testbench 0.2.80 / Importer and toolset 0.20.176:** Combine the published branch with the source ZIP features; clearer form responses and value checks
+- **Release status:** internal candidate; not deployed.
+
 ### Candidate toolset 0.20.175 — Consolidate branch history, category hints, and stable flow disclosure (2026-12-26)
 
 - **Workbench 0.17.117 / Testbench 0.2.79 / Importer and toolset 0.20.175:** Consolidate branch history, category hints, and stable flow disclosure

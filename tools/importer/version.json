@@ -1,6 +1,12 @@
 {
-  "version": "0.20.173",
+  "version": "0.20.174",
   "history": [
+    {
+      "version": "0.20.174",
+      "date": "2026-12-26",
+      "status": "candidate",
+      "summary": "Combine the published branch with the source ZIP features; clearer form responses and value checks"
+    },
     {
       "version": "0.20.173",
       "date": "2026-12-26",

@@ -401,7 +401,7 @@ export function validationDefinitionSourceIssue(rec:FlowRecord,files:ReadonlyMap
  }
  const steps=rec.rows.vcsSteps??[],seed=rec.vals["vcs.nativeProcedureSeed"];
  if(seed&&(!/^[a-f0-9]{64}$/.test(seed)||rec.flow!=="VCS"||rec.vals["vcs.kind"]!=="Procedure"||sha256Text(files.get(rec.pick)??"")!==seed))return "Existing Procedure source changed; retain seeded draft and start fresh.";
- if(steps.some((r,i)=>(seed?!nativeStepNumber(r.stepId??""):r.stepId!=="step-"+String(i+1).padStart(4,"0"))||!["Active","Withdrawn"].includes(r.state??""))||new Set(steps.map(r=>r.stepId)).size!==steps.length)return "Malformed or reused procedure step identity.";
+ if(steps.some((r,i)=>(seed||rec.vals["vcs.nativeLineageHead"]?!nativeStepNumber(r.stepId??""):r.stepId!=="step-"+String(i+1).padStart(4,"0"))||!["Active","Withdrawn"].includes(r.state??""))||new Set(steps.map(r=>r.stepId)).size!==steps.length)return "Malformed or reused procedure step identity.";
  const subject=rec.vals["fme.subjectUid"];
  if(subject&&rec.flow!=="FME")return "Failure Mode subject is only applicable to FMEA.";
  // A withdrawn subject is an editable gap until a checked handoff/preview,

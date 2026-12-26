@@ -40,7 +40,7 @@ Public precedent: [NASA archived regulator FMEA, Table 2.7-2](https://ntrs.nasa.
       "ownerUid": "20261225000000001publicexample",
       "kind": "Object",
       "path": "Model/Example regulator.md",
-      "sha256": "984530aeebebd4d0973832f2631825178d64c98a058eab041f51b74ae9b20baa",
+      "sha256": "535a830e2b618d002cbe88bf388fe32656835ab337f4014f4803f7a9b11a949e",
       "purpose": "Exact fictional subject"
     },
     {

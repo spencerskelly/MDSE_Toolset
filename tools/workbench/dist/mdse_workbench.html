@@ -3012,7 +3012,11 @@ const IMPORT_PACKAGE_LIMIT=64*1024*1024;
                                                                           
                                                                    
                                                                                                                                               
-                                                                                                                                                                                                     
+/** DEC-043: a person's statement that one source file is the complete, latest BOM for one existing revision.
+ * It permits changed and removed structure lines on that note only. It is not proof of completeness or an approval. */
+                                                                                                                                                                                                                       
+const BOM_SCOPE_STATEMENT="This file is the complete, latest BOM for this revision. Update changed lines and remove lines it does not list.";
+                                                                                                                                                                                                                                    
                                                                                                                                                                                                                                                                                                                              
 const importHashPattern=/^[0-9a-f]{64}$/;
 const importIsHash=(v        )            =>typeof v==="string"&&importHashPattern.test(v);
@@ -3062,6 +3066,17 @@ async function parseImportPackage(raw       )                       {
  if(p.bomIntake!==undefined){
   const b=p.bomIntake;
   if(p.kind!=="bom-update"||!b||!(b.sheet===null||typeof b.sheet==="string"&&b.sheet.length<=512)||!importIsHash(b.gridSha256))throw Error("Invalid BOM worksheet witness");
+  if(b.scopes!==undefined){
+   if(!Array.isArray(b.scopes)||!b.scopes.length||b.scopes.length>25000)throw Error("Invalid BOM completeness confirmation");
+   const seen=new Set        (),byPath=new Map(Array.isArray(p.writes)?p.writes.map(w=>[w?.path,w]         ):[]);
+   for(const c of b.scopes){
+    const w=c?byPath.get(c.path):undefined;
+    if(!c||seen.has(c.path)||typeof w?.before!=="string"||c.statement!==BOM_SCOPE_STATEMENT||typeof c.actor!=="string"||!/^[A-Za-z0-9_-]{3,80}$/.test(c.actor)||typeof c.at!=="string"||!Number.isFinite(Date.parse(c.at))||c.sourceSha256!==p.sources[0] .sha256||c.gridSha256!==b.gridSha256||![c.changed,c.removed].every(n=>Number.isSafeInteger(n)&&n>=0)||c.changed+c.removed<1)throw Error("Invalid BOM completeness confirmation");
+    const m=MDSE.parse(w.before).meta;
+    if(m.uid!==c.uid||m.partNumber!==c.pn||m.revision!==c.revision||!c.revision||await importPackageHash(w.before)!==c.baselineNoteSha256)throw Error("BOM completeness confirmation does not match the note: "+c.path);
+    seen.add(c.path);
+   }
+  }
   if(b.reason!==undefined&&(typeof b.reason!=="string"||!b.reason.trim()||b.reason.length>20000))throw Error("Invalid BOM work reason");
   if(b.requestRef&&(!/^_ops\/Requests\/\d{17}[a-z-]{13}\.md$/.test(b.requestRef.path)||!importIsHash(b.requestRef.hash)))throw Error("Invalid BOM request reference");
   if(b.review!==undefined){
@@ -5460,6 +5475,7 @@ function mountIntakeSnapshot(root            ,readVaultUid                      
 
 
 
+
                                                                                                               
 const bicNorm=(p       )=>p.normalize("NFKC").toLowerCase();
 const bicStem=(p       )=>p.split("/").at(-1) .replace(/\.md$/i,"");
@@ -5627,7 +5643,21 @@ function validateBomIntakeClassification(pack              ,files               
    const oldModel=MDSE.extractSysml(w.before)??"",nextModel=MDSE.extractSysml(w.after)??"",a=scanSysml(oldModel),b=scanSysml(nextModel);
    if(JSON.stringify(a.defs.map(d=>d.specializes))!==JSON.stringify(b.defs.map(d=>d.specializes)))throw Error("Existing specialization change requires separate review: "+w.path);
    const prior=bomSplitSysml(oldModel),proposed=bomSplitSysml(nextModel);
-   if(prior&&proposed){const byKey=new Map(proposed.members.map(m=>[m.key,m]));for(const member of prior.members)if(member.owned&&member.kind==="usage"&&JSON.stringify(byKey.get(member.key)?.lines)!==JSON.stringify(member.lines))throw Error("Existing BOM line replacement or removal requires separate review: "+w.path);}
+   if(prior&&proposed){
+    const byKey=new Map(proposed.members.map(m=>[m.key,m])),scope=pack.bomIntake.scopes?.find(c=>c.path===w.path);let changed=0,removed=0;
+    for(const member of prior.members){
+     const now=byKey.get(member.key);
+     if(JSON.stringify(now?.lines)===JSON.stringify(member.lines))continue;
+     if(!member.owned||member.kind!=="usage"&&member.kind!=="ref"){if(scope)throw Error("A confirmed BOM may change only BOM lines: "+w.path);continue;}
+     if(!scope)throw Error("Existing BOM line replacement or removal requires separate review: "+w.path);
+     // DEC-043: the source rows must agree with each change, and the earlier line must stay in the note
+     const rows=(pack.rowEvidence?.rows??[]).filter(r=>r.target===w.path&&r.member?.key===member.key);
+     if(now?!rows.length||rows.some(r=>r.member .body!==importMemberBody(now.lines)):rows.length>0)throw Error("Confirmed BOM line differs from its source rows: "+w.path+" / "+member.key);
+     if(!w.after.includes("previous member: "+JSON.stringify(member.lines.join("\n"))))throw Error("The earlier BOM line is not retained in the note: "+w.path+" / "+member.key);
+     if(now)changed++;else removed++;
+    }
+    if(scope&&(scope.changed!==changed||scope.removed!==removed))throw Error("BOM completeness confirmation does not match the proposed lines: "+w.path);
+   }
    else if(oldModel!==nextModel)throw Error("Unrecognized existing model layout; separate review required: "+w.path);
   }
   for(const [pn,ws] of families)if(live.has(pn)){
@@ -5895,6 +5925,11 @@ function mountImportReview(root            ,host                 ,initialId     
    const issues=report.issues;
    if(pack.bomIntake?.review){add("p","Classification review retained · "+pack.bomIntake.review.decisions.length+" new PN families · "+(pack.bomIntake.sheet??"CSV / TSV"),body);const save=add("button","Save reviewed package for later",body);save.onclick=()=>download(pack,"MDSE_BOM_Reviewed_Package.json");}
    if(pack.kind==="bom-update"&&!pack.bomIntake)add("p","Legacy proposal: classification witness unavailable. Re-export with the current Importer for new BOM families.",body);
+   if(pack.bomIntake?.scopes?.length){
+    const scoped=add("details","",body)                      ;scoped.open=true;add("summary","Existing revisions updated from a file confirmed complete ("+pack.bomIntake.scopes.length+")",scoped);
+    add("p","These notes lose or change BOM lines. The earlier lines stay in each note as history. Check that the source really is the complete, latest BOM.",scoped);
+    for(const c of pack.bomIntake.scopes)add("p",c.pn+" | "+c.revision+" · "+c.changed+" changed, "+c.removed+" removed · confirmed by "+c.actor+" at "+c.at,scoped);
+   }
    add("p",pack.writes.length+" proposed notes · "+pack.kind+" · preparer "+pack.actor+" · "+pack.fingerprint,body);
    const source=add("div","",body);add("h4",pack.bomIntake?"4 · Verify original source files":"3 · Verify original source files",source);
    add("p","Select the original BOM, sales export or QEAX named in the package. Exact SHA-256 matches are required in this interface before approval; a match proves bytes, not correctness of interpretation.",source);
@@ -7871,7 +7906,7 @@ function memberConnectionCanvas(ix            , owner        , key        ,
 
 
                                                                                                                                                                                                                  
-                                                                                                                                                                                                                                    
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
                                                                                                  
                                          
 
@@ -20016,7 +20051,7 @@ function validationDefinitionSourceIssue(rec           ,files                   
  }
  const steps=rec.rows.vcsSteps??[],seed=rec.vals["vcs.nativeProcedureSeed"];
  if(seed&&(!/^[a-f0-9]{64}$/.test(seed)||rec.flow!=="VCS"||rec.vals["vcs.kind"]!=="Procedure"||sha256Text(files.get(rec.pick)??"")!==seed))return "Existing Procedure source changed; retain seeded draft and start fresh.";
- if(steps.some((r,i)=>(seed?!nativeStepNumber(r.stepId??""):r.stepId!=="step-"+String(i+1).padStart(4,"0"))||!["Active","Withdrawn"].includes(r.state??""))||new Set(steps.map(r=>r.stepId)).size!==steps.length)return "Malformed or reused procedure step identity.";
+ if(steps.some((r,i)=>(seed||rec.vals["vcs.nativeLineageHead"]?!nativeStepNumber(r.stepId??""):r.stepId!=="step-"+String(i+1).padStart(4,"0"))||!["Active","Withdrawn"].includes(r.state??""))||new Set(steps.map(r=>r.stepId)).size!==steps.length)return "Malformed or reused procedure step identity.";
  const subject=rec.vals["fme.subjectUid"];
  if(subject&&rec.flow!=="FME")return "Failure Mode subject is only applicable to FMEA.";
  // A withdrawn subject is an editable gap until a checked handoff/preview,
@@ -20085,7 +20120,7 @@ function validationPlanSourceIssue(rec           ,files                         
 
                                                                                        // schema type
                                                                                                                           // schema type
-                                                                                                                                                                                                                                        // schema type
+                                                                                                                                                                                                // schema type
                                                                                                                                                                                                                                                                              // schema type
                                                                                                                                                                                                                                                                                     // schema type
                                                                      // schema type
@@ -20131,10 +20166,7 @@ function ndOther(x        ,n     )                                   {
  return true;
 }
 function ndProcedure(x        ,n     )                     {
- const keys=["schema","ownerUid","kind","purpose","applicability","entry","exit","safety","refs","order","steps"];
- if(!ndKeys(x,keys)&&!ndKeys(x,[...keys,"lineage"]))return false;
- if(x.schema===1?Object.hasOwn(x,"lineage"):x.schema!==2||!ndKeys(x.lineage,["version","head"])||typeof x.lineage.version!=="number"||!Number.isSafeInteger(x.lineage.version)||x.lineage.version<1||typeof x.lineage.head!=="string"||!/^[a-f0-9]{64}$/.test(x.lineage.head))return false;
- if(x.ownerUid!==n.uid||x.kind!==n.type||x.kind!=="Procedure"||![x.purpose,x.applicability,x.entry,x.exit,x.safety].every(ndText)||!Array.isArray(x.refs)||!Array.isArray(x.order)||!Array.isArray(x.steps))return false;
+ if(!ndKeys(x,["schema","ownerUid","kind","purpose","applicability","entry","exit","safety","refs","order","steps"])||x.schema!==1||x.ownerUid!==n.uid||x.kind!==n.type||x.kind!=="Procedure"||![x.purpose,x.applicability,x.entry,x.exit,x.safety].every(ndText)||!Array.isArray(x.refs)||!Array.isArray(x.order)||!Array.isArray(x.steps))return false;
  if(!ndRefs(x.refs,n))return false;
  const ids=new Set        (),active         =[];
  for(const r of x.steps){
@@ -20184,7 +20216,7 @@ function nativeProcedureReferences(value                 ,files                 
 }
 /** First additive encoding only. Existing sections, controlled notes, and legacy
  * rating assertions are not recast. Exact other bytes are untouched. */
-function ndDraftTarget(files                   ,path       ,kind                         )                                                {
+function nativeDraftTarget(files                   ,path       ,kind                         )                                                {
  const ix=buildIndex(files),n=ix.notes.get(path),before=files.get(path);
  if(!n||before===undefined||n.type!==kind||n.status!=="Draft"||n.meta.partNumber||n.meta.revision||n.block||n.def||n.meta.primarySymbol||n.warnings.length||!n.id||!n.uid)return {error:"Existing unrevisioned plain Draft "+kind+" only."};
  if([...ix.notes.values()].some(other=>other.path!==path&&(other.uid===n.uid||other.id===n.id)))return {error:"Ambiguous native identity."};
@@ -20197,12 +20229,11 @@ function ndSection(value                 ,eol       )       {
  return [ndHeading,"","```mdse-definition",JSON.stringify(value,null,2).replace(/\n/g,eol),"```"].join(eol);
 }
 function previewNativeAdditive(files                   ,path       ,value                 )                                            {
- const target=ndDraftTarget(files,path,value.kind);if("error" in target)return target;
+ const target=nativeDraftTarget(files,path,value.kind);if("error" in target)return target;
  const {n,before,at}=target;
- if(value.kind==="Procedure"&&[...files.keys()].some(p=>p.toLowerCase().startsWith(lineageDir(n.uid).toLowerCase())))return {error:"Existing Procedure lineage evidence retained; reconcile missing anchor."};
  if(readNativeDefinition(before,n).state!=="absent")return {error:"Existing or incompatible native section retained; review member lineage separately."};
  if(value.kind==="Failure Mode"&&/(?:^|\n)[ \t]*(?:[-*|][ \t]+)?(?:#{1,6}[ \t]+)?(?:\*\*)?(?:severity|occurrence|detection rating|rating|risk rating|risk priority number|rpn|action priority|sod|s\/o\/d|fme\.(?:s|o|d|ap|ratingMode))(?:\*\*)?(?=[ \t]*[:|=]|[ \t]*\r?$)/im.test(before))return {error:"Possible historical rating evidence: retain the original Failure Mode for separate review."};
- if(value.schema!==1||!(ndProcedure(value,n)||ndOther(value,n)))return {error:"Invalid native content: active Procedure steps require evidence; Setup capabilities must be explicitly Unknown; Failure Mode must be Unrated with an exact subject."};
+ if(!(ndProcedure(value,n)||ndOther(value,n)))return {error:"Invalid native content: active Procedure steps require evidence; Setup capabilities must be explicitly Unknown; Failure Mode must be Unrated with an exact subject."};
  const issue=nativeProcedureReferences(value,files);if(issue)return {error:issue};
  const eol=before.includes("\r\n")?"\r\n":"\n";
  const prefix=before.slice(0,at),suffix=before.slice(at);
@@ -20221,104 +20252,353 @@ function nativeStepNumber(id       )       {
 function nextNativeStepId(ids         )       {
  const numbers=ids.map(nativeStepNumber),max=Math.max(0,...numbers);return numbers.some(n=>!n)||max>=Number.MAX_SAFE_INTEGER?"":"step-"+String(max+1).padStart(4,"0");
 }
-/** Preview-only subsequent Procedure revision. Preserve the prior active-member
- * ordering unless explicitly withdrawn; no deletion, recycling or resurrection.
- * Prior full bytes remain the before witness. Never returns a write plan. */
-function previewNativeProcedureRevision(files                   ,path       ,value                ,seedHash       )                                         {
- const target=ndDraftTarget(files,path,"Procedure");if("error" in target)return target;
- const {n,before}=target,old=readNativeDefinition(before,n);
- if(old.state!=="valid"||old.value.kind!=="Procedure"||sha256Text(before)!==seedHash)return {error:"Load the current exact typed Procedure into a fresh draft first; source changed or incompatible."};
- if(value.schema!==1||!ndProcedure(value,n))return {error:"Invalid proposed procedure content."};
- const lineageIssue=procedureLineageIssue(files,path);if(lineageIssue)return {error:lineageIssue};
- const oldRefIssue=nativeProcedureReferences(old.value,files),newRefIssue=nativeProcedureReferences(value,files);if(oldRefIssue||newRefIssue)return {error:oldRefIssue||newRefIssue};
- const oldSteps=old.value.steps,oldIds=new Set(oldSteps.map(r=>r.id)),newById=new Map(value.steps.map(r=>[r.id,r]));
- if(oldSteps.some(r=>!nativeStepNumber(r.id))||value.steps.some(r=>!nativeStepNumber(r.id)))return {error:"Unsupported prior step identity; retain for separate review."};
+/** New member IDs append after every ID ever recorded for this owner, including withdrawn and undone members. */
+function procedureNewMemberIssue(added             ,recorded         )       {
+ let prior=recorded;
+ for(const r of added){const expected=nextNativeStepId(prior);if(!expected||r.id!==expected)return "New member IDs must be consecutive after the highest prior ID.";prior=[r.id];}
+ return "";
+}
+/** One rule for previewing a revision and re-verifying retained history. No deletion, recycling,
+ * resurrection, reorder or reference change. Active content may change under the same identity. */
+function procedureTransitionIssue(old                ,value                ,recorded         =[])       {
+ const oldSteps=old.steps,oldIds=new Set(oldSteps.map(r=>r.id)),newById=new Map(value.steps.map(r=>[r.id,r]));
+ if(oldSteps.some(r=>!nativeStepNumber(r.id))||value.steps.some(r=>!nativeStepNumber(r.id)))return "Unsupported prior step identity; retain for separate review.";
  const same=(a           ,b           )=>a.id===b.id&&a.state===b.state&&a.action===b.action&&a.expected===b.expected&&a.prerequisite===b.prerequisite&&a.evidence===b.evidence;
  for(const r of oldSteps){
-  const next=newById.get(r.id);if(!next)return {error:"Retain prior member "+r.id+"; withdraw rather than delete."};
-  if(r.state==="Withdrawn"&&!same(r,next)||next.state==="Withdrawn"&&!same({...r,state:"Withdrawn"},next))return {error:"Withdrawn member content must remain unchanged: "+r.id};
+  const next=newById.get(r.id);if(!next)return "Retain prior member "+r.id+"; withdraw rather than delete.";
+  if(r.state==="Withdrawn"&&!same(r,next)||next.state==="Withdrawn"&&!same({...r,state:"Withdrawn"},next))return "Withdrawn member content must remain unchanged: "+r.id;
  }
- let priorIds=[...oldIds];
- const added=value.steps.filter(r=>!oldIds.has(r.id));
- for(const r of added){const expected=nextNativeStepId(priorIds);if(!expected||r.id!==expected||r.state!=="Active")return {error:"New active member IDs must be consecutive after the highest prior ID."};priorIds=[r.id];}
- const oldOrder=old.value.order.filter(id=>newById.get(id)?.state==="Active");
- if(JSON.stringify(value.order.slice(0,oldOrder.length))!==JSON.stringify(oldOrder)||value.order.slice(oldOrder.length).some(id=>oldIds.has(id)))return {error:"Retain existing active order; new members append. Reorder requires separate review."};
+ const issue=procedureNewMemberIssue(value.steps.filter(r=>!oldIds.has(r.id)),[...oldIds,...recorded]);if(issue)return issue;
+ const oldOrder=old.order.filter(id=>newById.get(id)?.state==="Active");
+ if(JSON.stringify(value.order.slice(0,oldOrder.length))!==JSON.stringify(oldOrder)||value.order.slice(oldOrder.length).some(id=>oldIds.has(id)))return "Retain existing active order; new members append. Reorder requires separate review.";
  // Do not silently remove existing reference context. New pins can be added; a
  // reference change/removal needs a separate explicit lineage contract.
- for(const r of old.value.refs)if(!value.refs.some(q=>q.ownerUid===r.ownerUid&&q.kind===r.kind&&q.path===r.path&&q.sha256===r.sha256&&q.purpose===r.purpose))return {error:"Retain exact prior reference context; reference changes need separate review."};
+ for(const r of old.refs)if(!value.refs.some(q=>q.ownerUid===r.ownerUid&&q.kind===r.kind&&q.path===r.path&&q.sha256===r.sha256&&q.purpose===r.purpose))return "Retain exact prior reference context; reference changes need separate review.";
+ return "";
+}
+/** One reviewed reference replacement: the same note identity, class and purpose at its current path and
+ * hash. Steps, order, every other reference and all text stay exactly as they were. */
+function procedureReferenceUpdateIssue(old                ,value                ,ownerUid       ,from                            ,to                            )       {
+ const ref=old.refs.find(r=>r.ownerUid===ownerUid);
+ if(!ref||ref.path!==from.path||ref.sha256!==from.sha256)return "The replaced reference is not in the previous version.";
+ if(from.path===to.path&&from.sha256===to.sha256)return "The reference did not change.";
+ return JSON.stringify(value)===JSON.stringify(replaceProcedureReference(old,ownerUid,to))?"":"A reference update may change only the reviewed reference.";
+}
+function replaceProcedureReference(old                ,ownerUid       ,to                            )                {
+ return {...old,refs:old.refs.map(r=>r.ownerUid===ownerUid?{...r,path:to.path,sha256:to.sha256}:r)};
+}
+/** Exact section text for a reviewed value, using the note's own line endings. */
+function nativeSectionText(value                 ,raw       )       {return ndSection(value,raw.includes("\r\n")?"\r\n":"\n");}
+/** Content independent of storage order; the explicit active order is content. */
+function ndMeaning(p                )       {
+ const byKey=(a       ,b       )=>a<b?-1:a>b?1:0;
+ return JSON.stringify([p.purpose,p.applicability,p.entry,p.exit,p.safety,p.order,p.steps.map(s=>JSON.stringify([s.id,s.state,s.action,s.expected,s.prerequisite,s.evidence])).sort(byKey),p.refs.map(r=>JSON.stringify([r.ownerUid,r.kind,r.path,r.sha256,r.purpose])).sort(byKey)]);
+}
+/** Subsequent Procedure revision content. Prior full bytes remain the before witness. The caller
+ * supplies every previously recorded member ID; retained version evidence is planned separately. */
+function previewNativeProcedureRevision(files                   ,path       ,value                ,seedHash       ,recorded         =[])                                         {
+ const target=nativeDraftTarget(files,path,"Procedure");if("error" in target)return target;
+ const {n,before}=target,old=readNativeDefinition(before,n);
+ if(old.state!=="valid"||old.value.kind!=="Procedure"||sha256Text(before)!==seedHash)return {error:"Load the current exact typed Procedure into a fresh draft first; source changed or incompatible."};
+ if(!ndProcedure(value,n))return {error:"Invalid proposed procedure content."};
+ const oldRefIssue=nativeProcedureReferences(old.value,files),newRefIssue=nativeProcedureReferences(value,files);if(oldRefIssue||newRefIssue)return {error:oldRefIssue||newRefIssue};
+ const issue=procedureTransitionIssue(old.value,value,recorded);if(issue)return {error:issue};
+ if(ndMeaning(old.value)===ndMeaning(value))return {error:"No Procedure change to review."};
  const eol=before.includes("\r\n")?"\r\n":"\n",after=before.slice(0,old.start)+ndSection(value,eol)+before.slice(old.end);
  if(readNativeDefinition(after,n).state!=="valid")return {error:"Revised section cannot be recognized exactly."};
  return {before,after};
 }
 
-/** Candidate-only immutable version witness. A single typed section carries a
- * hash anchor, while exact prior/proposed bytes and original proposal remain
- * in create-only operational evidence, not a competing model definition.
- * No desktop Apply or Undo route is enabled for this new transaction. */
-                              
-                                                                        
-                                                                                
-  
-const lineageRoot="_ops/ProcedureLineage/";
-function lineageDir(uid       )       {return lineageRoot+sha256Text(uid)+"/";}
-function witnessRaw(w                        )       {return "# Procedure version witness\n\nNot lifecycle approval. Retain exact historical bytes.\n\n```mdse-procedure-version\n"+JSON.stringify(w,null,2)+"\n```\n";}
-function witnessPath(w                        )       {return lineageDir(w.ownerUid)+sha256Text(witnessRaw(w))+".md";}
-function decodeWitness(raw       )                             {
- const m=/^# Procedure version witness\n\nNot lifecycle approval\. Retain exact historical bytes\.\n\n```mdse-procedure-version\n([\s\S]*?)\n```\n$/.exec(raw);
- if(!m)return null;
+/* native_lineage.ts */
+/* Immutable Procedure version lineage. Each applied Procedure version leaves one
+ * create-only witness in the engineering vault: exact note before and after, exact
+ * reviewed proposal, prior witness hash and author. The typed section in the note
+ * stays the only authority; a witness is evidence, never a second definition.
+ * Hash chaining detects later edits. It is not a signature or an authenticated
+ * approval: a coordinated rewrite of every record is only visible in Git history. */
+
+
+
+
+
+const DEFINITION_HISTORY_DIR="_ops/DefinitionHistory";
+const nlMax=900000; // below the 1 MiB protected-publication Markdown limit
+                                             // schema type
+                                                                                      // schema type
+                                                                                   // schema type
+                                                        // schema type
+                                                               // schema type
+                                                                                                                                                                                                                                                                                                                                                                                                                     // schema type; reference and reason only on the events that need them
+                                                                                                                                               // schema type
+                                                                                                                                     // schema type
+                                                                                                                                                                                 // schema type
+                                                            // schema type
+                                                                                                                                                                                                                                         // schema type
+
+const nlEol=(s       )       =>s.replace(/\r\n/g,"\n");
+const nlImage=(content       )        =>({sha256:sha256Text(content),content});
+const nlUid=(uid       )        =>/^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/.test(uid);
+const nlKeys=["schema","kind","ownerUid","noteId","path","sequence","event","predecessor","priorWitness","undoes","author","at","proposal","before","after"];
+const nlExtra=(w                 )         =>[...(w.references===undefined?[]:["references"]),...(w.event==="Reference update"?["reference","reason"]:w.event==="Adopted edit"?["reason"]:[])];
+const nlNote=(path       ,content       )       =>({path,sha256:sha256Text(content),content});
+const nlNoteOk=(x       )        =>!!x&&Object.keys(x).join()==="path,sha256,content"&&typeof x.path==="string"&&!!x.path&&typeof x.content==="string"&&sha256Text(x.content)===x.sha256;
+const nlReason=(s        )            =>typeof s==="string"&&!!s.trim()&&s===s.trim()&&s.length<=2000;
+const procedureWitnessHash=(w                 )       =>sha256Text(JSON.stringify(w));
+const procedureWitnessPath=(uid       ,sequence       )       =>DEFINITION_HISTORY_DIR+"/"+uid+"/v"+String(sequence).padStart(4,"0")+".md";
+const isDefinitionHistoryPath=(path       )        =>path.normalize("NFKC").toLowerCase().startsWith(DEFINITION_HISTORY_DIR.toLowerCase()+"/");
+
+/** Retained versions are create-only for every tool write, including Undo. */
+function definitionHistoryWriteIssue(writes                                                                              )       {
+ return writes.some(w=>isDefinitionHistoryPath(w.path)&&(w.before!==null||w.after===null||w.remove))?"Retained definition history cannot be overwritten or removed.":"";
+}
+
+function renderProcedureWitness(w                 )       {
+ return ["---","mdseHistory: procedure-version","ownerUid: "+w.ownerUid,"version: "+w.sequence,"event: "+JSON.stringify(w.event),"---","",
+  "# Procedure version "+w.sequence+" — "+w.event,"",
+  "Retained evidence written by the MDSE Workbench. Do not edit, move or delete. The Procedure note remains the only definition; this record is not an approval or release.","",
+  "- Procedure: "+w.noteId+" · UID "+w.ownerUid,
+  "- Note at this version: "+w.path,
+  "- Predecessor: "+w.predecessor+(w.priorWitness?" · witness SHA-256 "+w.priorWitness:""),
+  ...(w.undoes===null?[]:["- Undoes version: "+w.undoes]),
+  "- Author: "+w.author+" · "+(w.event==="Undo"?"undone ":w.event==="Adopted edit"?"edit adopted ":w.event==="Reference update"?"reference updated ":"proposal checked ")+w.at,
+  ...(w.event!=="Adopted edit"?[]:["- Edit made outside the reviewed revision path. MDSE does not know who made it.","- Adoption reason: "+JSON.stringify(w.reason)]),
+  ...(!w.reference?[]:["- Reference updated: UID "+w.reference.ownerUid,"- Referenced note before: "+w.reference.before.path+" · SHA-256 "+w.reference.before.sha256,"- Referenced note after: "+w.reference.after.path+" · SHA-256 "+w.reference.after.sha256,"- Why the Procedure still applies: "+JSON.stringify(w.reason)]),
+  ...(w.references??[]).map(r=>"- Referenced note retained: "+r.path+" · SHA-256 "+r.sha256),
+  ...(w.proposal?["- Proposal: "+w.proposal.path+" · SHA-256 "+w.proposal.sha256]:[]),
+  "- Note before: SHA-256 "+w.before.sha256,"- Note after: SHA-256 "+w.after.sha256,
+  "- Witness SHA-256: "+procedureWitnessHash(w),"","```mdse-history",JSON.stringify(w,null,1),"```",""].join("\n");
+}
+/** Exact canonical record or null. Line-ending conversion alone is tolerated. */
+function parseProcedureWitness(raw       )                      {
+ const text=nlEol(raw),m=/\n```mdse-history\n([\s\S]*?)\n```\n$/.exec(text);if(!m)return null;
  try{
-  const x=ndJSON(m[1] );
-  if(!ndKeys(x,["schema","ownerUid","path","version","parent","proposalPath","proposal","actor","before","proposed"])||x.schema!==1||typeof x.version!=="number"||!Number.isSafeInteger(x.version)||x.version<1||!(x.parent===null||typeof x.parent==="string"&&/^[a-f0-9]{64}$/.test(x.parent))||![x.ownerUid,x.path,x.proposalPath,x.proposal,x.actor,x.before,x.proposed].every(ndText)||!/^_ops\/Flows\/VCS-\d{4}-\d+\.md$/.test(String(x.proposalPath)))return null;
-  const w=x                           ;
-  return witnessRaw(w)===raw?w:null;
+  const w=JSON.parse(m[1] )                    ;
+  if(!w||typeof w!=="object"||Object.keys(w).join()!==[...nlKeys,...nlExtra(w)].join()||w.schema!==1||w.kind!=="mdse-procedure-version-witness"||!nlUid(w.ownerUid)||![w.noteId,w.path,w.author,w.at].every(x=>typeof x==="string"&&!!x.trim())||!Number.isFinite(Date.parse(w.at))||!Number.isSafeInteger(w.sequence)||w.sequence<1||!["First encoding","Revision","Undo","Adopted edit","Reference update"].includes(w.event))return null;
+  const image=(x        )=>!!x&&Object.keys(x).join()==="sha256,content"&&typeof x.content==="string"&&sha256Text(x.content)===x.sha256;
+  if(!image(w.before)||!image(w.after))return null;
+  if(w.references!==undefined&&(w.event==="Undo"||!Array.isArray(w.references)||!w.references.length||!w.references.every(nlNoteOk)))return null;
+  if(w.event==="Reference update"&&(!w.reference||Object.keys(w.reference).join()!=="ownerUid,before,after"||typeof w.reference.ownerUid!=="string"||!nlNoteOk(w.reference.before)||!nlNoteOk(w.reference.after)))return null;
+  if(w.event==="Adopted edit"||w.event==="Reference update"){if(w.proposal!==null||w.undoes!==null||!nlReason(w.reason))return null;}
+  else if(w.event==="Undo"?w.proposal!==null||w.undoes!==w.sequence-1:w.undoes!==null||!w.proposal||Object.keys(w.proposal).join()!=="path,flowId,guid,sha256,content"||typeof w.proposal.content!=="string"||sha256Text(w.proposal.content)!==w.proposal.sha256)return null;
+  return renderProcedureWitness(w)===text?w:null;
  }catch{return null;}
 }
-function anchoredProcedure(raw       ,n     ,w                        )            {
+
+                                                                                 // schema type
+function nlSection(raw       ,n               )          {
+ if(!n||n.type!=="Procedure")return {ok:false};
  const r=readNativeDefinition(raw,n);
- if(r.state!=="valid"||r.value.kind!=="Procedure"||r.value.schema!==1)return null;
- const value                ={...r.value,schema:2,lineage:{version:w.version,head:sha256Text(witnessRaw(w))}};
- return raw.slice(0,r.start)+ndSection(value,raw.includes("\r\n")?"\r\n":"\n")+raw.slice(r.end);
+ if(r.state==="absent")return {ok:true,text:null,value:null};
+ return r.state==="valid"&&r.value.kind==="Procedure"?{ok:true,text:nlEol(raw.slice(r.start,r.end)),value:r.value}:{ok:false};
 }
-/** Validate exact current full bytes and walk every predecessor. A missing,
- * forked, unreferenced, tampered or restored record holds, rather than
- * silently treating an anchored note as a legacy first revision. */
-function procedureLineageIssue(files                   ,path       )       {
- const n=buildIndex(files).notes.get(path),raw=files.get(path);
- if(!n||raw===undefined)return "Procedure source unavailable.";
- const initial=readNativeDefinition(raw,n);
- if(initial.state!=="valid"||initial.value.kind!=="Procedure")return "Exact typed Procedure required.";
- const dir=lineageDir(n.uid),paths=[...files.keys()].filter(p=>p.toLowerCase().startsWith(dir.toLowerCase()));
- let anchor=initial.value.lineage,current=raw;
- const seen=new Set        (),proposals=new Set        ();
- while(anchor){
-  const wp=dir+anchor.head+".md",bytes=files.get(wp),w=bytes?decodeWitness(bytes):null;
-  if(!w||sha256Text(bytes )!==anchor.head||w.ownerUid!==n.uid||w.path!==path||w.version!==anchor.version||seen.has(wp)||proposals.has(w.proposalPath)||files.get(w.proposalPath)!==w.proposal||anchoredProcedure(w.proposed,n,w)!==current)return "Missing, changed or inconsistent Procedure version/proposal witness.";
-  seen.add(wp);proposals.add(w.proposalPath);
-  const prior=readNativeDefinition(w.before,n);
-  if(prior.state!=="valid"||prior.value.kind!=="Procedure")return "Invalid historical Procedure source.";
-  const parent=prior.value.lineage;
-  if((parent?.head??null)!==w.parent||(parent?.version??0)+1!==w.version)return "Invalid Procedure parent/version chain.";
-  current=w.before;anchor=parent;
+const nlImageSection=(path       ,content       ,uid       )          =>{const n=buildIndex(new Map([[path,content]])).notes.get(path);return n?.uid===uid?nlSection(content,n):{ok:false};};
+
+/** Read and re-verify the whole chain: contiguous versions, prior hashes, exact images and
+ * every member transition. Any gap, fork, sync copy or edit holds; nothing is repaired on read. */
+function readProcedureLineage(files                           ,uid       )                 {
+ const prefix=(DEFINITION_HISTORY_DIR+"/"+uid+"/").toLowerCase(),paths=[...files.keys()].filter(p=>p.toLowerCase().startsWith(prefix));
+ if(!paths.length)return {state:"none"};
+ const hold=(reason       )                 =>({state:"held",reason:"Procedure history held: "+reason});
+ const entries          =[],allocated=new Set        ();
+ for(let i=1;i<=paths.length;i++){
+  const file=procedureWitnessPath(uid,i),raw=files.get(file);
+  if(raw===undefined)return hold("version "+i+" is missing or an unexpected file is present. Restore the retained files from Git.");
+  const w=parseProcedureWitness(raw);
+  if(!w||w.ownerUid!==uid||w.sequence!==i)return hold("version "+i+" was changed after it was recorded. Restore it from Git.");
+  const prior=entries.at(-1);
+  if(w.priorWitness!==(prior?.hash??null))return hold("version "+i+" does not follow the retained previous version.");
+  const a=nlImageSection(w.path,w.before.content,uid),b=nlImageSection(w.path,w.after.content,uid);
+  if(!a.ok||!b.ok)return hold("version "+i+" has an unreadable Procedure image.");
+  if(prior&&(prior.afterSection!==a.text||w.predecessor!=="Witnessed version"))return hold("version "+i+" does not start from the previous version.");
+  if(!prior&&w.predecessor!==(a.text===null?"Unstructured note":"Unwitnessed typed section"))return hold("version 1 predecessor is inconsistent.");
+  for(const s of a.value?.steps??[])allocated.add(s.id);
+  let issue="";
+  if(w.event==="Undo")issue=!prior||prior.witness.event==="Undo"||b.text!==prior.beforeSection?"does not restore the undone version's predecessor":"";
+  else if(w.event==="Adopted edit")issue=!prior||!a.value||!b.value?"adopted edit needs a retained and a valid edited section":procedureTransitionIssue(a.value,b.value,[...allocated]);
+  else if(w.event==="Reference update")issue=!a.value||!b.value?"reference update needs a typed section":procedureReferenceUpdateIssue(a.value,b.value,w.reference .ownerUid,w.reference .before,w.reference .after);
+  else if(!b.value||w.event!==(a.value?"Revision":"First encoding"))issue="event does not match its content";
+  else issue=a.value?procedureTransitionIssue(a.value,b.value,[...allocated]):procedureNewMemberIssue(b.value.steps,[...allocated]);
+  if(!issue&&(w.references??[]).some(r=>!b.value?.refs.some(q=>q.path===r.path&&q.sha256===r.sha256)))issue="retained reference is not used by this version";
+  if(issue)return hold("version "+i+": "+issue);
+  for(const s of b.value?.steps??[])allocated.add(s.id);
+  entries.push({file,hash:procedureWitnessHash(w),witness:w,beforeSection:a.text,afterSection:b.text,value:b.value});
  }
- if(paths.length!==seen.size||paths.some(p=>!seen.has(p)))return "Orphan, competing or restored Procedure lineage witness; reconcile history.";
- return "";
+ return {state:"valid",entries,head:entries.at(-1) ,allocated:[...allocated]};
 }
-/** Build exact candidate transaction without exposing it as an executable
- * EditPlan. The caller must validate the saved checked proposal and actor. */
-function previewProcedureLineage(files                   ,path       ,proposed       ,proposalPath       ,proposal       ,actor       )                                                                                             {
- const issue=procedureLineageIssue(files,path);if(issue)return {error:issue};
- const n=buildIndex(files).notes.get(path) ,before=files.get(path) ,prior=readNativeDefinition(before,n),next=readNativeDefinition(proposed,n);
- if(prior.state!=="valid"||prior.value.kind!=="Procedure"||next.state!=="valid"||next.value.kind!=="Procedure"||next.value.schema!==1||files.get(proposalPath)!==proposal)return {error:"Exact current Procedure and saved proposal required."};
- const preview=previewNativeProcedureRevision(files,path,next.value,sha256Text(before));
- if("error" in preview||preview.after!==proposed||preview.before===preview.after)return {error:"Exact changed member-preserving Procedure preview required."};
- const parent=prior.value.lineage,version=(parent?.version??0)+1;
- if(!Number.isSafeInteger(version))return {error:"Procedure version limit reached."};
- const w                        ={schema:1,ownerUid:n.uid,path,version,parent:parent?.head??null,proposalPath,proposal,actor,before,proposed};
- const witness=witnessRaw(w),wp=witnessPath(w),after=anchoredProcedure(proposed,n,w);
- if(!after||!decodeWitness(witness)||files.has(wp))return {error:"Invalid or existing immutable Procedure witness."};
- const simulated=new Map(files);simulated.set(path,after);simulated.set(wp,witness);
- const held=procedureLineageIssue(simulated,path);if(held)return {error:held};
- return {before,after,witnessPath:wp,witness,version};
+
+/** Compare the live note and live proposal records with the retained chain. */
+function procedureLineageStatus(files                   ,path       )                       {
+ const n=buildIndex(files).notes.get(path),raw=files.get(path),none                 ={state:"none"};
+ if(!n||raw===undefined||n.type!=="Procedure"||!n.uid)return {state:"held",reason:"Select an exact Procedure note.",lineage:none,proposals:[]};
+ const lineage=readProcedureLineage(files,n.uid);
+ if(lineage.state==="none")return {state:"none",reason:"",lineage,proposals:[]};
+ if(lineage.state==="held")return {state:"held",reason:lineage.reason,lineage,proposals:[]};
+ const proposals                                    =[];
+ for(const {witness:w} of lineage.entries)if(w.proposal){
+  const live=files.get(w.proposal.path);
+  if(live===undefined)proposals.push({path:w.proposal.path,issue:"missing"});
+  else if(nlEol(live)!==nlEol(w.proposal.content))proposals.push({path:w.proposal.path,issue:"changed"});
+ }
+ const live=nlSection(raw,n),head=lineage.head;
+ if(live.ok&&live.text===head.afterSection){
+  const changed=proposals.find(p=>p.issue==="changed");
+  return changed?{state:"held",reason:"Applied proposal changed after Apply: "+changed.path+". Restore the retained proposal.",lineage,proposals}:{state:"current",reason:"",lineage,proposals};
+ }
+ if(live.ok&&live.text===head.beforeSection)return {state:"interrupted",reason:"Version "+head.witness.sequence+" is recorded but the note still has the previous content (interrupted write or reverted note). Complete or withdraw it first.",lineage,proposals};
+ return {state:"modified",reason:"The Procedure section was changed outside the reviewed revision path after version "+head.witness.sequence+". Restore the retained section or review adopting the edit first.",lineage,proposals};
+}
+/** Highest member ID ever recorded, including undone versions; blank when none. */
+function highestProcedureMember(l                 )       {
+ return l.state==="valid"?l.allocated.reduce((a,b)=>Number(b.slice(5))>Number(a.slice(5)||0)?b:a,""):"";
+}
+/** Retained version whose exact proposal lives at this path, or null. */
+function witnessedProposal(files                           ,path       )                                   {
+ for(const [file,raw] of files){
+  if(!isDefinitionHistoryPath(file)||!raw.includes(path))continue;
+  const w=parseProcedureWitness(raw);if(w?.proposal?.path===path)return {file,sequence:w.sequence};
+ }
+ return null;
+}
+
+const nlNotes=(w                 )         =>[...(w.references??[]),...(w.reference?[w.reference.before,w.reference.after]:[])];
+/** Exact earlier text of a note, from any retained Procedure record in this vault. */
+function nlRetainedText(files                           ,sha256       )            {
+ for(const [file,raw] of files){
+  if(!isDefinitionHistoryPath(file)||!raw.includes(sha256))continue;
+  const w=parseProcedureWitness(raw),found=w&&[w.before,w.after,...nlNotes(w)].find(x=>x.sha256===sha256);if(found)return found.content;
+ }
+ return null;
+}
+                                                                                                                                                      // schema type
+/** References that no longer match their recorded path or hash. `before.content` is null when no exact earlier text is retained. */
+function procedureReferenceReviews(files                   ,path       )                           {
+ const ix=buildIndex(files),n=ix.notes.get(path),live=n?nlSection(files.get(path)??"",n):null;
+ if(!live?.ok||!live.value)return [];
+ const value=live.value;
+ return value.refs.filter(r=>nativeProcedureReferences({...value,refs:[r]},files)).map(r=>{
+  const found=[...ix.notes.values()].filter(x=>x.uid===r.ownerUid),raw=found.length===1?files.get(found[0] .path):undefined;
+  const after=raw===undefined?null:nlNote(found[0] .path,raw),bad=!after||!!nativeProcedureReferences({...value,refs:[{...r,path:after.path,sha256:after.sha256}]},files);
+  const content=after?.sha256===r.sha256?after.content:nlRetainedText(files,r.sha256);
+  return {ownerUid:r.ownerUid,purpose:r.purpose,before:{path:r.path,sha256:r.sha256,content},after,issue:bad?"The referenced note is missing, duplicated, retired or of another class. It cannot be replaced here: "+r.path:""};
+ });
+}
+/** Accept an earlier copy only when it is the exact text the Procedure recorded, allowing for line-ending conversion. */
+function matchReferenceCopy(text       ,sha256       )            {
+ const lf=nlEol(text);return [text,lf,lf.replace(/\n/g,"\r\n")].find(x=>sha256Text(x)===sha256)??null;
+}
+
+function nlAppend(files                   ,n                                   ,entry                                                                             ,before       ,after       )                                                           {
+ if(!nlUid(n.uid))return {error:"This Procedure UID cannot be recorded in version history."};
+ const l=readProcedureLineage(files,n.uid);if(l.state==="held")return {error:l.reason};
+ const prior=l.state==="valid"?l.head:null,sequence=(prior?.witness.sequence??0)+1;
+ const typed=nlImageSection(n.path,before,n.uid);if(!typed.ok)return {error:"Procedure source cannot be recorded exactly."};
+ const base                 ={schema:1,kind:"mdse-procedure-version-witness",ownerUid:n.uid,noteId:n.id,path:n.path,sequence,event:entry.event,predecessor:prior?"Witnessed version":typed.text===null?"Unstructured note":"Unwitnessed typed section",priorWitness:prior?.hash??null,undoes:entry.event==="Undo"?sequence-1:null,author:entry.author,at:entry.at,proposal:entry.proposal,before:nlImage(before),after:nlImage(after)};
+ // Retain the exact text of each newly pinned reference once, so a later change can be compared with it.
+ const section=nlImageSection(n.path,after,n.uid),have=new Set(l.state==="valid"?l.entries.flatMap(e=>nlNotes(e.witness).map(r=>r.sha256)):[]);
+ if(entry.reference)have.add(entry.reference.after.sha256);
+ const references=entry.event==="Undo"||!section.ok?[]:(section.value?.refs??[]).flatMap(r=>{const raw=files.get(r.path);return raw===undefined||have.has(r.sha256)||sha256Text(raw)!==r.sha256?[]:[nlNote(r.path,raw)];});
+ const tail={...(entry.reference?{reference:entry.reference}:{}),...(entry.reason===undefined?{}:{reason:entry.reason})},size=(x                 )=>new TextEncoder().encode(renderProcedureWitness(x)).length;
+ // A reference too large to retain here never blocks the version; its later comparison needs a backup copy.
+ let w                 ={...base,...(references.length?{references}:{}),...tail};
+ if(references.length&&size(w)>nlMax)w={...base,...tail};
+ const write={path:procedureWitnessPath(n.uid,sequence),before:null,after:renderProcedureWitness(w)};
+ if(size(w)>nlMax)return {error:"This Procedure version is too large to retain as one reviewed record."};
+ // Prove the extended chain before offering it; a record that cannot be read back is never written.
+ const check=readProcedureLineage(new Map([...files,[write.path,write.after]]),n.uid);
+ return check.state==="valid"&&check.entries.length===sequence?{write,hash:procedureWitnessHash(w),sequence}:{error:check.state==="held"?check.reason:"Procedure history cannot be extended."};
+}
+/** Witness for an exact reviewed preview. Written before the note, so an interruption is visible. */
+function planProcedureWitness(files                   ,n                                   ,author       ,at       ,proposal                          ,before       ,after       )                            {
+ const typed=nlImageSection(n.path,before,n.uid);
+ return nlAppend(files,n,{event:typed.ok&&typed.text!==null?"Revision":"First encoding",author,at,proposal:{path:proposal.path,flowId:proposal.flowId,guid:proposal.guid,sha256:sha256Text(proposal.content),content:proposal.content}},before,after);
+}
+/** Undo restores the exact prior note and appends an Undo record; the undone version and its member IDs stay reserved. */
+function planProcedureUndo(files                   ,applied                                                              ,by       ,at       )          {
+ const history=applied.filter(w=>isDefinitionHistoryPath(w.path)),note=applied.find(w=>!isDefinitionHistoryPath(w.path));
+ const w=history.length===1&&history[0] .after!==null?parseProcedureWitness(history[0] .after):null;
+ if(!by||!w||applied.length!==2||!note||note.before===null||note.after===null)throw Error("This Procedure version cannot be undone exactly.");
+ const l=readProcedureLineage(files,w.ownerUid);
+ if(l.state!=="valid"||l.head.hash!==procedureWitnessHash(w))throw Error(l.state==="held"?l.reason:"A later Procedure version exists; prepare a new revision instead of Undo.");
+ if(files.get(note.path)!==note.after)throw Error("The Procedure note changed after Apply; it is preserved. Prepare a new revision instead of Undo.");
+ const r=nlAppend(files,{uid:w.ownerUid,id:w.noteId,path:w.path},{event:"Undo",author:by,at,proposal:null},note.after,note.before);
+ if("error" in r)throw Error(r.error);
+ return [r.write,{path:note.path,before:note.after,after:note.before}];
+}
+
+/** Reviewed update of one changed reference. The earlier exact text must be available, so the reviewer
+ * compares real content rather than hashes. Writes a version record and the one changed reference. */
+function nlReplaceReference(files                   ,by       ,pin                   ,s                       )                                                                                        {
+ const hold=(m       )=>({summary:"",writes:[],problems:[m]}),l=s.lineage;
+ if(s.state!=="none"&&s.state!=="current")return hold(s.reason);
+ if((l.state==="valid"?l.head.hash:"unwitnessed")!==pin.headHash)return hold("Procedure history changed; review again.");
+ if(!nlReason(pin.reason))return hold("Record why the Procedure still applies (up to 2,000 characters).");
+ const target=nativeDraftTarget(files,pin.path,"Procedure");if("error" in target)return hold(target.error);
+ const {n,before}=target,old=readNativeDefinition(before,n),r=procedureReferenceReviews(files,pin.path).find(x=>x.ownerUid===pin.refUid);
+ if(old.state!=="valid"||old.value.kind!=="Procedure"||!r)return hold("That reference is current or is not used by this Procedure.");
+ if(r.issue||!r.after)return hold(r.issue);
+ const prior=r.before.content??(pin.priorText===undefined?null:matchReferenceCopy(pin.priorText,r.before.sha256));
+ if(prior===null)return hold("The earlier text of "+r.before.path+" is not retained. Choose the copy of that note from your backup; it must match exactly.");
+ const after=before.slice(0,old.start)+nativeSectionText(replaceProcedureReference(old.value,r.ownerUid,r.after),before)+before.slice(old.end);
+ const w=nlAppend(files,n,{event:"Reference update",author:by,at:pin.at,proposal:null,reason:pin.reason,reference:{ownerUid:r.ownerUid,before:nlNote(r.before.path,prior),after:r.after}},before,after);
+ if("error" in w)return hold(w.error);
+ return {summary:"Update the reference to "+r.after.path+" as Procedure version "+w.sequence+" (no lifecycle approval).",writes:[w.write,{path:pin.path,before,after}],problems:[],lineageRecovery:pin};
+}
+/** Explicit, single-write recovery or adoption back onto the retained chain. Never automatic. */
+function planProcedureRecovery(files                   ,by       ,pin                   )                                                                                        {
+ const hold=(m       )=>({summary:"",writes:[],problems:[m]});
+ const s=procedureLineageStatus(files,pin.path),l=s.lineage;
+ if(!by)return hold("Registered author required.");
+ if(pin.action==="replace-reference")return nlReplaceReference(files,by,pin,s);
+ if(l.state!=="valid")return hold(s.reason||"No retained Procedure history.");
+ if(l.head.hash!==pin.headHash)return hold("Procedure history changed; review again.");
+ const done=(summary       ,write        )=>({summary:summary+" (no lifecycle approval).",writes:[write],problems:[],lineageRecovery:pin});
+ if(pin.action==="restore-proposal"){
+  const w=l.entries.find(e=>e.witness.proposal?.path===pin.proposalPath)?.witness,live=files.get(pin.proposalPath??"");
+  if(!w?.proposal||!s.proposals.some(p=>p.path===pin.proposalPath))return hold("That applied proposal matches its retained record.");
+  if(live!==undefined&&!live.includes("\nguid: "+w.proposal.guid+"\n")&&!live.includes("\nguid: "+w.proposal.guid+"\r\n"))return hold("Another flow now uses "+w.proposal.path+". Preserve it for review.");
+  return done("Restore the applied proposal retained with version "+w.sequence,{path:w.proposal.path,before:live??null,after:w.proposal.content});
+ }
+ const target=nativeDraftTarget(files,pin.path,"Procedure");if("error" in target)return hold(target.error);
+ const {n,before,at}=target,head=l.head,w=head.witness;
+ if(pin.action==="complete"){
+  if(s.state!=="interrupted")return hold("No interrupted Procedure version to complete.");
+  if(w.author!==by)return hold("Only the recorded author can complete this version; it can be withdrawn.");
+  if(before!==w.before.content||pin.path!==w.path)return hold("The note changed since this version was reviewed. Withdraw the version and prepare a fresh revision.");
+  // An Undo returns to an earlier exact note, so later reference changes do not block it. A reference
+  // update answers only for the reference it reviewed; others keep their own state.
+  const ref=w.reference,scope=head.value&&(ref?{...head.value,refs:head.value.refs.filter(r=>r.ownerUid===ref.ownerUid)}:head.value);
+  const refs=scope&&w.event!=="Undo"?nativeProcedureReferences(scope,files):"";if(refs)return hold(refs+". Withdraw the version and prepare a fresh revision.");
+  return done("Complete recorded Procedure version "+w.sequence,{path:pin.path,before,after:w.after.content});
+ }
+ if(pin.action==="withdraw"){
+  if(s.state!=="interrupted"||w.event==="Undo")return hold("No interrupted Procedure version to withdraw.");
+  // The after image is the note exactly as it stands; only its section must match the predecessor.
+  const r=nlAppend(files,n,{event:"Undo",author:by,at:pin.at,proposal:null},w.after.content,before);
+  return "error" in r?hold(r.error):done("Withdraw recorded Procedure version "+w.sequence+"; its member IDs stay reserved",r.write);
+ }
+ if(pin.action==="adopt-edit"){
+  // Any registered author may adopt. The note is not written: the edit is already there. The same
+  // member rules as a reviewed revision apply, so reserved IDs and withdrawn content stay fixed.
+  if(s.state!=="modified")return hold("No outside Procedure edit to adopt.");
+  if(!nlReason(pin.reason))return hold("Record a reason for adopting this edit (up to 2,000 characters).");
+  if(head.afterSection===null)return hold("The retained version has no typed section. Review and remove the added section manually.");
+  const live=nlSection(before,n);
+  if(!live.ok||!live.value)return hold("The edited section is missing or cannot be read exactly. Repair it or restore the retained section.");
+  const refs=nativeProcedureReferences(live.value,files);if(refs)return hold(refs+". This edit cannot be adopted while a reference is unresolved. Restore the retained section, update the reference, then make the edit in a new revision.");
+  const r=nlAppend(files,n,{event:"Adopted edit",author:by,at:pin.at,proposal:null,reason:pin.reason},w.after.content,before);
+  return "error" in r?hold("This edit cannot be adopted. "+r.error):done("Adopt the outside edit as Procedure version "+r.sequence,r.write);
+ }
+ if(pin.action!=="restore-section"||s.state!=="modified")return hold("No changed Procedure section to restore.");
+ if(head.afterSection===null)return hold("The retained version has no typed section. Review and remove the added section manually.");
+ const eol=before.includes("\r\n")?"\r\n":"\n",section=head.afterSection.replace(/\n/g,eol);
+ const found=[...before.matchAll(/^## MDSE native definition\r?\n(?:\r?\n)?```mdse-definition\r?\n[\s\S]*?\r?\n```(?=\r?\n|$)/gm)];
+ const traces=(before.match(/^##[ \t]+MDSE native definition|^[ \t]*(?:```+|~~~+)[ \t]*mdse-definition/gmi)??[]).length;
+ let after="";
+ if(found.length===1&&traces===2)after=before.slice(0,found[0] .index )+section+before.slice(found[0] .index +found[0] [0].length);
+ else if(!traces){const prefix=before.slice(0,at);after=prefix+(prefix.endsWith(eol+eol)?"":prefix.endsWith(eol)?eol:eol+eol)+section+eol+eol+before.slice(at);}
+ else return hold("The changed section cannot be located safely. Compare the note with "+head.file+" and repair it manually.");
+ const check=nlSection(after,n);
+ return check.ok&&check.text===head.afterSection?done("Restore the Procedure section retained with version "+w.sequence,{path:pin.path,before,after}):hold("The retained section cannot be restored exactly. Compare the note with "+head.file+".");
 }
 
 /* flows.ts */
@@ -20335,6 +20615,7 @@ function previewProcedureLineage(files                   ,path       ,proposed  
  *   state the Workbench reads back to reopen the flow.
  * - Flow IDs are PREFIX-yymm-nnnn, numbered from the flow records in this working tree; the GUID is a 30-character
  *   time-and-author token in the model UID format, so it is unique across people and branches. */
+
 
 
 
@@ -20695,6 +20976,7 @@ function sectionContent(def         , rec            , s             )          
     // Optional new evidence keys do not invalidate pre-0.20.170 records.
     if(rec.vals["fme.subjectUid"])o["failureSubject"]=rec.vals["fme.subjectUid"];
     if(rec.vals["vcs.nativeProcedureSeed"])o["procedureSeed"]=rec.vals["vcs.nativeProcedureSeed"];
+    if(rec.vals["vcs.nativeLineageHead"])o["procedureLineage"]=[rec.vals["vcs.nativeLineageHead"],rec.vals["vcs.nativeLineageMember"]??""];
     if(s.key==="define-reusable-content")o["scope"]=sectionContent(def,rec,flowSections(def).find(x=>x.key==="define-scope") );
     if(s.key==="record-review-handoff"){o["reason"]=sectionContent(def,rec,flowSections(def).find(x=>x.key==="driving-reason") );o["scope"]=sectionContent(def,rec,flowSections(def).find(x=>x.key==="define-scope") );o["content"]=sectionContent(def,rec,flowSections(def).find(x=>x.key==="define-reusable-content") );}
   }
@@ -20981,6 +21263,7 @@ function renderFlowNote(def         , rec            )         {
     body.push(`## ${s.title}`, "", `Submitted ${at.at} by ${at.by}.`, "");
     if(s.key==="define-scope"&&rec.flow==="FME"&&rec.vals["fme.subjectUid"])body.push("- **Exact proposed subject UID:** "+rec.vals["fme.subjectUid"],"");
     if(s.key==="define-scope"&&rec.flow==="VCS"&&rec.vals["vcs.nativeProcedureSeed"])body.push("- **Existing Procedure seed SHA-256:** "+rec.vals["vcs.nativeProcedureSeed"],"");
+    if(s.key==="define-scope"&&rec.flow==="VCS"&&rec.vals["vcs.nativeLineageHead"])body.push("- **Procedure history at draft start:** "+rec.vals["vcs.nativeLineageHead"]+(rec.vals["vcs.nativeLineageMember"]?" · highest recorded member "+rec.vals["vcs.nativeLineageMember"]:""),"");
     for (const b of s.blocks) {
       if (!flowShown(def, rec, b)) continue;
       const fields = (b.fields ?? []).map((f) => {
@@ -21054,17 +21337,10 @@ function definitionFlowIssue(rec           ,files                   )       {
  if(raw&&(!prior||prior.flow!==rec.flow||prior.guid!==rec.guid||prior.author!==rec.author||prior.created!==rec.created||prior.pick!==rec.pick||prior.status!=="open"||validationHistoryChanged(prior,rec)))return "Existing definition draft or retained source history differs.";
  if(prior?.flow==="FME"&&prior.vals["fme.ratingMode"]&&prior.vals["fme.ratingMode"]!=="Unrated — review pending")return "Historical rated proposal retained read-only; start a new unrated draft.";
  if(prior?.vals["vcs.nativeProcedureSeed"]&&prior.vals["vcs.nativeProcedureSeed"]!==rec.vals["vcs.nativeProcedureSeed"])return "Retain exact prior Procedure seed; start a fresh draft for changed source.";
+ if(prior&&["vcs.nativeLineageHead","vcs.nativeLineageMember"].some(k=>prior.vals[k]&&prior.vals[k]!==rec.vals[k]))return "Retain the exact Procedure history basis; start a fresh draft.";
  return prior?validationDefinitionHistoryIssue(prior,rec):"";
 }
-/** Once checked for native review, a Procedure proposal is historical evidence.
- * Correct it with a fresh proposal rather than editing or deleting this record. */
-function retainedProcedureProposal(raw       )        {
- const rec=parseFlowNote(raw),d=flowDef("VCS") ;
- return !!rec&&rec.flow==="VCS"&&rec.vals["vcs.kind"]==="Procedure"&&rec.vals["vcs.intent"]==="Revise existing definition"&&rec.vals["vcs.next"]==="Review native draft definition"&&flowSections(d).filter(submittable).every(sec=>sectionState(d,rec,sec)==="submitted");
-}
 function planSaveFlow(def         , rec            , files                     )           {
-  const priorProcedure=files.get(flowPath(rec.flowId));
-  if(priorProcedure&&retainedProcedureProposal(priorProcedure))return {summary:"",writes:[],problems:["Checked Procedure proposal is retained read-only; start fresh work for corrections."]};
   if(def.id!==rec.flow)return {summary:"",writes:[],problems:["Wrong flow definition."]};
   if(rec.requestRef){
     const {path,hash}=rec.requestRef;
@@ -21072,6 +21348,8 @@ function planSaveFlow(def         , rec            , files                     )
     if(listFlows(files).some(x=>x.rec.guid!==rec.guid&&x.rec.requestRef?.path===path))return {summary:"",writes:[],problems:["Another flow references this request. Review before saving."]};
   }
   if(isDefinitionDraftFlow(rec.flow)){
+    const applied=witnessedProposal(files,flowPath(rec.flowId));
+    if(applied)return {summary:"",writes:[],problems:["This proposal is retained evidence for Procedure version "+applied.sequence+". Start a fresh draft."]};
     const issue=definitionFlowIssue(rec,files);
     if(def.id!==rec.flow||issue)return {summary:"",writes:[],problems:[issue||"Wrong definition flow."]};
   }
@@ -21116,7 +21394,7 @@ function planSaveFlow(def         , rec            , files                     )
 
 /** Narrow, non-applying native preview. Only existing Draft requirement wording has a qualified native editor contract.
  * Local handoff is author attestation, NOT independently authenticated engineering approval. Do not return an EditPlan. */
-function requirementDraftPreview(rec           ,files                   )                                                                                                                                                                                                                {
+function requirementDraftPreview(rec           ,files                   )                                                                                                                                                                                                                                {
  if(rec.flow!=="RQD"||rec.vals["vcs.intent"]!=="Revise existing definition")return {error:"Only revision of existing draft requirement wording can be previewed here."};
  const def=flowDef("RQD") ,path=flowPath(rec.flowId),raw=files.get(path);
  if(!raw||raw!==renderFlowNote(def,rec)||definitionFlowIssue(rec,files)||flowSections(def).filter(submittable).some(s=>sectionState(def,rec,s)!=="submitted"))return {error:"Save and check all sections against current exact sources first."};
@@ -21131,27 +21409,33 @@ function requirementDraftPreview(rec           ,files                   )       
 /** Explicit Procedure seed from exact current typed source. No inferred relationships
  * or replacement of entered steps/reference pins. Existing scope is already captured. */
 function seedNativeProcedureRevision(rec           ,files                   )       {
- if(rec.flow!=="VCS"||rec.status!=="open"||rec.vals["vcs.kind"]!=="Procedure"||rec.vals["vcs.intent"]!=="Revise existing definition"||rec.vals["vcs.nativeProcedureSeed"]||(rec.rows.vcsSteps??[]).length||(rec.rows.vcsRefs??[]).length)return "Start a fresh Procedure revision draft with no entered steps or references.";
+ if(rec.flow!=="VCS"||rec.status!=="open"||rec.vals["vcs.kind"]!=="Procedure"||rec.vals["vcs.intent"]!=="Revise existing definition"||rec.vals["vcs.nativeProcedureSeed"]||rec.vals["vcs.nativeLineageHead"]||(rec.rows.vcsSteps??[]).length||(rec.rows.vcsRefs??[]).length)return "Start a fresh Procedure revision draft with no entered steps or references.";
  const n=buildIndex(files).notes.get(rec.pick),raw=files.get(rec.pick);
  if(!n||raw===undefined||validationDefinitionSourceIssue(rec,files))return "Capture exact current Procedure source first.";
- const old=readNativeDefinition(raw,n);if(old.state!=="valid"||old.value.kind!=="Procedure")return "No supported typed Procedure to load.";
- const lineageIssue=procedureLineageIssue(files,rec.pick);if(lineageIssue)return lineageIssue;
+ const lineage=procedureLineageStatus(files,n.path);
+ if(!["none","current"].includes(lineage.state))return lineage.reason;
+ const basis={"vcs.nativeLineageHead":lineage.lineage.state==="valid"?lineage.lineage.head.hash:"unwitnessed","vcs.nativeLineageMember":highestProcedureMember(lineage.lineage)};
+ const old=readNativeDefinition(raw,n);
+ // An undone first encoding leaves a plain note whose recorded member IDs stay reserved.
+ if(old.state==="absent"&&lineage.state==="current"){Object.assign(rec.vals,basis);return "";}
+ if(old.state!=="valid"||old.value.kind!=="Procedure")return "No supported typed Procedure to load.";
  const value=old.value;
  if(value.steps.some(r=>!nativeStepNumber(r.id)))return "Unsupported prior member IDs; retain source for separate review.";
- const issue=nativeProcedureReferences(value,files);if(issue)return issue;
+ const issue=nativeProcedureReferences(value,files);if(issue)return issue+". Review and update the changed reference first.";
  const catalog=validationDefinitionCatalog(files),refs          =[];
  for(const ref of value.refs){const p=catalog.find(p=>p.uid===ref.ownerUid&&p.path===ref.path&&p.type===ref.kind&&p.hash===ref.sha256);if(!p)return "Existing reference is not in the exact current catalog.";refs.push({...p,state:"Active",reason:ref.purpose});}
  const steps=[...value.order.map(id=>value.steps.find(r=>r.id===id) ),...value.steps.filter(r=>r.state==="Withdrawn")];
  const fields={"vcs.name":n.title,"vcs.source":value.purpose,"vcs.applicability":value.applicability,"vcs.entry":value.entry,"vcs.exit":value.exit,"vcs.safety":value.safety};
  for(const [key,val] of Object.entries(fields))if(rec.vals[key]?.trim()&&rec.vals[key]!==val)return "Entered "+key+" differs from source; retain work and start a fresh draft to seed.";
- Object.assign(rec.vals,fields,{"vcs.nativeProcedureSeed":flowDraftBaseline(raw) });
+ Object.assign(rec.vals,fields,{"vcs.nativeProcedureSeed":flowDraftBaseline(raw) },basis);
  rec.rows.vcsSteps=steps.map(r=>({stepId:r.id,state:r.state,action:r.action,expected:r.expected,dependency:r.prerequisite,evidence:r.evidence}));
  rec.rows.vcsRefs=refs;
  return "";
 }
 
-/** Only first additive encoding may produce an Apply route; seeded Procedure
- * revision is preview-only until immutable history/desktop qualification. */
+/** First additive encoding, or a subsequent Procedure revision bound to retained version history.
+ * Setup and Failure Mode stay first-additive only. A Procedure draft seeded before version history
+ * existed (no recorded history basis) remains preview-only. */
 function plainNativeDraftPreview(rec           ,files                   )                                           {
  const kind=rec.flow==="FME"?"Failure Mode":rec.flow==="VCS"?rec.vals["vcs.kind"]:"";
  if(!["Procedure","Setup","Failure Mode"].includes(kind??"")||rec.vals["vcs.intent"]!=="Revise existing definition")return {error:"Select an existing plain Draft Procedure, Setup or Failure Mode."};
@@ -21174,15 +21458,23 @@ function plainNativeDraftPreview(rec           ,files                   )       
   if(v["fme.ratingMode"]!=="Unrated — review pending"||!refs.some(r=>r.ownerUid===subject))return {error:"Select one exact active reference explicitly as the Failure Mode subject. Unrated only."};
   value={...common,kind:"Failure Mode",subjectUid:subject,function:v["fme.function"]??"",mode:v["fme.mode"]??"",cause:v["fme.cause"]??"",effects:v["fme.effect"]??"",prevention:v["fme.prevention"]??"",detection:v["fme.detection"]??"",evidence:v["fme.evidence"]??"",mitigation:v["fme.mitigation"]??"",rating:"Unrated"};
  }
- const seed=v["vcs.nativeProcedureSeed"],previewOnly=value.kind==="Procedure"&&!!seed;
- const result=previewOnly&&value.kind==="Procedure"?previewNativeProcedureRevision(files,n.path,value,seed ):previewNativeAdditive(files,n.path,value);
- if("error" in result)return result;
- if(previewOnly&&value.kind==="Procedure"){
-  const candidate=previewProcedureLineage(files,n.path,result.after,path,raw,rec.author);
-  if("error" in candidate)return candidate;
-  return {path:n.path,before:candidate.before,after:candidate.after,sourceHash:flowDraftBaseline(candidate.before) ,proposalPath:path,proposalHash:flowDraftBaseline(raw) ,kind:value.kind,previewOnly:true,lineage:{version:candidate.version,witnessPath:candidate.witnessPath,witness:candidate.witness}};
+ const base={path:n.path,proposalPath:path,proposalHash:flowDraftBaseline(raw) ,kind:value.kind};
+ if(value.kind!=="Procedure"){
+  const result=previewNativeAdditive(files,n.path,value);
+  return "error" in result?result:{...base,...result,sourceHash:flowDraftBaseline(result.before) };
  }
- return {path:n.path,...result,sourceHash:flowDraftBaseline(result.before) ,proposalPath:path,proposalHash:flowDraftBaseline(raw) ,kind:value.kind,...(previewOnly?{previewOnly:true}:{})};
+ const seed=v["vcs.nativeProcedureSeed"],basis=v["vcs.nativeLineageHead"]??"",status=procedureLineageStatus(files,n.path),lineage=status.lineage;
+ if(!["none","current"].includes(status.state))return {error:status.reason};
+ if(lineage.state==="valid"?basis!==lineage.head.hash:!!basis&&basis!=="unwitnessed")return {error:"Procedure history changed since this draft was started, or this proposal was already applied. Start a fresh draft."};
+ const recorded=lineage.state==="valid"?lineage.allocated:[];
+ if(!seed&&recorded.length){const issue=procedureNewMemberIssue(value.steps,recorded);if(issue)return {error:issue+" Undone members stay reserved."};}
+ const result=seed?previewNativeProcedureRevision(files,n.path,value,seed,recorded):previewNativeAdditive(files,n.path,value);
+ if("error" in result)return result;
+ const preview={...base,...result,sourceHash:flowDraftBaseline(result.before) };
+ if(seed&&!basis)return {...preview,previewOnly:true};
+ const witness=planProcedureWitness(files,n,rec.author,rec.sub["record-review-handoff"] .at,{path,flowId:rec.flowId,guid:rec.guid,content:raw},result.before,result.after);
+ if("error" in witness)return witness;
+ return {...preview,history:{path:witness.write.path,before:null,after:witness.write.after,hash:witness.hash,sequence:witness.sequence}};
 }
 function procedureDraftPreview(rec           ,files                   )                                           {
  if(rec.flow!=="VCS"||rec.vals["vcs.kind"]!=="Procedure")return {error:"Select Procedure."};
@@ -21199,9 +21491,9 @@ function planReviewedRequirementDraft(files                   ,by       ,pin    
  if(!raw||!rec||rec.author!==by||!by||flowPath(rec.flowId)!==pin.proposalPath||flowDraftBaseline(raw)!==pin.proposalHash||rec.vals["vcs.next"]!=="Review native draft definition")return hold("Exact saved author-reviewed proposal and native draft review route required.");
  const p=nativeDraftPreview(rec,files);
  if("error" in p)return hold(p.error);
- if(p.previewOnly)return hold("Existing Procedure revision is preview-only; immutable witness candidate exists, desktop transaction/Undo qualification pending.");
+ if(p.previewOnly)return hold("This Procedure draft is preview-only: it predates retained version history. Start a fresh revision draft.");
  if(p.sourceHash!==pin.sourceHash||flowDraftBaseline(p.after)!==pin.afterHash)return hold("Source or preview changed; review again.");
- return {summary:"Apply reviewed local Draft "+(p.kind?p.kind+" section":"Requirement wording")+" (no lifecycle approval). Proposal "+pin.proposalPath,writes:[{path:p.path,before:p.before,after:p.after}],problems:[],reviewedRequirementDraft:pin};
+ return {summary:"Apply reviewed local Draft "+(p.kind?p.kind+" section":"Requirement wording")+" (no lifecycle approval). Proposal "+pin.proposalPath,writes:[...(p.history?[{path:p.history.path,before:null,after:p.history.after}]:[]),{path:p.path,before:p.before,after:p.after}],problems:[],reviewedRequirementDraft:pin};
 }
 
 /** Exact nonpart handoff observation for the existing Specify/Change panels.
@@ -21707,7 +21999,10 @@ function captureChangeContext(files                   ,path       ){
 
 
 
-const F = { FLOWS_DIR, FLOW_GROUPS, flowDefs, flowDef, flowSections, allFields, noteValue, dynValue, linkedRequirements, verificationRequirements, verificationContext, verificationRows, validationCaptureIssue, validationHistoryChanged, captureDefinitionContext, captureTestPlanContext, flowTableRows, newPartReuseCandidates, authorName, nextFlowId, flowPath, flowDraftBaseline, startFlow, flowShown, submittable, fieldOptions, sectionContent, flowHash, sectionState, flowNeedsReview, flowReviewFields, setFlowReview, missingRequired, submitSection, changeFlowIssue, prepareChangeProposal, REV_DECISIONS, REV_READ, reviewSource, reviewRoles, reviewRecordHash, reviewFlowIssue, prepareReviewRecommendation, redlineIdentity, redlineTargetIssue, pinRedlineTarget, retargetRedline, redlinePreparedIssue, recordPreparedRedline, firmwareYaml, planGroups, renderFlowNote, parseFlowNote, flowListVersion, listFlows, definitionFlowIssue, retainedProcedureProposal, planSaveFlow, requirementDraftPreview, seedNativeProcedureRevision, plainNativeDraftPreview, procedureDraftPreview, nativeDraftPreview, planReviewedRequirementDraft, nativeNonpartHandoffs, planOwnerIssueReview };
+
+
+
+const F = { FLOWS_DIR, FLOW_GROUPS, flowDefs, flowDef, flowSections, allFields, noteValue, dynValue, linkedRequirements, verificationRequirements, verificationContext, verificationRows, validationCaptureIssue, validationHistoryChanged, captureDefinitionContext, captureTestPlanContext, flowTableRows, newPartReuseCandidates, authorName, nextFlowId, flowPath, flowDraftBaseline, startFlow, flowShown, submittable, fieldOptions, sectionContent, flowHash, sectionState, flowNeedsReview, flowReviewFields, setFlowReview, missingRequired, submitSection, changeFlowIssue, prepareChangeProposal, REV_DECISIONS, REV_READ, reviewSource, reviewRoles, reviewRecordHash, reviewFlowIssue, prepareReviewRecommendation, redlineIdentity, redlineTargetIssue, pinRedlineTarget, retargetRedline, redlinePreparedIssue, recordPreparedRedline, firmwareYaml, planGroups, renderFlowNote, parseFlowNote, flowListVersion, listFlows, definitionFlowIssue, planSaveFlow, requirementDraftPreview, seedNativeProcedureRevision, plainNativeDraftPreview, procedureDraftPreview, nativeDraftPreview, planReviewedRequirementDraft, nativeNonpartHandoffs, planOwnerIssueReview };
 const WR = { REQUEST_DIR, requestDefinition, requestFields, requestUrgencies, requestPath, parseWorkRequest, listWorkRequests, planWorkRequest, requestReference, readRequestReference, seedRequestWork, requestCandidates, linkedRequestFlows, requestMatches, validateRequestFlowRecord, validateRequestFlowWrite };
 const X = { EXT_BLOCK, EXT_KINDS, EXT_HEADING, DEFAULT_EXT_ROOTS, renderExtBlock, parseExtBlock, extRefsOf, nameMatchesPn, drawingRevisionMatches, isRedlineName, revFromName, EXT_FILE_TYPES, skippedName, extNorm, findExtFiles, scanExtTree, userZoneEnd, externalDocumentHref, exactExternalDocumentRef, registeredDocumentRefs, scopedExternalPageRef, verifyPortableDocument, withExtRef, withoutExtRef, planAddExtRef, planRemoveExtRef, extTargetOf, manufacturerPartKey, manufacturerPartsOf, manufacturerDocumentCoverage, noteDocumentControl, documentPresentation, extCheck, extViewPlan, extCacheEvict, extPageLink, extScopedPageLink, extLinkTarget, pdfCommentsOf, renderCommentSection, withCommentSection, planCommentSection, matchDocumentToPart, planAddExtRefs, planCurrentDrawing };
 
@@ -21946,7 +22241,7 @@ function flowView(ctx         )              {
     if(def.id==="SPC"&&rec.author!==ctx.host.author())return [head,h("p",{class:"hint"},"Other-author specification record is read-only."),h("button",{class:"sm",onclick:()=>ctx.open(F.flowPath(rec.flowId))},"Open saved record")];
     if(isDefinitionDraftFlow(def.id)){
       const ro=rec.status!=="open"||rec.author!==ctx.host.author()||rec.flow==="FME"&&!!rec.vals["fme.ratingMode"]&&rec.vals["fme.ratingMode"]!=="Unrated — review pending";
-      return [head,h("p",{class:"hint"},"Reusable definition proposal; checked existing Draft Requirement wording or first Procedure section can be explicitly applied on guarded desktop. No approval, result or plan is created."),saved&&F.retainedProcedureProposal(ctx.host.files().get(F.flowPath(rec.flowId))??"")?h("p",{class:"hint"},"Checked Procedure proposal retained. Preview remains available; start a fresh flow for corrections."):null,validationCard(rec,ro),ro?h("div",{},h("p",{class:"hint"},"Other-author or historical draft is read-only."),saved?h("button",{class:"sm",onclick:()=>ctx.open(F.flowPath(rec.flowId))},"Open retained record"):null):null,...(ro?[definitionCatalog(rec,true)]:secs.map((s,i)=>section(def,rec,s,i,ix)))];
+      return [head,h("p",{class:"hint"},"Reusable definition proposal; checked existing Draft Requirement wording, a Procedure version or a first Setup / Failure Mode section can be explicitly applied on guarded desktop. No approval, result or plan is created."),validationCard(rec,ro),ro?h("div",{},h("p",{class:"hint"},"Other-author or historical draft is read-only."),saved?h("button",{class:"sm",onclick:()=>ctx.open(F.flowPath(rec.flowId))},"Open retained record"):null):null,...(ro?[definitionCatalog(rec,true)]:secs.map((s,i)=>section(def,rec,s,i,ix)))];
     }
     if(def.id==="TPL"){
       if(rec.status==="complete"||rec.vals["is.status"]==="Issued"||rec.sub["issue-the-plan"]||rec.author!==ctx.host.author())return [head,h("p",{class:"hint"},"Historical, issued or other-author plan is read-only. Open the retained record; no issue authorization is inferred. An owner-approved amendment must preserve the prior version, delta, reason, affected occurrences and fresh pins; no amendment write or delegation is enabled."),saved?h("button",{class:"sm",onclick:()=>ctx.open(F.flowPath(rec.flowId))},"Open retained record"):null,validationCard(rec,true)];
@@ -22295,9 +22590,8 @@ function flowView(ctx         )              {
           finally{busy=false;flowSubmitting=false;root.inert=false;redraw();}
         })()},"Apply reviewed Draft "+wording)                     ;
         check.addEventListener("change",()=>{apply.disabled=!check.checked;});
-        preview.replaceChildren(h("details",{open:true},h("summary",{},"Exact native content diff · NOT applied"),h("p",{class:"ids"},r.path+" · Source "+r.sourceHash+" · Proposal "+r.proposalHash),h("b",{},"Before"),h("pre",{style:"white-space:pre-wrap"},r.before),h("b",{},"After"),h("pre",{style:"white-space:pre-wrap"},r.after)),
-         ...(r.lineage?[h("details",{},h("summary",{},"Proposed immutable version "+r.lineage.version+" · not written"),h("p",{class:"ids"},r.lineage.witnessPath),h("pre",{style:"white-space:pre-wrap"},r.lineage.witness))]:[]),
-         r.previewOnly?h("p",{class:"hint"},"Existing Procedure revision is preview-only; version witness and transaction are not applied. Desktop transaction/Undo qualification pending."):ctx.host.reviewedRequirementDraft&&rec.vals["vcs.next"]==="Review native draft definition"?h("div",{},h("label",{},check," I reviewed the exact content, source and scope; this is a local Draft edit only. For Failure Mode, no prior rating assertion is being superseded."),apply):h("p",{class:"hint"},"Apply requires guarded desktop host and Review native draft definition handoff."));
+        preview.replaceChildren(h("details",{open:true},h("summary",{},"Exact native content diff · NOT applied"),h("p",{class:"ids"},r.path+" · Source "+r.sourceHash+" · Proposal "+r.proposalHash),r.history?h("p",{class:"ids"},"Apply also records version "+r.history.sequence+" · "+r.history.path+" · SHA-256 "+r.history.hash):null,...(r.kind==="Procedure"?competingProcedureDrafts(rec):[]),h("b",{},"Before"),h("pre",{style:"white-space:pre-wrap"},r.before),h("b",{},"After"),h("pre",{style:"white-space:pre-wrap"},r.after)),
+         r.previewOnly?h("p",{class:"hint"},"Preview only: this draft predates retained version history. Start a fresh revision draft to apply."):ctx.host.reviewedRequirementDraft&&rec.vals["vcs.next"]==="Review native draft definition"?h("div",{},h("label",{},check," I reviewed the exact content, source and scope; this is a local Draft edit only. For Failure Mode, no prior rating assertion is being superseded."),apply):h("p",{class:"hint"},"Apply requires guarded desktop host and Review native draft definition handoff."));
       }},"Preview native Draft "+wording),preview);
     }
     if (can) {
@@ -22527,17 +22821,127 @@ function flowView(ctx         )              {
     return box;
   }
 
+  /** Other open drafts for the same Procedure. The first one applied makes the rest stale; nothing is merged. */
+  function competingProcedureDrafts(rec             )              {
+    const files=ctx.host.files();
+    return F.listFlows(files).filter(x=>x.rec.flow==="VCS"&&x.rec.pick===rec.pick&&x.rec.guid!==rec.guid&&x.rec.vals["vcs.kind"]==="Procedure"&&x.rec.vals["vcs.intent"]==="Revise existing definition"&&!witnessedProposal(files,x.path))
+      .map(x=>h("p",{class:"err"},"Another draft revises this Procedure: "+x.rec.flowId+" · "+x.rec.author+". Applying this one makes it stale."));
+  }
+  /** One review per changed reference: exact earlier note beside the current one, a reason, then one new version. */
+  function changedReferences(path       ,headHash       ,ro        )              {
+    return procedureReferenceReviews(ctx.host.files(),path).map(r=>{
+      const name=r.after?.path??r.before.path,box=h("div",{class:"grp"},h("p",{class:"err"},r.issue||"A note this Procedure refers to has changed: "+name+". Review the change before you revise the Procedure."),h("p",{class:"hint"},"Purpose of this reference: "+r.purpose));
+      if(r.issue||ro||!ctx.host.reviewedRequirementDraft)return box;
+      let prior=r.before.content;
+      const view=h("div",{}),reason=h("textarea",{"aria-label":"Why the Procedure still applies",rows:"2",maxlength:"2000"})                       ;
+      reason.addEventListener("input",()=>view.replaceChildren());
+      if(prior===null){
+        const file=h("input",{type:"file",accept:".md","aria-label":"Earlier copy of the changed note"})                    ,result=h("p",{class:"hint"},"The earlier text was not retained by MDSE. Choose the same note from your backup.");
+        file.addEventListener("change",()=>void(async()=>{
+          const chosen=file.files?.[0];view.replaceChildren();if(!chosen)return;
+          // Decode without dropping a byte-order mark, so the exact recorded hash can match.
+          prior=matchReferenceCopy(new TextDecoder("utf-8",{ignoreBOM:true}).decode(await chosen.arrayBuffer()),r.before.sha256);
+          result.textContent=prior===null?"This file is not the version the Procedure recorded. Choose another copy.":"This is the exact version the Procedure recorded.";
+        })());
+        box.append(h("label",{},"Earlier copy of the changed note ",file),result);
+      }
+      box.append(h("label",{},"Why the Procedure still applies ",reason),h("button",{class:"sm",onclick:()=>{
+        const plan=planProcedureRecovery(ctx.host.files(),ctx.host.author(),{path,action:"replace-reference",headHash,at:new Date().toISOString(),reason:reason.value.trim(),refUid:r.ownerUid,...(r.before.content===null&&prior!==null?{priorText:prior}:{})});
+        if(plan.problems.length){view.replaceChildren(h("p",{class:"err"},plan.problems.join("; ")));return;}
+        const reference=parseProcedureWitness(plan.writes[0] .after) .reference ;
+        const check=h("input",{type:"checkbox","aria-label":"I compared both versions of the referenced note"})                    ;
+        const apply=h("button",{class:"sm",disabled:true,onclick:()=>void(async()=>{
+          if(!check.checked||busy||flowSubmitting)return;
+          busy=true;flowSubmitting=true;root.inert=true;
+          try{const result=await ctx.host.applyPlan(plan);note=plan.summary;ctx.done(note,result.undo);}
+          catch(e){note="Reference update held: "+String(e);}
+          finally{busy=false;flowSubmitting=false;root.inert=false;redraw();}
+        })()},"Update reviewed reference")                     ;
+        check.addEventListener("change",()=>{apply.disabled=!check.checked;});
+        const lf=(s       )=>s.replace(/\r\n/g,"\n"),d=edDiff(lf(reference.before.content),lf(reference.after.content)),shown=(x         )=>x.join("\n").trim()||"(none)";
+        view.replaceChildren(h("p",{},plan.summary),h("p",{class:"ids"},reference.before.path===reference.after.path?reference.after.path:reference.before.path+" → "+reference.after.path),
+          h("b",{},"Changed part, earlier note"),h("pre",{style:"white-space:pre-wrap"},shown(d.removed)),h("b",{},"Changed part, current note"),h("pre",{style:"white-space:pre-wrap"},shown(d.added)),
+          h("details",{},h("summary",{},"Full earlier note"),h("pre",{style:"white-space:pre-wrap"},reference.before.content)),h("details",{},h("summary",{},"Full current note"),h("pre",{style:"white-space:pre-wrap"},reference.after.content)),
+          h("label",{},check," I compared both versions and the Procedure steps still apply. This records a version in my name; it is not an approval or release."),apply);
+      }},"Review updating this reference"),view);
+      return box;
+    });
+  }
+  /** Retained versions and explicit recovery. Read-only unless the guarded desktop host applies a reviewed recovery. */
+  function procedureHistory(path       ,ro        )            {
+    const s=procedureLineageStatus(ctx.host.files(),path),l=s.lineage;
+    if(s.state==="none"){
+      const hint=h("p",{class:"hint"},"No retained Procedure versions. History starts with the next applied version; earlier edits are not reconstructed."),refs=changedReferences(path,"unwitnessed",ro);
+      return refs.length?h("div",{},hint,...refs):hint;
+    }
+    const box=h("details",{class:"grp",open:s.state!=="current"||procedureReferenceReviews(ctx.host.files(),path).length>0||undefined},h("summary",{},"Procedure version history · "+(l.state==="valid"?l.entries.length+" retained":"held")));
+    if(s.reason)box.append(h("p",{class:"err"},s.reason));
+    for(const p of s.proposals)box.append(h("p",{class:p.issue==="changed"?"err":"hint"},"Applied proposal "+p.issue+": "+p.path+". The exact original is retained in the version record."));
+    if(l.state!=="valid")return box;
+    if(s.state==="current")box.append(...changedReferences(path,l.head.hash,ro));
+    for(const e of [...l.entries].reverse()){
+      const w=e.witness;
+      box.append(h("details",{},h("summary",{},"Version "+w.sequence+" · "+w.event+" · "+w.author+" · "+w.at.slice(0,16).replace("T"," ")),
+        h("button",{class:"sm",onclick:()=>ctx.open(e.file)},"Open version record"),h("p",{class:"ids"},"Witness SHA-256 "+e.hash+(w.proposal?" · proposal "+w.proposal.path:"")),w.reason===undefined?null:h("p",{class:"hint"},w.reference?"Reference to "+w.reference.after.path+" updated by "+w.author+". Reason: "+w.reason:"Edit made outside MDSE, adopted by "+w.author+". Reason: "+w.reason),
+        h("pre",{style:"white-space:pre-wrap"},e.afterSection??"No typed section at this version.")));
+    }
+    if(ro||!ctx.host.reviewedRequirementDraft)return box;
+    const at=new Date().toISOString(),act=(label       ,action                             ,proposalPath        )=>{
+      const pin                   ={path,action,headHash:l.head.hash,at,...(proposalPath?{proposalPath}:{})},view=h("div",{});
+      box.append(h("button",{class:"sm",onclick:()=>{
+        const plan=planProcedureRecovery(ctx.host.files(),ctx.host.author(),pin);
+        if(plan.problems.length){view.replaceChildren(h("p",{class:"err"},plan.problems.join("; ")));return;}
+        const w=plan.writes[0] ;
+        view.replaceChildren(h("p",{},plan.summary),h("p",{class:"ids"},w.path),h("b",{},"Before"),h("pre",{style:"white-space:pre-wrap"},w.before??"(no file)"),h("b",{},"After"),h("pre",{style:"white-space:pre-wrap"},w.after),
+          h("button",{class:"sm",onclick:()=>void(async()=>{
+            if(busy||flowSubmitting)return;
+            busy=true;flowSubmitting=true;root.inert=true;
+            try{await ctx.host.applyPlan(plan);note=plan.summary;ctx.done(note,null);}
+            catch(e){note="Procedure recovery held: "+String(e);}
+            finally{busy=false;flowSubmitting=false;root.inert=false;redraw();}
+          })()},"Apply reviewed recovery"));
+      }},label),view);
+    };
+    if(s.state==="interrupted"){act("Review completing this version","complete");if(l.head.witness.event!=="Undo")act("Review withdrawing this version","withdraw");}
+    if(s.state==="modified")act("Review restoring the retained section","restore-section");
+    if(s.state==="modified"&&l.head.afterSection!==null){
+      // Adoption adds a version record only; the note already holds the edit.
+      const reason=h("textarea",{"aria-label":"Reason for adopting this edit",rows:"2",maxlength:"2000"})                       ,view=h("div",{});
+      reason.addEventListener("input",()=>view.replaceChildren());
+      box.append(h("label",{},"Reason for adopting this edit ",reason),h("button",{class:"sm",onclick:()=>{
+        const files=ctx.host.files(),plan=planProcedureRecovery(files,ctx.host.author(),{path,action:"adopt-edit",headHash:l.head.hash,at:new Date().toISOString(),reason:reason.value.trim()});
+        if(plan.problems.length){view.replaceChildren(h("p",{class:"err"},plan.problems.join("; ")));return;}
+        const n=buildIndex(files).notes.get(path) ,raw=files.get(path) ,live=readNativeDefinition(raw,n);
+        const check=h("input",{type:"checkbox","aria-label":"I reviewed the exact outside edit"})                    ;
+        const apply=h("button",{class:"sm",disabled:true,onclick:()=>void(async()=>{
+          if(!check.checked||busy||flowSubmitting)return;
+          busy=true;flowSubmitting=true;root.inert=true;
+          try{await ctx.host.applyPlan(plan);note=plan.summary;ctx.done(note,null);}
+          catch(e){note="Procedure adoption held: "+String(e);}
+          finally{busy=false;flowSubmitting=false;root.inert=false;redraw();}
+        })()},"Adopt reviewed edit")                     ;
+        check.addEventListener("change",()=>{apply.disabled=!check.checked;});
+        view.replaceChildren(h("p",{},plan.summary),h("p",{class:"ids"},"Adds "+plan.writes[0] .path+". The note is not changed."),h("b",{},"Last recorded section"),h("pre",{style:"white-space:pre-wrap"},l.head.afterSection ),h("b",{},"Edited section now in the note"),h("pre",{style:"white-space:pre-wrap"},live.state==="valid"?raw.slice(live.start,live.end):""),
+          h("label",{},check," I reviewed the exact edit. Adopting it records a version in my name; it is not an approval or release."),apply);
+      }},"Review adopting this edit"),view);
+    }
+    for(const p of s.proposals)act("Review restoring "+p.path,"restore-proposal",p.path);
+    return box;
+  }
+
   function definitionCatalog(rec             ,ro=false)            {
     const files=ctx.host.files(),catalog=validationDefinitionCatalog(files),rows=rec.rows.vcsRefs??[],active=rows.filter(r=>r.state==="Active");
     const nativeIndex=buildIndex(files);
-    const nativeRead=(path       )=>{const n=nativeIndex.notes.get(path),raw=files.get(path);if(!n||raw===undefined||!["Procedure","Setup","Failure Mode"].includes(n.type))return null;if([...nativeIndex.notes.values()].filter(x=>x.uid===n.uid||!!n.id&&x.id===n.id).length!==1||n.status==="Retired")return h("p",{class:"err"},"Ambiguous or retired native owner; hold.");const r=readNativeDefinition(raw,n);return r.state==="valid"?h("details",{},h("summary",{},"Native section · current source only"),h("pre",{style:"white-space:pre-wrap"},JSON.stringify(r.value,null,2)),h("p",{class:"hint"},(r.value.kind==="Procedure"?procedureLineageIssue(files,path):"")||nativeProcedureReferences(r.value,files)||"Exact note references current; no compatibility or execution authorization.")):h("p",{class:"hint"},r.state==="held"?r.reason:"No recognized typed section; legacy content retained.");};
+    const nativeRead=(path       )=>{const n=nativeIndex.notes.get(path),raw=files.get(path);if(!n||raw===undefined||!["Procedure","Setup","Failure Mode"].includes(n.type))return null;if([...nativeIndex.notes.values()].filter(x=>x.uid===n.uid||!!n.id&&x.id===n.id).length!==1||n.status==="Retired")return h("p",{class:"err"},"Ambiguous or retired native owner; hold.");const r=readNativeDefinition(raw,n);return r.state==="valid"?h("details",{},h("summary",{},"Native section · current source only"),h("pre",{style:"white-space:pre-wrap"},JSON.stringify(r.value,null,2)),h("p",{class:"hint"},nativeProcedureReferences(r.value,files)||"Exact note references current; no compatibility or execution authorization.")):h("p",{class:"hint"},r.state==="held"?r.reason:"No recognized typed section; legacy content retained.");};
     const basis=rec.validationBases?.at(-1),inScope=(p       )=>!!basis?.pins.some(x=>x.path===p);
     const box=h("div",{class:"grp"},h("b",{},"Exact definition references"),h("p",{class:"hint"},"Select references deliberately. Scope overlap is context only; other catalog items need explicit applicability rationale. Unknown capabilities remain unknown."));
     const currentNative=nativeRead(rec.pick);if(currentNative)box.append(currentNative);
     if(rec.flow==="VCS"&&rec.vals["vcs.kind"]==="Procedure"&&rec.vals["vcs.intent"]==="Revise existing definition"){
-      if(rec.vals["vcs.nativeProcedureSeed"])box.append(h("p",{class:"hint"},"Existing Procedure seeded · SHA-256 "+rec.vals["vcs.nativeProcedureSeed"]+" · revision preview only."));
-      else if(!ro&&nativeIndex.notes.has(rec.pick)&&readNativeDefinition(files.get(rec.pick)??"",nativeIndex.notes.get(rec.pick) ).state==="valid")box.append(h("button",{class:"sm",onclick:()=>{note=F.seedNativeProcedureRevision(rec,ctx.host.files())||"Exact Procedure and prior lineage checked; prior IDs/order and withdrawn steps retained. Preview only.";touched();redraw();}},"Load exact Procedure for revision preview"));
+      if(rec.vals["vcs.nativeProcedureSeed"])box.append(h("p",{class:"hint"},"Existing Procedure seeded · SHA-256 "+rec.vals["vcs.nativeProcedureSeed"]+" · history basis "+(rec.vals["vcs.nativeLineageHead"]||"not recorded (preview only)")+(rec.vals["vcs.nativeLineageMember"]?" · new steps follow "+rec.vals["vcs.nativeLineageMember"]:"")));
+      else if(rec.vals["vcs.nativeLineageHead"])box.append(h("p",{class:"hint"},"Undone Procedure history loaded · new steps follow "+rec.vals["vcs.nativeLineageMember"]));
+      else if(!ro&&nativeIndex.notes.has(rec.pick)&&(readNativeDefinition(files.get(rec.pick)??"",nativeIndex.notes.get(rec.pick) ).state==="valid"||procedureLineageStatus(files,rec.pick).state==="current"))box.append(h("button",{class:"sm",onclick:()=>{note=F.seedNativeProcedureRevision(rec,ctx.host.files())||"Exact Procedure and history basis loaded; prior IDs/order and withdrawn steps retained.";touched();redraw();}},"Load exact Procedure for revision"));
     }
+    if(nativeIndex.notes.get(rec.pick)?.type==="Procedure")box.append(procedureHistory(rec.pick,ro));
     if(rec.flow==="FME"){
       const selected=rec.vals["fme.subjectUid"]??"",choices=[{value:"",label:"— choose explicitly —"},...active.filter(r=>r.uid&&r.path!==rec.pick).map(r=>({value:r.uid ,label:r.type+" · "+r.title+" · "+r.path}))];
       if(selected&&!choices.some(o=>o.value===selected))choices.push({value:selected,label:"Withdrawn / unresolved subject · "+selected});
@@ -22637,7 +23041,7 @@ function flowView(ctx         )              {
     if (!rows.length) tb.append(h("tr", {}, h("td", { colspan: String(cols.length + 1), class: "hint" }, b.src && b.src !== "files" ? "Nothing found in the vault for the selected note. Add rows by hand if needed." : "No rows yet.")));
     t.append(tb);
     return h("div", { class: "grp" }, h("b", {}, b.title ?? ""), b.note ? h("div", { class: "cap" }, b.note) : "", h("div", { class: "tbl" }, t),
-      fixed || id===SPC_REFS ? null : h("button", { class: "sm", onclick: () => { const row=Object.fromEntries(cols.map((c) => [c.k, c.opts ? c.opts[0] ?? "" : ""]));if(id==="vcsSteps"){row.stepId=nextNativeStepId(rows.map(r=>r.stepId??""));if(!row.stepId){note="Step identity held; existing IDs require review.";redraw();return;}}rows.push(row); touched(); redraw(); } }, "Add row"));
+      fixed || id===SPC_REFS ? null : h("button", { class: "sm", onclick: () => { const row=Object.fromEntries(cols.map((c) => [c.k, c.opts ? c.opts[0] ?? "" : ""]));if(id==="vcsSteps"){row.stepId=nextNativeStepId([...rows.map(r=>r.stepId??""),...(rec.vals["vcs.nativeLineageMember"]?[rec.vals["vcs.nativeLineageMember"]]:[])]);if(!row.stepId){note="Step identity held; existing IDs require review.";redraw();return;}}rows.push(row); touched(); redraw(); } }, "Add row"));
   }
 
   async function submit(key        )                {
@@ -22832,13 +23236,13 @@ const FLOW_GUIDES                            = {
   VCS:{
     purpose:"Prepare one reusable Verification, Procedure or Setup definition proposal against exact native model evidence. No second model record or approval is created.",
     start:"Select an exact non-retired engineering element, then Flow → Verification definition → Start work, or accept Request work into the same flow. For revision/review select the existing definition of that type.",
-    finish:"Submit checked scope, content and review handoff. The record stays open and is not approval. First additive Procedure and explicitly Unknown Setup authoring available for existing plain unrevisioned Draft notes. Existing Procedure revision is preview-only; Verification remains proposal-only.",
+    finish:"Submit checked scope, content and review handoff. The record stays open and is not approval. First additive Procedure and explicitly Unknown Setup authoring available for existing plain unrevisioned Draft notes. Later Draft Procedure versions can be reviewed and applied with retained history; Verification remains proposal-only.",
     tips:[
       "Critical: choose type, action, name, applicability and rationale. Mode is fixed once its nonblank choice is saved. Existing requirement/definition identity is never overwritten. Request values are assertions and original text is retained.",
       "Automatic: exact target, source hashes, retained scope captures and comparison; explicitly capture current scope if changed. Value-add: browse/search catalog, open native notes, inspect BOM/where-used. Select exact references individually. Outside trace is not a native relationship; record applicability/purpose. Withdraw stale references, then select the fresh source. Withdrawn pins remain recorded.",
       "Conditional: Verification case requires a requirement objective (selected exact reference or target requirement), method, states, sample/repetition, capability needs, acceptance criteria. Every criterion explicitly selects an exact requirement objective. Numeric needs explicit unit and at least one finite ordered bound, plus manual unit/bound source rationale; optional nonnegative absolute tolerance. No automatic unit conversion or equivalence. Qualitative needs expected outcome, no numeric fields. Enter source/method/condition; no default unit or verdict.",
       "Conditional: Procedure requires entry/exit conditions and active steps; step IDs are automatically allocated within this draft, never deleted or reused. Withdraw obsolete steps. Setup requires equipment/fixture, connections, calibration constraints, states/prerequisites, and capability rows: Declared with unit, ordered bounds, precision and source, or Unknown with reason and no numeric fields. Actual instrument/calibration belongs to run. Safety constraints or explicit N/A rationale are critical.",
-      "For Procedure: select Revise existing definition, use the exact existing name, complete all sections including evidence for every active step, choose Review native draft definition and save. Preview native Draft Procedure section; inspect exact before/after and explicitly review before Apply (guarded Workbench desktop only; Undo remains available). Only first additive Apply is supported. For existing typed Procedure, choose Load exact Procedure for revision preview before entering steps or references. Active order retained, withdrawn members immutable, append consecutive IDs after the highest prior ID; stale references or changed prior content hold. Checked native-review Procedure proposals are retained read-only; start a new flow to correct them. Existing Procedure revisions preview the exact anchored version and immutable witness, with no write until desktop transaction, Undo and restore qualification. For plain Setup, choose Unknown for each capability, enter literal source and separate unknown rationale, leave unit/range/precision blank; guarded first additive Apply follows the same reviewed route. Existing typed Setup and FM remain read-only. No free-text member binding or inferred relationship, declared quantity or endpoint.",
+      "For Procedure: select Revise existing definition, use the exact existing name, complete all sections including evidence for every active step, choose Review native draft definition and save. Preview native Draft Procedure section; inspect exact before/after and explicitly review before Apply (guarded Workbench desktop only; Undo remains available). For an existing typed Procedure, choose Load exact Procedure for revision before entering steps or references. Active order is retained, withdrawn members cannot change, and new IDs follow the highest ID ever recorded, including undone versions. Each Apply also records a numbered version with the exact note before and after and the exact proposal; the preview shows its path. Undo restores the note and records another version. Stale references, a changed note, a changed history or a newer version hold the draft; start a fresh revision. The applied proposal is locked. If the panel reports an interrupted version, a changed section or a changed proposal, inspect it and choose the offered recovery; nothing is repaired automatically. If someone edited the typed section directly in the note, you can restore the recorded section, or give a reason, compare both versions and choose Adopt reviewed edit. Adopting records a version in your name and does not change the note. It is refused if the edit reuses a reserved ID, changes a withdrawn step, or removes or reorders steps. If a note the Procedure refers to has changed, choose Review updating this reference: compare the earlier and current note, state why the steps still apply, and choose Update reviewed reference. If the earlier text was not retained, select that note from your backup. A draft started before 0.20.171 stays preview-only. A recorded version is evidence, not approval or release. For plain Setup, choose Unknown for each capability, enter literal source and separate unknown rationale, leave unit/range/precision blank; guarded first additive Apply follows the same reviewed route. Existing typed Setup and FM remain read-only. No free-text member binding or inferred relationship, declared quantity or endpoint.",
       "Compare selected case/procedure/setup literal source headings side by side; blank/unknown is not compatibility. Engineer decides fitness, prerequisites and dependencies; document judgement and unresolved gaps. No optimizer, rating, coverage inference, native relationship writer, approval or runtime changes."
     ],
     sections:{
@@ -23641,7 +24045,8 @@ function mountEngineeringHandoff(root            ,host                 ,seed="")
 /** Hold codes that are differences to review (the others are recorded as not written). */
 const REVIEW_HOLDS = new Set(["CONFLICT", "SPEC_REVIEW", "CLASSIFICATION_REVIEW", "NO_BASELINE"]);
 const brField = (i            )         => i.category + (i.key ? " " + i.key : "");
-/** True when an item would replace or remove existing content: it is reviewed, never applied at import. */
+/** True when an item would replace or remove existing content: it is reviewed, not applied at import.
+ * One exception, DEC-043: changed and removed lines of a revision whose file a person confirmed complete; applyRevisionUpdate checks it. */
 const isReviewKind = (i            )          => i.kind !== "add";   // No source layout or legacy plan flag authorizes replacement.
 /** Where the existing value came from (D-0199). With import records (item 10): "earlier-import" only when it equals
  * the value the last record gave that field, otherwise "edited". Without a record for the field: the note's import stamp. */
@@ -23650,9 +24055,9 @@ function bomPreviousSource(i            , history                               
   if (history && history.has(key)) return (history.get(key) ?? null) === (i.before || null) ? "earlier-import" : "edited";
   return i.baseUnknown ? "unknown" : i.edited ? "edited" : "earlier-import";
 }
-function bomReviewItems(scan            , denied                     , history                                     )                  {
+function bomReviewItems(scan            , denied                     , history                                     , applied                      = new Set())                  {
   const out                  = [];
-  for (const i of scan.items) if (isReviewKind(i) && !denied.has(i.id))
+  for (const i of scan.items) if (isReviewKind(i) && !denied.has(i.id) && !applied.has(i.id))   // applied: lines of a revision confirmed complete (DEC-043)
     out.push({ path: i.path, field: brField(i), previous: i.before || null, imported: i.after || null, previousSource: bomPreviousSource(i, history), detail: i.summary });
   for (const h of scan.holds) if (REVIEW_HOLDS.has(h.code))
     out.push({ path: h.path, field: h.code, previous: null, imported: h.code === "CONFLICT" ? scan.generated.get(h.path) ?? null : null, previousSource: "unknown", detail: h.message });
@@ -25119,7 +25524,7 @@ function mountPanel(root             , host           , opt                     
   };
 }
 
-return { assertSequentialPartIssues, listNewNumberRequests, mountEngineeringCollection, vaultSchemaOf, CURRENT_VAULT_SCHEMA, collectionConcretePart, collectionTargets, collectEngineeringScope, collectionSeedOfPackage, collectionDocumentCandidates, prepareCollectionLinks, collectionRefreshRequest, reviewPartRefreshCollection, preparePartRefreshCollection, validatePartRefreshRequest, collectPartRefreshCaptured, makePartRefreshManifest, PART_REFRESH_AI_INSTRUCTIONS, sha256Text, BOM_INTAKE_CATALOG, bomIntakeRequest, compileBomIntakeReview, validateBomIntakeClassification, flowElementTools, desktopMappedLocations, PORTABLE_DOCUMENT_ROOTS, PORTABLE_OPTIONAL_DOCUMENT_ROOTS, portableDocumentRootIds, validateRetainedDocumentRoots, portableProposalRoot, portableDocumentRootAllowed, personalSettingsSession, personalProfileUid, readPersonalDesktop, mountChangeResolution, loadChangeItems, planResolution, resolutionRecord, localLogsMode, localTransactionRoot, localLogCreate, readWithLocalLogs, mountWorkbench, mountPanel, WORKFLOW_ENTRY_LENS, QUICK_TEMPLATES, quickTemplatesFor, quickTemplate, planPlainNote, NUMBER_POLICY_PATH, NUMBER_REGISTER_PATH, DEFAULT_NUMBER_POLICY, parseNumberPolicy, renderNumberPolicy, parseNumberRegister, renderNumberRegister, nextPartNumberFromFiles, nextEcoNumberFromFiles, usedNumbers, newNumberIdentity, auditNumbers, withNumberRegister, voidNumbers, nextPartNumber, ecoDateNumber, nextEcoNumber, planCreateNumberedPart, planCreateUnnumberedPart, planCreateNumberedEco, planReplacePart, planPartLifecycle, contextLinkChoices, previewContextLinks, planAddElement, memberConnectionCanvas, LENSES, LENS_PROFILE, lensHasCanvas, lensHasTable, defaultSpec, STYLE, readZip, readFileList, readDirHandle, buildIndex, buildIndexAsync, createIndexRebuilder, toCanvas, pickCanvas, buildWithLimit, canvasLimitMessage, canvasLimitDefault, parseCanvasLimit, CANVAS_WARN_AT, CANVAS_LIMIT_MAX, addToCanvas, updateIncludedCanvas, cardNotePath, discoveryBoundary, discoveryOverlay, clearDiscovery, keepDiscoveryCandidates, dismissDiscoveryCandidates, isDiscoveryNode, structureCanvas, addChildren, autoLayout, refreshCanvas, toggleCard, cardAction, internalCanvas, uniqueCanvas, inheritedMembers, INHERIT_FROM, PREVIEW_DIR, PREVIEW_PATH, canvasScratchPath, canvasSessionPath, SAVED_DIR, PROFILES, edAuthor, edgeRefOfId, cdEdgeIds, cdDrawnLines, cdChoices, cdWhyNot, cdOtherWay, cdDropLine, cdLabelLine, planAddRelationship, edDiff, DEFAULT_CATEGORY_RULES, CATEGORY_RULES_PATH, parseCategoryRules, renderCategoryRules, bomTypeOfCategory, openWorkbenchDb, rebuildFlowIndex, saveDraft, loadDraft, removeDraft, unsavedDrafts, allFlowDrafts, inspectFlowDraft, restoreFlowDraft, currentFlow, listLocalDbCheckpoints, inspectLocalDbCheckpoint, openFlowsOn, awaitingApproval, base64Bytes, saveDbFile, localDbRecoveryRoot, localDbSnapshots, localDbDesktopHost, renderLocalDbRecovery, WB_DB_PATH, renderGuide, guidePath, guideNeedsWrite, isIndexedPath, isGovernedText, EXT_BLOCK, manufacturerPartsOf, manufacturerDocumentCoverage, noteDocumentControl, documentPresentation, exactExternalDocumentRef, externalDocumentHref, EXT_KINDS, EXT_HEADING, EXT_FILE_TYPES, DEFAULT_EXT_ROOTS, parseExtBlock, extRefsOf, findExtFiles, planAddExtRef, planAddExtRefs, planRemoveExtRef, extTargetOf, matchDocumentToPart, drawingRevisionMatches, isRedlineName, planCurrentDrawing, planRedlineCopy, applyRedlineCopy, redlineOpenPath, redlineWorkingCopies, redlineExportPath, applyRedlineExport, reconcileRedlineExport, REDLINE_EXPORT_ROOT, REDLINE_COPY_LIMIT, prepareManagedDocument, applyManagedDocument, inspectDocumentOperations, fingerprintDocumentInventory, documentDuplicateGroups, documentSafeRelative, inspectAttachmentPayloads, createAttachmentPayloads, verifyDocumentBytes, MANAGED_DOCUMENT_ROOT, MANAGED_DOCUMENT_LIMIT, transactionEvidenceStore, assertApplicationWriteReady, inspectWorkspaceJournalHolds, assertWorkspaceJournalReady, retainedBinaryCreate, txExecute, SyncGate, SyncController, workspaceCoordination, assertDirectoryDurability, desktopEvidenceWriter, resolveDesktopDirectoryPort, sameGitDirectory, gitReadAdapter, collaborationReview, parseCollaborationPolicy, publicationPathAllowed, compareConflict, operationRecovery, engineeringResolution, validateResolutionWorkspace, parseImportPackage, verifyImportTarget, importPackageHash, reconcileImportEvidence, importRowCounts, inspectImportHistory, reviewImportHistory, reconcileImportIntent, prepareImportRecovery, reviewImportParentRecovery, importSnapshotPath, validateImportReview, projectImportCoverage, mountImportReview, verifyPartRefreshHandoff, verifyPartRefreshReversal, mountCollaborationPanel, mountWorkspacePanel, mountEngineeringWorkQueue, engineeringWorkQueue, mountPersonalWork, mountRequestEntry, requestDefinition, parseWorkRequest, requestReference, readRequestReference, flowDefs, flowDef, planSaveFlow, planReviewedRequirementDraft, retainedProcedureProposal, listFlows, parseFlowNote, validateRequestFlowRecord, validateRequestFlowWrite, redlineTargetIssue, redlinePreparedIssue, mountEngineeringHandoff, buildEngineeringHandoff, publicationReader, Sha256, workspaceVaultUid, inspectWorkspaceEnrollmentJournal, USER_DB_ROOT, userDbOwner, userDbPath, userDbAppend, userDbAppendTransaction, userDbQuery, extCheck, skippedName, scanExtTree, extViewPlan, extCacheEvict, extPageLink, extScopedPageLink, registeredDocumentRefs, scopedExternalPageRef, verifyPortableDocument, extLinkTarget, pdfCommentsOf, planCommentSection };
+return { assertSequentialPartIssues, listNewNumberRequests, mountEngineeringCollection, vaultSchemaOf, CURRENT_VAULT_SCHEMA, collectionConcretePart, collectionTargets, collectEngineeringScope, collectionSeedOfPackage, collectionDocumentCandidates, prepareCollectionLinks, collectionRefreshRequest, reviewPartRefreshCollection, preparePartRefreshCollection, validatePartRefreshRequest, collectPartRefreshCaptured, makePartRefreshManifest, PART_REFRESH_AI_INSTRUCTIONS, sha256Text, BOM_INTAKE_CATALOG, bomIntakeRequest, compileBomIntakeReview, validateBomIntakeClassification, flowElementTools, desktopMappedLocations, PORTABLE_DOCUMENT_ROOTS, PORTABLE_OPTIONAL_DOCUMENT_ROOTS, portableDocumentRootIds, validateRetainedDocumentRoots, portableProposalRoot, portableDocumentRootAllowed, personalSettingsSession, personalProfileUid, readPersonalDesktop, mountChangeResolution, loadChangeItems, planResolution, resolutionRecord, localLogsMode, localTransactionRoot, localLogCreate, readWithLocalLogs, mountWorkbench, mountPanel, WORKFLOW_ENTRY_LENS, QUICK_TEMPLATES, quickTemplatesFor, quickTemplate, planPlainNote, NUMBER_POLICY_PATH, NUMBER_REGISTER_PATH, DEFAULT_NUMBER_POLICY, parseNumberPolicy, renderNumberPolicy, parseNumberRegister, renderNumberRegister, nextPartNumberFromFiles, nextEcoNumberFromFiles, usedNumbers, newNumberIdentity, auditNumbers, withNumberRegister, voidNumbers, nextPartNumber, ecoDateNumber, nextEcoNumber, planCreateNumberedPart, planCreateUnnumberedPart, planCreateNumberedEco, planReplacePart, planPartLifecycle, contextLinkChoices, previewContextLinks, planAddElement, memberConnectionCanvas, LENSES, LENS_PROFILE, lensHasCanvas, lensHasTable, defaultSpec, STYLE, readZip, readFileList, readDirHandle, buildIndex, buildIndexAsync, createIndexRebuilder, toCanvas, pickCanvas, buildWithLimit, canvasLimitMessage, canvasLimitDefault, parseCanvasLimit, CANVAS_WARN_AT, CANVAS_LIMIT_MAX, addToCanvas, updateIncludedCanvas, cardNotePath, discoveryBoundary, discoveryOverlay, clearDiscovery, keepDiscoveryCandidates, dismissDiscoveryCandidates, isDiscoveryNode, structureCanvas, addChildren, autoLayout, refreshCanvas, toggleCard, cardAction, internalCanvas, uniqueCanvas, inheritedMembers, INHERIT_FROM, PREVIEW_DIR, PREVIEW_PATH, canvasScratchPath, canvasSessionPath, SAVED_DIR, PROFILES, edAuthor, edgeRefOfId, cdEdgeIds, cdDrawnLines, cdChoices, cdWhyNot, cdOtherWay, cdDropLine, cdLabelLine, planAddRelationship, edDiff, DEFAULT_CATEGORY_RULES, CATEGORY_RULES_PATH, parseCategoryRules, renderCategoryRules, bomTypeOfCategory, openWorkbenchDb, rebuildFlowIndex, saveDraft, loadDraft, removeDraft, unsavedDrafts, allFlowDrafts, inspectFlowDraft, restoreFlowDraft, currentFlow, listLocalDbCheckpoints, inspectLocalDbCheckpoint, openFlowsOn, awaitingApproval, base64Bytes, saveDbFile, localDbRecoveryRoot, localDbSnapshots, localDbDesktopHost, renderLocalDbRecovery, WB_DB_PATH, renderGuide, guidePath, guideNeedsWrite, isIndexedPath, isGovernedText, EXT_BLOCK, manufacturerPartsOf, manufacturerDocumentCoverage, noteDocumentControl, documentPresentation, exactExternalDocumentRef, externalDocumentHref, EXT_KINDS, EXT_HEADING, EXT_FILE_TYPES, DEFAULT_EXT_ROOTS, parseExtBlock, extRefsOf, findExtFiles, planAddExtRef, planAddExtRefs, planRemoveExtRef, extTargetOf, matchDocumentToPart, drawingRevisionMatches, isRedlineName, planCurrentDrawing, planRedlineCopy, applyRedlineCopy, redlineOpenPath, redlineWorkingCopies, redlineExportPath, applyRedlineExport, reconcileRedlineExport, REDLINE_EXPORT_ROOT, REDLINE_COPY_LIMIT, prepareManagedDocument, applyManagedDocument, inspectDocumentOperations, fingerprintDocumentInventory, documentDuplicateGroups, documentSafeRelative, inspectAttachmentPayloads, createAttachmentPayloads, verifyDocumentBytes, MANAGED_DOCUMENT_ROOT, MANAGED_DOCUMENT_LIMIT, transactionEvidenceStore, assertApplicationWriteReady, inspectWorkspaceJournalHolds, assertWorkspaceJournalReady, retainedBinaryCreate, txExecute, SyncGate, SyncController, workspaceCoordination, assertDirectoryDurability, desktopEvidenceWriter, resolveDesktopDirectoryPort, sameGitDirectory, gitReadAdapter, collaborationReview, parseCollaborationPolicy, publicationPathAllowed, compareConflict, operationRecovery, engineeringResolution, validateResolutionWorkspace, parseImportPackage, verifyImportTarget, importPackageHash, reconcileImportEvidence, importRowCounts, inspectImportHistory, reviewImportHistory, reconcileImportIntent, prepareImportRecovery, reviewImportParentRecovery, importSnapshotPath, validateImportReview, projectImportCoverage, mountImportReview, verifyPartRefreshHandoff, verifyPartRefreshReversal, mountCollaborationPanel, mountWorkspacePanel, mountEngineeringWorkQueue, engineeringWorkQueue, mountPersonalWork, mountRequestEntry, requestDefinition, parseWorkRequest, requestReference, readRequestReference, flowDefs, flowDef, planSaveFlow, planReviewedRequirementDraft, planProcedureUndo, planProcedureRecovery, isDefinitionHistoryPath, definitionHistoryWriteIssue, listFlows, parseFlowNote, validateRequestFlowRecord, validateRequestFlowWrite, redlineTargetIssue, redlinePreparedIssue, mountEngineeringHandoff, buildEngineeringHandoff, publicationReader, Sha256, workspaceVaultUid, inspectWorkspaceEnrollmentJournal, USER_DB_ROOT, userDbOwner, userDbPath, userDbAppend, userDbAppendTransaction, userDbQuery, extCheck, skippedName, scanExtTree, extViewPlan, extCacheEvict, extPageLink, extScopedPageLink, registeredDocumentRefs, scopedExternalPageRef, verifyPortableDocument, extLinkTarget, pdfCommentsOf, planCommentSection };
 })();
 </script>
 <script>

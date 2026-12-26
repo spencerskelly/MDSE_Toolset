@@ -12,7 +12,8 @@ export interface BomReviewItem {
 /** Hold codes that are differences to review (the others are recorded as not written). */
 export const REVIEW_HOLDS = new Set(["CONFLICT", "SPEC_REVIEW", "CLASSIFICATION_REVIEW", "NO_BASELINE"]);
 const brField = (i: UpdateItem): string => i.category + (i.key ? " " + i.key : "");
-/** True when an item would replace or remove existing content: it is reviewed, never applied at import. */
+/** True when an item would replace or remove existing content: it is reviewed, not applied at import.
+ * One exception, DEC-043: changed and removed lines of a revision whose file a person confirmed complete; applyRevisionUpdate checks it. */
 export const isReviewKind = (i: UpdateItem): boolean => i.kind !== "add";   // No source layout or legacy plan flag authorizes replacement.
 /** Where the existing value came from (D-0199). With import records (item 10): "earlier-import" only when it equals
  * the value the last record gave that field, otherwise "edited". Without a record for the field: the note's import stamp. */
@@ -21,9 +22,9 @@ export function bomPreviousSource(i: UpdateItem, history?: ReadonlyMap<string, s
   if (history && history.has(key)) return (history.get(key) ?? null) === (i.before || null) ? "earlier-import" : "edited";
   return i.baseUnknown ? "unknown" : i.edited ? "edited" : "earlier-import";
 }
-export function bomReviewItems(scan: UpdateScan, denied: ReadonlySet<string>, history?: ReadonlyMap<string, string | null>): BomReviewItem[] {
+export function bomReviewItems(scan: UpdateScan, denied: ReadonlySet<string>, history?: ReadonlyMap<string, string | null>, applied: ReadonlySet<string> = new Set()): BomReviewItem[] {
   const out: BomReviewItem[] = [];
-  for (const i of scan.items) if (isReviewKind(i) && !denied.has(i.id))
+  for (const i of scan.items) if (isReviewKind(i) && !denied.has(i.id) && !applied.has(i.id))   // applied: lines of a revision confirmed complete (DEC-043)
     out.push({ path: i.path, field: brField(i), previous: i.before || null, imported: i.after || null, previousSource: bomPreviousSource(i, history), detail: i.summary });
   for (const h of scan.holds) if (REVIEW_HOLDS.has(h.code))
     out.push({ path: h.path, field: h.code, previous: null, imported: h.code === "CONFLICT" ? scan.generated.get(h.path) ?? null : null, previousSource: "unknown", detail: h.message });

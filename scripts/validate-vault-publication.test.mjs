@@ -157,3 +157,35 @@ test("new explicitly assigned PN cannot skip the next consecutive number even wh
  f.write(NUMBER_REGISTER_PATH,renderNumberRegister([f.a,entry("50002","Parts/Next.md")]));
  const r=await f.check(f.commit());assert(r.problems.some(p=>p.code==="PART_NUMBER_NOT_CONSECUTIVE"));
 });
+
+import * as Flows from "../tools/workbench/src/flows.ts";
+import {buildIndex} from "../tools/workbench/src/index.ts";
+import {procedureLineageStatus,planProcedureRecovery} from "../tools/workbench/src/native_lineage.ts";
+function procedureFixture(t){
+ const f=fixture(t),p="Parts/Procedure.md",author="aaaaaaaaaaaaa",uid="20261218000000009aaaaaaaaaaaaa",history="_ops/DefinitionHistory/"+uid+"/v0001.md",def=Flows.flowDef("VCS");
+ f.write(p,"---\ntype: Procedure\nsubtype: test\nid: PROC-00009\nuid: "+uid+"\nstatus: Draft\ntags: []\n---\n# Synthetic procedure\n\nHuman text.\n");const base=f.commit();
+ const files=new Map([[p,fs.readFileSync(path.join(f.root,p),"utf8")]]);
+ let r=Flows.startFlow(def,buildIndex(files),p,author,new Date("2026-12-26T08:00:00Z"),[]);Flows.captureDefinitionContext(r,files);
+ Object.assign(r.vals,{"rs.type":"Other","rs.stmt":"Synthetic","vcs.kind":"Procedure","vcs.intent":"Revise existing definition","vcs.name":"Synthetic procedure","vcs.applicability":"Synthetic","vcs.source":"Observe","vcs.entry":"Before","vcs.exit":"After","vcs.safety":"Hold","vcs.owner":"Reviewer","vcs.gaps":"None known","vcs.next":"Review native draft definition"});
+ r.vals["vcs.name"]=buildIndex(files).notes.get(p).title;
+ r.rows.vcsSteps=[{stepId:"step-0001",state:"Active",action:"Observe",expected:"Observed",dependency:"",evidence:"Note"}];
+ for(const key of ["driving-reason","define-scope","define-reusable-content","record-review-handoff"]){const out=Flows.submitSection(def,r,key,author,new Date("2026-12-26T08:01:00Z"));assert(out.rec,out.error);r=out.rec;}
+ const save=Flows.planSaveFlow(def,r,files);assert.deepEqual(save.problems,[]);files.set(save.writes[0].path,save.writes[0].after);
+ const v=Flows.nativeDraftPreview(r,files);assert(!v.error,v.error);
+ const put=()=>{for(const [a,b] of [[save.writes[0].path,save.writes[0].after],[v.history.path,v.history.after],[p,v.after]])f.write(a,b);};
+ return {...f,p,base,history,v,put,flow:save.writes[0].path,checkFrom:(from,head)=>validateVaultPublication(f.root,from,head,{...policy,roots:[...policy.roots,"_ops/DefinitionHistory","_ops/Flows"]})};
+}
+test("publication accepts a new Procedure version and holds later history edits, removal and unrecorded section changes",async t=>{
+ const f=procedureFixture(t);f.put();const applied=f.commit(),ok=await f.checkFrom(f.base,applied);assert.equal(ok.status,"checks-pass",JSON.stringify(ok.problems));
+ const codes=async()=>{const r=await f.checkFrom(applied,f.commit());return new Set(r.problems.map(p=>p.code));},reset=()=>{f.git("reset","--hard",applied);};
+ f.write(f.history,f.v.history.after.replace("Observed","Rewritten"));let c=await codes();assert(c.has("DEFINITION_HISTORY_CHANGED")&&c.has("DEFINITION_HISTORY_HELD"));reset();
+ // Changed in one commit and put back in the next is still an edit of retained evidence.
+ f.write(f.history,"temporary");f.commit();f.write(f.history,f.v.history.after);c=await codes();assert(c.has("DEFINITION_HISTORY_CHANGED")&&!c.has("DEFINITION_HISTORY_HELD"));reset();
+ fs.unlinkSync(path.join(f.root,f.history));c=await codes();assert(c.has("DEFINITION_HISTORY_CHANGED"));reset();
+ f.write(f.p,f.v.after.replace('"Observe"','"Hand edit"'));c=await codes();assert(c.has("DEFINITION_HISTORY_HELD"));
+ // The same outside edit publishes once a reviewed adoption record accompanies it.
+ const live=new Map([f.p,f.history,f.flow].map(p=>[p,fs.readFileSync(path.join(f.root,p),"utf8")])),lineage=procedureLineageStatus(live,f.p).lineage;
+ const adopted=planProcedureRecovery(live,"bbbbbbbbbbbbb",{path:f.p,action:"adopt-edit",headHash:lineage.head.hash,at:"2026-12-26T09:00:00Z",reason:"Synthetic typo"});assert.deepEqual(adopted.problems,[]);
+ f.write(adopted.writes[0].path,adopted.writes[0].after);assert.deepEqual([...await codes()],[]);reset();
+ f.write(f.p,f.v.after.replace("Human text.","Human text. More."));assert.deepEqual([...await codes()],[]);
+});

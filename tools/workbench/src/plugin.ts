@@ -3313,6 +3313,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     }finally{release();}
   }
   async runNoteTransaction(summary:string, writes:Array<{path:string;before:string|null;after:string|null}>,identity?:{id:string;actor:string},consecutiveNewIds=false):Promise<void>{
+    const retained=WB.definitionHistoryWriteIssue(writes);if(retained)throw Error(retained);
     // Apply is serialized under the workspace mutation guard. Never rely on
     // the UI index for a new identity: another note may claim it at a different
     // path after the preview. Do this before preparing any transaction journal.
@@ -3367,7 +3368,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
     }
   }
   txQueue:Promise<unknown>=Promise.resolve();
-  async applyPlan(plan: { summary: string; writes: Array<{ path: string; before: string | null; after: string; remove?: boolean }>; problems: string[]; readChecks?: {path:string;sha256:string}[]; reviewedRequirementDraft?: {proposalPath:string;proposalHash:string;sourceHash:string;afterHash:string} }): Promise<{ message: string; undo: () => Promise<string> }> {
+  async applyPlan(plan: { summary: string; writes: Array<{ path: string; before: string | null; after: string; remove?: boolean }>; problems: string[]; readChecks?: {path:string;sha256:string}[]; reviewedRequirementDraft?: {proposalPath:string;proposalHash:string;sourceHash:string;afterHash:string}; lineageRecovery?: {path:string;action:string;headHash:string;at:string;proposalPath?:string;reason?:string;refUid?:string;priorText?:string} }): Promise<{ message: string; undo: () => Promise<string> }> {
     if (plan.problems.length || !plan.writes.length) throw new Error(plan.problems[0] ?? "Nothing to write.");
     const enqueue=<T>(fn:()=>Promise<T>):Promise<T>=>{const guarded=()=>this.withEngineeringMutation(fn);const run=this.txQueue.then(guarded,guarded);this.txQueue=run.catch(()=>{});return run;};
     return enqueue(async()=>{
@@ -3375,15 +3376,18 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
         const live=await readVault(this.app,undefined,true),fresh=WB.planReviewedRequirementDraft(live,this.author,plan.reviewedRequirementDraft);
         if(fresh.problems.length||JSON.stringify(fresh.writes)!==JSON.stringify(plan.writes))throw Error(fresh.problems[0]??"Reviewed requirement draft preview changed.");
       }
+      if(plan.lineageRecovery){
+        const live=await readVault(this.app,undefined,true),fresh=WB.planProcedureRecovery(live,this.author,plan.lineageRecovery);
+        if(fresh.problems.length||JSON.stringify(fresh.writes)!==JSON.stringify(plan.writes))throw Error(fresh.problems[0]??"Procedure recovery preview changed.");
+      }else if(!plan.reviewedRequirementDraft&&plan.writes.some(w=>WB.isDefinitionHistoryPath(w.path)))throw Error("Procedure history is recorded only with a reviewed Procedure version.");
       if(plan.readChecks?.length){
         const paths=new Set(plan.readChecks.map(c=>c.path)),live=await readVault(this.app,undefined,true,p=>paths.has(p));
         for(const c of plan.readChecks){const raw=live.get(c.path);if(raw===undefined||WB.sha256Text(raw)!==c.sha256)throw Error("A pinned NEW source changed or is unavailable; preview again.");}
       }
-      if(plan.writes.some(w=>w.path.toLowerCase().startsWith("_ops/procedurelineage/")))throw Error("Procedure lineage writes remain held pending desktop transaction and recovery qualification.");
-      if(plan.writes.some(w=>w.path.startsWith("_ops/Flows/")&&w.before!==null&&WB.retainedProcedureProposal(w.before)))throw Error("Checked Procedure proposal evidence is retained; start fresh work.");
       if(plan.writes.some(w=>w.path.startsWith("_ops/Requests/")&&(w.before!==null||w.remove)))throw Error("Submitted requests are retained; do not overwrite or delete their originals.");
       if(plan.writes.some(w=>w.path.startsWith("_ops/Flows/")&&w.before!==null&&WB.parseFlowNote(w.before)?.flow==="REV"))throw Error("Submitted or historical Review evidence cannot be overwritten or removed.");
-      const linked=plan.writes.filter(w=>w.path.startsWith("_ops/Flows/")&&w.after.includes("```mdse-flow"));
+      // A restored proposal was just recomputed from its retained record; it is not a new save.
+      const linked=plan.lineageRecovery?[]:plan.writes.filter(w=>w.path.startsWith("_ops/Flows/")&&w.after.includes("```mdse-flow"));
       if(linked.length){
         const targets=new Set<string>();for(const w of linked){const rec=WB.parseFlowNote(w.after);if(rec?.pick)targets.add(rec.pick);if(rec?.requestRef?.path)targets.add(rec.requestRef.path);}
         // Specify verifies the complete working-tree identity and specialization graph, including ancestors and pinned references.
@@ -3421,7 +3425,12 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       const writes=numberedWrites.map(w=>({path:w.path,before:w.before,after:w.remove?null:w.after}));
       await this.runNoteTransaction(plan.summary,writes,undefined,true);
       const undo=()=>enqueue(async()=>{
-        if(writes.some(w=>w.path.startsWith("_ops/Flows/")&&w.after!==null&&WB.retainedProcedureProposal(w.after)))throw Error("Checked Procedure proposal evidence is retained; Undo cannot delete or rewrite it.");
+        if(plan.lineageRecovery&&plan.lineageRecovery.action!=="replace-reference")throw Error("Procedure recovery is retained. Prepare a new revision for further changes.");
+        if(writes.some(w=>WB.isDefinitionHistoryPath(w.path))){
+          const live=await readVault(this.app,undefined,true);
+          await this.runNoteTransaction("Undo: "+plan.summary,WB.planProcedureUndo(live,writes,this.author,new Date().toISOString()));
+          return "Undone. The version record is retained and its member IDs stay reserved.";
+        }
         let retired=0;
         const reverse=[...writes].reverse().map(w=>{
           let after=w.path===WB.NUMBER_REGISTER_PATH&&numberedPaths.size&&w.after!==null?WB.voidNumbers(w.after,numberedPaths):w.before;

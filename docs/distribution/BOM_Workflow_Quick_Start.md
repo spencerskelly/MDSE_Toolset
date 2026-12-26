@@ -7,6 +7,7 @@ Use the matching approved candidate toolset on a backed-up disposable vault for 
 - **Workbench → Flow → Import BOM → Start work.** A requester may instead select Request work. The engineer opens the original request from My work; that original intent stays read-only. A request is not an approval.
 - Open the matching supplied MDSE Importer HTML. Choose the **same existing target vault read-only**, the exact BOM workbook/CSV/TSV, and the intended worksheet when offered. Sales is optional. Select Scan for BOM changes.
 - Review the proposed additions and source observations. Existing notes and identities are reused; conflicting changes, removed lines, missing data and uncertain scope are not permission to overwrite or delete. Select the dependency-closed group you intend to add.
+- **A newer BOM for a revision already in the vault:** the scan lists each revision whose lines changed or are missing. Tick it only if the file is the complete, latest BOM for that revision, then select **Confirm the file is complete for the ticked revisions**. Its changed and removed lines are then selected, and the earlier lines stay in the note as history. If you are not sure, leave it unticked. A redline, an older file or a file with unread rows cannot be confirmed; the reason is shown.
 - If additions are selected, click **Export BOM proposal for Workbench**. Return to the open Workbench workflow with the exported MDSE-BOM-… JSON and original BOM/sales file(s). **Do not use legacy local apply** for governed work.
 - If no additions are selected, click **Export read-only reconciliation**, retain the JSON with the original source privately, inspect pending/held/different rows and stop or rescan after resolving them. This report is not a Workbench transaction receipt, an import package, or approval. Do not force a write to finish a scan.
 
@@ -38,7 +39,7 @@ Select the original BOM and any sales export named in the package. A Workbench s
 
 ## 5 · Review changes and coverage
 
-Inspect proposed notes, existing versus projected source row coverage, denied/pending/held/different rows, source-derived facts, and any related existing note, BOM or where-used. Return to Importer and rescan if the selected dependency group or source changes. Never treat absence from a partial source as a deletion.
+Inspect proposed notes, existing versus projected source row coverage, denied/pending/held/different rows, source-derived facts, and any related existing note, BOM or where-used. Return to Importer and rescan if the selected dependency group or source changes. Never treat absence from a partial source as a deletion. If the package lists revisions updated from a file confirmed complete, check that claim before you approve.
 
 ## 6 · Decide and verify
 
