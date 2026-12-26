@@ -1,6 +1,12 @@
 {
-  "version": "0.20.170",
+  "version": "0.20.171",
   "history": [
+    {
+      "version": "0.20.171",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Immutable Procedure lineage witness preview and checked proposal retention; subsequent Apply held"
+    },
     {
       "version": "0.20.170",
       "date": "2026-12-25",

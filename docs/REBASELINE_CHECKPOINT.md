@@ -127,3 +127,7 @@ Do not use this page as a substitute for current source, exact test evidence or 
 
 
 Local candidate 0.20.161 builds from the exact 0.20.160 evaluation source, with [Specify workflow](product-definition/workflows/SPC_Specify.md) proposal-only review. Pinned target and inheritance, reusable source references, typed proposed scalar fields with applicability and bounds, explicit identity route and requirement-quality gates. Full context checked under the desktop write guard. Existing required gates retained; authoritative edits, follow-up launch, review and release remain separate. Historical completed SPC without basis read-only. No remote ancestry or production approval; previous desktop/provider/numbering/restore holds retained. See candidate verification for observed results.
+
+
+## 0.20.173 — Procedure lineage candidate
+Continue from exact published 0.20.172 (59a9c36), not main. [Lineage checkpoint](development/PROCEDURE_LINEAGE_0.20.173.md) records immutable proposal and source-level version-witness design, CI failure and qualification holds. Subsequent Procedure Apply remains blocked.

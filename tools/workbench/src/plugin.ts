@@ -3379,6 +3379,8 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
         const paths=new Set(plan.readChecks.map(c=>c.path)),live=await readVault(this.app,undefined,true,p=>paths.has(p));
         for(const c of plan.readChecks){const raw=live.get(c.path);if(raw===undefined||WB.sha256Text(raw)!==c.sha256)throw Error("A pinned NEW source changed or is unavailable; preview again.");}
       }
+      if(plan.writes.some(w=>w.path.toLowerCase().startsWith("_ops/procedurelineage/")))throw Error("Procedure lineage writes remain held pending desktop transaction and recovery qualification.");
+      if(plan.writes.some(w=>w.path.startsWith("_ops/Flows/")&&w.before!==null&&WB.retainedProcedureProposal(w.before)))throw Error("Checked Procedure proposal evidence is retained; start fresh work.");
       if(plan.writes.some(w=>w.path.startsWith("_ops/Requests/")&&(w.before!==null||w.remove)))throw Error("Submitted requests are retained; do not overwrite or delete their originals.");
       if(plan.writes.some(w=>w.path.startsWith("_ops/Flows/")&&w.before!==null&&WB.parseFlowNote(w.before)?.flow==="REV"))throw Error("Submitted or historical Review evidence cannot be overwritten or removed.");
       const linked=plan.writes.filter(w=>w.path.startsWith("_ops/Flows/")&&w.after.includes("```mdse-flow"));
@@ -3419,6 +3421,7 @@ module.exports = class MdseWorkbench extends obsidian.Plugin {
       const writes=numberedWrites.map(w=>({path:w.path,before:w.before,after:w.remove?null:w.after}));
       await this.runNoteTransaction(plan.summary,writes,undefined,true);
       const undo=()=>enqueue(async()=>{
+        if(writes.some(w=>w.path.startsWith("_ops/Flows/")&&w.after!==null&&WB.retainedProcedureProposal(w.after)))throw Error("Checked Procedure proposal evidence is retained; Undo cannot delete or rewrite it.");
         let retired=0;
         const reverse=[...writes].reverse().map(w=>{
           let after=w.path===WB.NUMBER_REGISTER_PATH&&numberedPaths.size&&w.after!==null?WB.voidNumbers(w.after,numberedPaths):w.before;

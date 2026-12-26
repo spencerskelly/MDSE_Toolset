@@ -4,6 +4,11 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.173 — Immutable Procedure lineage witness preview and checked proposal retention (2026-12-25)
+
+- **Workbench 0.17.115 / Testbench 0.2.77 / Importer and toolset 0.20.173:** Immutable Procedure lineage witness preview and checked proposal retention; subsequent Apply held
+- **Release status:** internal candidate; not deployed.
+
 ### Candidate toolset 0.20.172 — Close workflow recovery audit, preserve exact write guards and compile under strict… (2026-12-25)
 
 - **Workbench 0.17.114 / Testbench 0.2.76 / Importer 0.20.170 / Toolset 0.20.172:** Close workflow recovery audit, preserve exact write guards and compile under strict TypeScript

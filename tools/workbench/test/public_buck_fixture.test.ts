@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync, readdirSync} from "node:fs";
 import {buildIndex} from "../src/index.ts";
-import {readNativeDefinition,nativeProcedureReferences} from "../src/native_definition.ts";
+import {readNativeDefinition,nativeProcedureReferences,procedureLineageIssue} from "../src/native_definition.ts";
 import * as F from "../src/flows.ts";
 import * as V from "../src/validation_planning.ts";
 const root=new URL("../../../testing/fixtures/public-buck-example/vault/Model/",import.meta.url);
@@ -160,4 +160,43 @@ test("seed populated Procedure revision; preserve withdrawals and order, append 
  const read=readNativeDefinition(p.after,buildIndex(files).notes.get(typed)!);assert.equal(read.state,"valid");
  if(read.state==="valid"&&read.value.kind==="Procedure"){assert.deepEqual(read.value.order,["step-0001","step-0003","step-0004"]);assert.equal(read.value.steps.find(x=>x.id==="step-0002")!.action,"Record automatic acceptance verdict");}
  files.set(typed,original+"\nDrift");assert.ok(F.planReviewedRequirementDraft(files,author,pin).problems.length);
+});
+
+test("Procedure lineage candidate links two exact versions and retains proposal bytes; missing, stale, competing and altered history hold",()=>{
+ const files=fixture(),origin=files.get(typed)!;
+ const build=(action:string)=>{
+  let r=startDefinition(files,"VCS",typed,"Procedure");
+  // Distinct fresh identity, even on the same day.
+  r.flowId=F.nextFlowId("VCS",now,F.listFlows(files).map(x=>x.rec));
+  r.guid=r.guid.slice(0,-3)+r.flowId.slice(-3);
+  for(const k of ["vcs.source","vcs.applicability"])delete r.vals[k];
+  assert.equal(F.seedNativeProcedureRevision(r,files),"");
+  r.rows.vcsSteps![0]!.action=action;
+  r=checkedSave(r,files);
+  const {p,pin,plan}=reviewedPlan(r,files);
+  assert.ok(p.lineage);assert.equal(p.previewOnly,true);assert.equal(plan.writes.length,0);
+  assert.ok(F.retainedProcedureProposal(files.get(p.proposalPath)!));
+  const edited=structuredClone(r);edited.vals["vcs.gaps"]="Changed after final review";
+  assert.match(F.planSaveFlow(F.flowDef("VCS")!,edited,files).problems.join(),/retained read-only/);
+  return {r,p,pin};
+ };
+ const a=build("First revised literal observation");
+ const competing=build("Competing literal observation");
+ assert.equal(a.p.lineage!.version,1);
+ // Simulate exact paired candidate writes only. Production plugin refuses this.
+ files.set(typed,a.p.after);files.set(a.p.lineage!.witnessPath,a.p.lineage!.witness);
+ assert.equal(procedureLineageIssue(files,typed),"");
+ assert.ok("error" in F.nativeDraftPreview(competing.r,files));
+ const b=build("Second revised literal observation");
+ assert.equal(b.p.lineage!.version,2);
+ files.set(typed,b.p.after);files.set(b.p.lineage!.witnessPath,b.p.lineage!.witness);
+ assert.equal(procedureLineageIssue(files,typed),"");
+ const fresh=new Map(files);
+ for(const [key,changed] of [[a.p.lineage!.witnessPath,null],[a.p.lineage!.witnessPath,a.p.lineage!.witness+"\n"],[a.p.proposalPath,files.get(a.p.proposalPath)!+"\n"],[typed,a.p.after],[typed,origin],[typed,b.p.after+"\n"]] as [string,string|null][]){
+  const altered=new Map(fresh);if(changed===null)altered.delete(key);else altered.set(key,changed);
+  assert.ok(procedureLineageIssue(altered,typed),key);
+ }
+ const fork=new Map(fresh);fork.set(competing.p.lineage!.witnessPath,competing.p.lineage!.witness);
+ assert.match(procedureLineageIssue(fork,typed),/competing/);
+ assert.equal(files.get(a.p.proposalPath),fresh.get(a.p.proposalPath));
 });
