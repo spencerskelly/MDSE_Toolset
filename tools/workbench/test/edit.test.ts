@@ -123,3 +123,33 @@ test("every '?' topic is short, and the note it points at exists in the language
   }
   for (const r of ED.ED_RELS) assert.ok(ED_HELP[r.id], `help for ${r.id}`);
 });
+
+test("all index builders reserve partial IDs, retired IDs, former numbers, and ignore fixture numbers",async()=>{
+ const files=new Map([
+  ["Wrong folder/partial.md","---\nid: OBJ-00009\n---\n"],
+  ["99_System/Other.md","---\nid: OBJ-00011\n---\n"],
+  ["Retired.md","---\ntype: Object\nsubtype: part\nid: OBJ-00008\nuid: 20261224000000000example------\nstatus: Retired\ntags: []\n---\n# Retired\n\n## Former ids\n\n- OBJ-00015\n"],
+  ["Fixture.md","---\ntype: Object\nsubtype: part\nid: OBJ-99000\nuid: 20261224000000001example------\nstatus: Draft\ntags: []\nfixture: true\n---\n"],
+  ["99_System/11_Import/Run/Replaced/Old.md","---\nid: OBJ-00500\n---\n"]
+ ]);
+ const {buildIndexAsync,createIndexParseCache}=await import("../src/index.ts");
+ const cache=createIndexParseCache();
+ for(const ix of [build(files),await buildIndexAsync(files,{classes}),(await cache.build(files,{classes})).index,(await cache.build(files,{classes})).index]){
+  assert.equal(E.edNextId(ix,"OBJ"),"OBJ-00016");
+  assert.equal(E.edNextId(ix,"DOC"),"DOC-00001");
+ }
+});
+
+test("reviewed requirement wording keeps exact CRLF footer, user text, and comment-only trailing evidence",()=>{
+ const before=["---","type: Requirement","subtype: engineering","id: REQ-00001","uid: synthetic-uid","status: Draft","tags: []","sourceRole: authoritative-model","primarySymbol: R::Req","---","# Requirement","","User evidence must remain.","","## SysML v2","","Custom source preface.","","\x60\x60\x60sysml","package R {"," requirement def Req {","  // Existing native comment","  doc /* Old wording */"," }","}","","\x60\x60\x60","","<!-- retained provenance -->",""].join("\r\n");
+ const path="REQ-00001.md",files=new Map([[path,before]]);
+ const plan=E.planSetReviewedRequirementText(buildIndex(files),files,path,"New wording");
+ assert.deepEqual(plan.problems,[]);assert.equal(plan.writes[0]!.after,before.replace("Old wording","New wording"));
+});
+test("reviewed wording rejects unsafe representations, ambiguous native metadata and incomplete footer",()=>{
+ const original=["---","type: Requirement","subtype: engineering","id: REQ-00001","uid: synthetic-uid","status: Draft","tags: []","---","# Requirement","## SysML v2","\x60\x60\x60sysml","package R {"," requirement def Req {","  doc /* Old wording */"," }","}","\x60\x60\x60",""].join("\n"),path="R.md";
+ const run=(text:string,wording:string)=>{const files=new Map([[path,text]]);return E.planSetReviewedRequirementText(buildIndex(files),files,path,wording);};
+ for(const wording of ["Cannot preserve */ directly","New\n\x60\x60\x60\nmore","Cannot preserve /* directly"])assert.ok(run(original,wording).problems.length);
+ for(const source of [original.replace("status: Draft","status: Draft\nstatus: Draft"),original.replace("status: Draft","status: Draft\nprimarySymbol: Other::Req"),original.replace(/\x60\x60\x60\n$/,""),original+"\n## Extra section\nDo not delete me"])assert.ok(run(source,"New wording").problems.length);
+ assert.equal(run(original,"New wording").problems.length,0);
+});

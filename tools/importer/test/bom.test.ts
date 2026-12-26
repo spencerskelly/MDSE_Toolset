@@ -17,14 +17,14 @@ const classes = JSON.parse(readFileSync(ROOT + "tools/core/src/classes.json", "u
 
 const FLAT_HEAD = "Parent Part Number\tParent CL1\tParent CL2\tParent Part Name\tParent Source\tParent State\tLinenumber\tChild Part Number\tChild CL1\tChild CL2\tChild Name\tChild Source\tChild State\tSSC\tReference Designator\tCild Notes\tFrom\tTO\tAmount\tUnit\tParentCL1CL2";
 const FLAT_ROWS = [
-  "81076-002\t-N\t99\tCABLE ASSY THERMISTOR 10.00IN FLDSTN\tbuy\tPRODUCTIONPREPARATION\t1\t81097\t-0\t99\tCONNECTOR HOUSING WIRE WIRE SHROUD 2PIN\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t1\tea\t81076-002-N99",
-  "81076-002\t-N\t99\tCABLE ASSY THERMISTOR 10.00IN FLDSTN\tbuy\tPRODUCTIONPREPARATION\t3\t81930\t-0\t99\tCONTACT CRIMP FEM 22-24AWG 250V 3A GOLD\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t2\tea\t81076-002-N99",
-  "81076-002\t-N\t99\tCABLE ASSY THERMISTOR 10.00IN FLDSTN\tbuy\tPRODUCTIONPREPARATION\t4\t82439-006-M\t-0\t01\tWIRE 22AWG 19-34 TN CU BLU IRR PVC 300V\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t0.559\tM\t81076-002-N99",
-  "81076-002\t-N\t99\tCABLE ASSY THERMISTOR 10.00IN FLDSTN\tbuy\tPRODUCTIONPREPARATION\t6\t84896-M\t-0\t99\tADHESIVE EPOxY DP-110 GRAY\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t0.887\tML\t81076-002-N99",
-  "81076-002\t-N\t99\tCABLE ASSY THERMISTOR 10.00IN FLDSTN\tbuy\tPRODUCTIONPREPARATION\t1001\t81076-91\t-M\t99\tDWG CABLE ASSY THERMISTOR FLDSTN\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t0\tea\t81076-002-N99",
-  "84919-001\t-D\t99\tPCBA GREEN LED SIGNALGUARD\tbuy\tPRODUCTIONPREPARATION\t1\t84958\t-B\t99\tASSY MICROCONTROLLER SIGNALGUARD\tbuy\tPRODUCTIONPREPARATION\t\tU3\t\t2/Jan/19\t\t1\tea\t84919-001-D99",
-  // the assembly 84958 has its own lines at revision -C99, but 84919-001 pins -B99: BOM-012
-  "84958\t-C\t99\tASSY MICROCONTROLLER SIGNALGUARD\tbuy\tPRODUCTIONPREPARATION\t1\t81097\t-0\t99\tCONNECTOR HOUSING WIRE WIRE SHROUD 2PIN\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t1\tea\t84958-C99",
+  "85001-002\t-N\t99\tCABLE ASSY SENSOR LEAD 5.00IN DEMOSTN\tbuy\tPRODUCTIONPREPARATION\t1\t85003\t-0\t99\tCONNECTOR HOUSING WIRE WIRE SHROUD 2PIN\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t1\tea\t85001-002-N99",
+  "85001-002\t-N\t99\tCABLE ASSY SENSOR LEAD 5.00IN DEMOSTN\tbuy\tPRODUCTIONPREPARATION\t3\t85007\t-0\t99\tCONTACT CRIMP FEM 20AWG DEMO\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t2\tea\t85001-002-N99",
+  "85001-002\t-N\t99\tCABLE ASSY SENSOR LEAD 5.00IN DEMOSTN\tbuy\tPRODUCTIONPREPARATION\t4\t85008-006-M\t-0\t01\tWIRE 20AWG RED DEMO\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t0.559\tM\t85001-002-N99",
+  "85001-002\t-N\t99\tCABLE ASSY SENSOR LEAD 5.00IN DEMOSTN\tbuy\tPRODUCTIONPREPARATION\t6\t85009-M\t-0\t99\tADHESIVE EPOxY DEMO GRAY\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t0.887\tML\t85001-002-N99",
+  "85001-002\t-N\t99\tCABLE ASSY SENSOR LEAD 5.00IN DEMOSTN\tbuy\tPRODUCTIONPREPARATION\t1001\t85001-91\t-M\t99\tDWG CABLE ASSY SENSOR LEAD DEMOSTN\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t0\tea\t85001-002-N99",
+  "85010-001\t-D\t99\tPCBA GREEN LED DEMOLAMP\tbuy\tPRODUCTIONPREPARATION\t1\t85011\t-B\t99\tASSY MICROCONTROLLER DEMOLAMP\tbuy\tPRODUCTIONPREPARATION\t\tU3\t\t2/Jan/19\t\t1\tea\t85010-001-D99",
+  // the assembly 85011 has its own lines at revision -C99, but 85010-001 pins -B99: BOM-012
+  "85011\t-C\t99\tASSY MICROCONTROLLER DEMOLAMP\tbuy\tPRODUCTIONPREPARATION\t1\t85003\t-0\t99\tCONNECTOR HOUSING WIRE WIRE SHROUD 2PIN\tbuy\tPRODUCTIONPREPARATION\t\t\t\t2/Jan/19\t\t1\tea\t85011-C99",
 ];
 const flatText = [FLAT_HEAD, ...FLAT_ROWS].join("\n");
 const baseOpts = { sourceName: "bom.tsv", fingerprint: "a".repeat(64), runDate: "2026-10-20T10:00:00", authorCode: "skellyspencer", classes, existing: null, pending: [] as Array<[string, string]> };
@@ -34,55 +34,55 @@ test("flat BOM: one note per part number, parent-owned usages, pinned revision, 
   const r = buildBom(parseDelimited(flatText), baseOpts);
   assert.equal(r.status, "WRITE_READY");
   const notes = r.files.filter((f) => f.path.startsWith("BOM/")), pns = notes.map((f) => /BOM Part Number: (.+)/.exec(f.content)![1]).sort();
-  assert.deepEqual(pns, ["81076-002", "81076-91", "81097", "81930", "82439-006-M", "84896-M", "84919-001", "84958"]);   // 81097 once, however many parents
-  const a = byTitle(r.files, "81076-002").content;
+  assert.deepEqual(pns, ["85001-002", "85001-91", "85003", "85007", "85008-006-M", "85009-M", "85010-001", "85011"]);   // 85003 once, however many parents
+  const a = byTitle(r.files, "85001-002").content;
   assert.match(a, /^type: Object$/m); assert.match(a, /^subtype: part$/m); assert.match(a, /^id: OBJ-\d{5}$/m); assert.match(a, /^uid: \d{17}skellyspencer$/m);
   assert.match(a, /attribute revision = "-N99";/);
-  assert.match(a, /part connectorHousingWireWireShroud2pin : OBJ_\d{5}::P_81097 \{\n\s+attribute line = 1;\n\s+attribute childRevision = "-099";/);
-  assert.match(a, /: OBJ_\d{5}::P_81930 \[2\] \{/);                                       // discrete count -> multiplicity
+  assert.match(a, /part connectorHousingWireWireShroud2pin : OBJ_\d{5}::P_85003 \{\n\s+attribute line = 1;\n\s+attribute childRevision = "-099";/);
+  assert.match(a, /: OBJ_\d{5}::P_85007 \[2\] \{/);                                       // discrete count -> multiplicity
   assert.match(a, /attribute quantity = 0\.559;\n\s+attribute unit = "m";/);              // measured -> quantity + raw unit
   assert.match(a, /attribute unit = "mL";/);                                              // case kept
-  assert.doesNotMatch(a, /81076-91 \{|P_81076_91/);                                       // drawing line is not a usage
+  assert.doesNotMatch(a, /85001-91 \{|P_85001_91/);                                       // drawing line is not a usage
   assert.doesNotMatch(a, /^(hasPart|references):/m, "relationships are SysML text, not YAML (BOM-025)");
-  const dwg = byTitle(r.files, "81076-91").content; assert.match(dwg, /^type: Document$/m); assert.match(dwg, /item def D_81076_91;/);
-  assert.match(a, /ref item \w+ : DOC_\d{5}::D_81076_91;/);                              // the drawing is a SysML reference usage
+  const dwg = byTitle(r.files, "85001-91").content; assert.match(dwg, /^type: Document$/m); assert.match(dwg, /item def D_85001_91;/);
+  assert.match(a, /ref item \w+ : DOC_\d{5}::D_85001_91;/);                              // the drawing is a SysML reference usage
   // leading zeros survive
-  assert.match(byTitle(r.files, "81097").content, /BOM Part Number: 81097/);
+  assert.match(byTitle(r.files, "85003").content, /BOM Part Number: 85003/);
   assert.equal(r.summary.drawings, 1);
 });
 
 test("pinned child revision that is not the child's latest: flagConflict on the parent, older users listed on the child (BOM-011/012)", () => {
   const r = buildBom(parseDelimited(flatText), baseOpts);
-  const parent = byTitle(r.files, "84919-001").content, child = byTitle(r.files, "84958").content;
+  const parent = byTitle(r.files, "85010-001").content, child = byTitle(r.files, "85011").content;
   assert.doesNotMatch(parent, /\[!flag/, "D-0098: no flag; the latest revision is always the one the property shows");
   assert.match(parent, /attribute childRevision = "-C99";/); assert.match(parent, /\*\*Older revision usages\*\*/); assert.match(parent, /called at revision "-B99"/);
-  assert.doesNotMatch(child, /older revision|84919-001/, "a child note names no assembly above it (D-0063)");
+  assert.doesNotMatch(child, /older revision|85010-001/, "a child note names no assembly above it (D-0063)");
   assert.match(child, /attribute revision = "-C99";/);                                    // latest wins the properties (BOM-007)
   assert.equal(r.summary.conflicts, 0);
 });
 
 test("explicit BOM CURRENT designation selects authoritative revision and consolidates pinned usage", () => {
-  const withCurrent = flatText.replace("84958\t-C\t99\tASSY MICROCONTROLLER SIGNALGUARD\tbuy\tPRODUCTIONPREPARATION", "84958\t-C\t99\tASSY MICROCONTROLLER SIGNALGUARD\tbuy\tCURRENT");
+  const withCurrent = flatText.replace("85011\t-C\t99\tASSY MICROCONTROLLER DEMOLAMP\tbuy\tPRODUCTIONPREPARATION", "85011\t-C\t99\tASSY MICROCONTROLLER DEMOLAMP\tbuy\tCURRENT");
   const r = buildBom(parseDelimited(withCurrent), baseOpts);
-  const parent = byTitle(r.files, "84919-001").content;
+  const parent = byTitle(r.files, "85010-001").content;
   assert.match(parent, /^noteReview: \["\[\[Old Revision Usage\]\]"\]$/m);
   assert.match(parent, /\*\*Older revision usages\*\*/);
-  assert.doesNotMatch(parent, /\[!flagConflict\] Pins 84958/);
+  assert.doesNotMatch(parent, /\[!flagConflict\] Pins 85011/);
   assert.equal(r.summary.conflicts, 0);
   const index = r.files.find((f) => f.path === "99_System/11_Import/Old Revision Usage.md");
   assert.ok(index);
-  assert.match(index.content, /\[\[84919-001\]\]/);
-  assert.match(index.content, /84958 pinned "-B99"/);
+  assert.match(index.content, /\[\[85010-001\]\]/);
+  assert.match(index.content, /85011 pinned "-B99"/);
 });
 
 test("the latest revision is the highest by revision order, and the part is imported with the other revisions named (D-0047)", () => {
-  const extra = "81374\t-C\t99\tTANK\tbuy\tP\t1\t87194\t-0\t99\tTANK EXP\tbuy\tP\t\t\t\t\t\t1\tea\t81374-C99\n81867\t-C\t99\tTANK2\tbuy\tP\t1\t87194\tA\t01\tTANK EXP\tbuy\tP\t\t\t\t\t\t1\tea\t81867-C99";
+  const extra = "85005\t-C\t99\tTANK\tbuy\tP\t1\t85012\t-0\t99\tTANK EXP\tbuy\tP\t\t\t\t\t\t1\tea\t85005-C99\n85006\t-C\t99\tTANK2\tbuy\tP\t1\t85012\tA\t01\tTANK EXP\tbuy\tP\t\t\t\t\t\t1\tea\t85006-C99";
   const r = buildBom(parseDelimited(flatText + "\n" + extra), baseOpts);
-  const t = byTitle(r.files, "87194").content;
+  const t = byTitle(r.files, "85012").content;
   assert.match(t, /attribute revision = "A01";/);                                           // the placeholder -099 ranks below a real revision
   assert.match(t, /Revisions in the BOM: "-099", "A01"; the latest is "A01"/);
-  assert.match(byTitle(r.files, "81374").content, /called at revision "-099"/);       // the assembly that pins the placeholder lists it as an older revision (D-0098)
-  assert.ok(r.findings.some((f) => f.code === "REV_SELECTION" && f.message.startsWith("87194")));
+  assert.match(byTitle(r.files, "85005").content, /called at revision "-099"/);       // the assembly that pins the placeholder lists it as an older revision (D-0098)
+  assert.ok(r.findings.some((f) => f.code === "REV_SELECTION" && f.message.startsWith("85012")));
   assert.equal(r.summary.skippedParts, 0);
   assert.deepEqual([["-099", "A01"], ["A01", "B02"], ["-V01", "-V02"], ["A02", "A10"], ["Z99", "A01"]].map(([a, b]) => bomRevCompare(a!, b!)), [-1, -1, -1, -1, -1]);
 });
@@ -91,17 +91,17 @@ test("units are standard, ZST is dropped, dates are YYYY-MM-dd text, states are 
   assert.deepEqual(["ea", "Piece", "Piece (ZST)", "M", "Meter", "Milliliters", "ML", "ZST", "Null", "x", "Furlong"].map((u) => bomUnit(u).unit), ["ea", "ea", "ea", "m", "m", "mL", "mL", "", "", "", "Furlong"]);
   assert.equal(bomUnit("Furlong").known, false);
   assert.deepEqual(["2/Jan/19", "10/Mrz/24", "4/Nov/21", "2024-03-10", "n/a"].map(bomDate), ["2019-01-02", "2024-03-10", "2021-11-04", "2024-03-10", "n/a"]);
-  const a = byTitle(buildBom(parseDelimited(flatText), baseOpts).files, "81076-002").content;
+  const a = byTitle(buildBom(parseDelimited(flatText), baseOpts).files, "85001-002").content;
   assert.doesNotMatch(a, /lifecycleState|PRODUCTIONPREPARATION/);
-  assert.match(a, /^description: CABLE ASSY THERMISTOR 10\.00IN FLDSTN$/m);
+  assert.match(a, /^description: CABLE ASSY SENSOR LEAD 5\.00IN DEMOSTN$/m);
   assert.match(a, /attribute effectiveFrom = "2019-01-02";/, "D-0172 (BOM-045): dates are imported by default");
-  assert.doesNotMatch(byTitle(buildBom(parseDelimited(flatText), { ...baseOpts, dates: false }).files, "81076-002").content, /effectiveFrom|effectiveTo/, "...and left out when asked");
+  assert.doesNotMatch(byTitle(buildBom(parseDelimited(flatText), { ...baseOpts, dates: false }).files, "85001-002").content, /effectiveFrom|effectiveTo/, "...and left out when asked");
 });
 
 test("a line that appears twice in one assembly keeps the first and flags the other with flagValue (D-0047)", () => {
   const second = FLAT_ROWS[2]!.replace("\t0.559\t", "\t0.700\t");
   const r = buildBom(parseDelimited([FLAT_HEAD, ...FLAT_ROWS, second].join("\n")), baseOpts);
-  const a = byTitle(r.files, "81076-002").content;
+  const a = byTitle(r.files, "85001-002").content;
   assert.match(a, /attribute quantity = 0\.559;/); assert.doesNotMatch(a, /attribute quantity = 0\.7;/);
   assert.match(a, /> \[!flagValue\] Line 4 has two sets of values/); assert.match(a, /quantity 0\.700 m/);
   assert.ok(r.findings.some((f) => f.code === "DUP_LINE" && f.level === "warn"));
@@ -114,17 +114,17 @@ test("D-0098: an exact repeat of a line is dropped even when its dates differ; t
   const r1 = buildBom(parseDelimited([FLAT_HEAD, ...FLAT_ROWS, dup].join("\n")), baseOpts);
   assert.ok(!r1.findings.some((f) => f.code === "DUP_LINE"));
   assert.ok(r1.findings.some((f) => f.code === "DUP_LINE_IDENTICAL" && /^1 repeated line/.test(f.message)));
-  assert.doesNotMatch(byTitle(r1.files, "81076-002").content, /\[!flag/);
-  // 84919-001 line 1 uses 84958 at -B99 and again at -A99 with other dates; 84958's latest is -C99
+  assert.doesNotMatch(byTitle(r1.files, "85001-002").content, /\[!flag/);
+  // 85010-001 line 1 uses 85011 at -B99 and again at -A99 with other dates; 85011's latest is -C99
   const hist = FLAT_ROWS[5]!.replace("\t-B\t99\t", "\t-A\t99\t").replace("2/Jan/19", "1/Jan/18");
-  const r2 = buildBom(parseDelimited([FLAT_HEAD, ...FLAT_ROWS, hist].join("\n")), baseOpts), p = byTitle(r2.files, "84919-001").content;
+  const r2 = buildBom(parseDelimited([FLAT_HEAD, ...FLAT_ROWS, hist].join("\n")), baseOpts), p = byTitle(r2.files, "85010-001").content;
   assert.ok(!r2.findings.some((f) => f.code === "DUP_LINE")); assert.ok(r2.findings.some((f) => f.code === "DUP_LINE_REVISIONS"));
   assert.doesNotMatch(p, /\[!flag/, "no flag");
   assert.equal(p.match(/attribute childRevision = /g)!.length, 1); assert.match(p, /attribute childRevision = "-C99";/, "the property is the latest revision");
   assert.match(p, /called at revision "-B99"/); assert.match(p, /called at revision [^;]*"-A99"/);                    // older revisions in use are listed in the assembly's body
   // quantity differing is still a real conflict, and the callout shows the dates (D-0172, BOM-024)
   const q = buildBom(parseDelimited([FLAT_HEAD, ...FLAT_ROWS, FLAT_ROWS[2]!.replace("\t0.559\t", "\t0.700\t")].join("\n")), baseOpts);
-  assert.match(byTitle(q.files, "81076-002").content, /\[!flagValue\]/); assert.match(byTitle(q.files, "81076-002").content, /, from 2019-01-02/);
+  assert.match(byTitle(q.files, "85001-002").content, /\[!flagValue\]/); assert.match(byTitle(q.files, "85001-002").content, /, from 2019-01-02/);
 });
 
 test("blank part number + manufacturer part number is an alternate of the line above, not a part", () => {
@@ -155,7 +155,7 @@ test("ids and uids continue after the vault's and after pending EA files", () =>
 });
 
 test("EA to BOM join is a report: names containing the part number count, nothing is linked", () => {
-  const r = buildBom(parseDelimited(flatText), { ...baseOpts, eaTitles: ["84958 Micro", "Charger", "81097 housing", "81097 housing copy"] });
+  const r = buildBom(parseDelimited(flatText), { ...baseOpts, eaTitles: ["85011 Micro", "Charger", "85003 housing", "85003 housing copy"] });
   assert.equal(r.summary.eaMatched, 1);
   assert.ok(r.findings.some((f) => f.code === "EA_AMBIGUOUS")); assert.ok(r.findings.some((f) => f.code === "EA_JOIN"));
 });
@@ -207,7 +207,7 @@ test("xlsx: the same flat BOM reads from a compressed or stored workbook, text k
   for (const deflate of [true, false]) {
     const g = await gridOf(xlsxOf(table, deflate)), r = buildBom(g, baseOpts);
     assert.equal(r.status, "WRITE_READY"); assert.equal(r.files.filter((f) => f.path.startsWith("BOM/")).length, 8);
-    assert.match(byTitle(r.files, "81097").content, /BOM Part Number: 81097/);
+    assert.match(byTitle(r.files, "85003").content, /BOM Part Number: 85003/);
   }
   const wb = await readXlsx(xlsxOf([["a", 1.5], ["b"]]));
   assert.equal(wb.sheets[0].rows[0][1].v, "1.5"); assert.equal(wb.sheets[0].name, "BOM");
@@ -216,36 +216,36 @@ test("xlsx: the same flat BOM reads from a compressed or stored workbook, text k
 const RL_HEAD = ["0", "1", "2", "Structure", "Number", "Name", "CL1", "CL2", "New Rev", "Manufacturer", "Manufacturer Part Number", "Drawing Location", "Line Number", "Quantity", "Unit"];
 test("redline xlsx: unstruck text is current, struck text is the previous value; blank-number rows are alternates", async () => {
   const rows = [RL_HEAD,
-    ["0", null, null, "0", "3704592", "BRACKET ASSY", "B", "03", null, null, null, "ECO-9104/Field Station", null, null, null],
-    [null, "1", null, "1", { runs: [["87965", true], ["3870313", false]] }, "SUPPORT AW", "A", "02", "x", "CIRCLE AW", "AW 250", null, "8", "4.318", "Meter"],
+    ["0", null, null, "0", "3000010", "BRACKET ASSY", "B", "03", null, null, null, "ECO-9104/Station A", null, null, null],
+    [null, "1", null, "1", { runs: [["85013", true], ["3000011", false]] }, "SUPPORT AW", "A", "02", "x", "CIRCLE AW", "AW 250", null, "8", "4.318", "Meter"],
     [null, null, null, null, null, null, null, null, null, "EATON B-LINE", "AW250", null, null, null, null],
     [null, "1", null, "1", { runs: [["07777", true]] }, "GONE", "A", "01", null, null, null, null, "10", "1", "Piece"],
-    [null, "1", null, "1", "3896645", "NUT", "A", "01", null, null, null, null, "11", "2", "Piece"]];
+    [null, "1", null, "1", "3000012", "NUT", "A", "01", null, null, null, null, "11", "2", "Piece"]];
   const g = await gridOf(xlsxOf(rows)), p = parseBom(g);
   assert.equal(p.layout, "redline"); assert.equal(p.usages.length, 2);
-  assert.equal(p.usages[0]!.child, "3870313"); assert.equal(p.usages[0]!.prevChild, "87965"); assert.equal(p.usages[0]!.alternates.length, 1);
+  assert.equal(p.usages[0]!.child, "3000011"); assert.equal(p.usages[0]!.prevChild, "85013"); assert.equal(p.usages[0]!.alternates.length, 1);
   assert.ok(p.findings.some((f) => f.code === "LINE_REMOVED" && f.message.includes("07777")));
   const sk = p.skipped.find((s) => s.code === "LINE_REMOVED")!; assert.ok(sk, "the struck-out line is kept as a skipped row (D-0059)"); assert.match(sk.cells, /struck: 07777/); assert.match(sk.cells, /GONE/);
-  const r = buildBom(g, baseOpts), top = byTitle(r.files, "3704592").content;
-  assert.match(top, /: OBJ_\d{5}::P_3870313 \{\n\s+attribute line = 8;\n\s+attribute childRevision = "A02";\n\s+attribute quantity = 4\.318;\n\s+attribute unit = "m";/);
-  assert.match(top, /\[2\]/); assert.match(top, /was 87965 before this release/);
+  const r = buildBom(g, baseOpts), top = byTitle(r.files, "3000010").content;
+  assert.match(top, /: OBJ_\d{5}::P_3000011 \{\n\s+attribute line = 8;\n\s+attribute childRevision = "A02";\n\s+attribute quantity = 4\.318;\n\s+attribute unit = "m";/);
+  assert.match(top, /\[2\]/); assert.match(top, /was 85013 before this release/);
   assert.doesNotMatch(top, /Drawing location:|attribute drawingLocation/, "D-0172 (BOM-072): an ECO number is not a drawing location");
-  assert.match(top, /^bomEco: \["ECO-9104"\]$/m); assert.match(top, /- Drawing Location \(row 2\): ECO-9104\/Field Station/); assert.match(top, /attribute revision = "B03";/);
-  assert.match(byTitle(r.files, "3870313").content, /^manufacturer1: CIRCLE AW$/m);
-  assert.match(byTitle(r.files, "3870313").content, /dependency from OBJ_\d{5}::P_3870313 to OBJ_\d{5}::P_87965; \/\/ supersedes/);   // the renumbered part says what it replaces, in SysML (BOM-023)
-  assert.match(byTitle(r.files, "3870313").content, /^aliases: \["87965"\]$/m);   // D-0068: the replaced number is an alias, so the old number finds the new part
-  assert.match(byTitle(r.files, "87965").content, /No BOM lists this part number; it is named as the previous number of 3870313/);   // the old number gets a note, so the reference resolves
+  assert.match(top, /^bomEco: \["ECO-9104"\]$/m); assert.match(top, /- Drawing Location \(row 2\): ECO-9104\/Station A/); assert.match(top, /attribute revision = "B03";/);
+  assert.match(byTitle(r.files, "3000011").content, /^manufacturer1: CIRCLE AW$/m);
+  assert.match(byTitle(r.files, "3000011").content, /dependency from OBJ_\d{5}::P_3000011 to OBJ_\d{5}::P_85013; \/\/ supersedes/);   // the renumbered part says what it replaces, in SysML (BOM-023)
+  assert.match(byTitle(r.files, "3000011").content, /^aliases: \["85013"\]$/m);   // D-0068: the replaced number is an alias, so the old number finds the new part
+  assert.match(byTitle(r.files, "85013").content, /No BOM lists this part number; it is named as the previous number of 3000011/);   // the old number gets a note, so the reference resolves
 });
 
 test("the stored importer fingerprint helper is available to the BOM path", () => { assert.equal(sha256Text("a").length, 64); });
 
 import { scanSysml } from "../../workbench/src/sysml_scan.ts";
 test("the Workbench scanner reads a BOM block: usages with pinned revision, quantity and unit as properties", () => {
-  const note = byTitle(buildBom(parseDelimited(flatText), { ...baseOpts, dates: true }).files, "81076-002").content;
+  const note = byTitle(buildBom(parseDelimited(flatText), { ...baseOpts, dates: true }).files, "85001-002").content;
   const block = /```sysml\n([\s\S]*?)```/.exec(note)![1]!, s = scanSysml(block);
   assert.deepEqual(s.warnings ?? [], []);
-  const def = s.defs[0]!; assert.equal(def.name, "P_81076_002"); assert.equal(def.usages.length, 5);   // four parts and the drawing reference
-  const wire = def.usages.find((u: any) => u.type?.endsWith("P_82439_006_M"))!;
+  const def = s.defs[0]!; assert.equal(def.name, "P_85001_002"); assert.equal(def.usages.length, 5);   // four parts and the drawing reference
+  const wire = def.usages.find((u: any) => u.type?.endsWith("P_85008_006_M"))!;
   assert.deepEqual((wire as any).props.map((p: any) => [p.name, p.value]), [["line", "4"], ["childRevision", "-001"], ["quantity", "0.559"], ["unit", "m"], ["effectiveFrom", "2019-01-02"]]);
 });
 
@@ -253,24 +253,24 @@ test("the Workbench scanner reads a BOM block: usages with pinned revision, quan
 const cell = (v: string) => ({ v });
 const grid = (rows: string[][]): Grid => rows.map((r) => r.map((v) => (v === "" ? null : cell(v))));
 test("redline variants: preamble rows, unlabelled level column, Part Number, UOM, Unit as quantity", () => {
-  // KTR 420 style: three preamble rows, headers 0..6 + 7, 'Part Number', 'CL 1', 'CL 2', 'Unit' (quantity) and 'Unit Of Measure'
-  const dvs = grid([["ConfigSpec"], ["View"], ["Life Cycle State"], [""],
+  // three-row preamble style: three preamble rows, headers 0..6 + 7, 'Part Number', 'CL 1', 'CL 2', 'Unit' (quantity) and 'Unit Of Measure'
+  const gridA = grid([["ConfigSpec"], ["View"], ["Life Cycle State"], [""],
     ["Update Drawing", "0", "1", "2", "", "", "Part Number", "CL 1", "CL 2", "Part Name", "Line Number", "Unit", "Unit Of Measure"],
     ["REV B03", "0", "", "", "", "", "100", "A", "01", "TOP ASSY", "", "", ""],
     ["", "", "1", "", "", "", "200", "A", "01", "SUB ASSY", "1", "2", "Piece"],
     ["", "", "", "2", "", "", "300", "A", "01", "WASHER", "1", "8", "Piece"]]);
-  assert.equal(detectLayout(dvs).layout, "redline");
-  const a = parseBom(dvs); assert.equal(a.findings.filter((f) => f.level === "error").length, 0);
+  assert.equal(detectLayout(gridA).layout, "redline");
+  const a = parseBom(gridA); assert.equal(a.findings.filter((f) => f.level === "error").length, 0);
   assert.deepEqual(a.usages.map((u) => [u.parent, u.child, u.amount, u.unit]), [["100", "200", "2", "Piece"], ["200", "300", "8", "Piece"]]);
-  // LNR 820 style: header on row 2, level columns with no header, the structure level just left of Number, 'UOM', misspelt 'Manufacturer Part Nubmer'
-  const mvs = grid([[""],
+  // unlabelled level style: header on row 2, level columns with no header, the structure level just left of Number, 'UOM', misspelt 'Manufacturer Part Nubmer'
+  const gridB = grid([[""],
     ["New Rev", "", "", "", "", "", "Number", "CL1", "CL2", "Name", "Line Number", "Find Number", "Quantity", "UOM", "Manufacturer", "Manufacturer Part Nubmer"],
     ["REV D04", "0", "", "", "", "0", "100", "C", "03", "TOP", "", "", "", "", "", ""],
     ["", "", "1", "", "", "1", "    200", "B", "02", "PANEL", "3", "", "1", "Piece", "", ""],
     ["", "", "", "2", "", "2", "        300", "A", "01", "WIRE", "1", "", "29.573", "Milliliters", "ACME", "W-1"]]);
-  const b = parseBom(mvs); assert.equal(b.layout, "redline");
+  const b = parseBom(gridB); assert.equal(b.layout, "redline");
   assert.deepEqual(b.usages.map((u) => [u.parent, u.child, u.amount, u.unit, u.ownSrc?.mpn ?? ""]), [["100", "200", "1", "Piece", ""], ["200", "300", "29.573", "Milliliters", "W-1"]]);
-  // KTR 350 style: the level columns have no header at all; only 'Structure Level' names the level
+  // no level header style: the level columns have no header at all; only 'Structure Level' names the level
   const d3 = grid([["New Rev", "", "", "", "Structure Level", "Number", "CL1", "CL2", "Name", "Line Number", "Quantity", "Unit"],
     ["", "0", "", "", "0", "100", "B", "01", "TOP", "", "", ""], ["", "", "1", "", "1", "200", "B", "01", "SUB", "1", "2", "Piece"]]);
   assert.equal(parseBom(d3).usages.length, 1);
@@ -302,7 +302,7 @@ test("an all-x end marker row is skipped, and a part number is always a quoted s
   const r = buildBom(parseDelimited([FLAT_HEAD, ...FLAT_ROWS, marker].join("\n")), baseOpts);
   assert.ok(r.findings.some((f) => f.code === "END_MARKER"));
   assert.ok(!r.files.some((f) => /\/x\.md$/.test(f.path)), "no part note named x");
-  assert.match(byTitle(r.files, "81097").content, /attribute partNumber = "81097";/);
+  assert.match(byTitle(r.files, "85003").content, /attribute partNumber = "85003";/);
 });
 
 test("an assembly already in the vault is not re-read: no repeat flags, only a comparison when the revision is the same (BOM-026)", () => {
@@ -312,7 +312,7 @@ test("an assembly already in the vault is not re-read: no repeat flags, only a c
   const again = buildBom(parseDelimited([FLAT_HEAD, ...FLAT_ROWS, dup].join("\n")), { ...baseOpts, existing });
   assert.equal(again.files.filter((f) => f.path.startsWith("BOM/")).length, 0, "nothing new to write");
   assert.ok(!again.findings.some((f) => f.code === "DUP_LINE" || f.code === "QTY_ZERO"), "no per-line findings for notes already in the vault");
-  const other = buildBom(parseDelimited([FLAT_HEAD, ...FLAT_ROWS.map((r) => r.replace(/^81076-002\t-N\t99/, "81076-002\t-N\t98"))].join("\n")), { ...baseOpts, existing });
+  const other = buildBom(parseDelimited([FLAT_HEAD, ...FLAT_ROWS.map((r) => r.replace(/^85001-002\t-N\t99/, "85001-002\t-N\t98"))].join("\n")), { ...baseOpts, existing });
   assert.ok(other.findings.some((f) => f.code === "EXISTING_OTHER_REV" && /Update an existing vault from a BOM/.test(f.message)));
 });
 
@@ -335,7 +335,7 @@ test("every BOM note carries an import stamp whose hash covers only what the imp
     assert.equal(bomOwnedHash(f.content), h, "the stamp is recomputable from the note as written");
     assert.equal(MDSE.validate(f.content, classes).length, 0, f.path);
   }
-  const n = notes.find((f) => f.path.endsWith("/81076-002.md"))!.content, h = bomOwnedHash(n);
+  const n = notes.find((f) => f.path.endsWith("/85001-002.md"))!.content, h = bomOwnedHash(n);
   // a person's edits to prose, status, tags and a callout do not change the hash ...
   const edited = n.replace("status: Draft", "status: Approved").replace("tags: []", "tags: [reviewed]").replace(/\n\n\n\n## Source: EA/, "\n\nMy own note about this part.\n\n\n\n## Source: EA");
   assert.notEqual(edited, n); assert.equal(bomOwnedHash(edited), h);
@@ -344,7 +344,7 @@ test("every BOM note carries an import stamp whose hash covers only what the imp
   assert.notEqual(bomOwnedHash(n.replace("attribute partNumber", "attribute partNumberX")), h);
   // the same BOM imported again stamps the same hash; a different run date changes only importedOn
   const again = buildBom(parseDelimited(flatText), { ...baseOpts, runDate: "2026-11-01T09:00:00" });
-  const n2 = again.files.find((f) => f.path.endsWith("/81076-002.md"))!.content;
+  const n2 = again.files.find((f) => f.path.endsWith("/85001-002.md"))!.content;
   assert.match(n2, /^importedOn: 2026-11-01$/m); assert.equal(bomOwnedHash(n2), h);
 });
 
@@ -457,6 +457,14 @@ test("a part is sorted into a folder by level and category, and carries bomCateg
   assert.ok(r.findings.some((x) => x.code === "CATEGORIES" && /Uncategorized 1/.test(x.message)));
 });
 
+test("a product family name from Company Terms is not offered as a category keyword (BOM-063, D-0174)", () => {
+  const H = FLAT_HEAD + "\tCategory", row = (pn: string, cn: string): string => ["TOP-1", "-A", "01", "TOP ASSEMBLY", "make", "PRODUCTION", "1", pn, "-A", "01", cn, "buy", "PRODUCTION", "", "", "", "", "", "1", "ea", "TOP-1-A01", "Oddments"].join("\t");
+  const grid = parseDelimited([H, row("W-1", "WIDGET DKA LEFT"), row("W-2", "WIDGET DKA RIGHT")].join("\n"));
+  const words = (pending: Array<[string, string]>): string => buildBom(grid, { ...baseOpts, pending }).findings.find((x) => x.code === "CATEGORY_WORDS")!.message;
+  assert.match(words([]), /widget 2/); assert.doesNotMatch(words([]), /dka/, "a default family name is skipped");
+  assert.match(words([["99_System/06_Config/Company Terms.md", "- Charger words: OTHER\n"]]), /dka 2/, "the vault's own list decides");
+});
+
 test("a category column, the BOM-063 keywords and the source column set the folder, bomCategory and makeBuy (BOM-061, BOM-062, BOM-063)", () => {
   const H = "Parent Part Number\tParent CL1\tParent CL2\tParent Part Name\tParent Source\tParent State\tLinenumber\tChild Part Number\tChild CL1\tChild CL2\tChild Name\tChild Source\tChild State\tSSC\tReference Designator\tCild Notes\tFrom\tTO\tAmount\tUnit\tParentCL1CL2" + "\tChild Category";
   const row = (pn: string, cn: string, src: string, cat: string): string => ["TOP-1", "-A", "01", "TOP ASSEMBLY", "make", "PRODUCTION", "1", pn, "-A", "01", cn, src, "PRODUCTION", "", "", "", "", "", "1", "ea", "TOP-1-A01", cat].join("\t");
@@ -476,7 +484,7 @@ test("a Subtype column is the category column and Type is kept as bomType (D-020
   // the layout of the all-BOMs export: Business Line, Type and Subtype classify the child part
   const H = "Business Line\tType\tSubtype\tParent Part Number\tParent CL1\tParent CL2\tParent Part Name\tParent Source\tParent State\tLinenumber\tChild Part Number\tChild CL1\tChild CL2\tChild Name\tChild Source\tChild State\tSSC\tReference Designator\tChild Notes\tFrom\tTO\tAmount\tUnit\tParentCL1CL2";
   const row = (type: string, sub: string, pn: string, cn: string): string => ["EVSE", type, sub, "TOP-1", "A", "01", "TOP ASSEMBLY", "make", "PRODUCTION", "1", pn, "A", "01", cn, "buy", "PRODUCTION", "", "", "", "", "", "1", "ea", "TOP-1A01"].join("\t");
-  const g = parseDelimited([H, row("Mechanical", "Enclosure / Housing", "HSG-1", "11KW HOUSING CPL"), row("Electronic Component", "Resistor", "R-1", "RES 10K 0603"), row("Standard Hardware", "Screw", "S-1", "PLASTIC SCREW 3X10")].join("\n"));
+  const g = parseDelimited([H, row("Mechanical", "Enclosure / Housing", "HSG-1", "DEMO HOUSING CPL"), row("Electronic Component", "Resistor", "R-1", "RES 10K 0603"), row("Standard Hardware", "Screw", "S-1", "PLASTIC SCREW 3X10")].join("\n"));
   const r = buildBom(g, baseOpts), f = (pn: string) => r.files.find((x) => x.path.endsWith(`/${pn}.md`))!;
   assert.equal(f("HSG-1").path, "BOM/Parts/Part/Mechanical/HSG-1.md", "D-0208: the file's Type is the folder, not the word HOUSING (Connector)"); assert.match(f("HSG-1").content, /^bomCategory: Enclosure Housing$/m);
   assert.equal(f("R-1").path, "BOM/Parts/Part/Electronic Component/R-1.md");
@@ -484,7 +492,7 @@ test("a Subtype column is the category column and Type is kept as bomType (D-020
   assert.match(f("HSG-1").content, /^bomType: Mechanical$/m);
   assert.match(f("R-1").content, /^bomType: Electronic Component$/m);
   assert.doesNotMatch(f("TOP-1").content, /^bomType:/m, "a parent the file gives no Type for gets none");
-  // D-0208: the all-BOMs subtypes are the table; the older category names (and a Power Station BOM's column) are also names
+  // D-0208: the all-BOMs subtypes are the table; the older category names (and a Demo Station BOM's column) are also names
   assert.equal(bomNamedCategory("Cable ASM", DEFAULT_CATEGORY_RULES), "Cable Assembly");
   assert.equal(bomNamedCategory("Bracket / Mount", DEFAULT_CATEGORY_RULES), "Bracket Mount");
   assert.equal(bomNamedCategory("Crimp", DEFAULT_CATEGORY_RULES), "Termination");
@@ -556,30 +564,30 @@ test("revision inventory: CL1 and CL2 come from the columns, every named revisio
 });
 test("the readers carry CL1 and CL2 separately", () => {
   const p = parseBom(parseDelimited(flatText));
-  const x = p.usages.find((v) => v.parent === "84919-001")!;
+  const x = p.usages.find((v) => v.parent === "85010-001")!;
   assert.deepEqual([x.parentCl1, x.parentCl2, x.childCl1, x.childCl2], ["-D", "99", "-B", "99"]);
-  assert.deepEqual(p.parents.filter((v) => v.pn === "84958").map((v) => [v.cl1, v.cl2]), [["-C", "99"]]);
+  assert.deepEqual(p.parents.filter((v) => v.pn === "85011").map((v) => [v.cl1, v.cl2]), [["-C", "99"]]);
 });
 
 test("revision notes (D-0127, D-0135): a part number note without structure, a note per CL1 with it, pins typed by the pinned revision", () => {
   const r = buildBom(parseDelimited(flatText), { ...baseOpts, revisionNotes: true });
   assert.equal(r.status, "WRITE_READY");
   const by = (name: string): string => r.files.find((f) => f.path.split("/").pop() === name + ".md")?.content ?? "";
-  const pn = by("84958"), b = by("84958 -B"), c = by("84958 -C");
+  const pn = by("85011"), b = by("85011 -B"), c = by("85011 -C");
   assert.ok(pn && b && c, "the part number's note and a note for each CL1 the BOM names");
   assert.doesNotMatch(pn, /^\s*part \w+ : /m, "no structure in the part number's note");
   assert.doesNotMatch(pn, /attribute revision/);
   assert.doesNotMatch(pn, /^description:/m);
-  assert.match(c, /part def P_84958__C :> \w+::P_84958 \{/);
+  assert.match(c, /part def P_85011__C :> \w+::P_85011 \{/);
   assert.match(c, /^revision: "?-C"?$/m);
-  assert.match(c, /^description: ASSY MICROCONTROLLER SIGNALGUARD$/m);
-  assert.match(c, /part \w+ : \w+::P_81097 \{/, "D-0172 (BOM-073): the child pins -0, which is not a revision, so it is typed by the part number's note");
-  assert.equal(by("81097 -0"), "", "no revision note for -0");
-  assert.match(b, /part def P_84958__B :> /);
-  assert.doesNotMatch(b, /^\s*part \w+ : /m, "-B is only pinned by 84919-001: it has a note and no lines");
-  assert.match(by("84919-001"), /^bomRole: /m);
-  const top = by("84919-001 -D");
-  assert.match(top, /part \w+ : \w+::P_84958__B \{/, "84919-001 pins -B99, so the usage is typed by the -B note");
+  assert.match(c, /^description: ASSY MICROCONTROLLER DEMOLAMP$/m);
+  assert.match(c, /part \w+ : \w+::P_85003 \{/, "D-0172 (BOM-073): the child pins -0, which is not a revision, so it is typed by the part number's note");
+  assert.equal(by("85003 -0"), "", "no revision note for -0");
+  assert.match(b, /part def P_85011__B :> /);
+  assert.doesNotMatch(b, /^\s*part \w+ : /m, "-B is only pinned by 85010-001: it has a note and no lines");
+  assert.match(by("85010-001"), /^bomRole: /m);
+  const top = by("85010-001 -D");
+  assert.match(top, /part \w+ : \w+::P_85011__B \{/, "85010-001 pins -B99, so the usage is typed by the -B note");
   assert.match(top, /attribute childRevision = "-B99";/);
   assert.equal(r.findings.some((f) => /^EARLIER_REV_|REV_REVIEW_INDEX/.test(f.code)), false, "no earlier-revision findings in this mode");
   assert.equal(r.files.some((f) => f.path.endsWith("Old Revision Usage.md")), false);
@@ -609,25 +617,25 @@ test("a named category is a valid Windows folder name, also after the 60-charact
 });
 
 test("D-0206: only an assembly that starts with a product line is a Product, filed under its line; the vault file can list more lines", () => {
-  assert.equal(bomProductLine("PROCORE 30kW 3BAY3MOD 480VAC"), "ProCore");
-  assert.equal(bomProductLine("SYSTEM DVS100 480_600VAC 60HZ 200A"), "DVS");
-  assert.equal(bomProductLine("MVS-800 CEC POWER SERVER CE"), "MVS");
-  assert.equal(bomProductLine("SVS100N 480VAC"), "SVS");
-  assert.equal(bomProductLine("CABLE ASSY OUTPUT 2_0 SBx 25FT ELT"), null, "a cable for a product line is not the product");
-  assert.equal(bomProductLine("KIT SPARES SVS300"), null);
-  assert.equal(bomProductLine("DVSB HOUSING"), null, "a word that only starts with the letters is not the line");
+  assert.equal(bomProductLine("ALPHALINE 1kW 2BAY2MOD 120VAC"), "AlphaLine");
+  assert.equal(bomProductLine("SYSTEM BRX100 120VAC 60HZ 10A"), "BRX");
+  assert.equal(bomProductLine("CRX-800 DEMO SERVER CE"), "CRX");
+  assert.equal(bomProductLine("DRX100N 120VAC"), "DRX");
+  assert.equal(bomProductLine("CABLE ASSY OUTPUT 5FT ERX"), null, "a cable for a product line is not the product");
+  assert.equal(bomProductLine("KIT SPARES DRX300"), null);
+  assert.equal(bomProductLine("BRXB HOUSING"), null, "a word that only starts with the letters is not the line");
   const H = "Parent Part Number\tParent CL1\tParent CL2\tParent Part Name\tParent Source\tParent State\tLinenumber\tChild Part Number\tChild CL1\tChild CL2\tChild Name\tChild Source\tChild State\tSSC\tReference Designator\tCild Notes\tFrom\tTO\tAmount\tUnit\tParentCL1CL2";
   const row = (p: string, pn: string, l: string, c: string, cn: string): string => [p, "-A", "01", pn, "make", "PRODUCTION", l, c, "-A", "01", cn, "make", "PRODUCTION", "", "", "", "", "", "1", "ea", p + "-A01"].join("\t");
-  const g = parseDelimited([H, row("KIT-1", "DVS150 400VAC ADK CE", "1", "SYS-1", "SYSTEM DVS150 400VAC"), row("SYS-1", "SYSTEM DVS150 400VAC", "1", "HSG-1", "11KW HOUSING CPL"), row("HSG-1", "11KW HOUSING CPL", "1", "S-1", "SCREW M4"), row("TOP-9", "11KW HOUSING CPL TOP", "1", "S-1", "SCREW M4")].join("\n"));
+  const g = parseDelimited([H, row("KIT-1", "BRX150 120VAC ADK CE", "1", "SYS-1", "SYSTEM BRX150 120VAC"), row("SYS-1", "SYSTEM BRX150 120VAC", "1", "HSG-1", "DEMO HOUSING CPL"), row("HSG-1", "DEMO HOUSING CPL", "1", "S-1", "SCREW M4"), row("TOP-9", "DEMO HOUSING CPL TOP", "1", "S-1", "SCREW M4")].join("\n"));
   const r = buildBom(g, baseOpts), f = (pn: string) => r.files.find((x) => x.path.endsWith(`/${pn}.md`))!;
-  assert.equal(f("KIT-1").path, "BOM/Parts/Product/DVS/KIT-1.md"); assert.equal(f("SYS-1").path, "BOM/Parts/Product/DVS/SYS-1.md", "a product one level down is a Product too");
-  assert.match(f("KIT-1").content, /^level: product$/m); assert.match(f("KIT-1").content, /^bomCategory: DVS$/m);
+  assert.equal(f("KIT-1").path, "BOM/Parts/Product/BRX/KIT-1.md"); assert.equal(f("SYS-1").path, "BOM/Parts/Product/BRX/SYS-1.md", "a product one level down is a Product too");
+  assert.match(f("KIT-1").content, /^level: product$/m); assert.match(f("KIT-1").content, /^bomCategory: BRX$/m);
   assert.equal(f("TOP-9").path, "BOM/Parts/Assembly/TOP-9.md", "a top assembly that is no product goes in Assembly itself, not in a word-guessed folder");
   assert.ok(r.findings.some((x) => x.code === "PRODUCT_LINES"));
-  const rules = parseCategoryRules(renderCategoryRules().replace(/^- Product lines: .*$/m, "- Product lines: ProCore, DVS, Lotus"));
-  assert.deepEqual(rules.productLines, ["ProCore", "DVS", "Lotus"]);
+  const rules = parseCategoryRules(renderCategoryRules().replace(/^- Product lines: .*$/m, "- Product lines: AlphaLine, BRX, Lotus"));
+  assert.deepEqual(rules.productLines, ["AlphaLine", "BRX", "Lotus"]);
   assert.equal(parseCategoryRules(renderCategoryRules()).productLines?.length, DEFAULT_PRODUCT_LINES.length, "the vault file carries the list");
-  assert.equal(parseCategoryRules(renderCategoryRules().replace(/^- Product lines: .*$/m, "- Product lines: DVS/150")).rules, null, "a bad list is refused, as a bad rule is");
+  assert.equal(parseCategoryRules(renderCategoryRules().replace(/^- Product lines: .*$/m, "- Product lines: BRX/150")).rules, null, "a bad list is refused, as a bad rule is");
 });
 
 test("D-0206: a line split over rows only by reference designator is one line; a different part on the same line is still a conflict", () => {
@@ -640,14 +648,14 @@ test("D-0206: a line split over rows only by reference designator is one line; a
   assert.equal(r.findings.filter((x) => x.code === "DUP_LINE").length, 1, "only the line with two different parts is a conflict");
 });
 
-test("D-0208: Powerstation is a product line under its spellings; ASSY before a line is skipped; a type-only line and ^first words", () => {
-  assert.equal(bomProductLine("ASSY PWR STN CEC NT CE"), "Powerstation");
-  assert.equal(bomProductLine("PWR STN ADK CEC CE"), "Powerstation");
-  assert.equal(bomProductLine("ASSY TOP PWR STN CEC CE"), null, "a sub-assembly named for the product is not the product");
-  assert.equal(bomProductLine("ASSY BMID 24V UL"), "BMID");
-  const lines = parseCategoryRules(renderCategoryRules().replace(/^- Product lines: .*$/m, "- Product lines: ProCore, Powerstation (PWR STN, POWER STATION), Lotus")).productLines!;
-  assert.deepEqual(lines, ["ProCore", "Powerstation (PWR STN, POWER STATION)", "Lotus"]);
-  assert.equal(bomProductLine("POWER STATION 480V", lines), "Powerstation");
+test("D-0208: Demostation is a product line under its spellings; ASSY before a line is skipped; a type-only line and ^first words", () => {
+  assert.equal(bomProductLine("ASSY DMO STN NT CE"), "Demostation");
+  assert.equal(bomProductLine("DMO STN ADK CE"), "Demostation");
+  assert.equal(bomProductLine("ASSY TOP DMO STN CE"), null, "a sub-assembly named for the product is not the product");
+  assert.equal(bomProductLine("ASSY BMID 12V"), "BMID");
+  const lines = parseCategoryRules(renderCategoryRules().replace(/^- Product lines: .*$/m, "- Product lines: AlphaLine, Demostation (DMO STN, DEMO STATION), Lotus")).productLines!;
+  assert.deepEqual(lines, ["AlphaLine", "Demostation (DMO STN, DEMO STATION)", "Lotus"]);
+  assert.equal(bomProductLine("DEMO STATION 120V", lines), "Demostation");
   const r = parseCategoryRules("- Resistor [Electronic Component]: ^RES\n- [Mechanical]: ^BRKT\n").rules!;
   assert.deepEqual(bomClassify("RES 10K 0603", r), { category: "Resistor", type: "Electronic Component" });
   assert.deepEqual(bomClassify("BRKT 2MM", r), { category: "Uncategorized", type: "Mechanical" }, "a type-only line gives the folder, not a subtype");

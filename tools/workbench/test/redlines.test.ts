@@ -175,3 +175,72 @@ test("completed export reconciliation holds a late changed note or destination",
  await assert.rejects(reconcileRedlineExport({...x.host,readDest:async p=>++reads===1?readDest(p):null},notePath,saved,flow),/changed during review/);
  assert.equal(x.dest.size,1);
 });
+
+test("working copy provenance cannot be retargeted to a different revision, part, or author",async()=>{
+ const f=fixture();await applyRedlineCopy(f.host,f.plan);
+ for(const changed of [
+  f.note.replace('"baselineRevision":"A"','"baselineRevision":"B"'),
+  f.note.replace('"partNumber":"SYN-001"','"partNumber":"SYN-OTHER"'),
+  f.note.replace('"productionApproved":false','"productionApproved":true'),
+  f.note.replace('"author":"pilot"','"author":"other"')
+ ]){
+  assert.notEqual(changed,f.note);
+  assert.equal(redlineOpenPath(changed,flow,f.plan.copyPath),false);
+  assert.throws(()=>planRedlineCopy(notePath,changed,source,flow),/provenance/);
+  const x=await exported();x.host.note=async()=>changed;
+  await assert.rejects(applyRedlineExport(x.host,notePath,changed,guid,{root:REDLINE_EXPORT_ROOT,by:"pilot",at:flow.at,comments:[]}),/association/);
+  assert.equal(x.dest.size,0);
+ }
+});
+test("one flow cannot create another working copy from a second linked file",async()=>{
+ const f=fixture();await applyRedlineCopy(f.host,f.plan);
+ const other={...source,file:"SYN-002 A.pdf"};
+ assert.throws(()=>planRedlineCopy(notePath,withExtRef(f.note,other),other,flow),/already has a working copy/);
+});
+test("retained intent cannot rename an export to a different drawing revision",async()=>{
+ const x=await exported({failReadBack:true});await assert.rejects(x.run(),/read back/);
+ const intent=await x.host.readIntent();
+ x.host.readIntent=async()=>({...intent,file:"SYN-001/SYN-001 DWG B RL1.pdf"});
+ await assert.rejects(x.run(),/Prior export intent conflicts/);
+ assert.equal(x.dest.size,1);
+});
+
+import {flowDef,startFlow,submitSection,pinRedlineTarget,redlinePreparedIssue,recordPreparedRedline,retargetRedline,redlineTargetIssue,flowPath,planSaveFlow,parseFlowNote,renderFlowNote,flowSections,sectionState} from "../src/flows.ts";
+import {buildIndex} from "../src/index.ts";
+import {engineeringWorkQueue} from "../src/engineering_work_queue.ts";
+test("draft preparation records verified exact export and four existing sections, not issue or disposition",async()=>{
+ const x=await exported(),result=await x.run(),files=new Map([[notePath,x.note]]);
+ const d=flowDef("RDL")!,rec=startFlow(d,buildIndex(files),notePath,flow.author,new Date(flow.at),[]);
+ Object.assign(rec,{guid:flow.guid,flowId:flow.flowId,author:flow.author,created:flow.at});
+ pinRedlineTarget(rec,files);rec.vals["rs.stmt"]="Clarify drawing";rec.vals["d.summary"]="Marked dimension";
+ rec.vals["m.link"]="made up";assert.ok("error" in submitSection(d,rec,"make-the-markup-copy",flow.author,new Date()));
+ assert.ok("error" in recordPreparedRedline(rec,{...result.ref,sha256:"a".repeat(64)},files,flow.author,new Date()));
+ const prepared=recordPreparedRedline(rec,result.ref,files,flow.author,new Date());
+ assert.ok("rec" in prepared,JSON.stringify(prepared));assert.equal(prepared.rec.status,"open");assert.equal(redlinePreparedIssue(prepared.rec,files),"");
+ assert.equal(prepared.rec.rdlDraft?.sourceSha256,source.sha256);
+ assert.equal(prepared.rec.rdlDraft?.exportSha256,result.ref.sha256);
+ assert.equal(Object.keys(prepared.rec.sub).length,4);
+ assert.equal(prepared.rec.vals["s.dec"],"Pending");assert.deepEqual(prepared.rec.rows.decide,[]);
+ for(const key of ["send-it-out","add-to-the-deviation-list","incorporate-or-cancel"])assert.ok("error" in submitSection(d,prepared.rec,key,flow.author,new Date()));
+ const p=planSaveFlow(d,prepared.rec,files);assert.deepEqual(p.problems,[]);
+ files.set(p.writes[0]!.path,p.writes[0]!.after);assert.deepEqual(parseFlowNote(p.writes[0]!.after),prepared.rec);
+ const q=engineeringWorkQueue(files,buildIndex(files),flow.author,notePath).items.find(i=>i.guid===flow.guid)!;
+ assert.match(q.next,/Draft prepared/);assert.equal(q.handoff,false);
+ const changed=structuredClone(prepared.rec);changed.vals["d.summary"]="Different";assert.match(redlinePreparedIssue(changed,files),/changed/);assert.ok(planSaveFlow(d,changed,files).problems.length);
+ files.set(notePath,x.note.replace("revision: A","revision: B"));assert.match(redlinePreparedIssue(prepared.rec,files),/revision changed/);
+});
+test("retarget is explicit before copy, preserves provenance, refuses attempted copy or submitted history",()=>{
+ const other="other.md",files=new Map([[notePath,before],[other,before.replace(uid,"20261208120000001aaaaaaaaaaaaa").replace("SYN-001","SYN-002")]]),ix=buildIndex(files);
+ const rec=startFlow(flowDef("RDL")!,ix,notePath,flow.author,new Date(flow.at),[]);pinRedlineTarget(rec,files);
+ assert.equal(retargetRedline(rec,files,ix,other,flow.author,new Date(flow.at)),"");assert.equal(rec.pick,other);
+ assert.equal(rec.rdlRetargets?.[0]?.fromTarget?.uid,uid);assert.equal(rec.rdlTarget?.pn,"SYN-002");
+ rec.rdlAttempted=true;assert.match(retargetRedline(rec,files,ix,notePath,flow.author,new Date()),/locked/);
+ files.set(other,files.get(other)!.replace("revision: A","revision: B"));assert.match(redlineTargetIssue(rec,files),/revision changed/);
+});
+test("historical complete redline remains readable, is not a handoff approval, and cannot be rewritten as newly completed",()=>{
+ const d=flowDef("RDL")!,files=new Map([[notePath,before]]),r=startFlow(d,buildIndex(files),notePath,flow.author,new Date(flow.at),[]);
+ r.status="complete";const raw=renderFlowNote(d,r);files.set(flowPath(r.flowId),raw);
+ assert.equal(parseFlowNote(raw)?.status,"complete");assert.ok(planSaveFlow(d,r,files).problems.length);
+ const q=engineeringWorkQueue(files,buildIndex(files),flow.author,notePath).items[0]!;
+ assert.equal(q.handoff,false);assert.ok(q.issues.some(i=>i.includes("Historical redline completion")));
+});

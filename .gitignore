@@ -44,4 +44,6 @@ evidence/
 /_ops/Transactions/
 /_ops/ImportReceipts/
 /.mdse/
+# Obsidian development documentation workspace preferences are always local.
+/.obsidian/
 # Generated runtime artifacts remain tracked where required by build verification.

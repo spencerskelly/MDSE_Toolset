@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import re
 import sys
+import json
+from urllib.parse import quote
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -67,6 +69,48 @@ def _scalar(raw: str) -> str:
     if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in "\"'":
         raw = raw[1:-1]
     return raw
+
+
+def _physical_storage_id_valid(n: Note) -> bool:
+    m = n.meta
+    if not (m.get("type") == "Object" and m.get("subtype") == "part"
+            and m.get("eaType") == "BOM" and m.get("abstract") != "true"):
+        return False
+    if any(n.keys.count(k) > 1 for k in ("id", "uid", "type", "subtype", "eaType", "abstract",
+                                         "partNumber", "revision", "cl1", "primarySymbol")):
+        return False
+    def scalar(key):
+        raw = re.search(r"^" + key + r":(.*)$", n.text[:n.fm_end], re.M)
+        if raw and raw[1].strip().startswith('"'):
+            try:
+                value = json.loads(raw[1].strip())
+                if isinstance(value, str):
+                    return value
+            except ValueError:
+                pass
+        return m.get(key, "")
+    source = ""
+    for i, (off, heading) in enumerate(n.h2):
+        if heading == SOURCE_HEADING:
+            source = n.text[off:n.h2[i+1][0] if i+1 < len(n.h2) else len(n.text)]
+            break
+    master = re.search(r"^- BOM Part Number: (.+)$", source, re.M)
+    revpn = re.search(r"^- BOM revision of: (.+)$", source, re.M)
+    cl1 = re.search(r"^- CL1: (.+)$", source, re.M) if revpn else None
+    legacy_pn = (master or revpn)[1].strip() if master or revpn else ""
+    legacy_rev = cl1[1].strip() if cl1 else ""
+    pn = scalar("partNumber") or legacy_pn
+    rev_field, cl1_field = scalar("revision"), scalar("cl1")
+    rev = "" if master else rev_field or cl1_field or legacy_rev
+    if (master and revpn or legacy_pn and legacy_pn != pn or legacy_rev and legacy_rev != rev
+            or rev_field and cl1_field and rev_field != cl1_field
+            or not pn or re.search(r"[\x00-\x1f\x7f\ufffd]", pn + rev)):
+        return False
+    try:
+        expected = "PN:" + quote(pn, safe="") + ("@" + quote(rev, safe="") if rev else "")
+        return m.get("id") == expected
+    except UnicodeError:
+        return False
 
 
 def parse(text: str) -> Note:
@@ -204,9 +248,9 @@ def validate(text: str, classes=None, path: str = "") -> list:
             out.append(Issue("BAD_SUBTYPE", f"{m['type']} has no subtypes but subtype is `{sub}`"))
     if "id" in m:
         idm = ID.match(m["id"])
-        if not idm:
+        if not idm and not _physical_storage_id_valid(n):
             out.append(Issue("BAD_ID", f"id `{m['id']}` does not match ^[A-Z]+-\\d{{5}}$"))
-        elif cls is not None:
+        elif idm and cls is not None:
             want = (cls.get("prefix_by_subtype") or {}).get(m.get("subtype", ""), cls.get("prefix"))
             if idm.group(1) != want:
                 out.append(Issue("ID_PREFIX", f"id prefix `{idm.group(1)}` does not match {m['type']} prefix `{want}`"))

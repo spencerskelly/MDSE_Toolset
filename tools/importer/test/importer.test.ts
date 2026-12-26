@@ -20,7 +20,7 @@ const run = async (over = {}): Promise<ImportResult> => { const r = sqliteReader
 const notes = (res: ImportResult) => res.files.filter((f) => f.path.endsWith(".md") && !f.path.startsWith("99_System/") && f.path !== "README.md");
 /** D-0068: a translated note's file is its id, so tests find a note by its `name` property. */
 const nameOf = (c: string): string => { const m = /^name: (.*)$/m.exec(c.split("\n---")[0] ?? ""); if (!m) return ""; const v = m[1]!.trim(); return v.startsWith('"') ? (JSON.parse(v) as string) : v; };
-const named = (res: ImportResult, name: string, nth = 0): ImportResult["files"][number] => { const hits = res.files.filter((f) => !f.bytes && f.path.endsWith(".md") && !f.path.startsWith("99_System/") && nameOf(f.content) === name).sort((a, b) => (/^uid: (.*)$/m.exec(a.content)![1]! < /^uid: (.*)$/m.exec(b.content)![1]! ? -1 : 1)); assert.ok(hits[nth], "no note named " + name); return hits[nth]!; };
+const named = (res: ImportResult, name: string, nth = 0): ImportResult["files"][number] => { const hits = res.files.filter((f) => !f.bytes && f.path.endsWith(".md") && !f.path.startsWith("99_System/") && !f.path.startsWith("0_Concepts/") && nameOf(f.content) === name).sort((a, b) => (/^uid: (.*)$/m.exec(a.content)![1]! < /^uid: (.*)$/m.exec(b.content)![1]! ? -1 : 1)); assert.ok(hits[nth], "no note named " + name); return hits[nth]!; };
 const asVault = (res: ImportResult) => ({ hasVault: true, files: new Map(res.files.filter((f) => !f.bytes).map((f) => [f.path, f.content])), allPaths: new Set(res.files.map((f) => f.path)) });
 
 test("sha256 matches node:crypto", () => {
@@ -50,7 +50,9 @@ test("assembled SysML: every Pkg::Name reference resolves to a declared primaryS
   const res = await run();
   const declared = new Set<string>(), refs: Array<[string, string]> = [];
   for (const f of notes(res)) { const m = MDSE.parse(f.content).meta, s = MDSE.extractSysml(f.content); if (m.primarySymbol) declared.add(m.primarySymbol); if (s) for (const r of referencedSymbols(s)) refs.push([f.path, r]); }
-  const missing = refs.filter(([, r]) => !declared.has(r));
+  // Known scalar library types are external, not vault note identities.
+  const scalarLibrary = new Set(["ScalarValues::Real","ScalarValues::Integer","ScalarValues::String"]);
+  const missing = refs.filter(([, r]) => !declared.has(r) && !scalarLibrary.has(r));
   assert.deepEqual(missing, []);
 });
 
@@ -443,7 +445,7 @@ test("every deferred element and connector leaves a flag in a note (IMP-123, D-0
 });
 
 test("MOD-174 / D-0067: a folder cap puts deeper notes in their ancestor and keeps the package path in the note", async () => {
-  const depth = (p: string): number => p.split("/").length - 1, model = (r: ImportResult) => r.files.filter((f) => !f.bytes && f.path.endsWith(".md") && !f.path.startsWith("99_System/"));
+  const depth = (p: string): number => p.split("/").length - 1, model = (r: ImportResult) => r.files.filter((f) => !f.bytes && f.path.endsWith(".md") && !f.path.startsWith("99_System/") && !f.path.startsWith("0_Concepts/"));
   const free = await run({ folderCap: 0 }), capped = await run({ folderCap: 1 });
   const deepFree = model(free).filter((f) => depth(f.path) > 1);
   assert.ok(deepFree.length > 0, "the fixture has notes deeper than one folder");
@@ -487,4 +489,24 @@ test("D-0108: notes that say the same thing are listed for merging, not flagged"
   assert.ok(f, "the list is written with the other review files");
   assert.match(f!.content.split("\n")[0]!, /^group,why,id,path,name,type,subtype,ea_guid/);
   for (const x of res.files) if (!x.bytes && /\.md$/.test(x.path)) assert.doesNotMatch(x.content, /Possible Merges|\[!flag\w+\] .*identical/);
+});
+
+test("BOM-first legacy vault reserves all 119 existing IDs; QEAX extract and repeat do not introduce concept seed or reallocate the existing identities",async()=>{
+  const files=new Map<string,string>();
+  for(let i=1;i<=119;i++){
+    const id="OBJ-"+String(i).padStart(5,"0"),uid="20261222000000"+String(i).padStart(3,"0")+"example------";
+    files.set("BOM/Parts/Synthetic/P-"+i+".md",`---\ntype: Object\nsubtype: part\nid: ${id}\nuid: ${uid}\nstatus: Draft\neaType: BOM\ntags: []\npartNumber: "SYN-${i}"\n---\n# Part\n`);
+  }
+  const existing={hasVault:true,files,allPaths:new Set(files.keys())};
+  const first=await run({existing});
+  assert.equal(first.status,"WRITE_READY");
+  const proposed=first.files.filter(f=>!f.bytes);
+  assert(!proposed.some(f=>f.path.startsWith("0_Concepts/")));
+  assert.deepEqual(MDSE.identityWriteClashes(files,proposed),[]);
+  const merged=new Map([...files,...proposed.map(f=>[f.path,f.content] as [string,string])]);
+  const ids=MDSE.identityInventory(merged).records;
+  assert.equal([...ids].filter(([p,r]:[string,{modelId:string}])=>!p.startsWith("BOM/")&&/^OBJ-/.test(r.modelId)&&Number(r.modelId.slice(4))<=119).length,0);
+  const second=await run({existing:{hasVault:true,files:merged,allPaths:new Set(merged.keys())}});
+  assert.deepEqual(MDSE.identityWriteClashes(merged,second.files),[]);
+  assert.equal(second.summary.created,0);
 });

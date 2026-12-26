@@ -37,7 +37,7 @@ No live vault is changed by building the candidate. The host requires independen
 
 ## Pilot continuity requirement
 
-Before adopting a build, apply its reviewed update to a separate complete snapshot of a populated pilot vault and prove prior work reopens, including hidden local databases, settings, redlines and evidence. See [Pilot upgrade continuity](PILOT_UPGRADE_CONTINUITY.md). Preserve ongoing working vaults and matching prior tool packages; no fresh Base Vault over existing work. Incompatible schema/data migrations require independent review; a failed native gate is not permission to bypass it.
+Before adopting a build, apply its reviewed update to a separate complete snapshot of a populated pilot vault and prove prior work reopens, including hidden local databases, settings, redlines and evidence. See Pilot upgrade continuity (archived in MDSE_v2). Preserve ongoing working vaults and matching prior tool packages; no fresh Base Vault over existing work. Incompatible schema/data migrations require independent review; a failed native gate is not permission to bypass it.
 
 ## Complete private checkpoint required before offline Apply
 

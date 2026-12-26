@@ -1,0 +1,7 @@
+/* Shared approved concept-path to concrete folder crosswalk; no AI-provided paths. */
+export const BOM_PLACEMENT_ROUTES:Record<string,string>={
+ "01_Products/011_Charger":"11_Charger","01_Products/012_Battery_Monitor":"12_Battery_Monitor","01_Products/013_Digital":"13_Digital","01_Products/014_Kit":"14_Kit",
+ "02_Modules/021_ECU":"15_Modules/151_ECU","02_Modules/022_PCBA":"15_Modules/152_PCBA","02_Modules/023_Electrical_Module":"15_Modules/153_Electrical_Module","02_Modules/024_Mechanical_Module":"15_Modules/154_Mechanical_Module","02_Modules/025_Cable_Module":"15_Modules/155_Cable_Module","02_Modules/026_Firmware":"15_Modules/156_Firmware",
+ "03_Assemblies/032_Electrical_ASM":"16_Assemblies/162_Electrical_ASM","03_Assemblies/033_Mechanical_ASM":"16_Assemblies/163_Mechanical_ASM","03_Assemblies/034_Wire&Cable_ASM":"16_Assemblies/164_Wire&Cable_ASM","03_Assemblies/035_HMI_ASM":"16_Assemblies/165_HMI_ASM",
+ "04_Components/041_Electronic_Part":"17_Components/171_Electronic_Part","04_Components/042_Electrical_Part":"17_Components/172_Electrical_Part","04_Components/043_Mechanical_Part":"17_Components/173_Mechanical_Part","04_Components/044_Interface_Part":"17_Components/174_Interface_Part","04_Components/045_Wire&Cable_Part":"17_Components/175_Wire&Cable_Part","04_Components/046_HMI_Part":"17_Components/176_HMI_Part","04_Components/047_Digital_Part":"17_Components/177_Digital_Part","04_Components/048_Shipped_Part":"17_Components/178_Shipped_Part","04_Components/049_Material":"17_Components/179_Material"
+};

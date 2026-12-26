@@ -1,3 +1,4 @@
+import {validationDefinitionHistoryIssue,isDefinitionDraftFlow,validationPlanHistoryIssue} from "./validation_planning.ts";
 /* The Workbench database (D-0170): flow tracking for this user, in `.mdse/workbench.db` (never committed).
  * Everything except `drafts` is rebuilt from the flow records in `_ops/Flows` (WKB-077); drafts are this computer's
  * unsaved edits between submits. Dates are derived from the recorded events: started = first submit, completed = the
@@ -90,6 +91,7 @@ export function inspectFlowDraft(row:FlowDraftRow,files:Map<string,string>,autho
  try{
   const {localDraftBaseline:baseline,...rec}=JSON.parse(row.json),def=F.flowDef(rec.flow);
   if(!def||rec.schema!==1||rec.guid!==row.guid||rec.flowId!==row.flow_id||rec.flow!==row.flow||rec.author!==row.author||rec.pickTitle!==row.pick_title||!(/^\d{17}[a-z-]{13}$/.test(rec.guid))||!(/^[A-Z0-9]+-\d{4}-\d{4,}$/.test(rec.flowId))||!rec.flowId.startsWith(rec.flow+"-")||typeof rec.pick!=="string"||typeof rec.pickTitle!=="string"||!Number.isFinite(Date.parse(rec.created))||!Number.isFinite(Date.parse(row.saved_at))||!draftMap(rec.vals)||!draftMap(rec.base)||!rec.rows||typeof rec.rows!=="object"||Array.isArray(rec.rows)||Object.entries(rec.rows).some(([k,v])=>["__proto__","constructor","prototype"].includes(k)||!Array.isArray(v)||!v.every(draftMap))||!rec.sub||typeof rec.sub!=="object"||Array.isArray(rec.sub)||Object.values(rec.sub).some((x:any)=>!x||typeof x.at!=="string"||typeof x.by!=="string"||typeof x.hash!=="string")||!Array.isArray(rec.events)||!rec.events.length||rec.events.some((x:any)=>!x||!Number.isFinite(Date.parse(x.at))||typeof x.by!=="string"||!["created","section_submitted","reopened","completed"].includes(x.ev))||!["open","complete"].includes(rec.status))throw Error("Invalid draft identity or content");
+  if(F.validationCaptureIssue(rec))throw Error("Malformed validation scope capture history");
   if(baseline!==undefined&&baseline!==null&&(typeof baseline!=="string"||!/^[a-f0-9]{64}$/.test(baseline)))throw Error("Invalid draft baseline");
   r.pick=rec.pick;
   if(!author||rec.author!==author)throw Error("Draft belongs to a different or unregistered author");
@@ -102,7 +104,12 @@ export function inspectFlowDraft(row:FlowDraftRow,files:Map<string,string>,autho
   }
   if(!existing||existing.guid!==rec.guid||existing.flow!==rec.flow||sameGuid.length!==1||sameGuid[0]?.path!==path)throw Error("Shared flow identity or location differs");
   if(baseline===undefined||baseline===null||baseline!==F.flowDraftBaseline(raw))throw Error("Shared flow baseline differs or is not recorded; preserve draft for manual comparison");
-  if(JSON.stringify(rec.events)!==JSON.stringify(existing.events)||JSON.stringify(rec.sub)!==JSON.stringify(existing.sub)||rec.status!==existing.status||rec.pick!==existing.pick||rec.created!==existing.created||rec.author!==existing.author||JSON.stringify(rec.base)!==JSON.stringify(existing.base))throw Error("Draft changes submitted history or immutable flow identity");
+  if(JSON.stringify(rec.events)!==JSON.stringify(existing.events)||JSON.stringify(rec.sub)!==JSON.stringify(existing.sub)||rec.status!==existing.status||rec.pick!==existing.pick||rec.created!==existing.created||rec.author!==existing.author||JSON.stringify(rec.base)!==JSON.stringify(existing.base)||JSON.stringify(rec.requestRef??null)!==JSON.stringify(existing.requestRef??null))throw Error("Draft changes submitted history or immutable flow identity");
+  if((rec.flow==="TPL"||isDefinitionDraftFlow(rec.flow))&&F.validationHistoryChanged(existing,rec))throw Error("Retained validation scope history differs; preserve the draft for review.");
+  if(rec.flow==="TPL"){const issue=validationPlanHistoryIssue(existing,rec);if(issue)throw Error(issue);}
+  if(isDefinitionDraftFlow(rec.flow)){const issue=validationDefinitionHistoryIssue(existing,rec);if(issue)throw Error(issue);}
+  if(rec.flow==="REV")throw Error("Submitted or historical Review record is immutable; retain local edits for review.");
+  if(rec.flow==="CHG"&&(existing.changeProposal||existing.status==="complete"||existing.changeBasis&&JSON.stringify(existing.changeBasis)!==JSON.stringify(rec.changeBasis)))throw Error("Submitted or pinned Change history differs; preserve local edits for review");
   r.state="resume";r.detail="Local edits against the exact current submitted record.";return r;
  }catch(e){r.detail=e instanceof Error?e.message:String(e);return r;}
 }

@@ -1,3 +1,4 @@
+import { auditAbstractCatalog } from "./abstract_catalog_review.ts";
 /** Candidate read-only enhancement preflight. Not connected to the production importer.
  * Identity uses governed fields, not fabricated BOM body provenance. Never writes files.
  * Native SysML, property dictionary, author approvals and transaction validation remain apply gates. */
@@ -87,4 +88,49 @@ export function preflightEnhancement(input: unknown, contract: Contract, existin
   // This is only a structural preview. All findings must be resolved before apply;
   // even an empty findings list requires registry, dictionary, native model and transaction checks.
   return {findings,candidates};
+}
+
+/** Additional read-only evidence barrier. Shipped catalog describes generic feature keys;
+ * compare the actual installed note bytes and exact UID across the scanned model.
+ * A clean result is not authority to write or proof of the claimed evidence. */
+export interface AbstractReviewFeature {name:string;kind:string;type?:string;unit?:string}
+export interface AbstractReviewConcept {key:string;uid:string;id:string;path:string;symbol:string;features:AbstractReviewFeature[]}
+export interface AbstractReviewRegistry {schemaVersion:string;catalogVersion:string;concepts:AbstractReviewConcept[]}
+export function reviewEnhancementForBom(input:unknown,contract:Contract,registry:AbstractReviewRegistry,shipped:Record<string,string>,notes:readonly [string,string][],bomSha:string,inventory:ReadonlyMap<string,ReadonlySet<string>>):Preflight{
+ const p=preflightEnhancement(input,contract), findings=p.findings;
+ const flag=(table:string,row:number,code:string,detail:string)=>findings.push({table,row,code,detail});
+ if(!obj(input))return p;
+ if(input.dictionaryVersion!==registry.schemaVersion)flag("manifest",0,"DICTIONARY_VERSION","Use dictionary version from the review request");
+ if(input.taxonomyVersion!==registry.catalogVersion)flag("manifest",0,"CATALOG_VERSION","Use the catalog version in the review request");
+ if(!/^[a-f0-9]{64}$/.test(bomSha))flag("manifest",0,"BOM_SOURCE","Select the exact BOM first");
+ const concepts=new Map(registry.concepts.map(c=>[c.uid,c]));
+ const audit=auditAbstractCatalog(registry,shipped,notes), catalogRows=new Map(audit.rows.map(r=>[r.uid,r]));
+ const evidence=new Map((Array.isArray(input.evidence)?input.evidence:[]).filter(obj).map(r=>[r.evidenceId,r]));
+ const partConcept=new Map<string,AbstractReviewConcept>();
+ const parts=Array.isArray(input.parts)?input.parts:[];
+ for(const [i,r] of parts.entries()){
+  if(!obj(r))continue;
+  const pn=String(r.partNumber??""), revisions=inventory.get(pn);
+  if(!revisions||(r.scope==="revision"&&!revisions.has(String(r.cl1??""))))flag("parts",i+1,"BOM_IDENTITY","Part or exact CL1 is not in selected BOM");
+  if(evidence.get(r.evidenceId)?.sha256!==bomSha)flag("parts",i+1,"BOM_EVIDENCE","Part evidence must reference the selected BOM fingerprint");
+  if(r.elementKind!=="Object")continue;
+  const c=concepts.get(String(r.abstractUid??""));
+  if(!c){flag("parts",i+1,"ABSTRACT_UNKNOWN","Abstract UID is not in shipped catalog");continue;}
+  const review=catalogRows.get(c.uid);
+  if(!review||review.blockedBy.length){
+   flag("parts",i+1,"ABSTRACT_DRIFT","Abstract or shipped ancestor is missing, ambiguous or changed; reconcile catalog: "+(review?.blockedBy.join(", ")??c.uid));continue;
+  }
+  partConcept.set(JSON.stringify([r.companyNamespace,r.partNumber,r.scope,r.cl1??""]),c);
+ }
+ for(const [i,r] of (Array.isArray(input.properties)?input.properties:[]).entries()){
+  if(!obj(r))continue;
+  const c=partConcept.get(JSON.stringify([r.companyNamespace,r.partNumber,r.scope,r.cl1??""])),f=c?.features.find(f=>f.kind==="attribute"&&f.name===r.fieldKey);
+  if(!f){flag("properties",i+1,"INHERITED_FIELD","Feature is not an applicable inherited attribute");continue;}
+  if(r.reviewStatus!=="approved")flag("properties",i+1,"REVIEW","Property not approved");
+  if(f.type==="ScalarValues::String"){
+   if(r.valueType!=="string"||typeof r.value!=="string"||String(r.unit??"")!=="")flag("properties",i+1,"FEATURE_TYPE","Expected string without unit");
+  }else if(r.valueType!=="number"||typeof r.value!=="number"||!Number.isFinite(r.value)||(f.type==="ScalarValues::Integer"&&!Number.isInteger(r.value))||r.unit!==f.unit)flag("properties",i+1,"FEATURE_TYPE_UNIT","Expected declared numeric type and exact review unit");
+ }
+ if(findings.length)for(const candidate of p.candidates)candidate.action="hold";
+ return p;
 }

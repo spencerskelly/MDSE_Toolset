@@ -91,3 +91,27 @@ test("D-0209: schema — older packages are carried forward by the registry, new
   assert.match(plan.writes.find((w) => w.path === f).content, /^makeBuy: buy$/m);
   assert.throws(() => renderBringInNote({ type: "Requirement", title: "x", uid: "u", id: "REQ-00001", properties: { "bad key": 1 } }, opts), /cannot be a frontmatter key/);
 });
+
+test("numbered allocation is shared, immediate and deterministic across multiple prefix batches",async()=>{
+ const {allocateIds}=await import("../../importer/src/identity.ts");
+ const highest=new Map([["OBJ",119],["REQ",7]]);
+ const request=(key,prefix,created)=>({key,prefix,created,guid:key});
+ const first=allocateIds([request("c","OBJ","2026-01-02"),request("a","OBJ","2026-01-01"),request("b","REQ","2026-01-01")],highest);
+ assert.deepEqual([...first.values()],["OBJ-00120","OBJ-00121","REQ-00008"]);
+ assert.equal(allocateIds([request("d","OBJ","2026-01-03")],highest).get("d"),"OBJ-00122");
+});
+
+test("notes-only repeat and conflicted rows do not consume sequence numbers; subtype prefix is governed",async()=>{
+ const makePkg=async(lines)=>{
+  const manifest={format:"mdse-exchange",formatVersion:1,vaultSchema:"mdse-vault/0.1",counts:{notes:lines.length}};
+  return readExchangePackage(MDSE.zip([["manifest.json",enc.encode(JSON.stringify(manifest))],["notes.jsonl",enc.encode(lines.map(x=>JSON.stringify(x)).join("\n"))]]));
+ };
+ const one={type:"Requirement",subtype:"functional",title:"Existing"};
+ const first=await planBringIn(await makePkg([one]),vaultOf(new Map()),opts);
+ const files=new Map(first.writes.map(w=>[w.path,w.content]));
+ const more=await planBringIn(await makePkg([one,{type:"Requirement",subtype:"functional",title:"Blocked",path:"Clash.md"},{type:"Requirement",subtype:"functional",title:"Next"},{type:"Requirement",subtype:"standard",title:"Standard"}]),vaultOf(new Map([...files,["Clash.md","# unrelated"]])),opts);
+ const next=more.writes.find(w=>w.path.endsWith("/Next.md"));
+ assert.equal(MDSE.parse(next.content).meta.id,"REQ-00002");
+ assert.equal(MDSE.parse(more.writes.find(w=>w.path.endsWith("/Standard.md")).content).meta.id,"STD-00001");
+ assert.equal(more.counts.same,1);assert.equal(more.counts.conflict,1);
+});

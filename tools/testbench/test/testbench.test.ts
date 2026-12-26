@@ -97,22 +97,32 @@ test("scope and DAQ CSV: preamble kept as metadata, header found, numeric column
   assert.equal(C.summarizeCsv("no numbers here\nat all").rows, 0);
 });
 
-test("phone capture: the page, a token-only upload, type and size limits, and the session closes", async () => {
+test("phone capture: the page, a token-only upload, type and size limits, and the session closes", async (t) => {
   const saved: P.PairUpload[] = [];
-  const deps: P.PairDeps = { http, os, randomHex: (n) => randomBytes(n).toString("hex") };
+  // Real loopback socket; deterministic interface discovery (sandboxed OS
+  // enumeration is not a requirement of the protocol test).
+  const deps: P.PairDeps = { http, os:{networkInterfaces:()=>({})}, randomHex: (n) => randomBytes(n).toString("hex") };
   const s = await P.openPairSession(deps, { label: "TRP-2611-0001 · Step 2", maxBytes: 1000, onFile: async (u) => { saved.push(u); return "Test Reports/TRP-2611-0001/step-02-" + u.name; } });
+  t.after(()=>s.close());
   const base = `http://127.0.0.1:${s.port}/c/${s.token}`;
+  // Exercise the actual local server via Node HTTP, not the environment's fetch proxy.
+  const direct = (url:string,options:{method?:string;headers?:Record<string,string>;body?:string|Uint8Array}={})=>new Promise<{status:number;text():Promise<string>;json():Promise<any>}>((resolve,reject)=>{
+    const req=http.request(url,{method:options.method??"GET",headers:options.headers,agent:false},res=>{
+      const chunks:Buffer[]=[];res.on("data",b=>chunks.push(Buffer.from(b)));res.on("error",reject);
+      res.on("end",()=>{const body=Buffer.concat(chunks).toString("utf8");resolve({status:res.statusCode!,text:async()=>body,json:async()=>JSON.parse(body)});});
+    });req.on("error",reject);req.end(options.body);
+  });
   assert.match(s.url, new RegExp(`:${s.port}/c/${s.token}$`));
-  const page = await fetch(base); assert.equal(page.status, 200); assert.match(await page.text(), /Take photo/);
-  assert.equal((await fetch(`http://127.0.0.1:${s.port}/c/wrong`)).status, 404);
-  const ok = await fetch(base + "/upload?name=scope.png&caption=CH1", { method: "POST", headers: { "Content-Type": "image/png" }, body: new Uint8Array([137, 80, 78, 71]) });
+  const page = await direct(base); assert.equal(page.status, 200); assert.match(await page.text(), /Take photo/);
+  assert.equal((await direct(`http://127.0.0.1:${s.port}/c/wrong`)).status, 404);
+  const ok = await direct(base + "/upload?name=scope.png&caption=CH1", { method: "POST", headers: { "Content-Type": "image/png" }, body: new Uint8Array([137, 80, 78, 71]) });
   assert.deepEqual(await ok.json(), { ok: true, file: "step-02-scope.png" });
   assert.equal(saved[0]!.caption, "CH1"); assert.equal(saved[0]!.bytes.length, 4);
-  assert.equal((await fetch(base + "/upload?name=x.exe", { method: "POST", headers: { "Content-Type": "application/x-msdownload" }, body: "MZ" })).status, 415);
-  assert.equal((await fetch(base + "/upload?name=big.jpg", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: new Uint8Array(2000) })).status, 413);
+  assert.equal((await direct(base + "/upload?name=x.exe", { method: "POST", headers: { "Content-Type": "application/x-msdownload" }, body: "MZ" })).status, 415);
+  assert.equal((await direct(base + "/upload?name=big.jpg", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: new Uint8Array(2000) })).status, 413);
   assert.equal(s.received.length, 1);
   await s.close();
-  await assert.rejects(fetch(base), "the server is gone after close");
+  await assert.rejects(direct(base), "the server is gone after close");
 });
 
 test("the Testbench database indexes runs, evidence and units, and keeps drafts", () => {
@@ -151,4 +161,14 @@ test("runs: parsed once per text, the index rebuilt only on change, and case sta
   f.delete(R.runReportPath(b));
   D.indexRuns(db, f);
   assert.deepEqual([D.caseStats(db).get("V/Fault timing.md")!.runs, D.caseStats(db).get("V/Fault timing.md")!.last_result], [1, "Fail"]);
+});
+
+test("phone capture refuses before opening a socket when interface discovery is denied",async()=>{
+ let opened=false;
+ await assert.rejects(P.openPairSession({
+   http:{createServer:()=>{opened=true;throw Error("must not open");}},
+   os:{networkInterfaces:()=>{throw Error("OS policy");}},
+   randomHex:()=>"a".repeat(32)
+ },{label:"Synthetic",onFile:async()=>{throw Error("must not write");}}),/Cannot enumerate local network interfaces/);
+ assert.equal(opened,false);
 });

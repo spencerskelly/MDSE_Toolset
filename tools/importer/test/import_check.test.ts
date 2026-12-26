@@ -136,7 +136,7 @@ test("D-0205: an alternate child revision kept as history in the parent note is 
 
 test("same-revision changes require review; explicitly approved reconciliation preserves prior member evidence and completes the check", async () => {
   const { bomReviewItems } = await import("../src/bom_review.ts");
-  const { applyBomUpdate, sysmlOf } = await import("../src/bom_update.ts");
+  const { applyBomUpdate, sysmlOf, confirmBomScopes, isScopeLine } = await import("../src/bom_update.ts");
   const g = grid(ROWS), base = new Map([[".vault.yaml", "x"]]);
   const vault = new Map([...base, ...vaultOf(buildBom(g, opts(base)).files)]);
   const g2 = grid([ROWS[0]!.replace("\t10\t1000002\t", "\t15\t1000002\t"), ROWS[1]!.replace("\t4\tea\t", "\t6\tea\t")]);   // line 10 renumbered to 15, line 20 quantity 4 -> 6
@@ -147,8 +147,9 @@ test("same-revision changes require review; explicitly approved reconciliation p
   const pending = applyBomUpdate(sc, { approved: new Set(sc.items.filter(i=>i.kind==="add").map(i=>i.id)), sourceName:"bom2.tsv", runDate:"2026-12-10T12:00:00" });
   const pendingNote = pending.writes.find(w=>/^- BOM revision of: 1000001$/m.test(w.content!))!.content!;
   assert.match(sysmlOf(pendingNote)!, /attribute line = 10;/, "partial input cannot remove existing line");
-  // Exercise the explicitly reviewed low-level apply path, not automatic import approval.
-  const ap = applyBomUpdate(sc, { approved: new Set(sc.items.map((i) => i.id)), sourceName: "bom2.tsv", runDate: "2026-12-10T12:00:00" });
+  // DEC-043: the replacement needs the confirmation that the file is complete for the revision
+  const scopes = confirmBomScopes(sc, [...new Set(lines.filter(isScopeLine).map((i) => i.path))], { actor: "syntheticuser", at: "2026-12-10T12:00:00Z", sourceSha256: "a".repeat(64), gridSha256: "b".repeat(64) });
+  const ap = applyBomUpdate(sc, { approved: new Set(sc.items.map((i) => i.id)), sourceName: "bom2.tsv", runDate: "2026-12-10T12:00:00", scopes });
   for (const w of ap.writes) vault.set(w.path, w.content!);
   const note = [...vault.values()].find((t) => /^- BOM revision of: 1000001$/m.test(t))!;
   assert.match(sysmlOf(note)!, /attribute line = 15;/); assert.doesNotMatch(sysmlOf(note)!, /attribute line = 10;/);

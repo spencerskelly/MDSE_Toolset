@@ -34,7 +34,7 @@ DOCS = {
     "docs/TOOLSET_DEPLOYMENT.md", "docs/TOOLSET_UPDATE.md",
     "docs/WORKBENCH_NAVIGATION.md", "docs/WORKSPACE_ENROLLMENT.md",
     "docs/WORKSPACE_MANAGEMENT.md", "docs/WINDOWS_HOST_TRUST.md",
-    "docs/WINDOWS_DURABILITY_PROVIDER.md",
+    "docs/WINDOWS_DURABILITY_PROVIDER.md", "docs/STORAGE_AUTHORITY_AND_AI.md",
 }
 ACCEPTANCE = {
     "testing/acceptance/register.json", "testing/acceptance/application-write-paths.json",
@@ -45,11 +45,12 @@ ACCEPTANCE = {
 PREFIXES = (
     "tools/", "scripts/", ".github/workflows/", "governance/ai/",
     "governance/language/", "governance/schemas/", "docs/product-definition/",
-    "docs/distribution/", "testing/fixtures/", "testing/oracles/", "testing/policy/",
+    "docs/distribution/", "docs/development/", "testing/fixtures/", "testing/oracles/", "testing/policy/",
 )
 # Transitional rules needed by the independent build; not a history export.
 EXACT = TOP | DOCS | ACCEPTANCE | {
     "governance/RULESET.md", "governance/register/rules-register.csv",
+    "governance/concepts/candidate.json", "governance/concepts/identities.json", "governance/concepts/candidate.sysml",
     "testing/README.md", "testing/requirements.txt",
 }
 REQUIRED = {
@@ -59,6 +60,7 @@ REQUIRED = {
     "scripts/github-workspace.mjs", "scripts/gitlab-workspace.mjs", "scripts/git-workspace-provider.mjs", "scripts/git-workspace-binding.mjs", "scripts/git-workspace-binding-trust.mjs",
     "docs/distribution/README_IT_SOURCE.md", "docs/product-definition/03_Requirements.md",
     "governance/RULESET.md", "governance/register/rules-register.csv",
+    "governance/concepts/candidate.json", "governance/concepts/identities.json", "governance/concepts/candidate.sysml",
     "scripts/package-it-source.py", "scripts/check-public-data.py",
     "scripts/release-evidence.mjs", "scripts/release-evidence.test.mjs", "docs/RELEASE_EVIDENCE_CONTRACT.md",
     "scripts/release-post-merge.mjs", "scripts/release-post-merge.test.mjs",

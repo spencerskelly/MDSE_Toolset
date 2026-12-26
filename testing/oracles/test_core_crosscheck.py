@@ -32,6 +32,19 @@ def mutations():
     yield "no_sysml_section", BASE[: BASE.index("## SysML v2")]
     yield "source_after", BASE.replace("## Source: EA", "## Zed").rstrip("\n") + "\n\n## Source: EA\n"
 
+    # Canonical PN format is only a candidate wire representation: the
+    # production write gate remains separate from format validation.
+    pn_note = ('---\ntype: Object\nsubtype: part\nid: PN:0001%40%C3%A9@B\n'
+               'uid: 20261224000000001example------\nstatus: Draft\neaType: BOM\ntags: []\n'
+               'partNumber: "0001@é"\nrevision: B\n---\n# Synthetic\n')
+    yield "pn-canonical", pn_note
+    yield "pn-wrong-case", pn_note.replace("%C3%A9", "%c3%a9")
+    yield "pn-wrong-revision", pn_note.replace("@B\n", "@C\n")
+    yield "pn-model", pn_note.replace("eaType: BOM", "eaType: Class")
+    yield "pn-duplicate", pn_note.replace("revision: B", "revision: B\nrevision: B")
+    yield "pn-master", pn_note.replace("@B\n", "\n") .replace("revision: B\n", "")
+    yield "pn-escaped-json", pn_note.replace("0001%40%C3%A9", "A%22B").replace('"0001@é"', '"A\\"B"')
+
 
 class CrossCheck(unittest.TestCase):
     def js(self, *args, **kw):

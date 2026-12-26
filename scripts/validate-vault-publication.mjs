@@ -10,6 +10,7 @@ import {publicationReader,publicationPathProblems,publicationOid} from "../tools
 import {parseCollaborationPolicy} from "../tools/core/src/collaboration_review.ts";
 import {newNumberIdentity,NUMBER_POLICY_PATH,NUMBER_REGISTER_PATH} from "../tools/workbench/src/numbering.ts";
 import {validateNumberPublication} from "./validate-vault-numbering.mjs";
+import {isDefinitionHistoryPath,procedureLineageStatus} from "../tools/workbench/src/native_lineage.ts";
 const classes=JSON.parse(readFileSync(new URL("../tools/core/src/classes.json",import.meta.url),"utf8"));
 const maxTree=100000,maxNotes=50000,maxNote=1024*1024,maxTotal=256*1024*1024;
 const utf=b=>new TextDecoder("utf-8",{fatal:true}).decode(b);
@@ -164,6 +165,13 @@ function lifecycleHistory(host,commits){
    const current=b.byUid.get(uid);
    if(!current){add("GOVERNED_UID_REMOVED_IN_COMMIT",old.path);continue;}
    if(retired(old)&&!retired(current))add("RETIRED_NOTE_REACTIVATION_REQUIRES_REVIEW",current.path);
+   // Concrete part numbers are permanent from first assignment, even in
+   // private offline commits that have not yet entered the protected base.
+   // A revision identity (CL1) is also preserved after assignment.
+   if(old.type==="Object"&&old.subtype==="part"&&old.part){
+    if(old.part!==current.part)add("ASSIGNED_PART_NUMBER_CHANGED_IN_COMMIT",current.path);
+    if(old.rev&&old.rev!==current.rev)add("ASSIGNED_PART_REVISION_CHANGED_IN_COMMIT",current.path);
+   }
    // Retirement can produce a minimal stub (WKB-040); preserve that existing
    // representation. Explicit part availability otherwise cannot silently
    // fall back to Workbench's implicit current classification.
@@ -172,6 +180,22 @@ function lifecycleHistory(host,commits){
     if(old.partLifecycle==="obsolete"&&current.partLifecycle!=="obsolete")add("OBSOLETE_PART_REACTIVATION_REQUIRES_REVIEW",current.path);
    }
   }
+ }
+ return problems;
+}
+// Retained Procedure versions are create-only in every introduced commit, and
+// each retained chain must verify against its note in the final snapshot.
+function definitionHistory(commits,rows,byUid){
+ const problems=[];
+ for(const c of commits)for(const change of c.changes)if(isDefinitionHistoryPath(change.path)&&change.status!=="A")problems.push({code:"DEFINITION_HISTORY_CHANGED",commit:c.oid,path:change.path});
+ const files=new Map(rows),owners=new Map();
+ for(const p of files.keys())if(isDefinitionHistoryPath(p)){const uid=p.split("/")[2];(owners.get(uid)??owners.set(uid,[]).get(uid)).push(p);}
+ const flows=owners.size?[...files].filter(([p])=>p.startsWith("_ops/Flows/")):[];
+ for(const [uid,paths] of owners){
+  const note=byUid.get(uid);
+  if(!note){problems.push({code:"DEFINITION_HISTORY_OWNER_MISSING",path:paths[0]});continue;}
+  const status=procedureLineageStatus(new Map([[note.path,files.get(note.path)],...paths.map(p=>[p,files.get(p)]),...flows]),note.path);
+  if(status.state!=="current")problems.push({code:"DEFINITION_HISTORY_HELD",path:note.path,detail:status.reason});
  }
  return problems;
 }
@@ -193,6 +217,17 @@ export async function validateVaultPublication(repo,base,head,policyValue){
   if(!current)problems.push({code:"GOVERNED_UID_REMOVED",path:old.path});
   else if(old.id!==current.id||old.part!==current.part||old.rev!==current.rev||old.eco!==current.eco)problems.push({code:"ESTABLISHED_IDENTITY_CHANGED",path:current.path,other:old.path});
  }
+ // Former identifiers are permanent reservations even if an older vault
+ // no longer carries the retired note itself. Check the full pinned snapshots,
+ // not a mutable index or an untrusted candidate ledger.
+ const beforeIds=MDSE.identityInventory(a.notes),afterIds=MDSE.identityInventory(b.notes);
+ for(const [uid,n] of bi.byUid)if(!ai.byUid.has(uid)){
+  if(beforeIds.formerIds.has(n.id)||!retired(n)&&[...(afterIds.formerIds.get(n.id)??[])].some(p=>p!==n.path))problems.push({code:"FORMER_MODEL_ID_REUSED",path:n.path});
+  if(beforeIds.formerUids.has(uid)||!retired(n)&&[...(afterIds.formerUids.get(uid)??[])].some(p=>p!==n.path))problems.push({code:"FORMER_MODEL_UID_REUSED",path:n.path});
+ }
+ const retiredIds=new Set([...bi.byUid.values()].filter(retired).map(n=>n.id));
+ for(const [value,paths] of beforeIds.formerIds)if(!afterIds.formerIds.has(value)&&!retiredIds.has(value))problems.push({code:"FORMER_MODEL_ID_RESERVATION_REMOVED",path:[...paths][0]});
+ for(const [value,paths] of beforeIds.formerUids)if(!afterIds.formerUids.has(value)&&!retired(bi.byUid.get(value)??{}))problems.push({code:"FORMER_MODEL_UID_RESERVATION_REMOVED",path:[...paths][0]});
  // Inspect numbering changes in every introduced commit, not just the final
  // ledger. Read only exact pinned blobs for the two known numbering paths.
  const baseFiles=new Map(a.notes),headFiles=new Map(b.notes);
@@ -214,7 +249,7 @@ export async function validateVaultPublication(repo,base,head,policyValue){
  }
  requireCheck(register===headFiles.get(NUMBER_REGISTER_PATH)&&numberPolicy===headFiles.get(NUMBER_POLICY_PATH),"Numbering history differs from pinned head");
  const numberReview=validateNumberPublication(baseFiles,headFiles,ai.byUid,bi.byUid,numberHistory);
- problems.push(...numberReview.problems,...lifecycleHistory(host,history.commits));
+ problems.push(...numberReview.problems,...lifecycleHistory(host,history.commits),...definitionHistory(history.commits,b.notes,bi.byUid));
  // No candidate-supplied executable, policy, credentials or approval is used.
  // Results are private review records: paths may contain engineering data.
  return {schema:1,status:problems.length?"held":"checks-pass",base,head,commits:history.commits.length,baseNotes:ai.byUid.size,headNotes:bi.byUid.size,legacyUnregisteredNumbers:numberReview.legacyUnregistered,problemCount:problems.length,problems:problems.slice(0,2000),authorizesMerge:false,productionQualified:false,
@@ -253,4 +288,17 @@ export function readBranchImpactSnapshots(repo,protectedTip,head){
  const bases=host.out("merge-base","--all",protectedTip,head).trim().split(/\r?\n/);
  requireCheck(bases.length===1&&publicationOid(bases[0])&&bases[0]!==head,"Ambiguous or empty branch delta");
  return readImpactSnapshots(repo,bases[0],head);
+}
+
+// Validate projected Markdown identities using the same trusted checks as publication.
+// This is a preview helper, not a publication gate or authority.
+export function inspectProjectedPublicationNotes(notes,changedPaths){
+ return identities([...notes],new Set(changedPaths)).problems;
+}
+
+// The preview uses the same number history and master consistency rules that
+// would apply to one integration commit; final validation still reads Git.
+export function inspectProjectedNumberPublication(before,after){
+ const a=identities([...before],new Set()),b=identities([...after],new Set());
+ return validateNumberPublication(before,after,a.byUid,b.byUid,[{commit:"preview",register:after.get(NUMBER_REGISTER_PATH),policy:after.get(NUMBER_POLICY_PATH)}]).problems;
 }

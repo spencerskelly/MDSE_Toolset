@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import MDSE from "../../core/src/mdse_core.js";
 import { buildBom, parseDelimited } from "../src/bom.ts";
 import { bomOwnedHash, bomOwnsOf } from "../../core/src/bom_own.ts";
-import { scanBomUpdate, applyBomUpdate, closeApproval, bomPackageRowEvidence, bomDescriptionReviewExport, bomScopeTargets, bomScopeReviewExport, previewBomQuantityChange } from "../src/bom_update.ts";
+import { scanBomUpdate, applyBomUpdate, closeApproval, bomPackageRowEvidence, bomDescriptionReviewExport, bomScopeTargets, bomScopeReviewExport, previewBomQuantityChange, bomScopeBlocks, confirmBomScopes, usedBomScopes, isScopeLine } from "../src/bom_update.ts";
 import { ROOT } from "./harness.ts";
 import { sha256Text } from "../src/sha256.ts";
 import { bomReviewItems, isReviewKind } from "../src/bom_review.ts";
@@ -19,6 +19,9 @@ const V1: R[] = [{ p: "A-100", line: "1", c: "B-200", q: "2" }, { p: "A-100", li
 const opts = (existing: Map<string, string> | null, extra: object = {}) => ({ sourceName: "bom.tsv", fingerprint: "a".repeat(64), runDate: "2026-10-20T10:00:00", authorCode: "skellyspencer", classes, existing: existing ? { hasVault: true, files: existing } : null, pending: [] as Array<[string, string]>, earlierRevisions: "keep" as const, ...extra });
 function vaultFrom(text: string): Map<string, string> { const r = buildBom(parseDelimited(text), { ...opts(null), dates: true }); return new Map(r.files.filter((f) => f.path.startsWith("BOM/")).map((f) => [f.path, f.content])); }
 const scan = (v: Map<string, string>, rows: R[], extra: object = {}) => scanBomUpdate(parseDelimited(bom(rows)), opts(v, { sourceName: "bom2.tsv", runDate: "2026-11-01T09:00:00", ...extra }));
+/** DEC-043: the person's confirmation for every revision the scan would change. */
+const confirmAll = (s: ReturnType<typeof scan>) => confirmBomScopes(s, [...new Set(s.items.filter(isScopeLine).map((i) => i.path))], { actor: "syntheticuser", at: "2026-12-26T09:00:00.000Z", sourceSha256: "a".repeat(64), gridSha256: "b".repeat(64) });
+const revVault = (rows: R[]) => new Map(buildBom(parseDelimited(bom(rows)), { ...opts(null), revisionNotes: true }).files.filter((f) => f.path.startsWith("BOM/")).map((f) => [f.path, f.content!] as [string, string]));
 const cats = (s: ReturnType<typeof scan>) => s.items.map((i) => i.category).sort();
 
 test("re-scanning the same BOM finds nothing to change", () => {
@@ -291,7 +294,7 @@ test("BOM structure refresh retains redline working and exported records byte fo
  const evidence=["## Redline working copy — RDL-2612-0001","","```mdse-redline",JSON.stringify({kind:"redline-working-copy",flowGuid:"20261208120100000bbbbbbbbbbbbb",copyPath:"Redlines/synthetic.pdf"}),"```","","```mdse-redline-export",JSON.stringify({kind:"redline-export",flowGuid:"20261208120100000ccccccccccccc",exportFile:"A-100/A-100 DWG A RL1.pdf"}),"```"].join("\n");
  const note=original.replace("\n## SysML v2","\n"+evidence+"\n\n## SysML v2");assert.notEqual(note,original);v.set(p,note);
  const rows=V1.map(r=>r.line==="1"?{...r,q:"7"}:r),sc=scan(v,rows,rev);
- const out=applyBomUpdate(sc,{approved:new Set(sc.items.map(i=>i.id)),sourceName:"bom2.tsv",runDate:"2026-11-01T09:00:00"}).writes.find(w=>w.path===p);
+ const out=applyBomUpdate(sc,{approved:new Set(sc.items.map(i=>i.id)),sourceName:"bom2.tsv",runDate:"2026-11-01T09:00:00",scopes:confirmAll(sc)}).writes.find(w=>w.path===p);
  assert.ok(out,"fixture must exercise a real BOM update");assert.ok(out.content.includes(evidence),"redline evidence must survive unchanged");
  assert.equal(MDSE.parse(out.content).meta.uid,MDSE.parse(note).meta.uid);
 });
@@ -332,7 +335,7 @@ test("revision-aware BOM updates respect facts, structure and fully model-owned 
    if(owner!=="[facts]")assert.ok(!items.some(i=>i.category==="DESCRIPTION"),owner);
    assert.ok(sc.holds.some(h=>h.path===path&&h.code==="NOT_OWNED"),owner);
    if(owner==="[]"||owner==="null")assert.equal(items.length,0);
-   const ap=applyBomUpdate(sc,{approved:new Set(sc.items.map(i=>i.id)),sourceName:"synthetic.tsv",runDate:"2026-12-17T10:00:00"});
+   const ap=applyBomUpdate(sc,{approved:new Set(sc.items.map(i=>i.id)),sourceName:"synthetic.tsv",runDate:"2026-12-17T10:00:00",scopes:confirmAll(sc)});
    const after=ap.writes.find(w=>w.path===path)?.content??v.get(path)!;
    if(owner!=="[structure]")assert.equal(MDSE.extractSysml(after),MDSE.extractSysml(v.get(path)!));
    if(owner==="[]"||owner==="null")assert.equal(after,v.get(path)!);
@@ -399,4 +402,41 @@ test("quantity preview holds pin changes, unit changes, missing rows, duplicates
  sc.result.rowAudit=original;
  sc.current.set(it.path,old.replace(it.before,()=>it.before+"\n"+it.before));
  assert.equal(previewBomQuantityChange(sc,it.path,it.id,sc.current.get(it.path)!).status,"held");
+});
+
+test("DEC-043: a file confirmed complete changes and removes lines of that revision, keeps the earlier lines, and a repeat scan is clean",()=>{
+ const rev={revisionNotes:true},v=revVault(V1),rows:R[]=[{...V1[0]!,q:"7"},V1[2]!],sc=scan(v,rows,rev),scopes=confirmAll(sc);
+ assert.equal(scopes.length,1);assert.deepEqual([scopes[0]!.pn,scopes[0]!.changed,scopes[0]!.removed],["A-100",1,1]);
+ const path=scopes[0]!.path,lines=sc.items.filter(isScopeLine),old=v.get(path)!;
+ assert.match(lines.find(i=>i.category==="LINE_CHANGED")!.summary,/\(quantity "2" → "7"\)$/,"the person sees what changes");
+ // review bullets from earlier imports: those of the applied lines close, another one stays
+ v.set(path,old.replace("\n## SysML v2","\n> [!flagConflict] Import IMP-261201-100000-patexample: 3 value(s) to review\n> Source: `old.tsv`. Not changed by the import; resolve in the Workbench review.\n"+lines.map(i=>"> - "+i.category+" "+i.key+": `x` → `y`").join("\n")+"\n> - DESCRIPTION: `a` → `b`\n\n\n\n## SysML v2"));
+ const s2=scan(v,rows,rev),r=applyBomUpdate(s2,{approved:new Set(s2.items.map(i=>i.id)),sourceName:"bom2.tsv",runDate:"2026-11-01T09:00:00",scopes:confirmAll(s2)}),note=r.writes.find(w=>w.path===path)!.content!;
+ const sysml=MDSE.extractSysml(note)!;assert.match(sysml,/\[7\]/);assert.doesNotMatch(sysml,/C_300/);
+ for(const i of lines)assert.ok(note.includes("previous member: "+JSON.stringify(i.before)),"the earlier line stays in the note");
+ assert.match(note,/file confirmed complete for A-100 \| -A by syntheticuser/);
+ assert.match(note,/patexample: 1 value\(s\) to review/);assert.match(note,/> - DESCRIPTION: /);assert.doesNotMatch(note,/> - LINE_/);
+ assert.equal(MDSE.parse(note).meta.uid,MDSE.parse(old).meta.uid);
+ assert.deepEqual(bomReviewItems(s2,new Set(),undefined,new Set(r.applied.map(i=>i.id))).filter(i=>i.field.startsWith("LINE_")),[]);
+ const after=new Map(v);for(const w of r.writes)if(after.has(w.path)||w.path.startsWith("BOM/"))after.set(w.path,w.content!);
+ assert.deepEqual(scan(after,rows,rev).items.filter(i=>/^LINE_/.test(i.category)),[]);
+});
+test("DEC-043: without the exact confirmation no line is changed or removed",()=>{
+ const rev={revisionNotes:true},v=revVault(V1),sc=scan(v,[{...V1[0]!,q:"7"}],rev),good=confirmAll(sc)[0]!,run=(scopes?:any[])=>()=>applyBomUpdate(sc,{approved:new Set(sc.items.map(i=>i.id)),sourceName:"x.tsv",runDate:"2026-11-01T09:00:00",...(scopes?{scopes}:{})});
+ assert.throws(run(),/need a confirmation/);assert.throws(run([{...good,path:"BOM/other.md"}]),/need a confirmation/);
+ for(const bad of [{uid:"x"},{pn:"Z"},{revision:"-B"},{statement:"ok"},{baselineNoteSha256:"0".repeat(64)}])assert.throws(run([{...good,...bad}]),/does not match/);
+ assert.doesNotThrow(run([good]));
+ const id=sc.items.find(i=>i.category==="LINE_CHANGED")!.id;assert.deepEqual(usedBomScopes(sc,[good],new Set([id])).map(c=>[c.changed,c.removed]),[[1,0]]);assert.deepEqual(usedBomScopes(sc,[good],new Set()),[]);
+});
+test("DEC-043: redline, older, held and unread sources cannot be confirmed; another assembly's bad row does not block",()=>{
+ const rev={revisionNotes:true},v=revVault(V1),target=(s:ReturnType<typeof scan>)=>s.items.find(isScopeLine)!.path;
+ const older=scan(v,V1.map(r=>({...r,pr:"-A98",...(r.line==="1"?{q:"7"}:{})})),rev);
+ assert.match(bomScopeBlocks(older,target(older)).join(),/file is older/);assert.throws(()=>confirmAll(older),/file is older/);
+ const dup=scan(v,[...V1.slice(0,2),{...V1[0]!,q:"9"}],rev);assert.match(bomScopeBlocks(dup,target(dup)).join(),/could not be used/);
+ const other=scan(v,[...V1.slice(0,2),{p:"Z-900",line:"1",c:"B-200",q:"1"},{p:"Z-900",line:"1",c:"B-200",q:"2"}],rev);
+ assert.ok(other.result.rowAudit!.some(a=>a.disposition==="held"));assert.deepEqual(bomScopeBlocks(other,target(other)),[]);
+ const sc=scan(v,V1.slice(0,1),rev),p=target(sc);assert.deepEqual(bomScopeBlocks(sc,p),[]);
+ sc.result.summary.layout="redline" as never;assert.match(bomScopeBlocks(sc,p).join(),/redline/);sc.result.summary.layout="flat" as never;
+ sc.result.rowAudit!.push({row:99,disposition:"rejected",reason:"no parent"});assert.match(bomScopeBlocks(sc,p).join(),/99/);sc.result.rowAudit!.pop();
+ sc.holds.push({code:"CONFLICT",path:p,pn:"A-100",message:"held."});assert.match(bomScopeBlocks(sc,p).join(),/unresolved import holds/);
 });

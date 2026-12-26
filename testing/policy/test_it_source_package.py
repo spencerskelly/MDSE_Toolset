@@ -35,9 +35,9 @@ class SourcePackageTests(unittest.TestCase):
                 z.writestr(info,data)
 
     def test_scope(self):
-        for p in ["tools/core/src/example.ts","docs/product-definition/03_Requirements.md","testing/fixtures/synthetic-ea/make_qeax.mjs","scripts/package-it-source.py"]:
+        for p in ["tools/core/src/example.ts","docs/product-definition/03_Requirements.md","docs/development/FLOW_UPDATE_CLOSEOUT.md","testing/fixtures/synthetic-ea/make_qeax.mjs","scripts/package-it-source.py"]:
             self.assertTrue(m.allowed(p),p)
-        for p in ["docs/REBASELINE.md","CHANGELOG.md","testing/REAL_DATA_TEST_LOG.md","migration/source-inventory.json","tools/private/input.md","tools/test.xlsx","tools/fixture.node","tools/.obsidian/config.json"]:
+        for p in ["docs/REBASELINE.md","CHANGELOG.md","docs/history/REBASELINE_CHECKPOINT_THROUGH_0.20.145.md","testing/REAL_DATA_TEST_LOG.md","migration/source-inventory.json","tools/private/input.md","tools/test.xlsx","tools/fixture.node","tools/.obsidian/config.json"]:
             self.assertFalse(m.allowed(p),p)
 
     def test_valid_extract_and_no_overwrite(self):

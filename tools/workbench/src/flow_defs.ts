@@ -62,8 +62,9 @@ export const REASON_BLOCKS: FlowBlock[] = [
     "id": "rs.eco",
     "label": "Part of ECO",
     "kind": "select",
-    "v": "Add to an existing ECO",
+    "v": "",
     "opts": [
+     "",
      "Add to an existing ECO",
      "Start a new ECO",
      "Standalone (no ECO)"
@@ -1132,6 +1133,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "rel.date",
       "label": "Release date",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[date]"
@@ -1162,7 +1164,7 @@ export const FLOW_DEFS: FlowDef[] = [
   "id": "NEW",
   "name": "New part",
   "group": "Change",
-  "pick": "Existing part or assembly to copy (optional)",
+  "pick": "Existing part, assembly or product to reuse (optional)",
   "copy": true,
   "wasLabel": "Source value:",
   "files": [
@@ -1173,9 +1175,9 @@ export const FLOW_DEFS: FlowDef[] = [
     "loc": "Objects"
    },
    {
-    "f": "Source part note",
+    "f": "Source part note (optional separate guarded relationship)",
     "a": "Edit",
-    "fmt": "Markdown with YAML (link to the new part only)",
+    "fmt": "Separate operation; NEW does not edit the source",
     "loc": "Objects"
    },
    {
@@ -1200,7 +1202,7 @@ export const FLOW_DEFS: FlowDef[] = [
     "title": "Start from",
     "codes": "Reuse search",
     "who": "Any engineer.",
-    "intro": "Begin blank, or select an existing part or assembly and modify it as the new part. Part number, revision and lifecycle always start fresh, and the source part is never changed."
+    "intro": "Start blank or use an existing part as planning context. Search for reusable parts first. No source or model mutation occurs in this form."
    },
    {
     "t": "group",
@@ -1217,7 +1219,7 @@ export const FLOW_DEFS: FlowDef[] = [
        "Existing part or assembly"
       ],
       "req": true,
-      "hint": "Changing the starting point reloads the form from it."
+      "hint": "Choose the source before opening the flow. Changing this choice does not reload or remove retained inputs; start a new blank draft if needed."
      }
     ]
    },
@@ -1238,7 +1240,7 @@ export const FLOW_DEFS: FlowDef[] = [
        "Variant of",
        "Replaces"
       ],
-      "hint": "Derived from and Variant of keep a link and leave the source alone. Replaces starts a change on the source."
+      "hint": "Intent only; no relationship or change is created. Replaces requires separate Change review."
      },
      {
       "id": "s.rev",
@@ -1264,7 +1266,7 @@ export const FLOW_DEFS: FlowDef[] = [
     "t": "group",
     "show": "copy",
     "label": "Carry over from the source",
-    "caption": "Choose what to copy. You can edit everything after.",
+    "caption": "Planning selections only. Existing prefilled values and BOM rows are not automatically reloaded or removed; review them explicitly. No links or approval are copied.",
     "fields": [
      {
       "id": "start.c.def",
@@ -1324,7 +1326,7 @@ export const FLOW_DEFS: FlowDef[] = [
     "title": "Identify the part",
     "codes": "04.01.02 · 04.02.02 · 04.03.02",
     "who": "Part owner.",
-    "intro": "Identity and element type first. The part number is reserved on save. The element type decides which groups appear."
+    "intro": "Identity and element type first. Saving this form does not reserve a PN. The element type decides which groups appear."
    },
    {
     "t": "group",
@@ -1334,9 +1336,9 @@ export const FLOW_DEFS: FlowDef[] = [
     "fields": [
      {
       "id": "n.pn",
-      "label": "New part number",
+      "label": "New part number (not issued here)",
       "kind": "read",
-      "tag": "Reserved on save",
+      "tag": "Separate governed operation",
       "dyn": "newPn"
      },
      {
@@ -1379,20 +1381,21 @@ export const FLOW_DEFS: FlowDef[] = [
      },
      {
       "id": "n.type",
-      "label": "Part type",
+      "label": "Object role (Product / Assembly / Part)",
       "kind": "select",
       "v": "",
       "req": true,
       "opts": [
        "",
        "Part",
-       "Assembly"
+       "Assembly",
+       "Product"
       ],
-      "from": "@partType"
+      "from": "@newObjectType"
      },
      {
       "id": "n.life",
-      "label": "Lifecycle state",
+      "label": "Proposed lifecycle / planning only",
       "kind": "select",
       "v": "In design",
       "opts": [
@@ -1522,7 +1525,7 @@ export const FLOW_DEFS: FlowDef[] = [
      },
      {
       "id": "n.alt",
-      "label": "Approved alternates",
+      "label": "Proposed alternate references (not approval)",
       "v": ""
      },
      {
@@ -1569,7 +1572,7 @@ export const FLOW_DEFS: FlowDef[] = [
       "id": "c.reuse",
       "label": "Similar parts in the registry",
       "kind": "read",
-      "v": "[N] found. Review before creating a new part."
+      "v": "Use Check for existing parts above. Review exact PN, MPN and similar descriptions before creation."
      },
      {
       "id": "c.concept",
@@ -1581,7 +1584,7 @@ export const FLOW_DEFS: FlowDef[] = [
      },
      {
       "id": "c.rev",
-      "label": "Concept review",
+      "label": "Recorded concept review (not approval)",
       "kind": "select",
       "v": "Pending",
       "opts": [
@@ -1667,9 +1670,9 @@ export const FLOW_DEFS: FlowDef[] = [
     "fields": [
      {
       "id": "n.link",
-      "label": "Drawing or spec link",
+      "label": "Drawing or spec reference (planning)",
       "v": "",
-      "ph": "[PDM link]"
+      "ph": "[Logical root / relative path or reference]"
      },
      {
       "id": "n.drev",
@@ -1692,8 +1695,8 @@ export const FLOW_DEFS: FlowDef[] = [
     "t": "table",
     "show": "asm",
     "id": "bom",
-    "title": "BOM lines",
-    "note": "Children of this assembly",
+    "title": "Legacy BOM planning rows (not draft creation)",
+    "note": "Use Rapid definition above for exact occurrences. These legacy editable rows are retained for historical planning only.",
     "cols": [
      {
       "k": "f",
@@ -1778,7 +1781,7 @@ export const FLOW_DEFS: FlowDef[] = [
       "id": "v.unt",
       "label": "Requirements with no linked test",
       "kind": "read",
-      "v": "[N] still to link"
+      "v": "Not computed by this form; review linked requirements and test cases separately."
      },
      {
       "id": "v.pre",
@@ -1862,7 +1865,7 @@ export const FLOW_DEFS: FlowDef[] = [
       "id": "o.ll",
       "label": "Long-lead item",
       "kind": "read",
-      "v": "[from ERP lead times]"
+      "v": "Not connected to ERP; check separately."
      },
      {
       "id": "o.line",
@@ -1895,13 +1898,13 @@ export const FLOW_DEFS: FlowDef[] = [
     "title": "Documents and release",
     "codes": "04.13.03 · 04.01.08 · 04.10.02",
     "who": "Lead Engineer approves.",
-    "intro": "Links only; files stay in PDM. The tool shows what is ready. Approval and the release action stay with you."
+    "intro": "Record intended evidence only. CAD and controlled drawings remain in PDM; supporting documents remain in SharePoint. Use Document association to verify and link sources. No release or readiness verification is performed here."
    },
    {
     "t": "table",
     "id": "docs",
-    "title": "Documentation at the release rev",
-    "note": "Links only; files stay in PDM",
+    "title": "Planned documentation for release",
+    "note": "Planning only; controlled drawings in PDM, supporting documents in SharePoint",
     "cols": [
      {
       "k": "d",
@@ -1909,7 +1912,7 @@ export const FLOW_DEFS: FlowDef[] = [
      },
      {
       "k": "l",
-      "label": "Link in PDM",
+      "label": "Source reference (planning)",
       "edit": true
      },
      {
@@ -1963,7 +1966,7 @@ export const FLOW_DEFS: FlowDef[] = [
    {
     "t": "table",
     "id": "csv",
-    "title": "ERP CSV preview",
+    "title": "Proposed ERP rows (not export)",
     "note": "Item, rev, BOM and change reference",
     "cols": [
      {
@@ -2009,7 +2012,7 @@ export const FLOW_DEFS: FlowDef[] = [
      },
      {
       "id": "rel.dec",
-      "label": "Approval decision",
+      "label": "Recorded decision (not authenticated)",
       "kind": "select",
       "v": "Pending",
       "opts": [
@@ -2020,7 +2023,8 @@ export const FLOW_DEFS: FlowDef[] = [
      },
      {
       "id": "rel.date",
-      "label": "Release date",
+      "label": "Recorded / proposed release date",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[date]"
@@ -2429,6 +2433,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "s.date",
       "label": "Date sent",
+      "kind": "date",
       "v": "",
       "ph": "[date sent]"
      },
@@ -2497,6 +2502,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "l.review",
       "label": "Review by",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[date]"
@@ -2600,6 +2606,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "x.date",
       "label": "Review date",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[review date]"
@@ -2864,6 +2871,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "r.due",
       "label": "Target date",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      },
@@ -2979,6 +2987,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "c.date",
       "label": "Closed on",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      }
@@ -2990,7 +2999,7 @@ export const FLOW_DEFS: FlowDef[] = [
   "id": "REV",
   "name": "Review and approve",
   "group": "Change",
-  "pick": "ECO note",
+  "pick": "Submitted Change proposal",
   "copy": false,
   "wasLabel": "Was:",
   "files": [
@@ -3294,6 +3303,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "a.date",
       "label": "Decision date",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      }
@@ -3599,7 +3609,7 @@ export const FLOW_DEFS: FlowDef[] = [
     "title": "Choose what to specify",
     "codes": "Specify",
     "who": "Systems Engineer, with the owning function.",
-    "intro": "Pick a function or element. The tool shows how well it is defined today: its requirements, designs and the gaps it can see. Changing the element reloads the form."
+    "intro": "Pick a function or element. The tool shows how well it is defined today: its requirements, designs and the gaps it can see. The target is pinned; changes in its native definition or ancestors hold submission."
    },
    {
     "t": "group",
@@ -3644,6 +3654,178 @@ export const FLOW_DEFS: FlowDef[] = [
       "dyn": "designs"
      }
     ]
+   },
+   {
+    "t": "head",
+    "title": "Propose specifications",
+    "codes": "Specify",
+    "who": "Engineer with responsible owner",
+    "intro": "Select only specifications relevant to the work. Current values and native inheritance are shown separately. These are proposals, not model changes."
+   },
+   {
+    "t": "group",
+    "label": "Identity and follow-up",
+    "crit": true,
+    "fields": [
+     {
+     "id": "sp.intent",
+     "label": "Desired specification or gap",
+     "kind": "area",
+     "v": "",
+     "hint": "Optional requester or engineer wording. Record individual proposals in the table."
+    },
+    {
+      "id": "sp.route",
+      "label": "Follow-up route",
+      "kind": "select",
+      "v": "",
+      "req": true,
+      "opts": [
+       "",
+       "Draft definition",
+       "Change — same PN or controlled element",
+       "NEW — distinct permanent PN",
+       "No definition change",
+       "Review required"
+      ]
+     },
+     {
+      "id": "sp.routeReason",
+      "label": "Identity and compatibility rationale",
+      "kind": "area",
+      "v": "",
+      "req": true
+     },
+     {
+      "id": "sp.evidence",
+      "label": "Supporting evidence / manufacturer and MPN applicability",
+      "kind": "area",
+      "v": "",
+      "hint": "Reference Document association, Redline, source revision, verification cases and manufacturer/MPN separately; no approval copied."
+     }
+    ]
+   },
+   {
+    "t": "table",
+    "id": "sp.specs",
+    "title": "Selected specification proposals",
+    "note": "Use the property inspection card to add a current property, or Add row for a new property. Required/conditional applicability is a proposal, not inferred from optional native multiplicity.",
+    "cols": [
+     {
+      "k": "name",
+      "label": "Property",
+      "edit": true
+     },
+     {
+      "k": "type",
+      "label": "Scalar type",
+      "edit": true,
+      "opts": [
+       "",
+       "ScalarValues::Real",
+       "ScalarValues::Integer",
+       "ScalarValues::Boolean",
+       "ScalarValues::String",
+       "Other / review"
+      ]
+     },
+     {
+      "k": "applicability",
+      "label": "Applicability",
+      "edit": true,
+      "opts": [
+       "",
+       "Required",
+       "Conditional",
+       "Optional",
+       "Review required"
+      ]
+     },
+     {
+      "k": "condition",
+      "label": "Condition",
+      "edit": true
+     },
+     {
+      "k": "action",
+      "label": "Action",
+      "edit": true,
+      "opts": [
+       "",
+       "Keep",
+       "Propose value",
+       "Propose removal",
+       "Review required"
+      ]
+     },
+     {
+      "k": "value",
+      "label": "Proposed nominal / value",
+      "edit": true
+     },
+     {
+      "k": "unit",
+      "label": "Unit",
+      "edit": true
+     },
+     {
+      "k": "min",
+      "label": "Minimum",
+      "edit": true
+     },
+     {
+      "k": "max",
+      "label": "Maximum",
+      "edit": true
+     },
+     {
+      "k": "tolerance",
+      "label": "Absolute tolerance ±",
+      "edit": true
+     },
+     {
+      "k": "reason",
+      "label": "Rationale",
+      "edit": true
+     },
+     {
+      "k": "evidence",
+      "label": "Source evidence",
+      "edit": true
+     }
+    ],
+    "rows": []
+   },
+   {
+    "t": "table",
+    "id": "sp.references",
+    "title": "Pinned definition references",
+    "note": "Use the reference search above to add a source or proposed abstract parent. The snapshot is retained in the flow record; remove a row to exclude only the proposal reference.",
+    "cols": [
+     {
+      "k": "path",
+      "label": "Source note"
+     },
+     {
+      "k": "uid",
+      "label": "UID"
+     },
+     {
+      "k": "purpose",
+      "label": "Purpose",
+      "edit": true,
+      "opts": [
+       "Reuse reference",
+       "Proposed abstract parent"
+      ]
+     },
+     {
+      "k": "reason",
+      "label": "Rationale",
+      "edit": true
+     }
+    ],
+    "rows": []
    },
    {
     "t": "head",
@@ -4195,7 +4377,7 @@ export const FLOW_DEFS: FlowDef[] = [
   "id": "TPL",
   "name": "Test plan",
   "group": "Verify",
-  "pick": "ECO note",
+  "pick": "Engineering element, requirement, risk, verification case or ECO",
   "copy": false,
   "wasLabel": "Was:",
   "files": [
@@ -4230,7 +4412,7 @@ export const FLOW_DEFS: FlowDef[] = [
     "title": "What is changing",
     "codes": "Test plan",
     "who": "Validation Engineer.",
-    "intro": "Pick the effort. The tool lists the changed parts and the requirements they touch. Those lead to the test cases below. Changing the effort reloads the form."
+    "intro": "Review exact model context, affected requirements, failure modes and verification relationships. Draft scope only; inspect the retained basis above."
    },
    {
     "t": "group",
@@ -4298,7 +4480,7 @@ export const FLOW_DEFS: FlowDef[] = [
      },
      {
       "k": "ver",
-      "label": "Verified by"
+      "label": "Linked case status"
      }
     ],
     "rows": [],
@@ -4322,8 +4504,8 @@ export const FLOW_DEFS: FlowDef[] = [
       "label": "Include",
       "edit": true,
       "opts": [
-       "Yes",
-       "No"
+       "No",
+       "Yes"
       ]
      },
      {
@@ -4352,6 +4534,13 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "k":"caseUid","label":"Case UID"
      },
+     {"k":"occurrenceId","label":"Plan occurrence ID"},
+     {"k":"sampleContext","label":"Sample / repetition context","edit":true},
+     {"k":"caseRev","label":"Captured revision"},
+     {"k":"caseHash","label":"Captured source SHA-256"},
+     {"k":"setupUid","label":"Selected Setup UID"},
+     {"k":"setupRev","label":"Setup revision"},
+     {"k":"setupHash","label":"Setup source SHA-256"},
      {"k":"initial","label":"Initial state","edit":true},
      {"k":"final","label":"Final state","edit":true},
      {"k":"equipment","label":"Equipment","edit":true},
@@ -4377,7 +4566,7 @@ export const FLOW_DEFS: FlowDef[] = [
     "title": "Set up the canvas",
     "codes": "Test plan",
     "who": "Validation Engineer.",
-    "intro": "The included tests, grouped by setup. This becomes an Obsidian canvas in the vault, with each card linked to its test case note."
+    "intro": "Review the selected sequence and setup groups. Define plan-specific gap steps and measurement details; no canvas is published by this form."
    },
    {
     "t": "canvas",
@@ -4437,12 +4626,14 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "pl.start",
       "label": "Planned start",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      },
      {
       "id": "pl.end",
       "label": "Planned end",
+      "kind": "date",
       "v": "",
       "ph": "[date]"
      },
@@ -4455,11 +4646,46 @@ export const FLOW_DEFS: FlowDef[] = [
     ]
    },
    {
+    "t": "table",
+    "id": "validationGapSteps",
+    "title": "Plan-specific gap steps",
+    "note": "Optional until applicable; define bridging actions, safety checkpoints and expected state. Reference exact case UID or Plan start/end. Never infer a safe transition.",
+    "cols": [
+     {"k":"after","label":"After occurrence key / Plan start","edit":true},
+     {"k":"before","label":"Before occurrence key / Plan end","edit":true},
+     {"k":"kind","label":"Kind","edit":true,"opts":["","Procedural","Safety checkpoint","Measurement / observation"]},
+     {"k":"action","label":"Action","edit":true},
+     {"k":"expected","label":"Expected condition","edit":true},
+     {"k":"evidence","label":"Evidence / check","edit":true}
+    ],
+    "rows":[]
+   },
+   {
+    "t":"table",
+    "id":"validationChecks",
+    "title":"Plan-specific measurement / acceptance details",
+    "note":"Use reusable case and requirement criteria first. Record plan-specific conditions and proposed checks only; source UID and rationale are essential when tailoring. No change to requirement or automated verdict.",
+    "cols":[
+     {"k":"caseUid","label":"Occurrence ID or legacy case UID","edit":true},
+     {"k":"reqUid","label":"Requirement UID","edit":true},
+     {"k":"quantity","label":"Quantity / observation","edit":true},
+     {"k":"unit","label":"Unit","edit":true},
+     {"k":"condition","label":"Operating conditions","edit":true},
+     {"k":"min","label":"Lower limit","edit":true},
+     {"k":"max","label":"Upper limit","edit":true},
+     {"k":"expected","label":"Expected qualitative result","edit":true},
+     {"k":"method","label":"Method / instrument","edit":true},
+     {"k":"sample","label":"Sample / repetitions","edit":true},
+     {"k":"reason","label":"Source / rationale","edit":true}
+    ],
+    "rows":[]
+   },
+   {
     "t": "head",
     "title": "Issue the plan",
     "codes": "Test plan",
     "who": "Validation Engineer; reviewer signs off in Review and approve.",
-    "intro": "Each included case becomes a Test report flow when its test is run."
+    "intro": "Historical issue fields retained; issuance and plan-to-run authorization are held. This flow currently records draft planning evidence only."
    },
    {
     "t": "group",
@@ -4480,7 +4706,7 @@ export const FLOW_DEFS: FlowDef[] = [
       "id": "is.reports",
       "label": "Test report flows",
       "kind": "read",
-      "v": "One per included test case, created when the test is run"
+      "v": "Plan-to-run handoff not yet qualified"
      }
     ]
    }
@@ -4607,6 +4833,7 @@ export const FLOW_DEFS: FlowDef[] = [
      {
       "id": "u.date",
       "label": "Test date",
+      "kind": "date",
       "v": "",
       "req": true,
       "ph": "[date]"
@@ -4779,7 +5006,7 @@ export const FLOW_DEFS: FlowDef[] = [
   "id": "DOC",
   "name": "Document",
   "group": "Define",
-  "pick": "ECO note",
+  "pick": "Element, document or ECO note",
   "copy": false,
   "wasLabel": "Was:",
   "files": [
@@ -4799,7 +5026,7 @@ export const FLOW_DEFS: FlowDef[] = [
     "f": "Draft revisions",
     "a": "Create",
     "fmt": "Markdown or the document’s own format",
-    "loc": "Documents/drafts"
+    "loc": "Owning SharePoint or PDM working location"
    }
   ],
   "blocks": [
@@ -4808,7 +5035,7 @@ export const FLOW_DEFS: FlowDef[] = [
     "title": "Find the documentation",
     "codes": "Document",
     "who": "Anyone responsible for documentation; Product owns the service manual.",
-    "intro": "Pick the effort. The tool lists the documents that refer to the changed items, with their current rev, so nothing is missed. Changing the effort reloads the form."
+    "intro": "Inspect the recorded document links in the selected scope. Search mapped sources separately to find missing documents. A link is not proof of current or released status."
    },
    {
     "t": "group",
@@ -4824,7 +5051,7 @@ export const FLOW_DEFS: FlowDef[] = [
      },
      {
       "id": "x.need",
-      "label": "Flagged for update",
+      "label": "Planned updates or retirements",
       "kind": "read",
       "dyn": "need"
      }
@@ -4919,7 +5146,8 @@ export const FLOW_DEFS: FlowDef[] = [
        "",
        "Before release",
        "At release",
-       "After release"
+       "After release",
+       "Independent document release"
       ]
      }
     ]
@@ -4935,7 +5163,7 @@ export const FLOW_DEFS: FlowDef[] = [
     "t": "table",
     "id": "new",
     "title": "Documents to create or revise",
-    "note": "Each row gets a draft in the vault",
+    "note": "Record planned drafts in their owning SharePoint or PDM location; this form does not create them",
     "cols": [
      {
       "k": "name",
@@ -5021,5 +5249,117 @@ export const FLOW_DEFS: FlowDef[] = [
     ]
    }
   ]
+ },
+ {
+  id: "VCS", name: "Verification definition", group: "Verify", pick: "Exact engineering element or reusable definition", copy: false, wasLabel: "Was:",
+  files: [{f:"Verification definition proposal",a:"Create draft only",fmt:"Markdown with pinned source evidence",loc:"_ops/Flows"}],
+  blocks: [
+    {t:"head",title:"Define scope",who:"Engineer or validation owner",intro:"Choose one reusable definition per draft. Use the native note as authority; do not copy a result or treat a proposed reference as a relationship."},
+    {t:"group",label:"Definition",crit:true,fields:[
+      {id:"vcs.kind",label:"Definition type",kind:"select",req:true,opts:["","Verification case","Procedure","Setup"]},
+      {id:"vcs.intent",label:"Action",kind:"select",req:true,opts:["","New definition","Revise existing definition","Review existing definition"]},
+      {id:"vcs.name",label:"Proposed definition name",req:true},
+      {id:"vcs.applicability",label:"Applicable configuration / revision / state",kind:"area",req:true},
+      {id:"vcs.source",label:"Scope and applicability rationale",kind:"area",req:true},
+    ]},
+    {t:"table",id:"vcsRefs",title:"Exact proposed source references",note:"Use the catalog to select references. These are proposed context, never native links or proof of coverage. Withdraw stale selections and explicitly select current ones.",cols:[
+      {k:"state",label:"Selection"},{k:"type",label:"Type"},{k:"path",label:"Exact note"},{k:"uid",label:"UID"},{k:"revision",label:"Revision"},{k:"hash",label:"SHA-256"},{k:"reason",label:"Applicability / purpose",edit:true}
+    ]},
+    {t:"head",title:"Define reusable content",who:"Engineer or validation owner",intro:"Describe intended behavior and constraints. Unknown information remains a review gap, not a default. Submit only the selected definition type."},
+    {t:"group",label:"Verification case",show:"vcs.case",crit:true,fields:[
+      {id:"vcs.method",label:"Verification method",kind:"select",req:true,opts:["","Test","Analysis","Inspection","Demonstration"]},
+      {id:"vcs.objective",label:"Objective and expected condition",kind:"area",req:true},
+      {id:"vcs.initial",label:"Initial state / prerequisites",kind:"area",req:true},
+      {id:"vcs.final",label:"Final state / cleanup",kind:"area",req:true},
+      {id:"vcs.sample",label:"Samples / repetitions or rationale for not applicable",kind:"area",req:true},
+      {id:"vcs.needs",label:"Capability needs and measurement method",kind:"area",req:true},
+    ]},
+    {t:"table",id:"vcsCriteria",show:"vcs.case",title:"Acceptance criteria",note:"Enter explicit numeric bounds and unit or a qualitative outcome. Evidence source and applicable condition required; no automatic verdict.",cols:[
+      {k:"requirementUid",label:"Exact requirement objective",edit:true},{k:"kind",label:"Criterion type",edit:true,opts:["","Numeric","Qualitative"]},{k:"quantity",label:"Quantity / observation",edit:true},{k:"condition",label:"Condition",edit:true},{k:"unit",label:"Unit",edit:true},{k:"min",label:"Lower",edit:true},{k:"max",label:"Upper",edit:true},{k:"tolerance",label:"Absolute tolerance (optional)",edit:true},{k:"unitBasis",label:"Numeric unit / bound basis",edit:true},{k:"expected",label:"Qualitative outcome",edit:true},{k:"method",label:"Measurement / evidence method",edit:true},{k:"source",label:"Source / rationale",edit:true}
+    ]},
+    {t:"group",label:"Procedure",show:"vcs.procedure",crit:true,fields:[
+      {id:"vcs.entry",label:"Entry conditions / dependencies",kind:"area",req:true},
+      {id:"vcs.exit",label:"Exit conditions / cleanup",kind:"area",req:true},
+    ]},
+    {t:"table",id:"vcsSteps",show:"vcs.procedure",title:"Reusable steps",note:"Rows are ordered. Stable draft step IDs are assigned automatically; withdraw rather than delete. Actual runtime steps and deviations belong to the run.",cols:[
+      {k:"stepId",label:"Step ID"},{k:"state",label:"State",edit:true,opts:["Active","Withdrawn"]},{k:"action",label:"Action",edit:true},{k:"expected",label:"Expected condition",edit:true},{k:"dependency",label:"Prerequisite / dependency",edit:true},{k:"evidence",label:"Evidence / measurement",edit:true}
+    ]},
+    {t:"group",label:"Setup definition",show:"vcs.setup",crit:true,fields:[
+      {id:"vcs.equipment",label:"Equipment and fixture requirements",kind:"area",req:true},
+      {id:"vcs.connections",label:"Connections / interfaces / channel constraints",kind:"area",req:true},
+      {id:"vcs.calibration",label:"Calibration constraints (not actual instruments)",kind:"area",req:true},
+      {id:"vcs.states",label:"Operating states and prerequisites",kind:"area",req:true},
+    ]},
+    {t:"table",id:"vcsCapabilities",show:"vcs.setup",title:"Declared capability envelope",note:"Record known range and precision with unit and source. Unknown is explicit and cannot assert compatibility.",cols:[
+      {k:"state",label:"Knowledge",edit:true,opts:["","Declared","Unknown"]},{k:"quantity",label:"Quantity / capability",edit:true},{k:"unit",label:"Unit",edit:true},{k:"min",label:"Lower",edit:true},{k:"max",label:"Upper",edit:true},{k:"precision",label:"Precision / accuracy (same unit)",edit:true},{k:"source",label:"Source / unknown rationale",edit:true},{k:"rationale",label:"Separate unknown rationale (native Draft encoding)",edit:true}
+    ]},
+    {t:"group",label:"Constraints",crit:true,fields:[{id:"vcs.safety",label:"Safety constraints or explicit not-applicable rationale",kind:"area",req:true}]},
+    {t:"head",title:"Record review handoff",who:"Engineer; separate reviewer",intro:"Record unresolved decisions and intended next action. A checked section is draft evidence, not approval. Use Specify / Change and governed native editors for actual model changes."},
+    {t:"group",label:"Review handoff",crit:true,fields:[
+      {id:"vcs.owner",label:"Proposed owner / reviewer",req:true},
+      {id:"vcs.gaps",label:"Open gaps / compatibility and relationship rationale",kind:"area",req:true},
+      {id:"vcs.next",label:"Next action",kind:"select",req:true,opts:["","Clarify / resolve gaps","Prepare Specify proposal","Prepare Change proposal","Review native draft definition"]},
+    ]}
+  ]
  }
+
 ];
+
+// One work record per proposed native requirement or failure mode; no new model class or registry.
+function engineeringDefinitionFlow(id: "RQD"|"FME", name:string, content:FlowBlock[]):FlowDef {
+ const vcs=FLOW_DEFS.find(d=>d.id==="VCS")!;
+ return {id,name,group:"Define",pick:"Exact engineering element or existing definition",copy:false,wasLabel:"Was:",
+  files:[{f:name+" proposal",a:"Create draft only",fmt:"Markdown with pinned source evidence",loc:"_ops/Flows"}],
+  blocks:[
+   {t:"head",title:"Define scope",who:"Engineer",intro:"One proposed native definition per work record. For review or revision select the existing exact note."},
+   {t:"group",label:"Definition",crit:true,fields:[
+    {id:"vcs.intent",label:"Action",kind:"select",req:true,opts:["","New definition","Revise existing definition","Review existing definition"]},
+    {id:"vcs.name",label:"Definition name",req:true},
+    {id:"vcs.applicability",label:"Applicable configuration / revision / state",kind:"area",req:true},
+    {id:"vcs.source",label:"Scope and applicability rationale",kind:"area",req:true}
+   ]},
+   vcs.blocks.find(b=>b.id==="vcsRefs")!,
+   {t:"head",title:"Define reusable content",who:"Engineer",intro:"Record proposed information separately from existing native sources. Unknowns remain explicit; no approval is inferred."},
+   ...content,
+   ...vcs.blocks.slice(vcs.blocks.findIndex(b=>b.t==="head"&&b.title==="Record review handoff"))
+  ]};
+}
+FLOW_DEFS.push(engineeringDefinitionFlow("RQD","Requirements",[
+ {t:"group",label:"Requirement proposal",crit:true,fields:[
+  {id:"rqd.subtype",label:"Requirement subtype",kind:"select",req:true,opts:["","functional","design","standard","stakeholder","engineering"]},
+  {id:"rqd.statement",label:"Testable requirement wording",kind:"area",req:true},
+  {id:"rqd.condition",label:"Applicable condition and subject",kind:"area",req:true},
+  {id:"rqd.source",label:"Origin / derivation rationale",kind:"area",req:true},
+  {id:"rqd.method",label:"Proposed verification method",kind:"select",req:true,opts:["","Test","Analysis","Inspection","Demonstration","Unknown — review required"]},
+  {id:"rqd.acceptance",label:"Proposed measurable bounds/unit or qualitative acceptance",kind:"area",req:true},
+  {id:"rqd.trace",label:"Proposed native trace intent and rationale",kind:"area",req:true}
+ ]},
+ {t:"group",label:"Supporting details",fields:[{id:"rqd.constraints",label:"Constraints / unresolved assumptions",kind:"area"}]}
+]));
+FLOW_DEFS.push(engineeringDefinitionFlow("FME","FMEA",[
+ {t:"group",label:"Failure mode proposal",crit:true,fields:[
+  {id:"fme.function",label:"Intended function / condition",kind:"area",req:true},
+  {id:"fme.mode",label:"Failure mode description",kind:"area",req:true},
+  {id:"fme.cause",label:"Cause(s) or explicit unknown",kind:"area",req:true},
+  {id:"fme.effect",label:"Local and end effects or explicit unknown",kind:"area",req:true},
+  {id:"fme.prevention",label:"Current prevention controls or explicit unknown / none",kind:"area",req:true},
+  {id:"fme.detection",label:"Current detection controls or explicit unknown / none",kind:"area",req:true},
+  {id:"fme.evidence",label:"Evidence and limitations",kind:"area",req:true},
+  {id:"fme.risk",label:"Engineer-described risk concern / unknown",kind:"area",req:true},
+  {id:"fme.ratingMode",label:"Risk assessment basis",kind:"select",req:true,opts:["","Unrated — review pending"]},
+  {id:"fme.mitigation",label:"Proposed mitigation or rationale for further review",kind:"area",req:true},
+  {id:"fme.trace",label:"Proposed affected element / requirement / verification intent",kind:"area",req:true}
+ ]},
+ {t:"group",label:"Manual AIAG-VDA assessment",show:"fme.rated",crit:true,caption:"Historical fields only for retained rated proposals. New pilot submissions are unrated; do not use these fields.",fields:[
+  {id:"fme.scaleRef",label:"Approved handbook edition, applicable table and policy/source reference",kind:"area",req:true},
+  {id:"fme.s",label:"Severity (manual)",kind:"select",req:true,opts:["",...Array.from({length:10},(_,i)=>String(i+1))]},
+  {id:"fme.sReason",label:"Severity evidence / rationale",kind:"area",req:true},
+  {id:"fme.o",label:"Occurrence (manual)",kind:"select",req:true,opts:["",...Array.from({length:10},(_,i)=>String(i+1))]},
+  {id:"fme.oReason",label:"Occurrence evidence / rationale",kind:"area",req:true},
+  {id:"fme.d",label:"Detection (manual)",kind:"select",req:true,opts:["",...Array.from({length:10},(_,i)=>String(i+1))]},
+  {id:"fme.dReason",label:"Detection evidence / rationale",kind:"area",req:true},
+  {id:"fme.ap",label:"Action Priority (manual)",kind:"select",req:true,opts:["","H","M","L"]},
+  {id:"fme.apReason",label:"Action Priority lookup source / proposed action rationale",kind:"area",req:true}
+ ]},
+ {t:"group",label:"Supporting details",fields:[{id:"fme.followup",label:"Proposed action owner and follow-up evidence",kind:"area"}]}
+]));

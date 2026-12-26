@@ -12,7 +12,15 @@
 | Deployment | Guarded update, enrollment and recovery |
 | Distribution | Build, package, manifest and qualification evidence |
 
-Target: independent local vault clones; a private approved GitHub or GitLab repository controls shared model changes and approvals; SharePoint only for supporting files. User-local state stays local. Development source lives separately from engineering vaults.
+Target: independent local vault clones; a private approved GitHub or GitLab repository controls shared model changes and approvals; SharePoint only for supporting files. User-local state stays local. Development source and its Obsidian documentation workspace are never engineering vaults; they contain no company data.
+
+## Task orchestration
+
+Workbench is the task entry, context and return surface; existing specialist tools retain responsibility for their operations. Context is pinned by stable identity and source/revision, not the active Obsidian note. Task presentation selects applicable steps and opens existing functions with explicit context, capability/preflight, effect and result. Importer retains offline source translation and package planning, Workbench uses the existing review/writer interfaces, Testbench retains test execution/evidence, and external editors operate on verified copies. A capability unavailable in the current host remains held; no simulated success, duplicate writer, or implied permission across components.
+
+A request is an optional initiation/handoff for a task definition, not a parallel copy of that definition or authorization. Preserve original submitted inputs, map them into compatible editable work fields, and resolve official display values through the existing authoritative model/index by stable identity and revision. Request wording and reviewed aliases/former names supplement permission-aware search, never constitute automatic canonical metadata. See [request provenance](05_Data_Contract.md#request-provenance-and-authoritative-context). Reuse the existing flow, Issue, work-queue, assignment/ownership and provenance contracts where compatible; review the smallest storage change necessary, including shared visibility, local drafts, stale state and conflicts. No separate generic request database, invented flow ID or automatic privileged write is approved by the UI direction.
+
+Reuse `flow_defs.ts`, `flows.ts`, `flows_ui.ts`, My work, local draft and history infrastructure first. Existing section keys derive from headings, fields and section hashes are persisted, and completion has defined semantics; separate display labels/order from stored identity and qualify any schema/meaning change. Do not introduce a generic workflow engine or new record format just to simplify the interface. See [workflow experience](Workflow_Experience.md).
 
 Initially retain inherited source paths to avoid breaking build-time dependencies. Refactor only after a demonstrated baseline. External interfaces and ownership belong in component READMEs. Changes to implementation preserving contracts do not need a separate decision record.
 
@@ -32,8 +40,16 @@ After local Obsidian trust and layout, Bootstrap checks all locked files, enable
 
 The new repository builds independently of retired V1/V2 development workspaces. Preserve approved compatibility contracts, managed release/schema/plugin configuration, personal preferences, preview/dry-run diff, retained originals, reviewed migration and rollback. Cross-vault resolution remains deferred until single-vault qualification. Use the reviewed component and contract versions from the current pinned source, not an unqualified implicit latest version. The exact versions belong in source metadata, schema files and release manifests.
 
-The shared transaction evidence store exposes an optional host-owned root-bound directory durability port. Host binding is distinct from authorization, target persistence and lease durability. No browser or current desktop caller supplies this port. Failed or unavailable flush does not fall back to weaker writes; current Windows managed mutations remain held. See [Windows current provider evaluation](../WINDOWS_PROVIDER_CURRENT.md).
+The shared transaction evidence store exposes an optional host-owned root-bound directory durability port. Host binding is distinct from authorization, target persistence and lease durability. An unbound browser or desktop caller cannot provide trusted native durability. Candidate native host/lease integrations and synthetic tests are not qualification of an actual Windows/Obsidian installation. Failed or unavailable flush does not fall back to weaker writes; unqualified Windows managed mutations remain held. See [Windows current provider evaluation](../WINDOWS_PROVIDER_CURRENT.md).
 
 The administrative collaboration interface selects one provider explicitly and returns provider/host-scoped identity observations. Numeric account IDs must never be equated across hosts. The shared selector uses the existing provider adapters; it does not create credentials or authorize desktop writes. Desktop host binding remains a separate qualification step.
 
 The standalone workstation binding diagnostic compares the selected provider's live account and protected baseline with the local schema-2 enrollment, vault UID, committed policy and actual Git origin. Read-only host integration candidate; existing desktop mutation gates unchanged.
+
+## Distributed authority and AI
+
+The [storage and AI architecture](../STORAGE_AUTHORITY_AND_AI.md) defines the approved direction: one engineering semantic authority (private protected Git vault) linked to authoritative SharePoint evidence, native PDM files and ERP operational records. Local working and recovery data are not authoritative. AI task definitions and proposals use a separate private Git workspace; large proposed documents/evidence use a restricted AI SharePoint library. Neither is part of the approved engineering baseline. The same controlled operation architecture serves engineers and authorized agents; AI cannot approve or clear holds. Platform/provider integration must be independently qualified.
+
+## Validation work
+
+Requirements, FMEA and validation are connected flows, using one shared model and Workbench entry rather than separate competing user tools. Retain Testbench runtime until an exact shared workflow handoff is qualified. See [connected validation planning](workflows/Validation_Connected_Planning.md). Mobile transport is intentionally deferred; keep model, plan and run records UI-independent.

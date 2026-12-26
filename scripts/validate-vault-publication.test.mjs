@@ -123,3 +123,69 @@ test("obsolete part can be moved with its UID and explicit availability intact",
  fs.renameSync(path.join(f.root,"Parts/A.md"),path.join(f.root,"Parts/A-moved.md"));
  const r=await f.check(f.commit());assert.equal(r.status,"checks-pass",JSON.stringify(r.problems));
 });
+test("reserved AI proposal paths are held even under explicitly allowed engineering folders",async t=>{
+ const f=fixture(t);f.write("Parts/MDSE-AI-Operations/proposal.md","unapproved AI result");
+ f.write("Parts/_mdse_ai/work.md","unapproved material");
+ const r=await f.check(f.commit());
+ assert(r.problems.some(p=>p.code==="PUBLICATION_SCOPE"&&p.path==="Parts/MDSE-AI-Operations/proposal.md"));
+ assert(r.problems.some(p=>p.code==="PUBLICATION_SCOPE"&&p.path==="Parts/_mdse_ai/work.md"));
+});
+
+test("publication rejects claiming or removing a formerly allocated number across branches",async t=>{
+ const f=fixture(t);
+ const history=note(1,"P1")+"\n## Former ids\n\n- OBJ-00012 (uid 20261218000000012aaaaaaaaaaaaa)\n";
+ f.write("Parts/A.md",history);const old=f.commit();
+ f.write("Parts/New.md",note(12,"P12"));f.write("Parts/A.md",note(1,"P1"));const head=f.commit();
+ const r=await validateVaultPublication(f.root,old,head,policy);
+ for(const code of ["FORMER_MODEL_ID_REUSED","FORMER_MODEL_UID_REUSED","FORMER_MODEL_ID_RESERVATION_REMOVED","FORMER_MODEL_UID_RESERVATION_REMOVED"])assert(r.problems.some(p=>p.code===code),code);
+});
+
+test("independent clones choosing the same next ID cannot publish to the combined latest base",async t=>{
+ const f=fixture(t);
+ f.git("checkout","-b","other",f.base);
+ f.write("Parts/Other.md",note(4,"OTHER").replace("id: OBJ-00004","id: OBJ-00003"));const other=f.commit();
+ f.git("checkout","main");f.write("Parts/Main.md",note(3,"MAIN"));const latest=f.commit();
+ f.git("cherry-pick",other);const combined=f.git("rev-parse","HEAD");
+ const result=await validateVaultPublication(f.root,latest,combined,policy);
+ assert.equal(result.status,"held");assert(result.problems.some(p=>p.code==="DUPLICATE_ID"));
+ assert(!result.problems.some(p=>p.code==="DUPLICATE_UID"));
+});
+
+test("new explicitly assigned PN cannot skip the next consecutive number even when in approved range",async t=>{
+ const f=numberedFixture(t);
+ f.write("Parts/Next.md",note(4,"50002").replace("partNumber: 50002","partNumber: 50002\nnumberingStatus: Assigned"));
+ f.write(NUMBER_REGISTER_PATH,renderNumberRegister([f.a,entry("50002","Parts/Next.md")]));
+ const r=await f.check(f.commit());assert(r.problems.some(p=>p.code==="PART_NUMBER_NOT_CONSECUTIVE"));
+});
+
+import * as Flows from "../tools/workbench/src/flows.ts";
+import {buildIndex} from "../tools/workbench/src/index.ts";
+import {procedureLineageStatus,planProcedureRecovery} from "../tools/workbench/src/native_lineage.ts";
+function procedureFixture(t){
+ const f=fixture(t),p="Parts/Procedure.md",author="aaaaaaaaaaaaa",uid="20261218000000009aaaaaaaaaaaaa",history="_ops/DefinitionHistory/"+uid+"/v0001.md",def=Flows.flowDef("VCS");
+ f.write(p,"---\ntype: Procedure\nsubtype: test\nid: PROC-00009\nuid: "+uid+"\nstatus: Draft\ntags: []\n---\n# Synthetic procedure\n\nHuman text.\n");const base=f.commit();
+ const files=new Map([[p,fs.readFileSync(path.join(f.root,p),"utf8")]]);
+ let r=Flows.startFlow(def,buildIndex(files),p,author,new Date("2026-12-26T08:00:00Z"),[]);Flows.captureDefinitionContext(r,files);
+ Object.assign(r.vals,{"rs.type":"Other","rs.stmt":"Synthetic","vcs.kind":"Procedure","vcs.intent":"Revise existing definition","vcs.name":"Synthetic procedure","vcs.applicability":"Synthetic","vcs.source":"Observe","vcs.entry":"Before","vcs.exit":"After","vcs.safety":"Hold","vcs.owner":"Reviewer","vcs.gaps":"None known","vcs.next":"Review native draft definition"});
+ r.vals["vcs.name"]=buildIndex(files).notes.get(p).title;
+ r.rows.vcsSteps=[{stepId:"step-0001",state:"Active",action:"Observe",expected:"Observed",dependency:"",evidence:"Note"}];
+ for(const key of ["driving-reason","define-scope","define-reusable-content","record-review-handoff"]){const out=Flows.submitSection(def,r,key,author,new Date("2026-12-26T08:01:00Z"));assert(out.rec,out.error);r=out.rec;}
+ const save=Flows.planSaveFlow(def,r,files);assert.deepEqual(save.problems,[]);files.set(save.writes[0].path,save.writes[0].after);
+ const v=Flows.nativeDraftPreview(r,files);assert(!v.error,v.error);
+ const put=()=>{for(const [a,b] of [[save.writes[0].path,save.writes[0].after],[v.history.path,v.history.after],[p,v.after]])f.write(a,b);};
+ return {...f,p,base,history,v,put,flow:save.writes[0].path,checkFrom:(from,head)=>validateVaultPublication(f.root,from,head,{...policy,roots:[...policy.roots,"_ops/DefinitionHistory","_ops/Flows"]})};
+}
+test("publication accepts a new Procedure version and holds later history edits, removal and unrecorded section changes",async t=>{
+ const f=procedureFixture(t);f.put();const applied=f.commit(),ok=await f.checkFrom(f.base,applied);assert.equal(ok.status,"checks-pass",JSON.stringify(ok.problems));
+ const codes=async()=>{const r=await f.checkFrom(applied,f.commit());return new Set(r.problems.map(p=>p.code));},reset=()=>{f.git("reset","--hard",applied);};
+ f.write(f.history,f.v.history.after.replace("Observed","Rewritten"));let c=await codes();assert(c.has("DEFINITION_HISTORY_CHANGED")&&c.has("DEFINITION_HISTORY_HELD"));reset();
+ // Changed in one commit and put back in the next is still an edit of retained evidence.
+ f.write(f.history,"temporary");f.commit();f.write(f.history,f.v.history.after);c=await codes();assert(c.has("DEFINITION_HISTORY_CHANGED")&&!c.has("DEFINITION_HISTORY_HELD"));reset();
+ fs.unlinkSync(path.join(f.root,f.history));c=await codes();assert(c.has("DEFINITION_HISTORY_CHANGED"));reset();
+ f.write(f.p,f.v.after.replace('"Observe"','"Hand edit"'));c=await codes();assert(c.has("DEFINITION_HISTORY_HELD"));
+ // The same outside edit publishes once a reviewed adoption record accompanies it.
+ const live=new Map([f.p,f.history,f.flow].map(p=>[p,fs.readFileSync(path.join(f.root,p),"utf8")])),lineage=procedureLineageStatus(live,f.p).lineage;
+ const adopted=planProcedureRecovery(live,"bbbbbbbbbbbbb",{path:f.p,action:"adopt-edit",headHash:lineage.head.hash,at:"2026-12-26T09:00:00Z",reason:"Synthetic typo"});assert.deepEqual(adopted.problems,[]);
+ f.write(adopted.writes[0].path,adopted.writes[0].after);assert.deepEqual([...await codes()],[]);reset();
+ f.write(f.p,f.v.after.replace("Human text.","Human text. More."));assert.deepEqual([...await codes()],[]);
+});

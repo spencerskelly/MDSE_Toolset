@@ -1,0 +1,88 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {createHash} from "node:crypto";
+import {initRegister,appendEvents,inspectRegister,observeLocalSource,sourceAssessmentTemplate} from "./experimental/document-register.mjs";
+import {previewManagedReceipt,recordManagedReceipt} from "./experimental/managed-receipt.mjs";
+const at="2026-01-01T00:00:00.000Z",key="a".repeat(64),txId="TX-123-0123456789abcdef",sourceHash="b".repeat(64);
+const hash=s=>createHash("sha256").update(s).digest("hex");
+const event=(id,type,data)=>({id,type,actor:"engineer",at,data});
+const note="---\nid: EX-00001\nuid: 20260101000000000abcdefghijklm\ntype: Object\npartNumber: '0001'\n---\n# Synthetic\n";
+function fixture(t){
+ const parent=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),"mdse-receipt-")));
+ t.after(()=>fs.rmSync(parent,{recursive:true,force:true}));
+ const register=path.join(parent,"register"),vault=path.join(parent,"vault"),base="_ops/ImportReceipts/"+key;
+ initRegister(register);fs.mkdirSync(vault);
+ const put=(rel,s)=>{const p=path.join(vault,rel);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,typeof s==="string"?s:JSON.stringify(s));};
+ const marker="uid: synthetic\n";
+ put(".vault.yaml",marker);put("Parts/example.md",note);
+ const intent={schema:2,packageFingerprint:key,txId,decision:"approved",actor:"engineer",preparer:"preparer",at,sources:[{kind:"BOM",name:"synthetic.csv",sha256:sourceHash}],vaultFingerprint:hash(marker),targets:[{path:"Parts/example.md",beforeHash:null,afterHash:hash(note)}],rowEvidence:null};
+ put(base+".intent.json",intent);put(base+".json",{schema:2,packageFingerprint:key,txId,decision:"approved"});
+ put(base+".reconciliation.json",{schema:2,packageFingerprint:key,txId,at,noteStates:[{path:"Parts/example.md",state:"after"}],rows:null,counts:null});
+ put("_ops/Transactions/"+txId+"/receipt.json",{id:txId,state:"completed",verified:[base+".json","Parts/example.md"],conflicts:[]});
+ const obs=(id,sha256=sourceHash,partial=false)=>event(id,"observe",{root:"source",relativePath:id+".csv",revisionId:null,access:partial?"partial":"full",sha256:partial?null:sha256,size:partial?null:10,official:"unknown",restricted:"unknown",lastOpenedAt:null,lastOpenEvidence:null});
+ appendEvents(register,[obs("O1"),obs("O2","c".repeat(64)),obs("O3",sourceHash,true),event("I","inventory",{root:"source",relativePath:"report.csv",reportSha256:"c".repeat(64),sourceId:"S",sheetRow:2,reportedAccess:"full",reportedSha256:sourceHash,reportedSize:10,family:null,sourceIdentity:null})]);
+ return {register,vault,put,base,intent};
+}
+test("links a verified historical package to exact observed source, never marks whole document imported",async t=>{
+ const {register,vault,put}=fixture(t),p=await previewManagedReceipt(register,vault,key,at);
+ assert.equal(p.history.state,"applied");assert.equal(p.coverage,"no-structured-row-coverage");assert.equal(p.sourceMatches[0].observations[0].observationId,"O1");assert.deepEqual(p.sourceMatches[0].reportedOnly,["I"]);assert.equal(p.targets[0].identityVerifiedAtPath,true);
+ await assert.rejects(recordManagedReceipt(register,vault,key,at,"I","engineer",p.previewSha256),/does not uniquely match/);
+ await assert.rejects(recordManagedReceipt(register,vault,key,at,"O2","engineer",p.previewSha256),/does not uniquely match/);
+ const r=await recordManagedReceipt(register,vault,key,at,"O1","engineer",p.previewSha256);
+ assert.equal(r.written,1);const s=inspectRegister(register);assert.equal(s.counts.importedCurrent,0);assert.equal(s.receiptLinks[0].data.targets[0].currentUid,"20260101000000000abcdefghijklm");assert.equal(s.receiptLinks[0].currentObservation,true);assert.deepEqual(s.locations.find(o=>o.id==="O1").linkedReceiptIds,[s.receiptLinks[0].id]);
+ put("Parts/example.md",note+"Manual change\n");const later=await previewManagedReceipt(register,vault,key,at);
+ assert.equal(later.history.state,"applied");assert.equal(later.targets[0].currentState,"other");assert.equal(later.targets[0].identityVerifiedAtPath,false);assert.equal(inspectRegister(register).receiptLinks[0].data.targets[0].currentState,"after");
+ await assert.rejects(recordManagedReceipt(register,vault,key,at,"O1","engineer",p.previewSha256),/Preview changed/);
+});
+test("held or contradictory receipt and foreign vault marker cannot link",async t=>{
+ const {register,vault,put,base}=fixture(t);
+ put(".vault.yaml","uid: different\n");let p=await previewManagedReceipt(register,vault,key,at);assert.ok(p.holds.includes("vault-marker-differs-from-intent"));
+ await assert.rejects(recordManagedReceipt(register,vault,key,at,"O1","engineer",p.previewSha256),/held/);
+ fs.unlinkSync(path.join(vault,"_ops/Transactions/"+txId+"/receipt.json"));p=await previewManagedReceipt(register,vault,key,at);assert.equal(p.history.state,"unresolved");
+ assert.equal(inspectRegister(register).counts.receiptLinks,0);
+});
+test("source versions and register changes require a fresh preview; partial rows remain partial",async t=>{
+ const {register,vault,put,base,intent}=fixture(t),initial=await previewManagedReceipt(register,vault,key,at);
+ const row={row:1,disposition:"held",reason:"review",target:"",proposals:[],evidence:"synthetic",required:[{path:"Parts/example.md",id:"EX-00001",uid:"20260101000000000abcdefghijklm"}],member:null,held:true};
+ put(base+".intent.json",{...intent,rowEvidence:{rows:[row],decisions:[]}});
+ put(base+".reconciliation.json",{schema:2,packageFingerprint:key,txId,at,noteStates:[{path:"Parts/example.md",state:"after"}],rows:[{row:1,status:"held",reason:"review",target:"",relatedDecisions:[],changedTargets:[]}],counts:{present:0,missing:0,differs:0,held:1,"by-rule":0}});
+ const p=await previewManagedReceipt(register,vault,key,at);assert.equal(p.coverage,"partial-row-evidence");
+ await assert.rejects(recordManagedReceipt(register,vault,key,at,"O1","engineer",initial.previewSha256),/Preview changed/);
+ const o=inspectRegister(register).locations.find(o=>o.id==="O1");appendEvents(register,[{id:"O4",type:"observe",actor:"engineer",data:{...o.data,sha256:"d".repeat(64)},at:"2026-01-02T00:00:00.000Z"}]);
+ await assert.rejects(recordManagedReceipt(register,vault,key,at,"O1","engineer",p.previewSha256),/Preview changed/);
+ fs.renameSync(path.join(vault,"Parts/example.md"),path.join(vault,"Parts/moved.md"));
+ const next=await previewManagedReceipt(register,vault,key,at);assert.equal(next.sourceMatches[0].observations[0].current,false);assert.equal(next.targets[0].currentState,"before");assert.deepEqual(next.targets[0].currentWitnessLocations,[{path:"Parts/moved.md",unambiguousField:true}]);
+ await recordManagedReceipt(register,vault,key,at,"O1","engineer",next.previewSha256);
+ assert.equal(inspectRegister(register).receiptLinks[0].currentObservation,false);assert.equal(inspectRegister(register).counts.importedCurrent,0);
+});
+
+test("isolated local Importer receipt and actual source bytes link without managed transaction or completion claim",async t=>{
+ const {renderImportReceipt,importReceiptLine,importReceiptSha256}=await import("../tools/core/src/import_receipt.ts");
+ const {register,vault,put}=fixture(t),source=path.join(path.dirname(vault),"source");fs.mkdirSync(source);fs.writeFileSync(path.join(source,"local.csv"),"synthetic,local\n");
+ const observed=observeLocalSource(register,"local",source,"local.csv","engineer",at);
+ assert.equal(observed.written,1);assert.equal(observeLocalSource(register,"local",source,"local.csv","engineer",at).observationId,observed.observationId);
+ const importId="IMP-260101-000000-engineer",report="99_System/11_Import/BOM Update synthetic.md",receiptPath="_ops/ImportReceipts/"+importId+".json";
+ const raw=renderImportReceipt({schema:3,importId,actor:"engineer",at,tool:"0.20.126",vaultMode:"unspecified",sources:[{kind:"bom",name:"local.csv",sha256:observed.sha256}],written:["Parts/example.md",report],held:["Parts/held.md"],entries:[{path:"Parts/example.md",uid:"20260101000000000abcdefghijklm",field:"note",action:"created",previous:null,imported:null,previousSource:null,at:null,detail:"New file"}]});
+ put(receiptPath,raw);
+ let p=await previewManagedReceipt(register,vault,importId,at);assert.ok(p.holds.includes("retained-import-report-witness-unavailable"));
+ put(report,"# Synthetic\n"+importReceiptLine(importId,importReceiptSha256(raw))+"\n");
+ p=await previewManagedReceipt(register,vault,importId,at);assert.deepEqual(p.holds,[]);assert.equal(p.coverage,"local-run-record-only");assert.equal(p.heldCount,1);assert.equal(p.targets[0].currentIdentityMatches,true);
+ await recordManagedReceipt(register,vault,importId,at,observed.observationId,"engineer",p.previewSha256);
+ const snapshot=inspectRegister(register),link=snapshot.receiptLinks[0];assert.equal(link.type,"local-receipt-linked");assert.equal(snapshot.counts.importedCurrent,0);assert.equal(snapshot.counts.reviewedCompleteCurrent,0);
+ const [assessment]=sourceAssessmentTemplate(register,observed.observationId,"engineer",at);
+ assessment.data.scope="entire-source";assessment.data.basis="Engineer reviewed all source rows and retained the local report";
+ assessment.data.items=[{locator:"row 1",disposition:"imported",reference:link.id,reason:"Compared result to source"},{locator:"row 2",disposition:"unresolved",reference:null,reason:"Held note"}];
+ appendEvents(register,[assessment]);assert.equal(inspectRegister(register).locations.find(o=>o.id===observed.observationId).sourceReview.state,"review-open");
+ const complete={...assessment,id:"assessment-next",data:{...assessment.data,items:[assessment.data.items[0],{locator:"row 2",disposition:"not-applicable",reference:null,reason:"Reviewed and determined irrelevant to scope"}]}};
+ appendEvents(register,[complete]);assert.equal(inspectRegister(register).counts.reviewedCompleteCurrent,1);assert.equal(inspectRegister(register).counts.importedCurrent,0);
+ const bad={...complete,id:"assessment-bad",data:{...complete.data,items:[{...complete.data.items[0],reference:"missing"}]}};
+ assert.throws(()=>appendEvents(register,[bad]),/linked receipt/);
+ fs.writeFileSync(path.join(source,"local.csv"),"changed source\n");
+ const newer=observeLocalSource(register,"local",source,"local.csv","engineer","2026-01-02T00:00:00.000Z");
+ assert.notEqual(newer.observationId,observed.observationId);assert.equal(inspectRegister(register).counts.reviewedCompleteCurrent,0);
+ const after=inspectRegister(register);assert.equal(after.sourceAssessments.length,2);assert.equal(after.receiptLinks[0].currentObservation,false);
+ put(report,"# Changed report\n");const late=await previewManagedReceipt(register,vault,importId,at);assert.ok(late.holds.includes("retained-import-report-witness-unavailable"));
+});

@@ -29,8 +29,12 @@ function write(rel,bytes){
 }
 for(const [rel,content] of Object.entries(base))write("base-vault/"+rel,content);
 for(const tool of ["workbench","importer"])write("offline/mdse_"+tool+".html",read("tools/"+tool+"/dist/mdse_"+tool+".html"));
-for(const name of ["README.md","README_USER.md","README_IT.md","README_APPROVER.md","README_AI.md","IT_SETUP_TEMPLATE.md"])
+for(const name of ["README.md","README_USER.md","README_IT.md","README_APPROVER.md","README_AI.md","IT_SETUP_TEMPLATE.md","Workspace Location Manager.html","BOM_Workflow_Quick_Start.md"])
  write(name,read("docs/distribution/"+name));
+for(const name of fs.readdirSync(path.join(root,"docs/distribution/Workflow_Guides")).sort()){
+ if(!/^[A-Za-z0-9_]+\.md$/.test(name))throw Error("Unexpected workflow guide: "+name);
+ const rel="Workflow_Guides/"+name;write(rel,read("docs/distribution/"+rel));
+}
 // The original third-party license files available in this checkout; plugin notices
 // and pinned sources are also in the base vault. No repo history or test fixtures.
 for(const rel of git("ls-files","tools/core/vendor","tools/workbench/vendor").split("\n").filter(p=>/\/LICENSE(?:[-.]|$)/i.test(p)))

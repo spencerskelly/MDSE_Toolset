@@ -1,6 +1,306 @@
 {
-  "version": "0.20.124",
+  "version": "0.20.174",
   "history": [
+    {
+      "version": "0.20.174",
+      "date": "2026-12-26",
+      "status": "candidate",
+      "summary": "Combine the published branch with the source ZIP features; clearer form responses and value checks"
+    },
+    {
+      "version": "0.20.173",
+      "date": "2026-12-26",
+      "status": "candidate",
+      "summary": "Consolidate branch history, category hints, and stable flow disclosure"
+    },
+    {
+      "version": "0.20.172",
+      "date": "2026-12-26",
+      "status": "candidate",
+      "summary": "Task-first browser regression reconciliation and stable model context"
+    },
+    {
+      "version": "0.20.171",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Immutable Procedure lineage witness preview and checked proposal retention; subsequent Apply held"
+    },
+    {
+      "version": "0.20.170",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Close workflow recovery audit, preserve exact write guards and compile under strict TypeScript"
+    },
+    {
+      "version": "0.20.169",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Reconcile fictional defaults and fixture privacy cleanup with recovered 0.20.170 baseline"
+    },
+    {
+      "version": "0.20.168",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Guarded first additive unknown Setup and unrated Failure Mode encoding; seeded Procedure revision preview; public-source populated fixture."
+    },
+    {
+      "version": "0.20.167",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Native definition section inspection and first guarded Procedure authoring; unrated FMEA, nonpart and owner issue preparation."
+    },
+    {
+      "version": "0.20.166",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Harden reviewed Draft Requirement native wording identity, exact source preservation and owner decision review"
+    },
+    {
+      "version": "0.20.165",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Requirements and FMEA draft outcomes, exact requirement wording preview, repeated plan occurrences and reviewed manual setup pins"
+    },
+    {
+      "version": "0.20.164",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Reusable verification definition draft and explicit native reference catalog"
+    },
+    {
+      "version": "0.20.163",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Show retained versus current validation context and documented change evidence; manual decisions first"
+    },
+    {
+      "version": "0.20.162",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Connected validation planning scope, coverage, reusable setup references and plan-specific gap/measurement draft evidence. Issue and execution authority held."
+    },
+    {
+      "version": "0.20.161",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Pinned Review recommendation intake; local role matching, immutable evidence, authorization held."
+    },
+    {
+      "version": "0.20.160",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Pinned Change proposal and impact planning; explicit route, source and scope review, immutable review handoff; no approval or release."
+    },
+    {
+      "version": "0.20.159",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Specify pinned specification proposals, inheritance and requirement quality gates"
+    },
+    {
+      "version": "0.20.158",
+      "date": "2026-12-25",
+      "status": "candidate",
+      "summary": "Preliminary concept references and guarded sequential PN request path"
+    },
+    {
+      "version": "0.20.157",
+      "date": "2026-12-24",
+      "status": "candidate",
+      "summary": "Common NEW product, assembly and part rapid definition"
+    },
+    {
+      "version": "0.20.156",
+      "date": "2026-12-24",
+      "status": "candidate",
+      "summary": "NEW reuse inspection, blank start correction, and workflow review guidance"
+    },
+    {
+      "version": "0.20.155",
+      "date": "2026-12-24",
+      "status": "candidate",
+      "summary": "Shared source identity and local verification of portable document links"
+    },
+    {
+      "version": "0.20.154",
+      "date": "2026-12-24",
+      "status": "candidate",
+      "summary": "Document association and manufacturer applicability; control-method drawing presentation; independent DOC planning"
+    },
+    {
+      "version": "0.20.153",
+      "date": "2026-12-24",
+      "status": "candidate",
+      "summary": "Complete user workflow option references and add Redline contextual help"
+    },
+    {
+      "version": "0.20.152",
+      "date": "2026-12-24",
+      "status": "candidate",
+      "summary": "Guided BOM workflow, editable AI/manual classification, private no-write scan reconciliation and self-contained AI handoff instructions"
+    },
+    {
+      "version": "0.20.151",
+      "date": "2026-12-24",
+      "status": "candidate",
+      "summary": "Shared private evidence capture and Workbench reviewed engineering-document and parameter collection"
+    },
+    {
+      "version": "0.20.150",
+      "date": "2026-12-24",
+      "status": "candidate",
+      "summary": "Explicit source worksheet selection and classification-first Workbench BOM review with deterministic staged placement and optional BOM request provenance"
+    },
+    {
+      "version": "0.20.149",
+      "date": "2026-12-24",
+      "status": "candidate",
+      "summary": "Task-first redline draft workflow, exact evidence and target traceability; contextual note, BOM and where-used tools"
+    },
+    {
+      "version": "0.20.148",
+      "date": "2026-12-24",
+      "status": "candidate",
+      "summary": "Task-first Workbench landing and separate request-to-work entry for all existing flows"
+    },
+    {
+      "version": "0.20.147",
+      "date": "2026-12-24",
+      "status": "candidate",
+      "summary": "Reconcile provisional offline model IDs at publication; preserve fixed PN and UID"
+    },
+    {
+      "version": "0.20.146",
+      "date": "2026-12-24",
+      "status": "candidate",
+      "summary": "Shared consecutive numbered allocation, live Workbench preflight and retained undo identity"
+    },
+    {
+      "version": "0.20.145",
+      "date": "2026-12-24",
+      "status": "candidate",
+      "summary": "PN/CL1 canonical storage qualification, UID-bound migration preview and native symbol reservation"
+    },
+    {
+      "version": "0.20.144",
+      "date": "2026-12-23",
+      "status": "candidate",
+      "summary": "Shared identity reservation, PN/CL1 general identifier review and whole-batch import conflict gate"
+    },
+    {
+      "version": "0.20.143",
+      "date": "2026-12-23",
+      "status": "candidate",
+      "summary": "Validate complete location maps, separate proposal roots, bind AI context and source evidence"
+    },
+    {
+      "version": "0.20.142",
+      "date": "2026-12-22",
+      "status": "candidate",
+      "summary": "Guarded direct empty-vault initialization, shared private location map and redline provenance checks."
+    },
+    {
+      "version": "0.20.141",
+      "date": "2026-12-22",
+      "status": "candidate",
+      "summary": "Offline-first team pilot labels and paired base payload; Git plugin installed but not activated by default."
+    },
+    {
+      "version": "0.20.140",
+      "date": "2026-12-22",
+      "status": "candidate",
+      "summary": "Export reconstructable part refresh handoff with exact original request, manifest, proposals and reviewed candidate for guarded Workbench application."
+    },
+    {
+      "version": "0.20.139",
+      "date": "2026-12-22",
+      "status": "candidate",
+      "summary": "Selected evidence-backed part refresh proposal verification and explicit missing-value change candidate export; no live writes."
+    },
+    {
+      "version": "0.20.138",
+      "date": "2026-12-22",
+      "status": "candidate",
+      "summary": "BOM-independent selected part and mapped document evidence refresh ZIP; exact model/ref/file verification and private draft review handoff."
+    },
+    {
+      "version": "0.20.137",
+      "date": "2026-12-22",
+      "status": "candidate",
+      "summary": "Explicit reviewed additive local catalog binding for existing BOM enhancement proposals; exact snapshot and collision checks."
+    },
+    {
+      "version": "0.20.136",
+      "date": "2026-12-22",
+      "status": "candidate",
+      "summary": "Private abstract catalog reconciliation and transitive ancestor drift gate; no model migration writes."
+    },
+    {
+      "version": "0.20.135",
+      "date": "2026-12-22",
+      "status": "candidate",
+      "summary": "Paired Workbench live effective parameter explorer and selected private AI refresh request; read-only."
+    },
+    {
+      "version": "0.20.134",
+      "date": "2026-12-22",
+      "status": "candidate",
+      "summary": "Review-bound fresh BOM family folder placement; exact advisory existing-vault relocation report; subsequent BOM update and import check recognize hybrid paths."
+    },
+    {
+      "version": "0.20.133",
+      "date": "2026-12-22",
+      "status": "candidate",
+      "summary": "Existing-vault additive BOM enhancement reconciliation and exact governed Import Review package export; no browser writes."
+    },
+    {
+      "version": "0.20.132",
+      "date": "2026-12-22",
+      "status": "candidate",
+      "summary": "Explicit fresh BOM-only enhanced vault preview/export compiles reviewed abstract specialization and source-backed inherited scalar values, preserving BOM ownership."
+    },
+    {
+      "version": "0.20.131",
+      "date": "2026-12-22",
+      "status": "candidate",
+      "summary": "UID-bound document association preview, existing private register inventory bridge and unbound native retained-copy transaction contract."
+    },
+    {
+      "version": "0.20.130",
+      "date": "2026-12-21",
+      "status": "candidate",
+      "summary": "Read-only mapped-root document reconciliation, cross-batch reference reuse and missing-only ZIP with document register draft."
+    },
+    {
+      "version": "0.20.129",
+      "date": "2026-12-21",
+      "status": "candidate",
+      "summary": "Source-bound supporting-document collection preview and verified reference ZIP; no controlled-source or live-vault writes."
+    },
+    {
+      "version": "0.20.128",
+      "date": "2026-12-21",
+      "status": "candidate",
+      "summary": "Generic abstract base-vault seed and local AI BOM review request with source-bound enhancement preview."
+    },
+    {
+      "version": "0.20.127",
+      "date": "2026-12-21",
+      "status": "candidate",
+      "summary": "Bundle migration progress and location exception review in Workbench, using existing private snapshots; no additional writer."
+    },
+    {
+      "version": "0.20.126",
+      "date": "2026-12-20",
+      "status": "candidate",
+      "summary": "Bundle guided private intake action drafts in Workbench; existing local queue execution only."
+    },
+    {
+      "version": "0.20.125",
+      "date": "2026-12-20",
+      "status": "candidate",
+      "summary": "Bundle Workbench private intake snapshot review in existing Engineering imports and My work; no new writer."
+    },
     {
       "version": "0.20.124",
       "date": "2026-12-19",
@@ -185,7 +485,7 @@
       "version": "0.20.94",
       "date": "2026-12-10",
       "status": "candidate",
-      "summary": "Parts and assemblies filed by type (BOM/Parts/<Part|Assembly>/<Type>); keyword table is the all-BOMs taxonomy with first-word rules and the older names as also names; Powerstation product line; ASSY before a product line (D-0208)"
+      "summary": "Parts and assemblies filed by type (BOM/Parts/<Part|Assembly>/<Type>); keyword table is the all-BOMs taxonomy with first-word rules and the older names as also names; Demostation product line; ASSY before a product line (D-0208)"
     },
     {
       "version": "0.20.93",

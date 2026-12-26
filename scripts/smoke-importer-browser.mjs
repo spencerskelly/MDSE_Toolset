@@ -37,7 +37,7 @@ try{
  const actual=await evaluate("(async()=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(BASEVAULT['.obsidian/plugins/mdse-testbench/main.js']))),x=>x.toString(16).padStart(2,'0')).join(''))()");
  if(actual!==expected)throw Error("Embedded Testbench plugin differs from original");
  await evaluate("(()=>{const n=document.getElementById('whoName');n.value='Pilot Engineer';n.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('whoSave').click();const d=new DataTransfer();d.items.add(new File(['Parent Part Number,Child Part Number,Linenumber,Amount,Unit\\nPILOT-100,PILOT-101,10,1,EA\\n'],'pilot.csv',{type:'text/csv'}));const input=document.getElementById('bomFile');input.files=d.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true;})()");
- await until(()=>evaluate("!document.getElementById('genNew').disabled && document.getElementById('bomStatus').querySelector('.ok')!==null"),"Synthetic BOM recognized");
+ await until(()=>evaluate("!document.getElementById('genNew').disabled && document.getElementById('bomStatus').textContent.startsWith('pilot.csv · ')"),"Synthetic BOM recognized");
  // The real browser executes the generated UI. Mock directory handles only; no real
  // engineering data, OS folder permission or write durability is simulated as passing.
  const assert=(condition,message)=>{if(!condition)throw Error(message);};

@@ -153,7 +153,10 @@ test("table, relationships, search, folders, review, dashboard", () => {
 test("an edited note is picked up: breaking a reference shows in the review queue", () => {
   const f2 = new Map(files);
   const p = [...f2.keys()].find((k) => k.endsWith("Charger.md"))!;
-  f2.set(p, f2.get(p)!.replace("part controller : OBJ_00005::Controller;", "part controller : NOPE_1::Missing;"));
+  const prior = f2.get(p)!;
+  const edited = prior.replace(/part controller : OBJ_\d{5}::Controller;/, "part controller : NOPE_1::Missing;");
+  assert.notEqual(edited, prior, "fixture must contain the reference under test");
+  f2.set(p, edited);
   const ix2 = buildIndex(f2, { classes });
   assert.ok(V.reviewQueue(ix2).some((i) => i.category === "unresolved-reference" && i.message.includes("NOPE_1::Missing")));
 });
@@ -174,17 +177,17 @@ test("scale: a 6,000-note vault indexes quickly", async () => {
   const t1 = Date.now(); V.traceMatrix(b); V.dashboard(b); V.tableRows(b, { text: "bulk" }); assert.ok(Date.now() - t1 < 3000);
 });
 
-/* ---- QRT27: a real note from the user's import, alone in an otherwise empty vault ---- */
+/* ---- ExampleDispenser: a fictional note in the shape of an EA import, alone in an otherwise empty vault ---- */
 import { readFileSync } from "node:fs";
 import { cdNotePath } from "../src/canvas_draw.ts";
 import { refreshCanvas, updateIncludedCanvas, addChildren, autoLayout, structureCanvas, toCanvas, pickCanvas, cardName, addToCanvas, relatedNotes, commonRelated, discoveryBoundary, discoveryOverlay, clearDiscovery, keepDiscoveryCandidates, dismissDiscoveryCandidates, isDiscoveryNode, withCanvasCap, buildWithLimit, parseCanvasLimit, CANVAS_WARN_AT, CANVAS_LIMIT_MAX, PREVIEW_DIR, PREVIEW_PATH, SAVED_DIR, layoutTier } from "../src/canvas.ts";
-const QRT27 = readFileSync(new URL("./fixtures/QRT27.md", import.meta.url), "utf8");
-const lone = (): ReturnType<typeof buildIndex> => buildIndex(new Map([["00 Product Definition/MHE/QRT27/QRT27.md", QRT27]]));
+const ExampleDispenser = readFileSync(new URL("./fixtures/ExampleDispenser.md", import.meta.url), "utf8");
+const lone = (): ReturnType<typeof buildIndex> => buildIndex(new Map([["00 Product Definition/Demo/ExampleDispenser/ExampleDispenser.md", ExampleDispenser]]));
 
-test("real note QRT27 scans with no warnings and keeps every statement", () => {
+test("fictional note ExampleDispenser scans with no warnings and keeps every statement", () => {
   const ix = lone(), n = [...ix.notes.values()][0]!;
   assert.equal(n.warnings.length, 0);
-  assert.equal(n.def!.symbol, "OBJ_02334::QRT27");
+  assert.equal(n.def!.symbol, "OBJ_99100::ExampleDispenser");
   assert.equal(n.def!.usages.filter((u) => u.type).length, 9);
   assert.equal(n.def!.usages.filter((u) => !u.type).length, 9);
   assert.equal(n.def!.stmts.filter((s) => s.kind === "allocate").length, 51);
@@ -196,7 +199,7 @@ test("an allocate whose source is missing is an unresolved reverse edge, never a
   const alloc = ix.edges.filter((e) => e.kind === "allocatedTo");
   assert.equal(alloc.length, 51);
   assert.ok(alloc.every((e) => e.reverse && e.to === null && e.from === p));
-  assert.ok(alloc.some((e) => e.toSymbol === "REQ_04044::RemoteControlCompatibility"));
+  assert.ok(alloc.some((e) => e.toSymbol === "REQ_99201::Sample01"));
   const rows = V.relationshipRows(ix, ["allocatedTo"]);
   assert.equal(rows[0]!.from, null); assert.equal(rows[0]!.to, p);
   assert.ok(V.reviewQueue(ix).some((i) => i.category === "unresolved-reference" && /source not in vault/.test(i.message)));
@@ -488,19 +491,19 @@ ${members}
 test("a note is shown by name, else description, else heading, else file name, and the file name stays visible (MOD-171, D-0065)", () => {
   const note = (name: string, body: string, props: string): string => `---\ntype: Object\nsubtype: part\nid: OBJ-9000${name.length}\nuid: 2026102410000000${name.length}x\nstatus: Draft\neaType: BOM\ntags: []\n${props}---\n${body}\n\n\n\n## Source: EA\n\n- x: y\n`;
   const v = new Map<string, string>([
-    ["BOM/Parts/81076-002.md", note("a", "# 81076-002", 'partNumber: "81076-002"\ndescription: CABLE ASSY, 3 m\n')],
+    ["BOM/Parts/85001-002.md", note("a", "# 85001-002", 'partNumber: "85001-002"\ndescription: CABLE ASSY, 3 m\n')],
     ["Model/OBJ-90001.md", note("b", "# Old heading", "name: Charge connector\naliases: [\"Plug\", \"CCS inlet\"]\n")],
     ["Model/OBJ-90002.md", note("cc", "# Heading only", "")],
     ["BOM/Parts/99999.md", note("ddd", "", 'description: ' + "x".repeat(120) + "\n")],
   ]);
   const w = buildIndex(v, { classes }), t = (p: string): string => w.notes.get(p)!.title;
-  assert.equal(t("BOM/Parts/81076-002.md"), "CABLE ASSY, 3 m"); assert.equal(t("Model/OBJ-90001.md"), "Charge connector"); assert.equal(t("Model/OBJ-90002.md"), "Heading only");
+  assert.equal(t("BOM/Parts/85001-002.md"), "CABLE ASSY, 3 m"); assert.equal(t("Model/OBJ-90001.md"), "Charge connector"); assert.equal(t("Model/OBJ-90002.md"), "Heading only");
   assert.equal(t("BOM/Parts/99999.md"), "x".repeat(89) + "…", "a long description is cut for display");
-  const rows = V.tableRows(w, { text: "81076-002" }); assert.equal(rows.length, 1); assert.equal(rows[0]!.file, "81076-002"); assert.equal(rows[0]!.title, "CABLE ASSY, 3 m");
+  const rows = V.tableRows(w, { text: "85001-002" }); assert.equal(rows.length, 1); assert.equal(rows[0]!.file, "85001-002"); assert.equal(rows[0]!.title, "CABLE ASSY, 3 m");
   assert.equal(V.tableRows(w, { text: "charge connector" }).length, 1, "found by name");
   assert.deepEqual(w.notes.get("Model/OBJ-90001.md")!.links, [], "name and aliases are not read as links");
   assert.equal(V.search(w, "ccs inlet")[0]!.path, "Model/OBJ-90001.md", "search finds a note by an alias (D-0068)");
-  assert.equal(V.search(w, "81076-002")[0]!.path, "BOM/Parts/81076-002.md", "search finds a note by part number and file name");
+  assert.equal(V.search(w, "85001-002")[0]!.path, "BOM/Parts/85001-002.md", "search finds a note by part number and file name");
   assert.equal(V.search(w, "OBJ-90002")[0]!.path, "Model/OBJ-90002.md", "search finds a note by file name");
   assert.equal(V.tableRows(w, { text: "plug" }).length, 1, "the table filter reads aliases");
 });
@@ -593,16 +596,16 @@ test("picked notes are grouped by type: one labelled box each, the cards inside 
 });
 
 test("a card is named by the name, else the description; the part number, else the id, is small beneath (D-0081)", () => {
-  assert.deepEqual(cardName({ title: "Cable assembly", id: "OBJ-1", meta: { partNumber: "89445-301" } }), { name: "Cable assembly", sub: "89445-301" });
+  assert.deepEqual(cardName({ title: "Cable assembly", id: "OBJ-1", meta: { partNumber: "85016-301" } }), { name: "Cable assembly", sub: "85016-301" });
   assert.deepEqual(cardName({ title: "Cable assembly", id: "OBJ-1", meta: {} }), { name: "Cable assembly", sub: "OBJ-1" });
-  assert.deepEqual(cardName({ title: "89445-301", id: "OBJ-1", meta: { partNumber: "89445-301" } }), { name: "89445-301", sub: "", }, "no repeat of the name");
+  assert.deepEqual(cardName({ title: "85016-301", id: "OBJ-1", meta: { partNumber: "85016-301" } }), { name: "85016-301", sub: "", }, "no repeat of the name");
   assert.deepEqual(cardName({ title: "A | B [x]", id: "", meta: {} }), { name: "A B x", sub: "" });
   const c = pickCanvas(ix, [...ix.notes.keys()], { relations: false, label: "", group: false }).doc.nodes[0]!, n = ix.notes.get(cdNotePath(c)!)!;
   assert.ok(c.type === "text" && c.text!.startsWith(`**[[${n.path.replace(/\.md$/, "")}|${cardName(n).name}]]**`), "the link text is the shown name, not the file name");
-  const bom = new Map(files); bom.set("BOM/Parts/Cables/Parts/buy/89445-301.md", "---\ntype: Object\nsubtype: part\nid: OBJ-95001\nuid: 20260101000000001skellyspencer\nstatus: Draft\npartNumber: 89445-301\ndescription: CABLE ASSY 3M\n---\n# 89445-301\n");
+  const bom = new Map(files); bom.set("BOM/Parts/Cables/Parts/buy/85016-301.md", "---\ntype: Object\nsubtype: part\nid: OBJ-95001\nuid: 20260101000000001skellyspencer\nstatus: Draft\npartNumber: 85016-301\ndescription: CABLE ASSY 3M\n---\n# 85016-301\n");
   const w2 = buildIndex(bom, { classes, parserReport: bom.get("99_System/11_Import/Parser Check.md") });
-  const card = pickCanvas(w2, ["BOM/Parts/Cables/Parts/buy/89445-301.md"], { relations: false, label: "" }).doc.nodes.find((x) => x.type === "text" && !/Object \(/.test(x.label ?? "") && x.text)!;
-  assert.ok(/^\*\*\[\[BOM\/Parts\/Cables\/Parts\/buy\/89445-301\|CABLE ASSY 3M\]\]\*\*<br><small>89445-301<\/small>$/.test(card.text!), card.text);
+  const card = pickCanvas(w2, ["BOM/Parts/Cables/Parts/buy/85016-301.md"], { relations: false, label: "" }).doc.nodes.find((x) => x.type === "text" && !/Object \(/.test(x.label ?? "") && x.text)!;
+  assert.ok(/^\*\*\[\[BOM\/Parts\/Cables\/Parts\/buy\/85016-301\|CABLE ASSY 3M\]\]\*\*<br><small>85016-301<\/small>$/.test(card.text!), card.text);
 });
 
 test("related notes are added to a canvas beside the selected note's card, once, joined by lines, overlapping nothing (D-0082)", () => {

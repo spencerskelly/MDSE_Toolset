@@ -1,3 +1,4 @@
+import { mountParameterExplorer } from "./parameter_explorer.ts";
 /* The Workbench user interface. Plain DOM, no framework, no network. Every string from the vault goes in as text, never
  * as markup. Used unchanged by the standalone page and by the Obsidian plugin; the host supplies what differs. */
 import { toCanvas, pickCanvas, buildWithLimit, canvasLimitMessage, canvasLimitDefault, parseCanvasLimit } from "./canvas.ts";
@@ -85,7 +86,7 @@ export function download(name: string, text: string): void {
 }
 
 const TABS: Array<[string, string, boolean]> = [
-  ["dashboard", "Dashboard", false], ["table", "Notes", false], ["pick", "Pick for canvas", false], ["note", "Note", true], ["structure", "Structure", true], ["design", "Design types", true], ["internal", "Internal", true], ["function", "Function", true], ["states", "States", true], ["reqs", "Requirements", true],
+  ["dashboard", "Dashboard", false], ["parameters", "Technical parameters", false], ["table", "Notes", false], ["pick", "Pick for canvas", false], ["note", "Note", true], ["structure", "Structure", true], ["design", "Design types", true], ["internal", "Internal", true], ["function", "Function", true], ["states", "States", true], ["reqs", "Requirements", true],
   ["where", "Where used", true], ["trace", "Traceability", false], ["graph", "Graph", true], ["rels", "Relationships", false], ["review", "Review", false], ["guide", "Guide", false],
 ];
 
@@ -237,11 +238,11 @@ export function mountWorkbench(root: HTMLElement, host: Host = {}): App {
       h("select", { "aria-label": "Group notes", title: "Group the list into folding sections", onchange: (e: Event) => { tableGroup = (e.target as HTMLSelectElement).value as typeof tableGroup; redraw(); } }, ...([["", "no grouping"], ["type", "group by type"], ["folder", "group by folder"]] as const).map(([v, l]) => h("option", { value: v, selected: v === tableGroup }, l))),
       h("label", {}, h("input", { type: "checkbox", checked: !!tableF.flagged, onchange: (e: Event) => { tableF.flagged = (e.target as HTMLInputElement).checked; redraw(); } }), " flagged"),
       h("label", {}, h("input", { type: "checkbox", checked: !!tableF.unresolved, onchange: (e: Event) => { tableF.unresolved = (e.target as HTMLInputElement).checked; redraw(); } }), " unresolved"),
-      h("button", { onclick: () => download("notes.csv", [["id", "file", "type", "subtype", "title", "status", "folder", "flags", "path"].join(","), ...rows.map((r) => [r.id, r.file, r.type, r.subtype, r.title, r.status, r.folder, r.flags, r.path].map(csvCell).join(","))].join("\n")) }, "Export CSV")));
+      h("button", { onclick: () => download("notes.csv", [["identifier", "id", "file", "type", "subtype", "title", "status", "folder", "flags", "path"].join(","), ...rows.map((r) => [r.identifier, r.id, r.file, r.type, r.subtype, r.title, r.status, r.folder, r.flags, r.path].map(csvCell).join(","))].join("\n")) }, "Export CSV")));
     const rows = V.tableRows(ix!, tableF), cap = rows;
     pane.append(h("div", { class: "mut" }, `${rows.length} notes${rows.length > cap.length ? " (first 1,000 shown)" : ""}`));
-    const heads: Array<[string, string, boolean?]> = [["id", "ID"], ["file", "File"], ["type", "Type"], ["title", "Title"], ["status", "Status"], ["folder", "Folder"], ["flags", "Flags", true], ["out", "Out", true], ["inn", "In", true], ["block", "SysML"]];
-    const toRow = (r: typeof cap[number]): Child[] => [r.id, r.file, r.type + (r.subtype ? "/" + r.subtype : ""), lnk(r.path, r.title), r.status, r.folder, r.flags ? String(r.flags) : "", String(r.out), String(r.inn), r.block ? "yes" : ""];
+    const heads: Array<[string, string, boolean?]> = [["identifier", "Identifier"], ["id", "Stored ID"], ["file", "File"], ["type", "Type"], ["title", "Title"], ["status", "Status"], ["folder", "Folder"], ["flags", "Flags", true], ["out", "Out", true], ["inn", "In", true], ["block", "SysML"]];
+    const toRow = (r: typeof cap[number]): Child[] => [r.identifier, r.id, r.file, r.type + (r.subtype ? "/" + r.subtype : ""), lnk(r.path, r.title), r.status, r.folder, r.flags ? String(r.flags) : "", String(r.out), String(r.inn), r.block ? "yes" : ""];
     const sort = (k: string): void => { tableF.desc = tableF.sort === k ? !tableF.desc : false; tableF.sort = k; redraw(); };
     if (!tableGroup) pane.append(tableOf(heads, cap.map(toRow), sort));
     else {
@@ -533,7 +534,7 @@ export function mountWorkbench(root: HTMLElement, host: Host = {}): App {
   }
 
   /* ---- shell ---- */
-  const views: Record<string, () => HTMLElement> = { dashboard: vDashboard, table: vTable, pick: vPick, note: vNote, structure: vStructure, where: vWhere, trace: vTrace, design: vDesign, internal: vInternal, function: vFunction, states: vStates, reqs: vReqs, graph: vGraph, rels: vRels, review: vReview, guide: vGuide };
+  const views: Record<string, () => HTMLElement> = { dashboard: vDashboard, parameters: () => mountParameterExplorer(ix!, p => select(p, "note")), table: vTable, pick: vPick, note: vNote, structure: vStructure, where: vWhere, trace: vTrace, design: vDesign, internal: vInternal, function: vFunction, states: vStates, reqs: vReqs, graph: vGraph, rels: vRels, review: vReview, guide: vGuide };
   function draw(): void {
     const header = h("header", {}, h("b", {}, "MDSE Workbench"), ix ? h("span", { class: "pill" }, `${ix.notes.size} notes · ${ix.edges.length} links · built in ${ix.builtMs} ms`) : null,
       ix ? h("span", { class: "pill " + (ix.parser === "passed" ? "ok" : ix.parser === "failed" ? "bad" : "warn") }, ix.parser === "passed" ? "SysML checked" : ix.parser === "failed" ? "SysML check failed" : "SysML not parser-checked") : null,

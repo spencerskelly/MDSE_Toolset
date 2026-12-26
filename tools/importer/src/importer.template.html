@@ -76,13 +76,13 @@ ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:6px 0}
  <div class="sub"><h3 style="margin-top:0">EA model (.qeax)</h3>
   <div class="row"><label class="btn">Choose .qeax<input id="qeax" type="file" accept=".qeax,.qea,.sqlite,.db"></label><span id="srcStatus" class="mut">No file chosen.</span></div><div id="srcOut"></div></div>
  <div class="sub"><h3 style="margin-top:0">Bill of materials (.xlsx, .csv, .tsv)</h3>
-  <div class="row"><label class="btn">Choose BOM<input id="bomFile" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt"></label><span id="bomStatus" class="mut">No file chosen.</span></div><div id="bomOut"></div>
+  <div class="row"><label class="btn">Choose BOM<input id="bomFile" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt"></label><span id="bomStatus" class="mut">No file chosen.</span></div><label id="bomSheetLabel" hidden>Worksheet <select id="bomSheet" aria-label="BOM worksheet"></select></label><div id="bomOut"></div>
   <div class="row"><label class="btn alt">Choose sales ledger (optional)<input id="salesFile" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt"></label><span id="salesStatus" class="mut">No file chosen. Adds salesRole, avgSalePrice and annualVolume to BOM parts; customer columns are never read.</span></div><div id="salesOut"></div>
   <p class="mut" style="margin:8px 0 0">Two layouts are read: the <b>flat</b> export (one row per parent→child line) and the <b>redline</b> sheet (levels 0–7, struck-out old values; .xlsx only). CL1 revision notes and CL2 source observations follow the import rules.</p></div>
 </div><div class="row" style="margin-top:10px"><button id="clearSources" class="alt">Clear sources (keep vault)</button></div></section>
 
 <section class="card" id="cGen" aria-labelledby="h-gen"><h2 id="h-gen"><span class="badge">4</span>Review / build</h2>
-<div class="row"><label>Vault name <input type="text" id="vname" value="MDSE Vault"></label><label>Collaboration target <select id="collab" title="D-0213: offline builds target GitLab; this is not authenticated enrollment."><option value="git">Git / GitLab</option></select></label><label>Source lineage <input type="text" id="lineage" value="EA8647" size="10"></label></div>
+<div class="row"><label>Vault name <input type="text" id="vname" value="MDSE Vault"></label><label>Collaboration target <select id="collab" title="Offline local vault; later enroll in approved GitHub or GitLab. No repository or sign-in required."><option value="git">Local now / Git later</option></select></label><label>Source lineage <input type="text" id="lineage" value="EA8647" size="10"></label></div>
 <div class="row" style="margin-top:10px"><button id="genCheck" class="alt" disabled title="Runs the whole translation in memory and lists every flag it would write. Nothing is written.">Check for flags first</button><button id="genNew" disabled>Build new vault (ZIP)</button><button id="genAdd" disabled>Write new notes / merge to selected vault</button><button id="eaPackage" class="alt" disabled>Export EA change package</button><button id="checkNow" class="alt" disabled title="Compares every record of the chosen QEAX and BOM with the chosen vault and lists what is not in it. Nothing is written.">Check import</button><span id="genHint" class="mut"></span></div>
 <div id="prog" hidden style="margin-top:14px" role="status" aria-live="polite">
  <div class="row" style="justify-content:space-between"><b id="plabel">Working…</b><span id="ppct" class="mut"></span></div>
@@ -91,8 +91,12 @@ ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:6px 0}
 <p id="genStatus" style="margin:10px 0 0"></p><div id="genOut"></div><div id="checkOut"></div></section>
 
 <section class="card" id="cBomUpd" aria-labelledby="h-bu"><h2 id="h-bu">Update an existing vault from a BOM</h2>
-<p class="lead">For a later BOM export. Keep the working vault selected, choose a BOM, then scan. Nothing is written by the scan. You get the changes grouped by category. Additions (data the note lacks) are ticked for you; changes and removals are not. Tick or untick a whole category or single items. Only what the BOM wrote is compared and changed: in a note merged with its EA element, the ports, satisfy, connect and everything else from the model stay as they are. Notes whose BOM-written parts were edited after the last import are compared too: the BOM's value is offered back and every item for them is marked <i>[edited since last import]</i>, because applying it replaces the edit. Notes with no import stamp are listed and left alone.</p>
-<div class="row"><button id="bomScan" class="alt" disabled>Scan for BOM changes</button><button id="bomApply" disabled>Apply ticked changes</button><button id="bomPackage" class="alt" disabled>Export reviewed BOM change package</button><button id="bomObservations" class="alt" disabled>Export description observations</button></div>
+<p class="lead">For a later BOM export. Keep the working vault selected, choose a BOM, then scan. Nothing is written by the scan. You get the changes grouped by category. Additions (data the note lacks) are ticked for you; changes and removals are not. A changed or missing line of an existing revision can be applied only after you confirm that the file is complete for that revision. Tick or untick a whole category or single items. Only what the BOM wrote is compared and changed: in a note merged with its EA element, the ports, satisfy, connect and everything else from the model stay as they are. Notes whose BOM-written parts were edited after the last import are compared too: the BOM's value is offered back and every item for them is marked <i>[edited since last import]</i>, because applying it replaces the edit. Notes with no import stamp are listed and left alone.</p>
+<div class="row"><button id="bomScan" class="alt" disabled>Scan for BOM changes</button><button id="bomPackage" disabled>Export BOM proposal for Workbench</button><button id="bomApply" class="alt" disabled>Legacy local apply</button><button id="bomObservations" class="alt" disabled>Export description observations</button><button id="bomNoWrite" class="alt" disabled>Export read-only reconciliation</button></div>
+<div id="bomConfirmPanel" hidden><h3>Is this file complete?</h3>
+<p>These revisions are already in the vault, and the file changes or no longer lists some of their lines. Tick a revision only if this file is its complete, latest BOM. Lines that are replaced stay in the note as history. If you are not sure, leave it unticked: the differences are then listed for review and nothing is replaced.</p>
+<div id="bomConfirmList"></div>
+<button id="bomConfirm" type="button" class="alt" disabled>Confirm the file is complete for the ticked revisions</button> <span id="bomConfirmStatus" role="status"></span></div>
 <div id="bomScopePanel" hidden><p class="mut">Private revision scope review — does not apply changes or approve release. Select one existing revision, inspect its scan, and record whether the source is complete or partial.</p>
 <label for="bomScopeTarget">Revision</label> <select id="bomScopeTarget"></select>
 <label for="bomScopeClaim">Source scope</label> <select id="bomScopeClaim"><option value="partial">Partial / uncertain</option><option value="complete">Assert complete</option></select>
@@ -108,6 +112,10 @@ ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:6px 0}
 <p class="lead">Choose the working vault above, then preview. Brings Bootstrap, the Workbench, Templater, Advanced Canvas, Obsidian Git, their governed settings, schemas, templates and AI instructions up to this importer's release. Your notes, attachments, plugin settings (<code>data.json</code>), <code>README.md</code> and anything else of yours are not touched; <code>.gitignore</code>, the plugin lists and <code>.vault.yaml</code> are merged, not replaced; nothing is deleted. Replaced templates and schemas are copied aside first.</p>
 <div class="row"><button id="updPreview" class="alt" disabled>Preview vault update</button><button id="updApply" disabled>Apply vault update</button></div>
 <p id="updStatus" style="margin:8px 0 0"></p><div id="updOut"></div>
+<h3>Physical part identifier inventory</h3>
+<p class="lead">Read-only review of current part numbers, CL1 identifiers, legacy IDs and UIDs. Review holds before any future identity migration. Keep the exported report private.</p>
+<button id="identityReview" class="alt" disabled>Export private identifier review</button>
+<p id="identityReviewStatus" role="status"></p>
 <h3 id="h-xch">Exchange package · move data out of or into this vault</h3>
 <p class="lead">Export writes the whole vault as one <code>.mdse.zip</code> (data contract D-0209): every shared file byte for byte, plus notes and relationships as JSON and CSV for other tools and a next-generation vault. Bring-in reads such a package (from another MDSE vault, or a notes-only package from another team) and adds what does not interfere. It never overwrites or deletes; every package entry is listed as added, already present, conflict or skipped, and a receipt is kept.</p>
 <div class="row"><label><input type="checkbox" id="xchAttach" checked> Include attachments</label><button id="xchExport" class="alt" disabled>Export vault</button></div>
@@ -116,10 +124,66 @@ ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:6px 0}
 
 <section class="card" aria-labelledby="h-log"><h2 id="h-log">Run log</h2><pre id="log" aria-live="off"></pre></section>
 <section id="engineeringEnhancementCandidate"><h2>Engineering enhancement — candidate preview</h2>
-<p>Accepts the versioned enhancement JSON. Structural validation only. No vault writes, identity reconciliation, property dictionary or native parser qualification in this view. Use isolated test data.</p>
+<p>Select a BOM above, export the review request and give it with the BOM to your approved AI account. Review the returned enhancement JSON here. The preflight is read-only. For a fresh BOM-only vault, compile and export the reviewed enhanced ZIP below. For an existing vault, use the separate reconciliation preview and Workbench review package. No direct browser writes.</p>
+<button id="engReviewRequest" type="button">Export AI BOM review request</button>
+<h3>Abstract catalog reconciliation</h3>
+<p>Review the selected existing vault against the shipped abstract catalog, including local definitions, feature changes and affected parts. No BOM required. Preview is read-only; export is private and does not authorize migration.</p>
+<div class="row"><button id="engCatalogPreview" type="button">Preview abstract catalog</button><button id="engCatalogExport" type="button">Export private catalog review</button></div>
+<label>Selected additive abstract UIDs (comma-separated from preview) <input id="engCatalogUids" type="text"></label>
+<button id="engCatalogApprove" type="button">Export reviewed additive catalog binding</button>
+<label>Optional reviewed additive catalog binding (existing vault only) <input id="engCatalogApproval" type="file" accept=".json"></label>
+<pre id="engCatalogResults" style="white-space:pre-wrap;max-height:420px;overflow:auto"></pre>
 <label>Enhancement JSON <input type="file" id="engEnhancementFile" accept=".json"></label>
 <button id="engEnhancementPreview" type="button">Preview enhancement</button>
 <pre id="engEnhancementResults" style="white-space:pre-wrap;max-height:420px;overflow:auto"></pre>
+<h3>Build a new enhanced BOM vault (evaluation only)</h3>
+<p>Choose new ZIP mode and a BOM only (no QEAX). Confirm the exact namespace, load engineer-approved enhancement JSON, preview the generated native specialization and values, then export that exact reviewed result. No existing vault or external document files are modified. Catalog scalar units are provisional; unsupported or conditional values hold the batch.</p>
+<label>Confirmed company namespace <input id="engCompileNamespace" type="text" placeholder="Exact namespace in reviewed BOM"></label>
+<label><input type="checkbox" id="engRouteFresh" checked> Place reviewed master families in matching hybrid folders (unclassified/held families retain generated locations)</label>
+<button id="engCompilePreview" type="button">Compile enhanced vault preview</button>
+<button id="engCompileExport" type="button" disabled>Export reviewed enhanced vault ZIP</button>
+<pre id="engCompileResults" style="white-space:pre-wrap;max-height:420px;overflow:auto"></pre>
+<h3>Enhance an existing vault (governed review)</h3>
+<p>Select an initialized vault read-only, the exact BOM already imported, author and reviewed JSON. Use the namespace above. Additive changes only for supported draft/development notes; released descendants, conflicting values and unknown model shapes hold the batch. Export the exact reviewed package and open Import review in Workbench. Do not copy replacement notes by hand.</p>
+<button id="engReconcilePreview" type="button">Preview existing-vault enhancements</button>
+<button id="engReconcileExport" type="button" disabled>Export Workbench import review package</button>
+<pre id="engReconcileResults" style="white-space:pre-wrap;max-height:420px;overflow:auto"></pre>
+<h3>Existing vault folder placement review</h3>
+<p>After approved enhancement changes have been applied and verified, review the current master and all CL1 locations against the hybrid profile. This exports an advisory UID/hash-bound plan, not file moves or a Workbench import package. Review canvases, external links and other path consumers before any relocation.</p>
+<button id="engPlacementPreview" type="button">Preview existing folder placement</button>
+<button id="engPlacementExport" type="button" disabled>Export private placement report</button>
+<pre id="engPlacementResults" style="white-space:pre-wrap;max-height:420px;overflow:auto"></pre>
+<h3>Supporting document collection</h3>
+<p>Collect reference files through your approved AI account or document repository. Select exact downloaded files here; controlled originals remain link-only. This stages a reviewed ZIP, not a live vault or external-folder write.</p>
+<label>Collected reference files <input type="file" id="engDocumentFiles" multiple accept=".pdf,.png,.jpg,.jpeg,.txt"></label>
+<button id="engDocumentFingerprint" type="button">Export file fingerprints for AI</button>
+<button id="engDocumentPreview" type="button">Preview document collection</button>
+<button id="engDocumentExport" type="button">Export reviewed document ZIP</button>
+<pre id="engDocumentResults" style="white-space:pre-wrap;max-height:420px;overflow:auto"></pre>
+<h3>Check mapped supervault storage</h3>
+<p>For an initialized vault, load its Workspace Location Manager JSON and choose each actual mapped root used in the approved document collection. Chrome/Edge can inspect selected directories read-only. The browser cannot prove that a selected directory is the configured absolute path; confirm each selection yourself. Close other writers first. Cloud placeholders and unreadable files hold the review.</p>
+<label>Private location map <input type="file" id="engStorageMap" accept=".json"></label>
+<label>Root to select <select id="engStorageRoot"><option>datasheets</option><option>documents</option><option>drawings</option><option>design-files</option><option>validation</option><option>regulations</option><option>pdm-drawings</option><option>pdm-design</option></select></label>
+<button id="engStoragePick" type="button">Choose mapped root (read-only)</button>
+<button id="engStorageClear" type="button">Clear selected roots</button>
+<pre id="engStorageSelections"></pre>
+<label>Confirmed company namespace (optional, required for note association preview) <input type="text" id="engAssociationNamespace" placeholder="Exact namespace in reviewed BOM"></label>
+<p>Association preview requires an existing BOM note with matching PN, CL1 and selected BOM source. Older or ambiguous notes remain held. It will not edit notes.</p>
+<button id="engStoragePreview" type="button">Check existing storage and note associations</button>
+<button id="engStorageExport" type="button">Export missing-files ZIP and register draft</button>
+<pre id="engStorageResults" style="white-space:pre-wrap;max-height:420px;overflow:auto"></pre>
+<h3>Private part refresh evidence (no BOM required)</h3>
+<p>In Workbench Technical parameters, select existing parts and their document references, then export the private refresh request. Select it here. For document bytes, load the current location map and choose each required read-only root above. Only exact referenced SHA-256 and size matches are packaged.</p>
+<label>Workbench parameter refresh request <input id="engPartRefreshRequest" type="file" accept=".json"></label>
+<div class="row"><button id="engPartRefreshPreview" type="button">Preview part refresh evidence</button><button id="engPartRefreshExport" type="button" disabled>Export private AI refresh ZIP</button></div>
+<pre id="engPartRefreshResults" style="white-space:pre-wrap;max-height:420px;overflow:auto"></pre>
+<h3>Review returned part refresh proposals</h3>
+<p>Keep the original request and mapped roots selected. Load the original evidence manifest and returned AI JSON. Verify each eligible source locator and applicability before selecting it. Corrections, conditional values and new declarations remain review items. Export is a private handoff for separate Workbench review, not a vault write or BOM import.</p>
+<label>Original evidence manifest <input id="engRefreshManifest" type="file" accept=".json"></label>
+<label>Returned AI proposals <input id="engRefreshProposals" type="file" accept=".json"></label>
+<div class="row"><button id="engRefreshReviewPreview" type="button">Review proposals</button><button id="engRefreshCandidateExport" type="button" disabled>Export selected change candidate</button></div>
+<div id="engRefreshReviewRows"></div>
+<pre id="engRefreshReviewResults" style="white-space:pre-wrap;max-height:420px;overflow:auto"></pre>
 </section></main>
 <script>
 /*@@READER@@*/
@@ -137,6 +201,7 @@ ol.how{padding-left:20px;margin:8px 0}ol.how li{margin:6px 0}
 const MAPPING = /*@@MAPPING@@*/;
 const TAGS = /*@@TAGS@@*/;
 const BASEVAULT = /*@@BASEVAULT@@*/;
+const WORKSPACE_PROFILE = /*@@WORKSPACE_PROFILE@@*/;
 const ENHANCEMENT_CONTRACT = /*@@ENHANCEMENT_CONTRACT@@*/;
 const CLASSES = /*@@CLASSES@@*/;
 const BUILD = "/*@@BUILD@@*/";
@@ -153,7 +218,7 @@ $("releaseHistory").innerHTML = "<ul>" + IMPORTER_HISTORY.map((r) => "<li><b>v" 
 let source = null, bom = null, sales = null, vaultHandle = null, person = null;
 let vaultMode="zip",vaultReady=false,selectedVaultUid=null,operationBusy=false;
 function bindOperation(id,event,fn){$(id).addEventListener(event,async ev=>{if(operationBusy||$(id).disabled)return;operationBusy=true;document.querySelector("main").inert=true;try{await fn(ev);}catch(e){log("Operation stopped: "+(e.message||e));$("genStatus").textContent=e.message||String(e);}finally{operationBusy=false;document.querySelector("main").inert=false;refreshButtons();}});}
-function invalidateBom(){$("bomScopePanel").hidden=true;$("bomScopeExport").disabled=true;bomScanned=null;$("bomApply").disabled=$("bomPackage").disabled=$("bomObservations").disabled=true;$("bomUpdOut").replaceChildren();$("bomUpdStatus").textContent="";}
+function invalidateBom(){$("bomScopePanel").hidden=true;$("bomScopeExport").disabled=true;bomScanned=null;$("bomApply").disabled=$("bomPackage").disabled=$("bomObservations").disabled=$("bomNoWrite").disabled=true;$("bomUpdOut").replaceChildren();$("bomUpdStatus").textContent="";}
 function invalidateMaintenance(){pendingUpdate=null;$("updApply").disabled=true;$("updOut").replaceChildren();$("updStatus").textContent="";pendingBringIn=null;$("xchApply").disabled=true;$("xchOut").replaceChildren();$("xchStatus").textContent="";}
 function invalidateResults(){invalidateBom();invalidateMaintenance();$("genOut").replaceChildren();$("checkOut").replaceChildren();$("genStatus").textContent="";$("prog").hidden=true;$("st4").className=$("st5").className="";$("cTrust").classList.add("off");$("trustBody").textContent="Available after building a vault.";}
 function selectTask(mode){const maintenance=mode==="maintenance";$("cMaintenance").hidden=!maintenance;for(const id of ["cSrc","cGen","cBomUpd","cTrust"])$(id).hidden=maintenance;$("taskImport").classList.toggle("alt",maintenance);$("taskMaintenance").classList.toggle("alt",!maintenance);$("taskHint").textContent=maintenance?"Preview toolset changes without selecting a source. Existing write safeguards apply.":"Import sources, check data or create a new ZIP.";}
@@ -203,31 +268,44 @@ bindOperation("qeax","change", async (ev) => {
   } catch (e) { $("srcStatus").innerHTML = `<span class=bad>${esc(e.message)}</span>`; log("source error: " + e.message); }
 });
 
-async function readBomFile(f) {   // -> {grid, warnings, sheet}
-  const name = f.name.toLowerCase();
+let bomSheets=null;
+async function readBomFile(f) {
+  const name=f.name.toLowerCase();
   if (/\.xlsx?m?$/.test(name)) {
-    if (/\.xls$/.test(name)) throw new Error("Old .xls files are not supported. Save the sheet as .xlsx or .csv.");
-    const wb = await XlsxReader.readXlsx(await f.arrayBuffer());
-    for (const s of wb.sheets) if (detectLayout(s.rows).layout) return { grid: s.rows, warnings: wb.warnings, sheet: s.name };
-    throw new Error(`No sheet in ${f.name} has a recognisable BOM header (${wb.sheets.map((s) => s.name).join(", ") || "no sheets"}).`);
+    if (/\.xls$/.test(name)) throw Error("Old .xls files are not supported. Save as .xlsx or .csv.");
+    const wb=await XlsxReader.readXlsx(await f.arrayBuffer());
+    const sheets=wb.sheets.filter(s=>detectLayout(s.rows).layout).map(s=>({grid:s.rows,sheet:s.name,warnings:wb.warnings}));
+    if(!sheets.length)throw Error("No recognizable BOM worksheet: "+wb.sheets.map(s=>s.name).join(", "));
+    return sheets;
   }
-  const buf = new Uint8Array(await f.arrayBuffer()); let text, warnings = [];
-  try { text = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch (_) { text = new TextDecoder("windows-1252").decode(buf); warnings.push("The file is not UTF-8; it was read as Windows-1252."); }
-  return { grid: parseDelimited(text), warnings, sheet: "" };
+  const buf=new Uint8Array(await f.arrayBuffer());let text,warnings=[];
+  try{text=new TextDecoder("utf-8",{fatal:true}).decode(buf);}catch{ text=new TextDecoder("windows-1252").decode(buf);warnings.push("The file is not UTF-8; it was read as Windows-1252.");}
+  return [{grid:parseDelimited(text),warnings,sheet:null}];
 }
-bindOperation("bomFile","change", async (ev) => {
-  invalidateResults();
-  const f = ev.target.files[0];bom=null;if(!f){$("bomStatus").textContent="No file chosen.";$("bomOut").replaceChildren();return;}
-  $("bomStatus").textContent = "Reading…"; $("bomOut").innerHTML = ""; bom = null;
-  try {
-    const { grid, warnings, sheet } = await readBomFile(f), p = parseBom(grid), errs = p.findings.filter((x) => x.level === "error"), warns = p.findings.filter((x) => x.level !== "error");
-    const pns = new Set(p.usages.flatMap((u) => [u.parent, u.child]));
-    $("bomOut").innerHTML = `<table><tr><td>Layout</td><td><b>${p.layout}</b>${sheet ? ` · sheet “${esc(sheet)}”` : ""}</td></tr><tr><td>Lines</td><td>${p.usages.length}</td></tr><tr><td>Distinct part numbers</td><td>${pns.size}</td></tr></table>` +
-      (errs.length ? `<p class="bad">${errs.map((x) => esc(x.message)).join("<br>")}</p>` : "") + (warnings.length ? `<p class="warn">${warnings.map(esc).join("<br>")}</p>` : "") +
-      (warns.length ? `<p class="mut">${warns.length} note(s) to review; they go into the findings file.</p>` : "");
-    $("bomStatus").innerHTML = errs.length || !p.usages.length ? `<span class=bad>${esc(f.name)} cannot be imported</span>` : `<span class=ok>${esc(f.name)}</span> · ${(f.size / 1024).toFixed(0)} KiB`;
-    if (!errs.length && p.usages.length) bom = { file: f, grid, warnings, sheet:sheet??null }; refreshButtons(); log(`bom ${f.name}: ${p.layout}, ${p.usages.length} lines`);
-  } catch (e) { $("bomStatus").innerHTML = `<span class=bad>${esc(e.message)}</span>`; log("bom error: " + e.message); }
+function selectBomSheet(f,entry){
+  invalidateResults();bom=null;const {grid,warnings,sheet}=entry,p=parseBom(grid),errs=p.findings.filter(x=>x.level==="error"),warns=p.findings.filter(x=>x.level!=="error"),pns=new Set(p.usages.flatMap(u=>[u.parent,u.child]));
+  $("bomOut").innerHTML=`<table><tr><td>Layout</td><td><b>${p.layout}</b>${sheet?` · sheet “${esc(sheet)}”`:""}</td></tr><tr><td>Lines</td><td>${p.usages.length}</td></tr><tr><td>Distinct part numbers</td><td>${pns.size}</td></tr></table>`+(errs.length?`<p class="bad">${errs.map(x=>esc(x.message)).join("<br>")}</p>`:"")+(warnings.length?`<p class="warn">${warnings.map(esc).join("<br>")}</p>`:"")+(warns.length?`<p class="mut">${warns.length} finding(s); retained in the findings file.</p>`:"");
+  $("bomStatus").textContent=errs.length||!p.usages.length?f.name+" cannot be imported from this sheet":f.name+" · "+(sheet??"delimited source");
+  if(!errs.length&&p.usages.length)bom={file:f,grid,warnings,sheet};refreshButtons();
+}
+bindOperation("bomFile","change",async ev=>{
+  invalidateResults();bom=null;bomSheets=null;$("bomSheetLabel").hidden=true;$("bomSheet").replaceChildren();$("bomOut").replaceChildren();
+  const f=ev.target.files[0];if(!f){$("bomStatus").textContent="No file chosen.";refreshButtons();return;}
+  $("bomStatus").textContent="Reading…";refreshButtons();
+  try{
+    const entries=await readBomFile(f);if($("bomFile").files[0]!==f)return;
+    bomSheets={file:f,entries};
+    if(entries.length===1){selectBomSheet(f,entries[0]);return;}
+    $("bomSheetLabel").hidden=false;const blank=document.createElement("option");blank.value="";blank.textContent="Choose worksheet…";$("bomSheet").append(blank);
+    entries.forEach((entry,i)=>{const opt=document.createElement("option");opt.value=String(i);const d=detectLayout(entry.grid);opt.textContent=entry.sheet+" · "+d.layout+(d.missing.length?" (missing columns)":"");$("bomSheet").append(opt);});
+    $("bomStatus").textContent="Multiple recognizable BOM worksheets; select the intended one.";
+  }catch(e){$("bomStatus").textContent=e.message;log("BOM error: "+e.message);}
+  refreshButtons();
+});
+bindOperation("bomSheet","change",async()=>{
+  invalidateResults();bom=null;$("bomOut").replaceChildren();const choice=$("bomSheet").value;
+  if(bomSheets&&choice!==""&&bomSheets.entries[Number(choice)])selectBomSheet(bomSheets.file,bomSheets.entries[Number(choice)]);
+  else{$("bomStatus").textContent="Choose the intended worksheet.";refreshButtons();}
 });
 async function readSalesFile(f) {   // first sheet that parses, or the delimited text
   const name = f.name.toLowerCase();
@@ -282,11 +360,11 @@ const allPaths = new Set();
 /* Recovery copies of replaced files (99_System/11_Import/<run>/Replaced/…) are kept for manual recovery. They are not
  * notes: a scan that read them would see a second copy of every replaced note, with its old content. */
 const RECOVERY_COPY = /^99_System\/11_Import\/[^/]+\/Replaced\//;
-async function walkDir(dir, prefix, out) {
+async function walkDir(dir, prefix, out, observedPaths=allPaths, observedDirs=null) {
   for await (const [name, h] of dir.entries()) {
     if (name === ".git" || name === ".obsidian") continue;
-    if (h.kind === "directory") await walkDir(h, prefix + name + "/", out);
-    else { allPaths.add(prefix + name); if (/\.md$/i.test(name) && !RECOVERY_COPY.test(prefix + name)) out.push([prefix + name, await browserReadWithRetry(async () => browserDecodeVaultMarkdown(await (await (await dir.getFileHandle(name)).getFile()).arrayBuffer(),prefix + name), sleep, () => {})]); }   // a sync/antivirus lock during the scan is retried, not fatal
+    if (h.kind === "directory") {if(observedDirs)observedDirs.add(prefix+name);await walkDir(h, prefix + name + "/", out, observedPaths, observedDirs);}
+    else { observedPaths.add(prefix + name); if (/\.md$/i.test(name) && !RECOVERY_COPY.test(prefix + name)) out.push([prefix + name, await browserReadWithRetry(async () => browserDecodeVaultMarkdown(await (await (await dir.getFileHandle(name)).getFile()).arrayBuffer(),prefix + name), sleep, () => {})]); }   // a sync/antivirus lock during the scan is retried, not fatal
   }
 }
 const has = async (dir,name,kind)=>{try{await (kind==="dir"?dir.getDirectoryHandle(name):dir.getFileHandle(name));return true;}catch(e){if(e.name==="NotFoundError")return false;throw e;}};
@@ -354,6 +432,7 @@ bindOperation("usersApply","click",async()=>{
  try{await rescanVault();if(vaultExists)reportVault(vaultFiles);await showToolset();}catch(e){log("Vault held: "+(e.message||e));}
 });
 function clearVaultContext(mode){
+ workRenderEpoch++;$("workOut").replaceChildren();$("collabNote").replaceChildren();
  clearUserPlan();$("usersPanel").hidden=true;$("usersConfirm").checked=false;$("usersRegisterOnly").checked=false;invalidateResults();vaultHandle=null;vaultMode=mode;vaultReady=false;selectedVaultUid=null;vaultExists=false;vaultFiles=null;vaultIndex=null;allPaths.clear();toolStatus=null;$("toolBox").hidden=true;$("toolUpd").checked=false;$("vaultOut").replaceChildren();
 }
 function vaultUidOf(marker){const uid=/^vault_uid:\s*["']?([^\s"']+)/m.exec(marker??"")?.[1];return uid&&uid!=="UNINITIALIZED"?uid:null;}
@@ -381,18 +460,7 @@ async function rescanVault(){
 }
 /* Refuses a write that would replace a note with a different one (another uid) or reuse an id that another note holds. */
 function fmOf(t) { const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(t); return m ? m[1] : ""; }   // D-0077: an id or uid counts only in the frontmatter, not in an example inside the text
-function writeClashes(files) {
-  const byPath = new Map(), byId = new Map();
-  for (const [p, t] of vaultFiles || []) { byPath.set(p, t); const id = /^id: (\S+)$/m.exec(fmOf(t))?.[1]; if (id) byId.set(id, p); }
-  const out = [];
-  for (const f of files) {
-    if (f.bytes || !/\.md$/i.test(f.path) || /^99_System\//.test(f.path)) continue;
-    const fm = fmOf(f.content), id = /^id: (\S+)$/m.exec(fm)?.[1], uid = /^uid: (\S+)$/m.exec(fm)?.[1], old = byPath.get(f.path);
-    if (old !== undefined) { const ouid = /^uid: (\S+)$/m.exec(fmOf(old))?.[1]; if (ouid && uid && ouid !== uid) { out.push(`${f.path}: a different note (uid ${ouid}) is already here`); continue; } }
-    if (id && byId.has(id) && byId.get(id) !== f.path) out.push(`${f.path}: id ${id} already belongs to ${byId.get(id)}`);
-  }
-  return out;
-}
+function writeClashes(files) { return MDSE.identityWriteClashes(vaultFiles || [], files); }
 function unsafeFolderReason() {
   if (!vaultHandle||vaultMode!=="write"||!vaultReady) return "Choose a validated writable vault folder.";
   if (!vaultExists && allPaths.size)
@@ -401,13 +469,13 @@ function unsafeFolderReason() {
 }
 function scanMatches(sc){return !!sc&&vaultReady&&sc.packageRoot===vaultHandle&&sc.packageBom===bom&&sc.packageSales===sales&&sc.actor===person?.code;}
 function refreshButtons(){
- const ready=!!person&&(!!source||!!bom),live=!!vaultHandle&&vaultReady,write=live&&vaultMode==="write",existing=live&&vaultExists,zip=vaultMode==="zip";
- $("genCheck").disabled=!(ready&&(zip||live));$("genNew").disabled=!(ready&&zip);$("genAdd").disabled=!(ready&&write&&!unsafeFolderReason());
- $("eaPackage").disabled=!(person&&source&&!bom&&existing);$("checkNow").disabled=!(ready&&existing);$("updPreview").disabled=!(person&&existing);$("bomScan").disabled=!(person&&bom&&existing);
+ const ready=!!person&&(!!source||!!bom)&&!($("bomFile").files[0]&&!bom),live=!!vaultHandle&&vaultReady,write=live&&vaultMode==="write",existing=live&&vaultExists,zip=vaultMode==="zip";
+ $("genCheck").disabled=!(ready&&(zip||live));$("genNew").disabled=!(person&&zip)||!!($("bomFile").files[0]&&!bom);$("genNew").textContent=source||bom?"Build new vault (ZIP)":"Build empty base vault (ZIP)";$("genAdd").disabled=!((ready||person&&!existing&&!sales)&&write&&!unsafeFolderReason()&&!($("bomFile").files[0]&&!bom));$("genAdd").textContent=existing?"Write new notes / merge to selected vault":ready?"Initialize vault with selected sources":"Initialize selected empty vault (no ZIP)";
+ $("eaPackage").disabled=!(person&&source&&!bom&&existing);$("checkNow").disabled=!(ready&&existing);$("updPreview").disabled=!(person&&existing);$("identityReview").disabled=!(person&&existing);$("bomScan").disabled=!(person&&bom&&existing);
  $("updApply").disabled=!(write&&pendingUpdate&&pendingUpdate.root===vaultHandle);
  $("xchExport").disabled=!(person&&existing);$("xchPreview").disabled=!(person&&existing&&$("xchFile").files.length);$("xchApply").disabled=!(write&&pendingBringIn&&pendingBringIn.root===vaultHandle);
- if(scanMatches(bomScanned))bomSyncButtons();else {$("bomApply").disabled=$("bomPackage").disabled=$("bomObservations").disabled=$("bomScopeExport").disabled=true;$("bomScopePanel").hidden=true;}
- $("genHint").textContent=!person?"Enter your name first.":!ready?"Choose a QEAX or BOM first.":!zip&&!live?"Choose a valid vault or switch to ZIP mode.":existing&&bom?"For subsequent BOMs, scan for BOM changes and review the proposals below.":"";
+ if(scanMatches(bomScanned))bomSyncButtons();else {$("bomApply").disabled=$("bomPackage").disabled=$("bomObservations").disabled=$("bomNoWrite").disabled=$("bomScopeExport").disabled=$("bomConfirm").disabled=true;$("bomScopePanel").hidden=$("bomConfirmPanel").hidden=true;}
+ $("genHint").textContent=!person?"Enter your name first.":!ready?(zip?"Build an empty base vault now, or choose a QEAX or BOM.":write&&!existing?"Initialize this empty folder, or choose a source first.":"Choose a QEAX or BOM first."):!zip&&!live?"Choose a valid vault or switch to ZIP mode.":existing&&bom?"For subsequent BOMs, scan for BOM changes and review the proposals below.":"";
  $("st2").className=live||zip?"done":person?"now":"";$("st3").className=person?"now":"";$("clearVault").disabled=zip;$("taskMaintenance").disabled=!existing;
 }
 async function chooseVault(mode){
@@ -422,7 +490,7 @@ async function chooseVault(mode){
 bindOperation("pick","click",()=>chooseVault("write"));
 bindOperation("pickRead","click",()=>chooseVault("read"));
 bindOperation("clearVault","click",async()=>{clearVaultContext("zip");$("vaultStatus").textContent="No vault selected · new ZIP mode";selectTask("import");});
-bindOperation("clearSources","click",async()=>{invalidateResults();source=bom=sales=null;for(const id of ["qeax","bomFile","salesFile"])$(id).value="";for(const id of ["srcStatus","bomStatus","salesStatus"])$(id).textContent="No file chosen.";for(const id of ["srcOut","bomOut","salesOut"])$(id).replaceChildren();});
+bindOperation("clearSources","click",async()=>{invalidateResults();source=bom=sales=null;bomSheets=null;$("bomSheetLabel").hidden=true;$("bomSheet").replaceChildren();for(const id of ["qeax","bomFile","salesFile"])$(id).value="";for(const id of ["srcStatus","bomStatus","salesStatus"])$(id).textContent="No file chosen.";for(const id of ["srcOut","bomOut","salesOut"])$(id).replaceChildren();});
 $("taskImport").onclick=()=>{if(!operationBusy)selectTask("import");};
 $("taskMaintenance").onclick=()=>{if(!operationBusy&&vaultReady&&vaultExists)selectTask("maintenance");};
 
@@ -512,6 +580,8 @@ async function assemble(existing, writeStage, importId = null) {
   if (bom) {
     stageAt(2, 0, "Mapping the bill of materials…", true); await tick();
     const fp = await fileSha256(bom.file), pend = files.filter((f) => !f.bytes && /\.md$/i.test(f.path)).map((f) => [f.path, f.content]);
+    // New BOM-only vault: reserve the shipped abstract definitions before allocating part IDs.
+    if (!existing && !source) for(const [p,t] of Object.entries(BASEVAULT)) if(p.startsWith("0_Concepts/") && p.endsWith(".md")) pend.push([p,t]);
     // EA-side keys for the part-number join: the note title, the EA alias (where EA keeps a part number for some classes) and a PN tag. Notes of an EA run in this same pass and notes already in the vault both count.
     const eaTitles = [], eaSeen = new Set();
     for (const [p, t] of [...pend, ...(existing && existing.files ? [...existing.files] : [])]) {
@@ -532,6 +602,8 @@ async function assemble(existing, writeStage, importId = null) {
   if (!source && !existing) files.push(...initVaultFiles(BASEVAULT, { runDate, vaultName, code, release: RELEASE, person: { name: person.name, timezone: tz() }, collaboration: $("collab").value }));
   files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const seen = new Set(); for (const f of files) { const k = f.path.toLowerCase(); if (seen.has(k)) throw Object.assign(new Error("Two output files would have the same path: " + f.path), { stage: "assemble" }); seen.add(k); }
+  const clashes = MDSE.identityWriteClashes(existing?.files ?? [], files);
+  if (clashes.length) throw Object.assign(new Error(`${clashes.length} identity conflict(s); nothing was written.\n${clashes.slice(0,25).join("\n")}`), {stage:"identity preflight", detail:{conflicts:clashes}});
   return { res, files, summaryHtml, bomRes };
 }
 const STAGES = [{ label: "Fingerprint the QEAX", w: 1 }, { label: "Translate the EA model", w: 10 }, { label: "Map the bill of materials", w: 2 }, { label: "Assemble the vault", w: 1 }, { label: "Write the files", w: 3 }];
@@ -561,16 +633,16 @@ function showTrust(where) {
   <ol class="how">
    <li>${where.startsWith("in ") ? "Open Obsidian → <b>Open folder as vault</b> and choose the folder." : "Unzip <code>MDSE.zip</code> into a new empty folder (not inside another vault), then in Obsidian choose <b>Open folder as vault</b> and pick that folder."}</li>
    <li>Obsidian asks whether you trust the vault's author. Click <b>Trust author and enable plugins</b>. <span class="mut">This click cannot be automated: Obsidian keeps the choice outside the vault on purpose, so a vault cannot grant itself trust.</span></li>
-   <li><b>MDSE Bootstrap</b> starts about two seconds later. It checks every plugin file against <code>.obsidian/plugin-lock.yaml</code>, turns on Workbench, Templater, Advanced Canvas and Obsidian Git, applies their settings, and shows a notice listing anything it changed. A plugin that fails the check stays off and is named in that notice.</li>
-   <li>Confirm: open the command palette and run <b>MDSE Bootstrap: Check and repair this vault</b>. It should say everything is in order. Obsidian Git will offer to create a repository on first use; accept it to get backups.</li>
+   <li><b>MDSE Bootstrap</b> starts about two seconds later. It checks every plugin file against <code>.obsidian/plugin-lock.yaml</code>, turns on Workbench, Testbench, Templater and Advanced Canvas; the pinned Git plugin remains disabled for offline vaults, applies their settings, and shows a notice listing anything it changed. A plugin that fails the check stays off and is named in that notice.</li>
+   <li>Confirm: open the command palette and run <b>MDSE Bootstrap: Check and repair this vault</b>. It should say everything is in order. Keep Git disabled until the approved private repository enrollment. For now, use local backups.</li>
   </ol>
-  <p class="mut" style="margin-bottom:0">Plugins in this vault: MDSE Bootstrap, MDSE Workbench, Templater (template folder <code>99_System/05_Templates</code>, no automatic templating of imported files), Advanced Canvas, Obsidian Git (manual commits; no auto-pull). Licences are listed in <code>99_System/THIRD_PARTY_NOTICES.md</code>.</p>`;
+  <p class="mut" style="margin-bottom:0">Plugins in this vault: MDSE Bootstrap, MDSE Workbench, Templater (template folder <code>99_System/05_Templates</code>, no automatic templating of imported files), Advanced Canvas, Obsidian Git (installed, inactive for new local vaults). Licences are listed in <code>99_System/THIRD_PARTY_NOTICES.md</code>.</p>`;
   $("cTrust").scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 bindOperation("genNew","click", async () => {
   try {
-    if(vaultMode!=="zip")throw Error("Select new ZIP mode first.");
+    if(vaultMode!=="zip")throw Error("Select new ZIP mode first.");if($("bomFile").files[0]&&!bom)throw Error("Select the intended BOM worksheet first.");
     progStart(STAGES); const r = await assemble(null);
     $("genOut").innerHTML = r.summaryHtml;
     if (generatedBlocked(r) || (r.res && r.res.status !== "WRITE_READY") || !r.files.length) { progFail(); $("genStatus").textContent = "Import generation blocked; no ZIP built. Review source results."; return; }
@@ -742,7 +814,7 @@ function eaReceiptEntries(res) {
 /** BOM update items and holds: written items, and every item or hold that was not written (D-0191, D-0198). */
 function bomReceiptEntries(scan, applied, review, denied) {
   const out = [];
-  for (const i of applied) out.push({ path: i.path, uid: null, field: i.category + (i.key ? " " + i.key : ""), action: "added", previous: i.before || null, imported: i.after || null, previousSource: null, at: null, detail: i.summary });
+  for (const i of applied) out.push({ path: i.path, uid: null, field: i.category + (i.key ? " " + i.key : ""), action: isScopeLine(i) ? "replaced" : "added", previous: i.before || null, imported: i.after || null, previousSource: null, at: null, detail: i.summary + (isScopeLine(i) ? " (file confirmed complete for this revision by " + scan.actor + ")" : "") });
   for (const r of review) out.push({ path: r.path, uid: null, field: r.field, action: "review", previous: r.previous, imported: r.imported, previousSource: r.previousSource, at: null, detail: r.detail });
   for (const i of scan.items) if (denied.has(i.id)) out.push({ path: i.path, uid: null, field: i.category + (i.key ? " " + i.key : ""), action: "not-written", previous: i.before || null, imported: i.after || null, previousSource: null, at: null, detail: "Denied at import: " + i.summary });
   for (const h of scan.holds) if (!REVIEW_HOLDS.has(h.code)) out.push({ path: h.path, uid: null, field: h.code, action: "not-written", previous: null, imported: null, previousSource: null, at: null, detail: h.message });
@@ -841,6 +913,11 @@ async function safeImportWrite(files, originallyScanned, onProgress, opts = {}) 
   const phase = async text => { if (opts.statusId) $(opts.statusId).textContent=text; else if (opts.strictNew) $("bomUpdStatus").textContent=text; else stageAt(4,0,text,true); await tick(); };
   await phase("Checking write permissions and transaction journals…");
   await browserAllJournalsReady(vaultHandle);
+  // Recheck the whole selected vault immediately before staging any write,
+  // including BOM-update and exchange plans. Per-file baseline guards still run.
+  const liveIdentityNotes=[]; await walkDir(vaultHandle,"",liveIdentityNotes,new Set(),new Set());
+  const identityClashes=MDSE.identityWriteClashes(liveIdentityNotes,files);
+  if(identityClashes.length)throw Object.assign(new Error("Identity preflight held: "+identityClashes.slice(0,25).join("; ")),{stage:"identity preflight",detail:{conflicts:identityClashes}});
   lastWrittenPaths = []; lastHeldPaths = []; lastHolds = []; lastReceipt = null; lastPipeline = null; lastRun = null;
   files = await splitImportHolds(files);
   const paths = badPaths(files);
@@ -967,13 +1044,16 @@ async function stagedRuns() {
   }
   return out.sort((a, b) => a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : 1);
 }
+let workRenderEpoch = 0;
 async function renderWork() {
+  const epoch = ++workRenderEpoch;
   const box = $("workOut"); if (!box) return;
   $("workStatus").textContent = workHandle ? "Local work folder: " + workHandle.name : "No local work folder chosen (runs are kept in memory only).";
   box.replaceChildren(); $("collabNote").replaceChildren();
   // D-0213: never offer new SharePoint mode. Legacy SharePoint marker remains unchanged for recovery.
   if (vaultHandle && vaultExists && vaultMode === "write") {
     const marker = await readVaultFile(".vault.yaml");
+    if (epoch !== workRenderEpoch) return;
     if (marker !== null && !/^collaboration:\s*(git|sharepoint)\s*$/m.test(marker)) {
       const p = document.createElement("p"); p.className = "warn";
       p.textContent = "This vault does not record how it is shared. Git target only; recording the marker is not enrollment or migration (D-0213): ";
@@ -993,7 +1073,8 @@ async function renderWork() {
       $("collabNote").appendChild(p);
     }
   }
-  let runs = []; try { runs = await stagedRuns(); } catch (e) { box.textContent = "Work folder unreadable: " + (e.message || e); return; }
+  let runs = []; try { runs = await stagedRuns(); } catch (e) { if(epoch === workRenderEpoch) box.textContent = "Work folder unreadable: " + (e.message || e); return; }
+  if(epoch !== workRenderEpoch) return;
   const firstStaged = runs.find((r) => r.staged && !r.finished);
   for (const r of runs) {
     if (r.finished) {
@@ -1120,6 +1201,13 @@ bindOperation("genAdd","click", async () => {
     progStart(STAGES); await rescanVault();
     const unsafe = unsafeFolderReason();
     if (unsafe) throw new Error(unsafe);
+    const blankSetup=!vaultExists&&!source&&!bom&&!sales;
+    if(blankSetup){
+      if(!workHandle)throw Error("Choose the separate local Work folder first; setup retains recovery evidence there.");
+      if(await vaultHandle.isSameEntry(workHandle)||await vaultHandle.resolve(workHandle)!==null||await workHandle.resolve(vaultHandle)!==null)throw Error("Work must be a separate sibling folder, outside the selected Vault.");
+      if($("stageOnly").checked)throw Error("Untick Stage only to initialize an empty vault.");
+      await browserAllJournalsReady(vaultHandle);
+    }
     const importId = vaultExists ? await freshImportId() : null;   // named in the review callouts the merge adds (IMP-083) and in the record
     const r = await assemble(vaultExists ? { hasVault: true, files: new Map(vaultFiles), allPaths: new Set(allPaths) } : null, undefined, importId);
     if (generatedBlocked(r)) { $("genOut").innerHTML=r.summaryHtml; progFail(); $("genStatus").textContent="Import generation blocked; nothing written."; return; }
@@ -1141,7 +1229,18 @@ bindOperation("genAdd","click", async () => {
     if (clash.length) { progFail(); $("genStatus").innerHTML = `<span class=bad>${clash.length} note(s) would replace or duplicate a different note in this folder; nothing was written.</span><pre>${esc(clash.slice(0, 25).join("\n"))}${clash.length > 25 ? "\n… and " + (clash.length - 25) + " more" : ""}</pre>`; return; }
     if (!confirm(`${$("stageOnly").checked ? "Stage" : "Write"} up to ${r.files.length} file(s) for "${vaultHandle.name}"? The run is kept in the local work folder until it is finished; a file that cannot be written does not stop the others, and a note changed since the scan is not overwritten.`)) { progFail(); $("genStatus").textContent = "Cancelled."; return; }
     const sources = await receiptSources([["qeax", source && source.file], ["bom", bom && bom.file], ["sales", sales && sales.file]]);
-    const n = await safeImportWrite(r.files, new Map(vaultFiles || []), (done, total) => stageAt(4, done / total, `Writing/verifying files (${done} of ${total})`), { ...(importId ? { importId } : {}), stage: $("stageOnly").checked, receipt: { sources, entries: eaReceiptEntries(r.res) } });
+    const n = await safeImportWrite(r.files, new Map(vaultFiles || []), (done, total) => stageAt(4, done / total, `Writing/verifying files (${done} of ${total})`), { ...(importId ? { importId } : {}), strictNew:blankSetup, ...(blankSetup?{statusId:"genStatus"}:{}), stage: $("stageOnly").checked, ...(blankSetup?{}:{receipt: { sources, entries: eaReceiptEntries(r.res) }}) });
+    if(blankSetup){
+      if(lastPipeline?.failed.length||lastHeldPaths.length||lastPipeline?.changed.length)throw Error("Setup incomplete; do not open the partial target. Preserve it and use the recovery ZIP in a different empty folder.");
+      await verifyNewVaultReadback(r.files,guardedRead);
+      await rescanVault();
+      if(!vaultExists||!selectedVaultUid)throw Error("Initialized vault marker not verified");
+      await settleRun(lastRun,{ok:true});
+      newVaultRecovery=null;
+      progDone("Initialized and verified "+r.files.length+" files");
+      $("genStatus").textContent="Initialized "+vaultHandle.name+" · Vault UID "+selectedVaultUid+" · "+r.files.length+" verified files. Open this folder in Obsidian; no second ZIP extraction.";
+      showTrust("in the folder “"+esc(vaultHandle.name)+"”");await showToolset();return;
+    }
     newVaultRecovery=null;
     progDone($("stageOnly").checked ? "Staged" : `Wrote ${n} files`); $("genStatus").innerHTML = ($("stageOnly").checked ? `<span class=ok>Staged ${esc(lastRun ? lastRun.id : "")} in the work folder; promote it from the work folder list.</span>` : `<span class=ok>Wrote and verified ${n} changed file(s) into ${esc(vaultHandle.name)}.</span>`) + receiptHtml() + heldHtml() + pipelineHtml(); showTrust(`in the folder “${esc(vaultHandle.name)}”`);
     await postWriteCheck({ eaRun: r.res, withBom: !!r.bomRes, written: lastWrittenPaths, afterWrite: true }, "genStatus"); // D-0175, D-0202
@@ -1158,6 +1257,21 @@ bindOperation("genAdd","click", async () => {
 
 /* ---- Maintenance: update an existing vault ----------------------------------------------------------------------------- */
 let pendingUpdate = null, pendingBringIn = null;
+bindOperation("identityReview","click",async()=>{
+ const out=$("identityReviewStatus");
+ try {
+   const selected=enhancementSelection();
+   if(!selected.root||!selected.actor||!vaultExists)throw Error("Choose the existing vault first.");
+   const {marker,notes}=await readExistingEnhancementSnapshot(selected);
+   const plan=planPartIdentityMigration(notes,CLASSES);
+   const rows=plan.report.rows;
+   const report={...plan.report,vaultUid:vaultUidOf(marker),vaultMarkerSha256:sha256Text(marker),toolsetRelease:RELEASE,reviewedBy:selected.actor};
+   const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
+   const a=document.createElement("a");a.href=url;a.download="MDSE_private_identifier_review.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   out.textContent=rows.length+" physical records reviewed; "+rows.filter(r=>r.status==="hold").length+" held. No changes were made.";
+ } catch(e){out.textContent=String(e.message||e);}
+});
+
 /** The vault's schema-3 import records (IMP-141); an unreadable or invalid one is skipped and logged. */
 async function vaultReceipts() {
   const out = [];
@@ -1253,24 +1367,27 @@ let bomScanned = null;
 const CAP = 200;
 /** D-0199: only additions are applied at import; a change or removal is a review item ("review") or denied for a wrong source. */
 /** A source observation is not approval to replace existing structure. */
-const bomApplies = (it) => !!it && it.kind === "add";
-function bomDecisionFor(it, d) { return bomApplies(it) ? (d === "review" ? "approve" : d) : (d === "deny" ? "deny" : "review"); }
+const bomApplies = (it) => !!it && it.kind === "add" && !(it.category==="PART_ATTRIBUTES"&&["objectType","partCategory","controlMethod"].includes(it.key));
+/** DEC-043: a changed or removed line may be applied once its revision is confirmed complete. */
+const bomConfirmed = (it) => !!it && isScopeLine(it) && !!bomScanned?.scopes?.some((c) => c.path === it.path);
+function bomDecisionFor(it, d) { if (bomConfirmed(it)) return d === "approve" || d === "deny" ? d : "review"; return bomApplies(it) ? (d === "review" ? "approve" : d) : (d === "deny" ? "deny" : "review"); }
 function bomItem(id) { return bomScanned ? (bomScanned.itemById ? bomScanned.itemById.get(id) : (bomScanned.items || []).find((i) => i.id === id)) : undefined; }
-function bomApprovedIds() { return new Set(bomScanned ? [...bomScanned.decisions].filter(([id, d]) => d === "approve" && (bomItem(id) ? bomApplies(bomItem(id)) : true)).map(([id]) => id) : []); }
+function bomApprovedIds() { return new Set(bomScanned ? [...bomScanned.decisions].filter(([id, d]) => d === "approve" && (bomItem(id) ? bomApplies(bomItem(id)) || bomConfirmed(bomItem(id)) : true)).map(([id]) => id) : []); }
 function bomReviewCount() { return bomScanned ? [...bomScanned.decisions.values()].filter((d) => d === "review").length : 0; }
 function bomDeniedIds() { return new Set(bomScanned ? [...bomScanned.decisions].filter(([, d]) => d === "deny").map(([id]) => id) : []); }
 function bomSyncButtons() {
-  const n = bomApprovedIds().size, d = bomDeniedIds().size;
+  const ids = bomApprovedIds(), n = ids.size, d = bomDeniedIds().size, lines = [...ids].filter((id) => bomConfirmed(bomItem(id))).length;
   $("bomApply").disabled = !(vaultMode==="write"&&scanMatches(bomScanned)&&(n||d||bomReviewCount()));
   $("bomPackage").disabled = !(scanMatches(bomScanned)&&n);
+  $("bomNoWrite").disabled=!(scanMatches(bomScanned)&&!n);
   $("bomObservations").disabled = !(scanMatches(bomScanned)&&bomScanned.items.some(i=>i.category==="DESCRIPTION"));
   $("bomScopeExport").disabled=!(scanMatches(bomScanned)&&$("bomScopeTarget").options.length);
-  $("bomApply").textContent = "Apply " + n + " addition(s) · flag " + bomReviewCount() + " for review · record " + d + " denied";
+  $("bomApply").textContent = "Legacy local apply: " + (n - lines) + " addition(s)" + (lines ? " · " + lines + " confirmed line change(s)" : "") + " · flag " + bomReviewCount() + " for review · record " + d + " denied";
   const status = $("bomDecisionCount");
-  if (status) status.textContent = n + " additions approved · " + bomReviewCount() + " to review in the Workbench · " + d + " denied · " + (bomScanned.items.length - n - d - bomReviewCount()) + " pending";
+  if (status) status.textContent = (n - lines) + " additions selected · " + (lines ? lines + " confirmed line changes selected · " : "") + bomReviewCount() + " to review in the Workbench · " + d + " denied · " + (bomScanned.items.length - n - d - bomReviewCount()) + " pending. "+(n?"Next: Export BOM proposal for Workbench; retain original source file(s).":"No selected additions. Export read-only reconciliation; differences/holds remain unresolved, not release approval.");
 }
 function bomDecisionOptions(value, it) {
-  return (it && !bomApplies(it) ? [["review","Review in Workbench"],["deny","Deny (wrong source)"]] : [["pending","Pending"],["approve","Approve"],["deny","Deny"]]).map(([v,label]) => '<option value="' + v + '"' + (v === value ? ' selected' : '') + '>' + label + '</option>').join("");
+  return (bomConfirmed(it) ? [["approve","Apply (file confirmed complete)"],["review","Review in Workbench"],["deny","Deny (wrong source)"]] : it && !bomApplies(it) ? [["review","Review in Workbench"],["deny","Deny (wrong source)"]] : [["pending","Pending"],["approve","Approve"],["deny","Deny"]]).map(([v,label]) => '<option value="' + v + '"' + (v === value ? ' selected' : '') + '>' + label + '</option>').join("");
 }
 function bomDecisionRows(list) {
   return list.map(it => '<tr><td><select class="decision" aria-label="Decision for ' + esc(it.id) + '" data-id="' + esc(it.id) + '">' + bomDecisionOptions(bomScanned.decisions.get(it.id), it) + '</select></td><td><code>' + esc(it.path.split("/").pop().replace(/\.md$/i,"")) + '</code></td><td>' + esc(it.summary) + (it.edited && !it.summary.includes("edited since") ? ' [edited since last import]' : '') + '</td></tr>').join("");
@@ -1278,11 +1395,44 @@ function bomDecisionRows(list) {
 function bomBulkButtons(attr, key) {
   return ["approve","deny","pending"].map(d => '<button type="button" class="alt bomBulk" data-' + attr + '="' + key + '" data-decision="' + d + '">' + (d === "approve" ? "Approve all" : d === "deny" ? "Deny all" : "Reset to pending") + '</button>').join(" ");
 }
+/** DEC-043: the revisions whose lines the file changes or no longer lists, with what stops a confirmation. */
+function bomRenderConfirm(sc) {
+  const targets = bomScopeTargets(sc).filter((t) => sc.items.some((it) => it.path === t.path && isScopeLine(it)));
+  $("bomConfirmPanel").hidden = !targets.length; $("bomConfirmStatus").textContent = "";
+  $("bomConfirmList").innerHTML = targets.map((t) => {
+    const of = (c) => sc.items.filter((it) => it.path === t.path && it.category === c), blocks = bomScopeBlocks(sc, t.path), edited = sc.items.some((it) => it.path === t.path && isScopeLine(it) && it.edited);
+    return '<p><label><input type="checkbox" class="bomComplete" value="' + esc(t.path) + '"' + (blocks.length ? " disabled" : "") + '> <b>' + esc(t.label) + '</b>: ' + of("LINE_CHANGED").length + ' changed, ' + of("LINE_REMOVED").length + ' no longer listed' + (edited ? ' <span class="warn">(note edited since the last import; applying replaces edited lines)</span>' : '') + '</label>' + (blocks.length ? '<br><span class="warn">Cannot be confirmed: ' + esc(blocks.join("; ")) + '.</span>' : '') + '</p>';
+  }).join("");
+  $("bomConfirm").disabled = true;
+}
+/** Puts the decisions of all changed and removed lines in line with the confirmed revisions, and redraws the rows. */
+function bomSetScopes(scopes) {
+  bomScanned.scopes = scopes;
+  for (const it of bomScanned.items) if (isScopeLine(it) && bomScanned.decisions.get(it.id) !== "deny") bomScanned.decisions.set(it.id, bomConfirmed(it) ? "approve" : "review");
+  for (const el of $("bomUpdOut").querySelectorAll("select.decision")) { const it = bomItem(el.dataset.id); if (it && isScopeLine(it)) el.innerHTML = bomDecisionOptions(bomScanned.decisions.get(it.id), it); }
+  bomSyncButtons();
+}
+$("bomConfirmList").addEventListener("change", () => {
+  if (!scanMatches(bomScanned)) return;
+  if (bomScanned.scopes?.length) { bomSetScopes([]); $("bomConfirmStatus").textContent = "Selection changed. Confirm again."; }
+  $("bomConfirm").disabled = !$("bomConfirmList").querySelector("input:checked");
+});
+bindOperation("bomConfirm","click", async () => {
+  const sc = bomScanned;
+  try {
+    if (!scanMatches(sc)) throw Error("Scan the BOM again first");
+    const paths = [...$("bomConfirmList").querySelectorAll("input:checked")].map((x) => x.value);
+    if (await fileSha256(bom.file) !== sc.packageSources[0].sha256) throw Error("Source file changed since the scan. Reselect and scan again");
+    if (sc !== bomScanned || !scanMatches(sc)) throw Error("Selection changed; scan again");
+    bomSetScopes(confirmBomScopes(sc, paths, { actor: person.code, at: new Date().toISOString(), sourceSha256: sc.packageSources[0].sha256, gridSha256: sc.scopeGridHash }));
+    $("bomConfirmStatus").textContent = "Confirmed for " + paths.length + " revision(s). Their changed and removed lines are now selected below. Nothing has been written.";
+  } catch (e) { $("bomConfirmStatus").textContent = e.message || String(e); }
+});
 bindOperation("bomScan","click", () => scanBom());
 /** Scans the chosen BOM against the vault and lists the proposals (also run after an apply that met notes changed since its scan). */
 async function scanBom() {
   try {
-    $("bomApply").disabled = true; $("bomPackage").disabled = true; $("bomObservations").disabled = true; $("bomScopePanel").hidden=true; $("bomScopeExport").disabled=true; bomScanned = null; $("bomUpdOut").innerHTML = ""; $("bomUpdStatus").textContent = "Scanning the BOM against the vault. A large file takes a minute or two…"; await tick(); await rescanVault();
+    $("bomApply").disabled = true; $("bomPackage").disabled = true; $("bomObservations").disabled = true; $("bomNoWrite").disabled=true; $("bomScopePanel").hidden=true; $("bomConfirmPanel").hidden=true; $("bomScopeExport").disabled=true; bomScanned = null; $("bomUpdOut").innerHTML = ""; $("bomUpdStatus").textContent = "Scanning the BOM against the vault. A large file takes a minute or two…"; await tick(); await rescanVault();
     const fp = await fileSha256(bom.file), runDate = localIso();
     const sc = scanBomUpdate(bom.grid, { sourceName: bom.file.name, fingerprint: fp, runDate, authorCode: person.code, classes: CLASSES, existing: { hasVault: true, files: new Map(vaultFiles), allPaths: new Set(allPaths) }, pending: [], revisionNotes: true, sales: sales ? sales.totals : null, salesSource: sales ? sales.file.name : undefined });
     if (sc.result.status !== "WRITE_READY") { $("bomUpdStatus").innerHTML = `<span class=bad>${esc(sc.result.problems.join(" ") || "The BOM cannot be read.")}</span>`; return; }
@@ -1292,6 +1442,7 @@ async function scanBom() {
     for(const t of targets){const option=document.createElement("option");option.value=t.path;option.textContent=t.label;select.append(option);}
     $("bomScopePanel").hidden=!targets.length;$("bomScopeClaim").value="partial";$("bomScopeConfirm").value="";$("bomScopeReason").value="";
     sc.itemById = new Map(sc.items.map(it => [it.id, it]));
+    sc.scopes = []; bomRenderConfirm(sc);
     sc.decisions = new Map(sc.items.map(it => [it.id, bomApplies(it) ? "approve" : "review"]));
     sc.byCat = new Map(); for (const it of sc.items) (sc.byCat.get(it.category) ?? sc.byCat.set(it.category, []).get(it.category)).push(it);
     let html = "<p>" + sc.items.length + " change(s) proposed · " + sc.unchanged + " note(s) already match · " + sc.holds.length + " left alone</p>";
@@ -1308,7 +1459,7 @@ async function scanBom() {
     }
     const byHold = new Map(); for (const h of sc.holds) (byHold.get(h.code) ?? byHold.set(h.code, []).get(h.code)).push(h);
     for (const [code, list] of byHold) html += `<details><summary><b>${esc(HOLD_TEXT[code])}</b> · ${list.length}</summary><ul>${list.map((h) => `<li>${esc(h.message)}</li>`).join("")}</ul></details>`;   // GOV-034: every held note is listed
-    $("bomUpdOut").innerHTML = html; $("bomUpdStatus").innerHTML = "Additions are applied by default. Existing assembly line changes and missing lines are review observations, not automatic replacements: the input may be partial. All changes and removals are recorded for Workbench review unless denied as a wrong source. Confirm complete revision scope and resolve the observations before changing released structure. Nothing has been written."; bomSyncButtons();
+    $("bomUpdOut").innerHTML = html; $("bomUpdStatus").innerHTML = "Additions are proposed by default; none have been applied. Existing assembly line changes and missing lines are review observations, not automatic replacements: the input may be partial. All changes and removals are recorded for Workbench review unless denied as a wrong source. If the file is the complete, latest BOM for a revision, confirm it above to apply its changed and removed lines. Nothing has been written."; bomSyncButtons();
     log(`bom update scan ${bom.file.name}: ${sc.items.length} changes, ${sc.holds.length} held, ${sc.unchanged} unchanged`);
   } catch (e) { reportFailure(e, "scan BOM changes"); }
 }
@@ -1369,15 +1520,32 @@ bindOperation("bomPackage","click", async () => {
     if(!scanMatches(sc)||!sc.packageVaultMarker)throw Error("Rescan the same BOM and target vault with a .vault.yaml marker");
     if(personalProfileUid(sc.packageVaultMarker))requirePersonalPerson(await readPersonalRegistryBrowser(vaultHandle),person.name,person.code);
     const approved=bomApprovedIds(),denied=bomDeniedIds();
-    const r=applyBomUpdate(sc,{approved,denied,sourceName:bom.file.name,runDate:sc.runDate});
+    const scopes=usedBomScopes(sc,sc.scopes,approved),r=applyBomUpdate(sc,{approved,denied,sourceName:bom.file.name,runDate:sc.runDate,scopes});
     const writes=r.writes.filter(f=>importSnapshotPath(f.path)).map(f=>{if(f.bytes)throw Error("Binary import handoff unavailable");return {path:f.path,before:sc.scanFiles.get(f.path)??null,after:f.content};}).filter(w=>w.before!==w.after);
     if(r.writes.some(f=>!importSnapshotPath(f.path)&&!/^99_System\/11_Import\/BOM Update [^/]+\.md$/.test(f.path)))throw Error("Unsupported output in managed import package");
-    const pack=await createImportPackage({actor:person.code,createdAt:new Date().toISOString(),sources:sc.packageSources,vaultFingerprint:await importPackageHash(sc.packageVaultMarker),snapshotFingerprint:await importSnapshotFingerprint(sc.scanFiles),writes,proposalReport:r.report,rowEvidence:bomPackageRowEvidence(sc,approved,denied)});
+    const pack=await createImportPackage({actor:person.code,createdAt:new Date().toISOString(),sources:sc.packageSources,vaultFingerprint:await importPackageHash(sc.packageVaultMarker),snapshotFingerprint:await importSnapshotFingerprint(sc.scanFiles),writes,proposalReport:r.report,bomIntake:{sheet:bom.sheet,gridSha256:sc.scopeGridHash,...(scopes.length?{scopes}:{})},rowEvidence:bomPackageRowEvidence(sc,approved,denied)});
     if(sc!==bomScanned||sc.packageRoot!==vaultHandle||sc.packageBom!==bom||sc.packageSales!==sales)throw Error("Selection changed during package creation");
     const url=URL.createObjectURL(new Blob([JSON.stringify(pack)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="MDSE-BOM-"+pack.fingerprint.slice(0,16)+".json";a.click();
-    $("bomUpdStatus").textContent="Exported "+writes.length+" proposed note changes as one dependency-closed group. Open Import review in Workbench. No vault files written.";
+    $("bomUpdStatus").textContent="Exported "+writes.length+" proposed note changes as one dependency-closed group. Return to the open Import BOM workflow in Workbench, select the exported JSON, classify new PN families if needed, verify original source files, review and approve the group. No vault files written.";
   }catch(e){$("bomUpdStatus").textContent=e.message||String(e);}
   finally{if(bomScanned)bomSyncButtons();}
+});
+// Retain source-row observations when there is no write group. The exported
+// evidence is deliberately not an import package, approval, or vault receipt.
+bindOperation("bomNoWrite","click",async()=>{
+ const sc=bomScanned;if(!scanMatches(sc)||bomApprovedIds().size)return;
+ try{
+  $("bomNoWrite").disabled=true;const denied=bomDeniedIds(),decisionKey=JSON.stringify([...denied].sort());
+  const before=await importSnapshotFingerprint(sc.scanFiles);
+  if(!sc.packageVaultMarker||await readVaultFile(".vault.yaml")!==sc.packageVaultMarker)throw Error("Selected vault marker changed or missing; scan again.");
+  if(await fileSha256(bom.file)!==sc.packageSources[0].sha256||(sales&&await fileSha256(sales.file)!==sc.packageSources[1]?.sha256))throw Error("Original source changed; scan again.");
+  await rescanVault();
+  if(!scanMatches(sc)||await importSnapshotFingerprint(new Map(vaultFiles))!==before||await readVaultFile(".vault.yaml")!==sc.packageVaultMarker||bomApprovedIds().size)throw Error("Vault or selected decisions changed; scan again.");
+  const record=makeBomNoWriteReconciliation(sc,bomApprovedIds(),denied,{actor:person.code,scanAt:sc.runDate,exportedAt:new Date().toISOString(),sources:sc.packageSources,worksheet:bom.sheet,gridSha256:sc.scopeGridHash,vaultFingerprint:await importPackageHash(sc.packageVaultMarker),snapshotFingerprint:before});
+  if(!scanMatches(sc)||sc!==bomScanned||bomApprovedIds().size||JSON.stringify([...bomDeniedIds()].sort())!==decisionKey||await fileSha256(bom.file)!==sc.packageSources[0].sha256||(sales&&await fileSha256(sales.file)!==sc.packageSources[1]?.sha256)||await readVaultFile(".vault.yaml")!==sc.packageVaultMarker)throw Error("Selection, decisions or source changed; scan again.");
+  const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="MDSE_BOM_No_Write_Reconciliation.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  $("bomUpdStatus").textContent="Read-only reconciliation exported. Retain it with the original BOM privately. Investigate unresolved rows / holds; rescan for later additions. No vault write, no Workbench receipt and no release.";
+ }catch(e){$("bomUpdStatus").textContent=e.message||String(e);}finally{if(scanMatches(bomScanned))bomSyncButtons();}
 });
 bindOperation("bomApply","click", async () => {
   if (!scanMatches(bomScanned)||vaultMode!=="write") return;
@@ -1389,19 +1557,20 @@ bindOperation("bomApply","click", async () => {
     if(personalProfileUid(bomScanned.packageVaultMarker))requirePersonalPerson(await readPersonalRegistryBrowser(vaultHandle),person.name,person.code);
     invalidateMaintenance();
     const approved = bomApprovedIds(), denied = bomDeniedIds();
-    let r; try { r = applyBomUpdate(bomScanned, { approved, denied, sourceName: bom.file.name, runDate: bomScanned.runDate }); } catch (e) { $("bomUpdStatus").textContent = e.message || String(e); return; }
+    let r; try { r = applyBomUpdate(bomScanned, { approved, denied, sourceName: bom.file.name, runDate: bomScanned.runDate, scopes: usedBomScopes(bomScanned, bomScanned.scopes, approved) }); } catch (e) { $("bomUpdStatus").textContent = e.message || String(e); return; }
     // D-0199: differences are flagged on the note and recorded, never applied; an item already open on the note is not repeated
-    const importId = await freshImportId(), review = bomReviewItems(bomScanned, denied, lastImportedValues(await vaultReceipts()));
+    const importId = await freshImportId(), review = bomReviewItems(bomScanned, denied, lastImportedValues(await vaultReceipts()), new Set(r.applied.map((i) => i.id)));
+    const appliedLines = r.applied.filter(isScopeLine).length;
     const flagged = addImportReviewFlags(r.writes, bomScanned.scanFiles, review, importId, bom.file.name); r.writes = flagged.writes;
     const bad = badPaths(r.writes); if (bad.length) { $("bomUpdStatus").innerHTML = `<span class=bad>${bad.length} file name(s) cannot be written; nothing was written.</span>`; return; }
-    if (!confirm(`Flag ${flagged.added.length} new review item(s) and apply ${r.applied.length} addition(s)${r.alsoAdded.length ? ` (including ${r.alsoAdded.length} new part note(s) that an approved change refers to)` : ""}? ${denied.size} denied proposal(s) will be recorded. ${r.writes.length} file(s) will be written into "${vaultHandle.name}" (${r.writes.length - 1} notes and a report). No note files are deleted.`)) { $("bomUpdStatus").textContent = "Cancelled."; return; }
+    if (!confirm(`Flag ${flagged.added.length} new review item(s) and apply ${r.applied.length - appliedLines} addition(s)${appliedLines ? ` and ${appliedLines} changed or removed line(s) from the file you confirmed complete` : ""}${r.alsoAdded.length ? ` (including ${r.alsoAdded.length} new part note(s) that an approved change refers to)` : ""}? ${denied.size} denied proposal(s) will be recorded. ${r.writes.length} file(s) will be written into "${vaultHandle.name}" (${r.writes.length - 1} notes and a report). No note files are deleted.`)) { $("bomUpdStatus").textContent = "Cancelled."; return; }
     $("bomApply").disabled = true;
     // ADP-002: the same guarded write as an import: collision checks, verified recovery copies, an unchanged-since-scan
     // check before each write, read-back after it, and rollback if anything fails
     const scanned = bomScanned; bomScanned = null;
     const sources = await receiptSources([["bom", bom.file]]);
     const n = await safeImportWrite(r.writes, scanned.scanFiles, (done, total) => { $("bomUpdStatus").textContent = `Writing and checking ${done} of ${total}…`; }, { strictNew: true, importId, stage: $("stageOnly").checked, receipt: { sources, entries: bomReceiptEntries(scanned, r.applied, flagged.added, denied) } });
-    $("bomUpdOut").innerHTML = ""; $("bomUpdStatus").innerHTML = `<span class=ok>Applied ${r.applied.length} addition(s) and flagged ${flagged.added.length} value(s) for review; wrote and verified ${n} file(s), including the report in 99_System/11_Import. Scan again to see what is left.</span>`; $("bomUpdOut").innerHTML = receiptHtml() + heldHtml() + pipelineHtml(); log(`bom update applied: ${r.applied.length} changes, ${n} files`); if ($("stageOnly").checked) $("bomUpdStatus").textContent = "Staged in the local work folder; no vault files written. Promote the run to apply.";
+    $("bomUpdOut").innerHTML = ""; $("bomUpdStatus").innerHTML = `<span class=ok>Applied ${r.applied.length - appliedLines} addition(s)${appliedLines ? ` and ${appliedLines} confirmed line change(s)` : ""} and flagged ${flagged.added.length} value(s) for review; wrote and verified ${n} file(s), including the report in 99_System/11_Import. Scan again to see what is left.</span>`; $("bomUpdOut").innerHTML = receiptHtml() + heldHtml() + pipelineHtml(); log(`bom update applied: ${r.applied.length} changes, ${n} files`); if ($("stageOnly").checked) $("bomUpdStatus").textContent = "Staged in the local work folder; no vault files written. Promote the run to apply.";
     else if (lastPipeline?.failed.length) $("bomUpdStatus").textContent = `Paused after ${n} verified write(s). Resume the retained run before applying further changes.`;
     await postWriteCheck({ eaRun: null, withBom: true, written: lastWrittenPaths, afterWrite: true }, "bomUpdStatus"); // D-0175, D-0202
     // Review 2026-12-10 item 11 (D-0200): notes changed since the scan were not overwritten; scan again so their re-planned proposals are shown
@@ -1515,14 +1684,461 @@ bindOperation("workPick","click",async()=>{
 });
 (async()=>{try{const h=await idbGet("work");if(h){workHandle=h;}}catch(_){/* remembering is a convenience */}renderWork();})();
 refreshButtons();
+const conceptRegistry = () => JSON.parse(BASEVAULT["99_System/03_Schemas/abstract-concept-registry.json"]);
+let catalogPreviewPin=null;
+async function catalogReviewContext(){
+ const selected=enhancementSelection();
+ if(!selected.root||!selected.actor)throw Error("Select an existing vault and identify reviewing author");
+ const {marker,notes}=await readExistingEnhancementSnapshot(selected),registry=conceptRegistry();
+ const report=auditAbstractCatalog(registry,BASEVAULT,notes);
+ return {...report,additiveCandidates:additiveCatalogCandidates(registry,BASEVAULT,notes,report),vaultUid:vaultUidOf(marker),reviewedBy:selected.actor,toolsetRelease:RELEASE,scope:"Physical vault snapshot; no deployment approval."};
+}
+async function selectedCatalogBinding(selected,notes,uid){
+ const base=conceptRegistry(),file=selected.catalogApproval;
+ if(!file)return {registry:base,shipped:BASEVAULT,fingerprint:null};
+ if(!selected.root||selected.mode==="zip"||!uid||file.size>1024*1024)throw Error("Catalog binding requires the exact existing vault (file max 1 MiB)");
+ const approval=JSON.parse(await file.text());
+ const resolved=resolveAdditiveCatalog(base,BASEVAULT,notes,approval,uid,selected.actor);
+ if(!sameEnhancementSelection(selected,enhancementSelection()))throw Error("Catalog selection changed");
+ return resolved;
+}
+for(const [id,download] of [["engCatalogPreview",false],["engCatalogExport",true]])document.getElementById(id).addEventListener("click",async()=>{
+ const out=document.getElementById("engCatalogResults");
+ out.textContent="Reading selected vault…";
+ try{
+  const report=await catalogReviewContext();
+  catalogPreviewPin={snapshotSha256:report.snapshotSha256,catalogSha256:report.catalogSha256,vaultUid:report.vaultUid,reviewedBy:report.reviewedBy};
+  const changed=report.rows.filter(r=>r.status!=="exact"||r.blockedBy.length||r.relocated);
+  out.textContent=JSON.stringify({summary:report.summary,snapshotSha256:report.snapshotSha256,additiveCandidates:report.additiveCandidates,changedOrBlocked:changed.slice(0,100),localAbstracts:report.localAbstracts.slice(0,100),affectedParts:report.affectedParts.slice(0,100),note:"Preview first 100 in each group; full export available. No model changes.",limitations:report.limitations},null,2);
+  if(download)documentDownload(JSON.stringify(report,null,2),"MDSE_Private_Abstract_Catalog_Review.json","application/json");
+ }catch(e){out.textContent="Catalog review held: "+e.message;}
+});
+document.getElementById("engCatalogApprove").addEventListener("click",async()=>{
+ const out=document.getElementById("engCatalogResults");
+ try{
+  const pin=catalogPreviewPin,selected=enhancementSelection();
+  if(!pin)throw Error("Preview the physical vault catalog first");
+  const ids=document.getElementById("engCatalogUids").value.split(",").map(s=>s.trim()).filter(Boolean);
+  const {marker,notes}=await readExistingEnhancementSnapshot(selected),uid=vaultUidOf(marker);
+  if(uid!==pin.vaultUid||selected.actor!==pin.reviewedBy)throw Error("Vault or reviewer changed; preview again");
+  const current=auditAbstractCatalog(conceptRegistry(),BASEVAULT,notes);
+  if(current.snapshotSha256!==pin.snapshotSha256)throw Error("Catalog or affected parts changed since preview; review again");
+  const approval={schema:"mdse-additive-catalog-review/1",vaultUid:uid,reviewer:selected.actor,catalogSha256:pin.catalogSha256,snapshotSha256:pin.snapshotSha256,selectedUids:ids};
+  const binding=resolveAdditiveCatalog(conceptRegistry(),BASEVAULT,notes,approval,uid,selected.actor);
+  if(!confirm("Confirm review of "+ids.length+" additive abstract definitions, including affected descendants. Export a local review assertion only? No vault write or authenticated approval."))return;
+  documentDownload(JSON.stringify(approval,null,2),"MDSE_Private_Additive_Catalog_Binding.json","application/json");
+  out.textContent="Binding exported; select it in the optional binding input, then export a new AI BOM request. Dictionary: "+binding.registry.schemaVersion;
+ }catch(e){out.textContent="Catalog binding held: "+e.message;}
+});
+async function enhancementContext(){
+ if(!person)throw Error("Identify the reviewing author first");
+ if(!bom)throw Error("Select a BOM first");
+ const selected=bom, root=vaultHandle, mode=vaultMode;
+ if(root){await rescanVault();if(!vaultReady||root!==vaultHandle)throw Error("Vault not ready");}
+ if(!root&&mode!=="zip")throw Error("Select a target vault or new ZIP mode");
+ const sha=await fileSha256(selected.file);
+ if(bom!==selected||vaultHandle!==root||vaultMode!==mode)throw Error("Selection changed; review again");
+ const parsed=parseBom(selected.grid);
+ if(parsed.findings.some(f=>f.level==="error"))throw Error("BOM parsing has errors; fix source first");
+ const revisions=bomRevisionInventory(parsed), inventory=new Map([...revisions].map(([pn,rs])=>[pn,new Set(rs.map(r=>r.cl1))]));
+ const selection=enhancementSelection();
+ if(selection.bom!==selected||selection.root!==root||selection.mode!==mode)throw Error("Selection changed; review again");
+ let notes=vaultExists?Array.from(vaultFiles||[]):Object.entries(BASEVAULT).filter(([p])=>p.endsWith(".md"));
+ let uid=selectedVaultUid;
+ if(selection.catalogApproval){const snapshot=await readExistingEnhancementSnapshot(selection);notes=snapshot.notes;uid=vaultUidOf(snapshot.marker);}
+ const binding=await selectedCatalogBinding(selection,notes,uid);
+ if(!sameEnhancementSelection(selection,enhancementSelection()))throw Error("Selection changed; review again");
+ return {sha,inventory,notes,sourceName:selected.file.name,binding};
+}
+document.getElementById("engReviewRequest").addEventListener("click",async()=>{
+ const out=document.getElementById("engEnhancementResults");
+ try{
+  const ctx=await enhancementContext();
+  const registry=ctx.binding.registry, audit=auditAbstractCatalog(registry,ctx.binding.shipped,ctx.notes);
+  const present=audit.eligibleConceptUids;
+  const request={schema:"mdse-ai-bom-review-request/1",taxonomyVersion:registry.catalogVersion,dictionaryVersion:registry.schemaVersion,reviewingAuthor:person.code,availableConceptUids:present,sourceName:ctx.sourceName,sourceSha256:ctx.sha,partRevisionInventory:[...ctx.inventory].map(([partNumber,cl1])=>({partNumber,cl1:[...cl1]})),catalog:registry,contract:ENHANCEMENT_CONTRACT,instructions:BASEVAULT["99_System/02_AI/processes/AI_BOM_Enhancement.md"]};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(request,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="MDSE_AI_BOM_Review_Request.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  out.textContent="Private review request created. Use with the original BOM in the approved AI account; no data was transmitted.";
+ }catch(e){out.textContent="Request held: "+e.message;}
+});
 document.getElementById("engEnhancementPreview").addEventListener("click",async()=>{
  const out=document.getElementById("engEnhancementResults");
  try {
   const file=document.getElementById("engEnhancementFile").files[0];
   if(!file)throw Error("Choose a formatted enhancement JSON");
   const raw=await file.arrayBuffer(), input=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));
-  const result=preflightEnhancement(input,ENHANCEMENT_CONTRACT,[]);
-  out.textContent=JSON.stringify({mode:"structural preview only; no vault lookup or write",...result},null,2);
+  const ctx=await enhancementContext();
+  const result=reviewEnhancementForBom(input,ENHANCEMENT_CONTRACT,ctx.binding.registry,ctx.binding.shipped,ctx.notes,ctx.sha,ctx.inventory);
+  out.textContent=JSON.stringify({mode:"read-only BOM fingerprint and abstract feature preview; no existing-part identity reconciliation or write",...result},null,2);
  } catch(e){out.textContent="Enhancement rejected: "+e.message;}
+});
+// Document collection remains a separate candidate staging operation.
+async function selectedDocumentFiles(){
+ const list=[...document.getElementById("engDocumentFiles").files];
+ if(list.length>200||list.some(f=>f.size<=0||f.size>25*1024*1024)||list.reduce((n,f)=>n+f.size,0)>200*1024*1024)throw Error("Limit: 200 files, 25 MiB each, 200 MiB total");
+ const result=[];for(const file of list){const bytes=new Uint8Array(await file.arrayBuffer());result.push({name:file.name,size:bytes.length,sha256:new Sha256().update(bytes).hex(),bytes});}
+ return result;
+}
+function documentDownload(bytes,name,type){
+ const url=URL.createObjectURL(new Blob([bytes],{type}));const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+async function collectionPlan(){
+ const file=document.getElementById("engEnhancementFile").files[0], selected=bom, author=person?.code;
+ if(!file||file.size>16*1024*1024)throw Error("Select enhancement JSON (maximum 16 MiB)");
+ const raw=JSON.parse(await file.text()),ctx=await enhancementContext(),files=await selectedDocumentFiles();
+ if(bom!==selected||person?.code!==author||document.getElementById("engEnhancementFile").files[0]!==file)throw Error("Selection changed; review again");
+ const plan=planBomDocuments(raw,ctx.sha,ctx.inventory,files,author);
+ return {plan,files};
+}
+for(const [id,action] of [["engDocumentFingerprint","fingerprint"],["engDocumentPreview","preview"],["engDocumentExport","export"]]){
+ document.getElementById(id).addEventListener("click",async()=>{
+ const out=document.getElementById("engDocumentResults");
+ const buttons=["engDocumentFingerprint","engDocumentPreview","engDocumentExport"].map(id=>document.getElementById(id));
+ buttons.forEach(b=>b.disabled=true);
+ try{
+  if(action==="fingerprint"){
+   const files=await selectedDocumentFiles();if(!files.length)throw Error("Select reference files first");
+   documentDownload(JSON.stringify({schema:"mdse-document-fingerprints/1",files:files.map(({name,size,sha256})=>({name,size,sha256}))},null,2),"MDSE_Document_Fingerprints.json","application/json");
+   out.textContent="Fingerprints exported locally. Give them to your approved AI account; no files were transmitted.";return;
+  }
+  const {plan,files}=await collectionPlan();
+  out.textContent=JSON.stringify(plan,null,2);
+  if(action==="preview")return;
+  if(plan.findings.length||!plan.references.length)throw Error("Resolve all findings before exporting");
+  if(!confirm("Export "+plan.copies.length+" staged files and "+plan.references.length+" reviewed reference proposals? This does not install or link files."))return;
+  const enc=new TextEncoder(), manifest={...plan,copies:plan.copies.map(({path,sha256,size})=>({path,sha256,size}))};
+  const entries=[["Collection_Manifest.json",enc.encode(JSON.stringify(manifest,null,2))],["READ_FIRST.txt",enc.encode("PRIVATE STAGING PACKAGE. Do not extract over live folders. Use the Workspace Location Manager to locate each named root. Verify file SHA-256 at destination: identical bytes may be reused; different bytes or missing permissions require review; never overwrite. Copy new files only. Use reviewed manifest to link exact PN/CL1 in Workbench; link-only originals stay in place. No automated live installation or link creation. Keep this manifest in approved intake storage.")], ...plan.copies.map(c=>[c.path,files[c.fileIndex].bytes])];
+  const bytes=MDSE.zip(entries),verification=MDSE.verifyZip(bytes,entries);
+  if(verification.files!==entries.length)throw Error("ZIP verification failed");
+  documentDownload(bytes,"MDSE_BOM_Document_Collection.zip","application/zip");
+  out.textContent+="\nVerified staging ZIP exported. No live files or notes were modified.";
+ }catch(e){out.textContent+="\nCollection held: "+e.message;}finally{buttons.forEach(b=>b.disabled=false);}
+ });
+}
+
+// Explicit directory selection is observation only. Do not use create:true.
+const storageHandles=new Map();
+const storagePick=document.getElementById("engStoragePick"), storageMapInput=document.getElementById("engStorageMap");
+function renderStorageHandles(){document.getElementById("engStorageSelections").textContent=[...storageHandles].map(([id,x])=>id+" → "+x.path+" (selected "+x.handle.name+")").join("\n")||"No mapped roots selected.";}
+storageMapInput.addEventListener("change",()=>{storageHandles.clear();renderStorageHandles();});
+document.getElementById("engStorageClear").addEventListener("click",()=>{storageHandles.clear();renderStorageHandles();});
+storagePick.addEventListener("click",async()=>{
+ const out=document.getElementById("engStorageResults");
+ try{
+  if(!window.showDirectoryPicker)throw Error("Chrome or Edge directory picker required");
+  if(!vaultHandle||!selectedVaultUid||!storageMapInput.files[0])throw Error("Select initialized vault and its location map first");
+  const id=document.getElementById("engStorageRoot").value, mapFile=storageMapInput.files[0], vh=vaultHandle, uid=selectedVaultUid;
+  // Picker must run under the direct user gesture.
+  const h=await window.showDirectoryPicker({mode:"read",id:"mdse-doc-"+id});
+  if(mapFile.size>1024*1024)throw Error("Location map too large");
+  const map=documentLocationMap(JSON.parse(await mapFile.text()),uid,[id]),path=map.get(id);
+  if(vaultHandle!==vh||selectedVaultUid!==uid||storageMapInput.files[0]!==mapFile)throw Error("Selection changed; choose again");
+  if(h.name.toLowerCase()!==path.split("\\").at(-1).toLowerCase())throw Error("Selected folder name differs from mapped root");
+  if(await h.isSameEntry(vh)||await vh.resolve(h)!==null||await h.resolve(vh)!==null)throw Error("Selected root overlaps vault");
+  for(const [other,x] of storageHandles){if(other!==id&&(await h.isSameEntry(x.handle)||await h.resolve(x.handle)!==null||await x.handle.resolve(h)!==null))throw Error("Selected root overlaps "+other);}
+  if(!confirm("Confirm selected folder is the actual mapped location:\n"+path+"\nOnly read-only observation will occur."))return;
+  storageHandles.set(id,{path,handle:h,mapFile,vault:vh,uid});renderStorageHandles();
+ }catch(e){if(e.name!=="AbortError")out.textContent="Selection held: "+e.message;}
+});
+renderStorageHandles();
+async function mappedStorageReview(progress){
+ const vh=vaultHandle, mapFile=storageMapInput.files[0], uid=selectedVaultUid, source=bom, author=person?.code, enhancement=document.getElementById("engEnhancementFile").files[0], selectedFiles=[...document.getElementById("engDocumentFiles").files];
+ if(!vh||!uid||!mapFile||mapFile.size>1024*1024)throw Error("Select initialized vault and its location map first");
+ const {plan,files}=await collectionPlan();
+ if(plan.findings.length)throw Error("Resolve original document collection findings first");
+ const required=[...new Set(plan.references.map(r=>r.root))],map=documentLocationMap(JSON.parse(await mapFile.text()),uid,required);
+ const mapHash=await fileSha256(mapFile), observations=[];
+ for(const id of required){
+  const x=storageHandles.get(id);
+  if(!x||x.path!==map.get(id)||x.mapFile!==mapFile||x.vault!==vh||x.uid!==uid)throw Error("Choose current mapped root: "+id);
+  observations.push(await observeDocumentRoot(id,x.handle,plan.references,count=>progress(id+" · "+count+" entries observed")));
+ }
+ if(vaultHandle!==vh||selectedVaultUid!==uid||storageMapInput.files[0]!==mapFile||bom!==source||person?.code!==author||document.getElementById("engEnhancementFile").files[0]!==enhancement||vaultUidOf(await readVaultFile(".vault.yaml",vh))!==uid||selectedFiles.length!==document.getElementById("engDocumentFiles").files.length||selectedFiles.some((f,i)=>document.getElementById("engDocumentFiles").files[i]!==f))throw Error("Selection or vault UID changed; review again");
+ return {review:reviewDocumentStorage(plan,observations),files,bomSha256:plan.bomSha256,vaultUid:uid,locationMapSha256:mapHash,reviewer:author};
+}
+for(const [id,exportZip] of [["engStoragePreview",false],["engStorageExport",true]]){
+ document.getElementById(id).addEventListener("click",async()=>{
+  const out=document.getElementById("engStorageResults");
+  const controls=["engStoragePreview","engStorageExport","engStoragePick","engStorageClear","engStorageMap","engStorageRoot","engAssociationNamespace"].map(id=>document.getElementById(id));
+  controls.forEach(b=>b.disabled=true);
+  try{
+   const {review,files,bomSha256,vaultUid,locationMapSha256,reviewer}=await mappedStorageReview(t=>out.textContent=t);
+   const register={...review,bomSha256,vaultUid,locationMapSha256,reviewer,copies:review.copies.map(({path,sha256,size})=>({path,sha256,size})),observedOnly:true};
+   const namespace=document.getElementById("engAssociationNamespace").value.trim(), sourceAtReview=bom, enhancementAtReview=document.getElementById("engEnhancementFile").files[0], vaultAtReview=vaultHandle;
+   let association=null;
+   if(namespace){
+    const vh=vaultHandle,marker=await readVaultFile(".vault.yaml",vh),liveNotes=[];
+    // Scan actual live note bytes, never the staged-overlay planning inventory.
+    await walkDir(vh,"",liveNotes);
+    if(vh!==vaultHandle||vaultUidOf(marker)!==vaultUid||await readVaultFile(".vault.yaml",vh)!==marker)throw Error("Live vault changed during association scan");
+    association=previewDocumentAssociations(review,liveNotes,bomSha256,namespace);
+    // Re-read each resolved target independently, including exact decoded bytes;
+    // UTF-8 BOM or a concurrent change becomes a hold, not a fabricated witness.
+    for(const r of association.rows)if(r.targetPath&&r.targetSha256&&sha256Text(await readVaultFile(r.targetPath,vh)??"")!==r.targetSha256){association.counts[r.status]--;r.status="held";association.counts.held++;r.reason="Target changed or exact byte encoding differs; rescan";}
+   }
+   if(vaultAtReview!==vaultHandle||sourceAtReview!==bom||enhancementAtReview!==document.getElementById("engEnhancementFile").files[0]||reviewer!==person?.code)throw Error("Selection changed; review again");
+   out.textContent=JSON.stringify({register,association},null,2);
+   if(!exportZip)return;
+   if(review.findings.length)throw Error("Resolve all storage findings before export. No missing-file ZIP produced.");
+   if(!confirm("Export "+review.copies.length+" missing reference files and "+review.references.length+" reference register rows? Existing files will not be copied or changed."))return;
+   const events=registerInventoryDraft(register);
+   const enc=new TextEncoder(),entries=[["Document_Register_Draft.json",enc.encode(JSON.stringify(register,null,2))],["Register_Inventory_Events.json",enc.encode(JSON.stringify(events,null,2))],...(association?[["Document_Association_Preview.json",enc.encode(JSON.stringify(association,null,2))]]:[]),["READ_FIRST.txt",enc.encode("PRIVATE STAGING PACKAGE. These are read-only observations, not installation or link approval. No absolute paths are stored. Recheck the current map and every target before manual exclusive copy; never overwrite. Reuse verified existing bytes; controlled originals remain in place. Register missing-copy rows are not yet installed. Inventory events are reported assertions only, not verified observations. Association preview is a UID-bound proposal, not a note write. This ZIP is not a live vault update.")],...review.copies.map(c=>[c.path,files[c.fileIndex].bytes])];
+   const bytes=MDSE.zip(entries);if(MDSE.verifyZip(bytes,entries).files!==entries.length)throw Error("ZIP verification failed");
+   documentDownload(bytes,"MDSE_Missing_Documents_and_Register_Draft.zip","application/zip");
+   out.textContent+="\nVerified missing-files ZIP exported. No live files or notes changed.";
+  }catch(e){out.textContent+="\nStorage review held: "+e.message;}finally{controls.forEach(b=>b.disabled=false);}
+ });
+}
+
+// Standalone technical-parameter evidence refresh. No BOM, no speculative
+// associations, no network calls, and no model/external-root mutation.
+let refreshPreview=null;
+function partRefreshSelection(){
+ return {root:vaultHandle,uid:selectedVaultUid,actor:person?.code,request:document.getElementById("engPartRefreshRequest").files[0],mapFile:storageMapInput.files[0]};
+}
+function samePartRefreshSelection(a,b){return Object.keys(a).every(k=>a[k]===b[k]);}
+async function partRefreshRead(selection,progress){
+ const {root,uid,actor,request,mapFile}=selection;
+ if(!root||!uid||!actor||!request||request.size>16*1024*1024)throw Error("Select an initialized existing vault, author and Workbench parameter refresh JSON (max 16 MiB)");
+ const marker=await readVaultFile(".vault.yaml",root);
+ if(vaultUidOf(marker)!==uid||vaultSchemaOf(marker)!==CURRENT_VAULT_SCHEMA)throw Error("Selected vault identity/schema changed; review again");
+ const raw=await request.text(), requestFileSha256=await fileSha256(request),notes=[];
+ progress("Reading physical vault notes…");
+ await walkDir(root,"",notes,new Set(),new Set());
+ if(personalProfileUid(marker))requirePersonalPerson(personalRegistry(notes),person?.name??"",actor);
+ const model=validatePartRefreshRequest(JSON.parse(raw),notes),roots=new Map(),pins=new Map();
+ let locationMapSha256=null;
+ if(model.requestedRoots.length){
+  if(!mapFile||mapFile.size>1024*1024)throw Error("Load the current Workspace Location Manager JSON and select all required read-only roots above");
+  const mapping=documentLocationMap(JSON.parse(await mapFile.text()),uid,model.requestedRoots);
+  locationMapSha256=await fileSha256(mapFile);
+  for(const id of model.requestedRoots){
+   const x=storageHandles.get(id);
+   if(!x||x.path!==mapping.get(id)||x.mapFile!==mapFile||x.vault!==root||x.uid!==uid)throw Error("Choose mapped read-only root above: "+id);
+   if(await x.handle.isSameEntry(root)||await root.resolve(x.handle)!==null||await x.handle.resolve(root)!==null)throw Error("Mapped root overlaps vault");
+   for(const [other,h] of roots)if(await x.handle.isSameEntry(h)||await x.handle.resolve(h)!==null||await h.resolve(x.handle)!==null)throw Error("Mapped roots overlap: "+id+" / "+other);
+   roots.set(id,x.handle);pins.set(id,x);
+  }
+ }
+ const evidence=await collectPartRefreshEvidence(model,roots,progress);
+ for(const n of model.notes)if(sha256Text(await readVaultFile(n.path,root)??"")!==n.sha256)throw Error("Selected part or ancestor changed while collecting documents: "+n.path);
+ if(await readVaultFile(".vault.yaml",root)!==marker||!samePartRefreshSelection(selection,partRefreshSelection())||[...pins].some(([id,x])=>storageHandles.get(id)!==x))throw Error("Vault, author or root selection changed; preview again");
+ const manifest=makePartRefreshManifest(model,evidence,{vaultUid:uid,reviewer:actor,locationMapSha256,requestFileSha256});
+ return {model,evidence,manifest,liveNotes:notes,markerSha256:sha256Text(marker)};
+}
+function clearPartRefreshPreview(){refreshPreview=null;document.getElementById("engPartRefreshExport").disabled=true;}
+document.getElementById("engPartRefreshRequest").addEventListener("change",clearPartRefreshPreview);
+for(const id of ["engStorageMap","engStoragePick","engStorageClear"])document.getElementById(id).addEventListener(id==="engStorageMap"?"change":"click",clearPartRefreshPreview);
+const refreshInstructions=PART_REFRESH_AI_INSTRUCTIONS;
+for(const [id,exportZip] of [["engPartRefreshPreview",false],["engPartRefreshExport",true]])document.getElementById(id).addEventListener("click",async()=>{
+ const out=document.getElementById("engPartRefreshResults"),selection=partRefreshSelection(),expected=refreshPreview;
+ const controls=["engPartRefreshPreview","engPartRefreshExport","engPartRefreshRequest","engStorageMap","engStoragePick","engStorageClear","engStorageRoot"].map(id=>document.getElementById(id));
+ controls.forEach(c=>c.disabled=true);
+ try{
+  if(exportZip&&(!expected||!samePartRefreshSelection(expected.selection,selection)))throw Error("Preview the exact request and current mappings first");
+  const result=await partRefreshRead(selection,t=>out.textContent=t);
+  const fingerprint=sha256Text(JSON.stringify([result.manifest,result.markerSha256]));
+  out.textContent=JSON.stringify(result.manifest,null,2);
+  if(!exportZip){refreshPreview={selection,fingerprint};return;}
+  if(fingerprint!==expected.fingerprint)throw Error("Live selection, evidence, map or vault changed since preview; preview again");
+  if(!confirm("Export private AI refresh package with "+result.manifest.summary.selectedParts+" selected parts and "+result.manifest.summary.uniqueFiles+" verified document files? Use only authorized private storage and the approved AI account. No vault changes."))return;
+  const enc=new TextEncoder(),entries=[["Part_Refresh_Request.json",enc.encode(JSON.stringify(result.model.request,null,2))],["Evidence_Manifest.json",enc.encode(JSON.stringify(result.manifest,null,2))],["AI_REVIEW_INSTRUCTIONS.txt",enc.encode(refreshInstructions)],...result.evidence.files.map(f=>[f.path,f.bytes])];
+  const bytes=MDSE.zip(entries);if(MDSE.verifyZip(bytes,entries).files!==entries.length)throw Error("Refresh ZIP verification failed");
+  documentDownload(bytes,"MDSE_Private_Part_Refresh_Evidence.zip","application/zip");
+  out.textContent+="\nVerified private evidence ZIP exported. Extract it and use AI_REVIEW_INSTRUCTIONS.txt with the unchanged request, manifest and Evidence files in the approved private AI account. Return Part_Refresh_Proposals.json to Workbench Collect engineering data. No vault or document changes.";
+ }catch(e){clearPartRefreshPreview();out.textContent="Part refresh held: "+e.message;}finally{controls.forEach(c=>c.disabled=false);document.getElementById("engPartRefreshExport").disabled=!refreshPreview;}
+});
+
+
+// Private review is independent of every writer. Re-read the entire physical snapshot
+// and exact evidence before exporting; selection is never an authorization to apply.
+let refreshReviewPin=null;
+const refreshReviewIds=["engRefreshManifest","engRefreshProposals","engPartRefreshRequest","engStorageMap","engStoragePick","engStorageClear"];
+function clearRefreshReview(){refreshReviewPin=null;$("engRefreshCandidateExport").disabled=true;$("engRefreshReviewRows").replaceChildren();}
+for(const id of refreshReviewIds)$(id).addEventListener(id==="engStoragePick"||id==="engStorageClear"?"click":"change",clearRefreshReview);
+async function partReviewContext(out){
+ const selection=partRefreshSelection(),mf=$("engRefreshManifest").files[0],pf=$("engRefreshProposals").files[0];
+ if(!mf||!pf||mf.size>16*1024*1024||pf.size>16*1024*1024)throw Error("Select original manifest and returned proposal JSON (max 16 MiB each)");
+ const manifestText=await mf.text(),proposalText=await pf.text(),requestText=await selection.request.text(),archived=JSON.parse(manifestText),input=JSON.parse(proposalText),rawHashes=[await fileSha256(mf),await fileSha256(pf)];
+ const result=await partRefreshRead(selection,t=>out.textContent=t);
+ if(mf!==$("engRefreshManifest").files[0]||pf!==$("engRefreshProposals").files[0]||!samePartRefreshSelection(selection,partRefreshSelection()))throw Error("Selection changed");
+ const review=reviewPartRefreshProposals(input,result.model,result.manifest,archived,result.liveNotes);
+ if(sha256Text(requestText)!==result.manifest.requestFileSha256||sha256Text(manifestText)!==rawHashes[0]||sha256Text(proposalText)!==rawHashes[1])throw Error("Source JSON bytes changed or use a UTF-8 BOM; prepare again");
+ return {selection,mf,pf,archived,input,result,review,rawHashes,manifestText,proposalText,requestText,fingerprint:sha256Text(JSON.stringify([review,rawHashes,result.markerSha256]))};
+}
+for(const [id,exportCandidate] of [["engRefreshReviewPreview",false],["engRefreshCandidateExport",true]])$(id).addEventListener("click",async()=>{
+ const out=$("engRefreshReviewResults"),expected=refreshReviewPin;
+ const selected=Array.from($("engRefreshReviewRows").querySelectorAll("input:checked")).map(x=>Number(x.value));
+ const controls=[...refreshReviewIds,"engStorageRoot","engPartRefreshPreview","engPartRefreshExport","engRefreshReviewPreview","engRefreshCandidateExport"].map(id=>$(id));
+ controls.forEach(x=>x.disabled=true);
+ try{
+  const ctx=await partReviewContext(out);
+  out.textContent=JSON.stringify(ctx.review,null,2);
+  if(!exportCandidate){
+   clearRefreshReview();
+   refreshReviewPin=ctx;
+   for(const row of ctx.review.rows.filter(r=>r.disposition==="eligible")){
+    const label=document.createElement("label"),check=document.createElement("input");
+    check.type="checkbox";check.value=String(row.row);
+    label.append(check,document.createTextNode(" "+row.ownerPath+" | "+row.fieldName+" = "+JSON.stringify(row.proposedValue)+" "+row.unit+" | "+row.evidencePackagePath+" — "+row.locator));
+    label.style.display="block";$("engRefreshReviewRows").append(label);
+   }
+   return;
+  }
+  if(!expected||!samePartRefreshSelection(expected.selection,ctx.selection)||expected.mf!==ctx.mf||expected.pf!==ctx.pf||expected.fingerprint!==ctx.fingerprint)throw Error("Model, proposal or evidence changed since preview; review again");
+  if(!selected.length)throw Error("Select one or more individually verified eligible rows");
+  if(!confirm("I independently verified evidence locators, values and applicability of the "+selected.length+" selected rows. Export private candidate only; no vault changes."))return;
+  const result=compileReviewedPartRefresh(ctx.input,ctx.result.model,ctx.result.manifest,ctx.archived,ctx.result.liveNotes,selected,ctx.selection.actor);
+  documentDownload(JSON.stringify({schema:"mdse-part-refresh-handoff/1",requestText:ctx.requestText,manifestText:ctx.manifestText,proposalText:ctx.proposalText,vaultMarkerSha256:ctx.result.markerSha256,candidate:result},null,2),"MDSE_Private_Part_Refresh_Handoff.json","application/json");
+  out.textContent+="\nPrivate candidate exported; no live notes or external files changed.";
+ }catch(e){clearRefreshReview();out.textContent="Refresh review held: "+e.message;}finally{controls.forEach(x=>x.disabled=false);$("engPartRefreshExport").disabled=!refreshPreview;$("engRefreshCandidateExport").disabled=!refreshReviewPin||!refreshReviewPin.review.counts.eligible;}
+});
+// Separate explicit candidate action: normal import and all existing-vault writers stay unchanged.
+let pendingEnhancedVault=null,pendingExistingEnhancement=null,pendingPlacement=null;
+function enhancementSelection(){
+ return {bom,source,sales,routeFresh:$("engRouteFresh").checked,mode:vaultMode,root:vaultHandle,actor:person?.code,personName:person?.name,namespace:document.getElementById("engCompileNamespace").value.trim(),input:document.getElementById("engEnhancementFile").files[0],catalogApproval:document.getElementById("engCatalogApproval").files[0],vaultName:$("vname").value,collaboration:$("collab").value};
+}
+function sameEnhancementSelection(a,b){return Object.keys(a).every(k=>a[k]===b[k]);}
+function clearCompiledEnhancement(){pendingEnhancedVault=null;$("engCompileExport").disabled=true;pendingExistingEnhancement=null;$("engReconcileExport").disabled=true;pendingPlacement=null;$("engPlacementExport").disabled=true;}
+for(const id of ["engCompileNamespace","engEnhancementFile","engCatalogApproval","vname","collab","engRouteFresh"]){$(id).addEventListener("input",clearCompiledEnhancement);$(id).addEventListener("change",clearCompiledEnhancement);}
+bindOperation("engCompilePreview","click",async()=>{
+ const out=$("engCompileResults");clearCompiledEnhancement();
+ try{
+  const selected=enhancementSelection();if(selected.catalogApproval)throw Error("Local catalog binding cannot be used in a fresh vault");
+  if(selected.mode!=="zip"||selected.root||selected.source||!selected.bom||!person||!selected.namespace||!selected.input||selected.input.size>16*1024*1024)throw Error("Select new ZIP mode, BOM only, author, exact namespace and reviewed enhancement JSON (max 16 MiB)");
+  const raw=await selected.input.text(),input=JSON.parse(raw),inputSha=await fileSha256(selected.input),sha=await fileSha256(selected.bom.file);
+  progStart(STAGES);const assembled=await assemble(null);
+  if(generatedBlocked(assembled)||!assembled.bomRes||!sameEnhancementSelection(selected,enhancementSelection()))throw Error("Normal BOM generation held or selection changed");
+  const inv=new Map([...bomRevisionInventory(parseBom(selected.bom.grid))].map(([pn,rs])=>[pn,new Set(rs.map(r=>r.cl1))]));
+  const notes=assembled.files.filter(f=>!f.bytes&&/\.md$/i.test(f.path)).map(f=>[f.path,f.content]);
+  const freshPaths=new Set(assembled.bomRes.files.filter(f=>/\.md$/i.test(f.path)).map(f=>f.path));
+  const plan=compileFreshBomEnhancements({input,contract:ENHANCEMENT_CONTRACT,registry:conceptRegistry(),shipped:BASEVAULT,notes,freshPaths,bomSha256:sha,inventory:inv,author:selected.actor,namespace:selected.namespace});
+  const {changes,report,...visible}=plan;
+  out.textContent=JSON.stringify({...visible,changedNotes:changes.length,reportPath:report?.path,sourceFileSha256:inputSha,independentParser:"NOT RUN"},null,2);
+  if(plan.findings.length||!report||!plan.rows.length){progFail();return;}
+  const byPath=new Map(changes.map(c=>[c.path,c]));
+  let files=assembled.files.map(f=>{const c=byPath.get(f.path);if(!c)return f;if(f.bytes||f.content!==c.before)throw Error("Generated note baseline differs: "+f.path);return {...f,content:c.after};});
+  if(files.some(f=>f.path.toLowerCase()===report.path.toLowerCase()))throw Error("Enhancement report path collision");
+  // The actual exact input digest is distinguished from canonical JSON digest.
+  const evidence=JSON.parse(report.content);evidence.enhancementFileSha256=inputSha;
+  if(selected.routeFresh){
+   const auditPaths=assembled.bomRes.files.filter(f=>f.path.startsWith("99_System/11_Import/BOM Findings ")&&f.path.endsWith(".md"));
+   if(auditPaths.length!==1||!assembled.bomRes.rowAudit)throw Error("Generated BOM source row audit missing or ambiguous");
+   const generatedAudit={path:auditPaths[0].path,rows:assembled.bomRes.rowAudit};
+   const placement=planBomPlacement({mode:"fresh",profile:WORKSPACE_PROFILE,registry:conceptRegistry(),compiled:plan,files:files.map(f=>({path:f.path,content:f.bytes?undefined:f.content})),freshPaths,generatedAudit,reviewedInput:input,bomSha256:sha,namespace:selected.namespace,options:{classes:CLASSES}});
+   const routes=new Map(placement.moves.map(m=>[m.sourcePath,m.targetPath]));
+   // Exact note bytes and citation filenames remain unchanged. Persist final
+   // paths in enhancement evidence; preserve original generated path for trace.
+   const audit=remapFreshPlacementAudit(files,generatedAudit,placement.moves);
+   files=files.map(f=>f.path===audit.path?{...f,content:audit.after}:routes.has(f.path)?{...f,path:routes.get(f.path)}:f);
+   evidence.rows=evidence.rows.map(r=>routes.has(r.path)?{...r,generatedPath:r.path,path:routes.get(r.path)}:r);
+   const placementReportPath="99_System/11_Import/BOM Placement "+inputSha.slice(0,16)+".json";
+   if(files.some(f=>f.path.toLowerCase()===placementReportPath.toLowerCase()))throw Error("Placement report path collision");
+   files.push({path:placementReportPath,content:JSON.stringify({...placement,enhancementFileSha256:inputSha,reviewingAuthor:selected.actor},null,2)+"\n"});
+   evidence.placementReport=placementReportPath;
+   out.textContent+="\nFolder placement (exact reviewed ZIP paths):\n"+JSON.stringify(placement,null,2);
+  }
+  files.push({path:report.path,content:JSON.stringify(evidence,null,2)+"\n"});
+  const bad=badPaths(files);if(bad.length)throw Error("Unsafe compiled output: "+bad.slice(0,5).join("; "));
+  pendingEnhancedVault={selected,files,sha,inputSha,rows:plan.rows.length,changes:changes.length};
+  $("engCompileExport").disabled=false;progDone("Enhanced vault preview ready; no writes");
+  out.textContent+="\nReview the classifications and values above. Export uses this exact preview, not a regenerated vault. Files not requested for compilation remain unchanged.";
+ }catch(e){out.textContent="Compilation held: "+e.message;progFail();}
+});
+bindOperation("engCompileExport","click",async()=>{
+ const out=$("engCompileResults"),p=pendingEnhancedVault;
+ try{
+  if(!p||!sameEnhancementSelection(p.selected,enhancementSelection())||await fileSha256(p.selected.bom.file)!==p.sha||await fileSha256(p.selected.input)!==p.inputSha)throw Error("Preview stale; compile again");
+  if(!confirm("Export exact reviewed fresh vault with "+p.rows+" approved classification rows and "+p.changes+" enhanced notes? Independent SysML parser qualification has not been performed. Existing vaults are not modified."))return;
+  progStart(STAGES);const {link,result}=await verifiedVaultZip(p.files,"MDSE_Enhanced_BOM_Vault_Candidate.zip");
+  progDone("Enhanced ZIP verified: "+result.files+" files");link.click();out.textContent+="\nVerified fresh candidate ZIP exported. No existing vault or external root changed.";
+ }catch(e){out.textContent+="\nExport held: "+e.message;clearCompiledEnhancement();progFail();}
+});
+
+// Existing-vault enhancement hands off to the same governed BOM Import Review
+// package contract, not an alternate write path. The exact enhancement JSON
+// digest and evidence are visible in the proposal and in changed note records.
+async function readExistingEnhancementSnapshot(selected){
+ const root=selected.root,uid=selectedVaultUid;
+ if(!root||!vaultReady||!vaultExists||!uid||selected.mode==="zip")throw Error("Select an initialized existing vault folder");
+ const marker=await readVaultFile(".vault.yaml",root);
+ if(vaultUidOf(marker)!==uid||vaultSchemaOf(marker)!==CURRENT_VAULT_SCHEMA)throw Error("Vault identity or schema is not current; review vault update first");
+ const notes=[],paths=new Set(),dirs=new Set();await walkDir(root,"",notes,paths,dirs);
+ if(personalProfileUid(marker))requirePersonalPerson(personalRegistry(notes),selected.personName,selected.actor);
+ if(await readVaultFile(".vault.yaml",root)!==marker||!sameEnhancementSelection(selected,enhancementSelection()))throw Error("Vault or selection changed during scan");
+ return {marker,notes,files:new Map(notes),paths,dirs};
+}
+bindOperation("engReconcilePreview","click",async()=>{
+ const out=$("engReconcileResults");clearCompiledEnhancement();
+ try{
+  const selected=enhancementSelection();
+  if(!selected.root||selected.source||selected.sales||!selected.bom||!person||!selected.namespace||!selected.input||selected.input.size>16*1024*1024)throw Error("Select existing vault, exact imported BOM only, author, namespace and reviewed enhancement JSON (max 16 MiB)");
+  out.textContent="Reading live vault and exact original source bytes…";
+  const raw=await selected.input.text(),input=JSON.parse(raw),inputSha=await fileSha256(selected.input),sha=await fileSha256(selected.bom.file);
+  const {marker,notes,files}=await readExistingEnhancementSnapshot(selected);
+  const inv=new Map([...bomRevisionInventory(parseBom(selected.bom.grid))].map(([pn,rs])=>[pn,new Set(rs.map(r=>r.cl1))]));
+  const binding=await selectedCatalogBinding(selected,notes,vaultUidOf(marker));
+  const plan=reconcileExistingBomEnhancements({input,contract:ENHANCEMENT_CONTRACT,registry:binding.registry,shipped:binding.shipped,notes,bomSha256:sha,inventory:inv,author:selected.actor,namespace:selected.namespace,enhancementFileSha256:inputSha});
+  const {changes,report,...visible}=plan;
+  out.textContent=JSON.stringify({...visible,proposedNotes:changes.length,alreadyPresentRows:plan.rows.length-changes.length,independentParser:"NOT RUN"},null,2);
+  if(plan.findings.length||!report){out.textContent+="\nNo package: resolve holds first.";return;}
+  if(!changes.length){out.textContent+="\nAll reviewed classifications and values already present; no changes or package needed.";return;}
+  for(const c of changes)if(!importSnapshotPath(c.path)||await readVaultFile(c.path,selected.root)!==c.before)throw Error("Target not in managed model scope or exact baseline changed: "+c.path);
+  const proposalReport="AI BOM enhancement (additive candidate; independent parser not qualified). Verify the exact reviewed JSON SHA-256 and supporting source evidence separately; original BOM bytes are verified by Workbench. No direct browser write.\nCatalog binding fingerprint: "+(binding.fingerprint??"shipped baseline")+"\n\n"+report.content;
+  const pack=await createImportPackage({actor:selected.actor,createdAt:new Date().toISOString(),sources:[{kind:"BOM",name:selected.bom.file.name,sha256:sha}],vaultFingerprint:await importPackageHash(marker),snapshotFingerprint:await importSnapshotFingerprint(files),writes:changes,proposalReport});
+  if(!sameEnhancementSelection(selected,enhancementSelection()))throw Error("Selection changed");
+  pendingExistingEnhancement={selected,pack,inputSha,sha,bindingFingerprint:binding.fingerprint};
+  $("engReconcileExport").disabled=false;
+  out.textContent+="\nExact dependency-closed review package ready. Workbench will show before/after notes and validate the vault again. No writes performed.";
+ }catch(e){out.textContent+="\nReconciliation held: "+e.message;clearCompiledEnhancement();}
+});
+bindOperation("engReconcileExport","click",async()=>{
+ const out=$("engReconcileResults"),p=pendingExistingEnhancement;
+ try{
+  if(!p||!sameEnhancementSelection(p.selected,enhancementSelection())||await fileSha256(p.selected.bom.file)!==p.sha||await fileSha256(p.selected.input)!==p.inputSha)throw Error("Source or selection changed; preview again");
+  const {marker,files,notes}=await readExistingEnhancementSnapshot(p.selected);
+  if((await selectedCatalogBinding(p.selected,notes,vaultUidOf(marker))).fingerprint!==p.bindingFingerprint)throw Error("Catalog binding changed; preview again");
+  await verifyImportTarget(p.pack,marker,files);
+  for(const c of p.pack.writes)if(await readVaultFile(c.path,p.selected.root)!==c.before)throw Error("Exact target baseline changed: "+c.path);
+  if(!sameEnhancementSelection(p.selected,enhancementSelection())||await readVaultFile(".vault.yaml",p.selected.root)!==marker)throw Error("Selection or vault changed");
+  if(!confirm("Export "+p.pack.writes.length+" proposed existing note changes for Workbench review? No files will be changed. Retain the reviewed JSON and original BOM privately."))return;
+  documentDownload(new TextEncoder().encode(JSON.stringify(p.pack)),"MDSE-Enhanced-BOM-"+p.pack.fingerprint.slice(0,16)+".json","application/json");
+  out.textContent+="\nPackage exported. Open Workbench Import review; select original BOM, review the complete group and separately verify reviewed JSON digest and evidence.";
+ }catch(e){out.textContent+="\nExport held: "+e.message;clearCompiledEnhancement();}
+});
+
+async function existingPlacementReview(selected){
+ if(!selected.root||selected.source||selected.sales||!selected.bom||!selected.actor||!selected.namespace||!selected.input||selected.input.size>16*1024*1024)throw Error("Select existing vault, exact imported BOM only, author, namespace and reviewed enhancement JSON");
+ const input=JSON.parse(await selected.input.text()),inputSha=await fileSha256(selected.input),sha=await fileSha256(selected.bom.file);
+ const {marker,notes,files,paths,dirs}=await readExistingEnhancementSnapshot(selected);
+ const inv=new Map([...bomRevisionInventory(parseBom(selected.bom.grid))].map(([pn,rs])=>[pn,new Set(rs.map(r=>r.cl1))]));
+ const binding=await selectedCatalogBinding(selected,notes,vaultUidOf(marker));
+ const compiled=reconcileExistingBomEnhancements({input,contract:ENHANCEMENT_CONTRACT,registry:binding.registry,shipped:binding.shipped,notes,bomSha256:sha,inventory:inv,author:selected.actor,namespace:selected.namespace,enhancementFileSha256:inputSha});
+ if(compiled.findings.length)throw Error("Enhancement reconciliation held: "+JSON.stringify(compiled.findings));
+ const placement=planBomPlacement({mode:"existing",profile:WORKSPACE_PROFILE,registry:binding.registry,compiled,files:[...paths].map(path=>({path,content:files.get(path)})),directoryPaths:dirs,reviewedInput:input,bomSha256:sha,namespace:selected.namespace,options:{classes:CLASSES}});
+ const report={...placement,vaultUid:vaultUidOf(marker),vaultMarkerSha256:await importPackageHash(marker),modelSnapshotSha256:await importSnapshotFingerprint(files),pathInventorySha256:sha256Text(JSON.stringify([[...paths].sort(),[...dirs].sort()])),enhancementFileSha256:inputSha,reviewingAuthor:selected.actor};
+ if(!sameEnhancementSelection(selected,enhancementSelection())||await readVaultFile(".vault.yaml",selected.root)!==marker)throw Error("Vault or selection changed");
+ return report;
+}
+bindOperation("engPlacementPreview","click",async()=>{
+ const out=$("engPlacementResults");clearCompiledEnhancement();
+ try{
+  const selected=enhancementSelection();
+  out.textContent="Reading live model and path inventory…";
+  const report=await existingPlacementReview(selected);
+  out.textContent=JSON.stringify(report,null,2)+"\nNo note or folder changed. Actual movement requires separate controlled review and qualification.";
+  pendingPlacement={selected,report};$("engPlacementExport").disabled=false;
+ }catch(e){out.textContent="Placement held: "+e.message;}
+});
+bindOperation("engPlacementExport","click",async()=>{
+ const out=$("engPlacementResults"),p=pendingPlacement;
+ try{
+  if(!p||!sameEnhancementSelection(p.selected,enhancementSelection()))throw Error("Selection changed; preview again");
+  const report=await existingPlacementReview(p.selected);
+  if(JSON.stringify(report)!==JSON.stringify(p.report))throw Error("Vault, paths, source or placement report changed; preview again");
+  if(!confirm("Export this private advisory placement report? No existing vault note or folder is moved."))return;
+  documentDownload(new TextEncoder().encode(JSON.stringify(report,null,2)+"\n"),"MDSE-Existing-Placement-"+report.modelSnapshotSha256.slice(0,16)+".json","application/json");
+  out.textContent+="\nExact advisory report exported. Do not apply as a file move script.";
+ }catch(e){out.textContent+="\nExport held: "+e.message;clearCompiledEnhancement();}
 });
 </script></body></html>

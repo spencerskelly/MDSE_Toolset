@@ -1,6 +1,10 @@
 /** Controlled, vault-local business number policy and allocation ledger.
  * The starting range is DRAFT and can be changed; issued numbers cannot be reused.
  */
+/** Display/search alias derived from permanent UID, never a business PN or register entry. */
+export function preliminaryPartReference(uid:string):string {
+  return /^\d{17}[a-z-]{13}$/.test(uid) ? "PRE-"+uid : "";
+}
 export const NUMBER_POLICY_PATH = "_ops/Numbering/Policy.md";
 export const NUMBER_REGISTER_PATH = "_ops/Numbering/Number Register.md";
 export type NumberKind = "part" | "eco";
@@ -94,6 +98,19 @@ export function nextPartNumberFromFiles(files:ReadonlyMap<string,string>):string
   }
   if(high===end)throw new Error("The configured part-number range is exhausted.");
   return String(high+1).padStart(p.partStart.length,"0");
+}
+/** Interactive PN issue must be exactly consecutive against freshly read local inventory.
+ * Import of already-existing external identities is a different governed route. */
+export function assertSequentialPartIssues(files:ReadonlyMap<string,string>,writes:ReadonlyArray<{before:string|null;after:string}>):void {
+  const fresh=writes.map(w=>({prior:w.before===null?null:newNumberIdentity(w.before),next:newNumberIdentity(w.after)})).filter(x=>!x.prior&&x.next?.kind==="part");
+  if(!fresh.length)return;
+  const policy=parseNumberPolicy(files.get(NUMBER_POLICY_PATH));
+  if(policy.status!=="approved")throw Error("Part-number policy remains Draft.");
+  let next=Number(nextPartNumberFromFiles(files));
+  for(const x of fresh){
+    if(next>Number(policy.partEnd)||x.next!.number!==String(next).padStart(policy.partStart.length,"0"))throw Error("The next available PN changed or is not consecutive. Refresh the authoritative checkout and preview again.");
+    next++;
+  }
 }
 export function ecoOpeningDateCode(date:Date):string {
   return "ECO-"+String(date.getFullYear()%100).padStart(2,"0")+

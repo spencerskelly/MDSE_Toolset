@@ -4,6 +4,58 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## Unreleased
 
+### Candidate toolset 0.20.176 — Combine the published branch with the source ZIP features (2026-12-26)
+
+- **Workbench 0.17.118 / Testbench 0.2.80 / Importer and toolset 0.20.176:** Combine the published branch with the source ZIP features; clearer form responses and value checks
+- **Release status:** internal candidate; not deployed.
+
+### Candidate toolset 0.20.175 — Consolidate branch history, category hints, and stable flow disclosure (2026-12-26)
+
+- **Workbench 0.17.117 / Testbench 0.2.79 / Importer and toolset 0.20.175:** Consolidate branch history, category hints, and stable flow disclosure
+- **Release status:** internal candidate; not deployed.
+
+### Candidate toolset 0.20.174 — Task-first browser regression reconciliation and stable model context (2026-12-26)
+
+- **Workbench 0.17.116 / Testbench 0.2.78 / Importer and toolset 0.20.174:** Task-first browser regression reconciliation and stable model context
+- **Release status:** internal candidate; not deployed.
+
+### Candidate toolset 0.20.173 — Immutable Procedure lineage witness preview and checked proposal retention (2026-12-25)
+
+- **Workbench 0.17.115 / Testbench 0.2.77 / Importer and toolset 0.20.173:** Immutable Procedure lineage witness preview and checked proposal retention; subsequent Apply held
+- **Release status:** internal candidate; not deployed.
+
+### Candidate toolset 0.20.172 — Close workflow recovery audit, preserve exact write guards and compile under strict… (2026-12-25)
+
+- **Workbench 0.17.114 / Testbench 0.2.76 / Importer 0.20.170 / Toolset 0.20.172:** Close workflow recovery audit, preserve exact write guards and compile under strict TypeScript
+- **Release status:** internal candidate; not deployed.
+
+### Candidate toolset 0.20.171 — Reconcile fictional defaults and fixture privacy cleanup with recovered 0.20.170 baseline (2026-12-25)
+
+- **Workbench 0.17.113 / Importer 0.20.169 / Toolset 0.20.171:** Reconcile fictional defaults and fixture privacy cleanup with recovered 0.20.170 baseline
+- **Release status:** internal candidate; not deployed.
+
+### Prior remote cleanup branch (0.20.127-cleanup.1) — Fictional defaults and fixtures (historical; ported into 0.20.171)
+
+- Default product lines, product family words, BOM test rows and the single-note Workbench fixture are fictional (D-0174, DAT-002). No parser, write or review behavior changed.
+- **Before the next import into an existing vault**, list your own product lines on the `- Product lines:` line of `99_System/06_Config/BOM Categories.md`. A vault without that line uses the fictional defaults, so its products would be filed as assemblies.
+- The original cleanup branch used Importer 0.20.125-cleanup.1 and Workbench 0.17.83-cleanup.1 (both bundle the default list); Testbench and Bootstrap unchanged; no vault schema change.
+- Five compatibility rules lost only their example names (IMP-095, BOM-029, BOM-067, WKB-068, WKB-085); the pinned inventory hashes were updated to match.
+
+### Candidate toolset 0.20.129 — Workbench migration progress (2026-12-21)
+
+- Existing intake review opens a validated, read-only location progress overview and searchable exception details, with old snapshot support; no new writer, automatic AI or file action.
+- Workbench 0.17.85; Importer 0.20.127; Testbench 0.2.50 (shared bundled source version); candidate only.
+
+### Candidate toolset 0.20.128 — Guided private intake action drafts (2026-12-20)
+
+- Workbench Engineering imports drafts explicit scoped queue, preparation, manual returned JSON and reviewed decision actions against a private snapshot. Local companion checks current state and reuses existing queue functions; no vault writer or AI calls.
+- Workbench 0.17.84; Importer 0.20.126; Testbench 0.2.49 (shared bundled source version); candidate only.
+
+### Candidate toolset 0.20.127 — Read-only intake integration (2026-12-20)
+
+- Existing Engineering imports and My work expose a vault-UID-bound, checksummed private intake snapshot. No AI calls, new register, file actions, or vault writes.
+- Workbench 0.17.83; Importer 0.20.125; Testbench 0.2.48 (shared bundled source version); candidate only, not deployed.
+
 ### Candidate toolset 0.20.126 — Windows checkpoint package path correction (2026-12-19)
 
 - Use canonical fixture paths in the extracted Windows package smoke; clarify checkpoint alias refusal. Strict no-redirect policy unchanged. Historical 0.20.120 to 0.20.125 upgrade passed with 38 protected files.
@@ -176,7 +228,7 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ### Candidate toolset 0.20.95 — Parts and assemblies filed by type (BOM/Parts/<Part|Assembly>/<Type>) (2026-12-10)
 
-- **Workbench 0.17.60 / Importer and toolset 0.20.95:** Parts and assemblies filed by type (BOM/Parts/<Part|Assembly>/<Type>); keyword table is the all-BOMs taxonomy with first-word rules and the older names as also names; Powerstation product line; ASSY before a product line (D-0208)
+- **Workbench 0.17.60 / Importer and toolset 0.20.95:** Parts and assemblies filed by type (BOM/Parts/<Part|Assembly>/<Type>); keyword table is the all-BOMs taxonomy with first-word rules and the older names as also names; Demostation product line; ASSY before a product line (D-0208)
 - **Release status:** internal candidate; not deployed.
 
 ### Candidate toolset 0.20.94 — Products are the product lines and top non-product assemblies sit in Assembly (D-0206) (2026-12-10)
@@ -673,9 +725,9 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 - **2026-11-21 branch consolidation:** [PR #8](https://github.com/spencerskelly/MDSE_v2/pull/8) merged the persistent one-panel Document/Define/Structure/Verify Workbench, stable note/Canvas artifact tabs, discovery, member view and preview-first engineering workflows. [PR #9](https://github.com/spencerskelly/MDSE_v2/pull/9) merged the unique guarded importer/vault-update work and Windows/macOS automated regression tests from old PR #5. The detailed acceptance contracts from the closed test/acceptance branches are retained in [testing/WORKBENCH_IMPORTER_ACCEPTANCE.md](testing/WORKBENCH_IMPORTER_ACCEPTANCE.md). **Code integration is complete; real-Obsidian/physical NTFS+APFS and independent SysML parser sign-off are not claimed.** Earlier "review branch/unmerged" bullets below are historical development notes, not a statement of current branch state.
 
 
-- Review-branch connection-discovery increment (unmerged): **Find shared terms** searches governed names, aliases, descriptions, bodies, SysML and identifiers with exact words/AND; shows cross-element-type common-word frequencies and per-type results, excerpts, type facets and selected notes. The default action opens a new type-grouped scratch Canvas with only existing model links; explicit Add to current Canvas is separate. Index builds incrementally; broad result ranking is bounded per type. No automatic relationship inference or edit. See [docs/TERM_CONNECTION_DISCOVERY.md](docs/TERM_CONNECTION_DISCOVERY.md). Real Obsidian acceptance pending.
+- Review-branch connection-discovery increment (unmerged): **Find shared terms** searches governed names, aliases, descriptions, bodies, SysML and identifiers with exact words/AND; shows cross-element-type common-word frequencies and per-type results, excerpts, type facets and selected notes. The default action opens a new type-grouped scratch Canvas with only existing model links; explicit Add to current Canvas is separate. Index builds incrementally; broad result ranking is bounded per type. No automatic relationship inference or edit. See docs/TERM_CONNECTION_DISCOVERY.md (archived in MDSE_v2). Real Obsidian acceptance pending.
 
-- Review-branch build synchronization (unmerged): regenerated and committed matching Workbench HTML/plugin and importer HTML at `5735b195`, with `check:workbench`, `check:importer`, 207 Workbench, 140 importer, 15 core and 5 Bootstrap tests passing. Obsidian runtime acceptance remains open; see [docs/STAGING_VALIDATION_PR4.md](docs/STAGING_VALIDATION_PR4.md).
+- Review-branch build synchronization (unmerged): regenerated and committed matching Workbench HTML/plugin and importer HTML at `5735b195`, with `check:workbench`, `check:importer`, 207 Workbench, 140 importer, 15 core and 5 Bootstrap tests passing. Obsidian runtime acceptance remains open; see docs/STAGING_VALIDATION_PR4.md (archived in MDSE_v2).
 
 - Review-branch UX increment (unmerged): **Canvas connections** on an individual SysML member opens a separate scratch Canvas of explicit connectors, bindings and directional flows, with unresolved endpoint markings, shared endpoint cards and 24-line default cap. No new model notes or semantic relationships; Obsidian runtime acceptance still required.
 
@@ -764,7 +816,7 @@ Notable changes to the toolchain and its governance. Newest first. Tool releases
 
 ## 2026-10-19 — Repository established
 
-- Created from the owner-reviewed Rules Register and the proven parts of `Test_Vault_` (see [docs/HISTORY.md](docs/HISTORY.md)).
+- Created from the owner-reviewed Rules Register and the proven parts of `Test_Vault_` (see docs/HISTORY.md (archived in MDSE_v2)).
 - `governance/RULESET.md` is the single ruleset: 327 rules (100 Active, 3 Proposed, 3 Check, 221 Unreviewed) and 38 retired.
 - Carried with their tests: core note-format library, QEAX reader, single-file importer build, Python oracles, Golden Charger and Sample Instrument fixtures, schemas, EA family mapping, AI-CR-01.
 - Decisions D-0000 to D-0014 recorded.

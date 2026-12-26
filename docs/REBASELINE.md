@@ -1,5 +1,7 @@
 # Controlled baseline transfer
 
+> **Historical transfer evidence.** The one-time source-transfer instructions and initial refs below are not active development directions. See the [current checkpoint](REBASELINE_CHECKPOINT.md).
+
 Status: pinned source snapshot transferred to rebaseline/source-import; qualification pending. This repository has independent initial commits, not a fork or mirror. Historical repo stays untouched until cutover.
 
 ## Source pins

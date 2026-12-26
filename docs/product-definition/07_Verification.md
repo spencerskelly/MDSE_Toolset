@@ -1,8 +1,8 @@
 # Verification
 
-Evidence is pinned to source commit, dependency versions, platform and artifact hashes. Track intended behavior, implementation, automated verification and production qualification separately.
+Current results and holds are in the [qualification register](development/06_Qualification_Register.md). Evidence is pinned to source commit, dependency versions, platform and artifact hashes. Track intended behavior, implementation, automated verification and production qualification separately.
 
-Mandatory release gates: unit and integration tests; TypeScript checks; independent parser and fixture checks; native filesystem and recovery behavior; offline browser workflow; upgrade of supported populated vaults; redline integrity; package extraction and independent build; security/dependency/license evaluation; actual internal GitLab two-user approval and denial tests; IT and engineering release authorization.
+Mandatory release gates: unit and integration tests; TypeScript checks; independent parser and fixture checks; native filesystem and recovery behavior; offline browser workflow; upgrade of supported populated vaults; redline integrity; package extraction and independent build; security/dependency/license evaluation; actual internal GitHub/GitLab two-user approval, denial and offline-collision tests (both supported provider routes); IT and engineering release authorization.
 
 Use ISO/IEC 25010 quality characteristics as an evaluation framework (functional suitability, reliability, performance, compatibility, interaction, maintainability, flexibility, security and safety). Track measured benchmarks before choosing numeric performance targets.
 
@@ -10,7 +10,7 @@ Failure of a mandatory gate blocks production release; it does not prohibit work
 
 ## Acceptance register
 
-The machine-readable [acceptance register](../../testing/acceptance/register.json) retains all 26 baseline gate IDs and procedures. It traces to current MDSE requirement IDs rather than a historical decision log. Run `node scripts/check-acceptance.mjs` to validate the register and `--require-pilot` or `--require-production` to enforce readiness. These commands validate recorded evidence, not execute acceptance procedures. All inherited gates remain pending until qualified against a reviewed source. Adding or changing requirements must preserve appropriate gate coverage.
+The machine-readable [acceptance register](../../testing/acceptance/register.json) retains all 26 baseline gate IDs and procedures. It traces to current MDSE requirement IDs rather than a historical decision log. Run `node scripts/check-acceptance.mjs` to validate the register and `--require-pilot` or `--require-production` to enforce readiness. These commands validate recorded evidence, not execute acceptance procedures. The existing 26-gate register is pinned to older evidence; all acceptance remains pending until independently qualified against a reviewed source. The [current checkpoint](../REBASELINE_CHECKPOINT.md) records candidate development evidence separately. Adding or changing requirements must preserve appropriate gate coverage.
 
 ## Maintainer verification expectations
 
@@ -35,3 +35,9 @@ Account for every physical row in the selected worksheet exactly once, including
 ## Development versus qualification
 
 Follow [the development workflow](../DEVELOPMENT_WORKFLOW.md). One development validation rebuilds before testing and checks the isolated package; exact generated commits are distinct from source-only intermediates. Deliberate candidate qualification (and main validation) retains all existing source/parser, native and package gates. Every required gate must pass; deferred or unrun checks are not evidence of success. Known release blockers remain tracked even when their qualification suite is not run for each development push.
+
+## Workflow usability and guard acceptance
+
+For each reviewed task, validate the direct default path, request-to-task handoff where applicable, conditional branch, omission of optional functions, explicit hold, specialist-tool return and interrupted/reopened draft. Request scenarios include unresolved context/clarification, optional task inputs, exact original submission retention (including spelling), editable task values with change provenance, urgency vs technical approval, unassigned/assigned work, offline-only visibility, stale or duplicate acceptance, accepted scope changes, decline/withdrawal, traceable delivery and no implied authorization. Change the authoritative part display description and verify the current view refreshes without altering original request text, pinned revision or approved evidence; search by original wording, prior alias and current description, distinguish unresolved/ambiguous requests, and verify authorized search boundaries and rebuildable index. Use the [workflow review](workflows/README.md) design alongside existing AC-013 (contextual Workbench), AC-012 (deferral) and domain-specific acceptance gates. Confirm the exact required action remains blocked on invalid/stale/unauthorized context even when UI details are collapsed. Saved flow fields, section keys, completion and evidence meaning must survive updates.
+
+Observe a representative engineer finding the task, completing the intended safe milestone, recovering an exception, and resuming it with the preserved context. Measure time to find/start, unnecessary clicks/entry and duplicate typing, help or navigation needed, error/hold comprehension and correct outcome; collect a baseline before assigning time or click targets. No observed incorrect target mutation, implicit release, lost prior records or bypassed mandatory check is acceptable. Conduct actual desktop/host qualification separately; no new gate is closed by design review.

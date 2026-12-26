@@ -8,7 +8,7 @@ import {verifyOperationalPackage,inventoryPackage} from "./package-integrity.mjs
 const packageRoot=path.resolve(process.argv[2]??"");
 const manifest=verifyOperationalPackage(packageRoot);
 // Explicit distribution boundary: never silently include a development checkout.
-const allowedRoots=new Set(["README.md","README_USER.md","README_IT.md","README_APPROVER.md","README_AI.md","IT_SETUP_TEMPLATE.md","base-vault","offline","scripts","tools","notices","package.json"]);
+const allowedRoots=new Set(["README.md","README_USER.md","README_IT.md","README_APPROVER.md","README_AI.md","IT_SETUP_TEMPLATE.md","BOM_Workflow_Quick_Start.md","Workflow_Guides","Workspace Location Manager.html","base-vault","offline","scripts","tools","notices","package.json"]);
 for(const entry of manifest.files){
  assert(allowedRoots.has(entry.path.split("/")[0]),"Unexpected distribution root: "+entry.path);
  assert(!entry.path.split("/").some(p=>[".git",".github","node_modules","testing","experimental"].includes(p))&&!/\.node$/i.test(entry.path),"Development or native fixture leaked: "+entry.path);

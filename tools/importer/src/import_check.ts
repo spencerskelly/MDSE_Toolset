@@ -98,7 +98,7 @@ export function checkBomImport(source: string, scan: UpdateScan, skipped: Skippe
     for (const r of scan.rowChecks) if (r.status!=="present" && r.status!=="by-rule") lines.push({status:r.status==="differs"&&flaggedOn.has(r.target)&&!open.has(r.target)?"review":r.status,record:`row ${r.row}`,target:r.target,why:r.reason});
   }
   for (const s of skipped) if (!CHK_EMPTY_ROWS.has(s.code)) lines.push({ status: "by-rule", record: `row ${s.row}`, target: "", why: `${s.code}: ${s.cells}` });
-  const touched = new Set(scan.items.map((i) => i.path)), wrote = [...written].filter((p) => p.startsWith("BOM/") && !touched.has(p)).length;
+  const touched = new Set(scan.items.map((i) => i.path)), wrote = [...written].filter((p) => scan.generated.has(p) && !touched.has(p)).length;
   const present = Math.max(0, scan.unchanged - wrote);
   return chkFinish(source, "BOM", lines, { written: Math.min(wrote, scan.unchanged), present }, "Counts of written and already present are notes; the other lines are findings, including unresolved source rows. Relationship matches do not certify all source fields.");
 }

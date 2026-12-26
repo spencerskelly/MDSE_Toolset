@@ -12,7 +12,12 @@ These living documents define intended product behavior, scope and acceptance. O
 | [06_Security](06_Security.md) | Security and trust boundaries |
 | [07_Verification](07_Verification.md) | Verification and acceptance |
 | [08_Roadmap](08_Roadmap.md) | Prioritized work |
+| [Development documentation](development/README.md) | Mandatory for every development session: decisions, status, qualification, protocol and continuation |
+| [Workflow experience](Workflow_Experience.md) | Task-first interface principles and acceptance |
+| [Workflow catalog](workflows/README.md) | Review individual outcomes, steps, inputs, tools and open decisions |
 
-**Rebaseline seed:** this concise definition is not yet an exhaustive reconciliation of the legacy active rules or a claim of implementation. Preserve existing IDs where possible; new IDs here identify cross-cutting requirements and do not replace existing semantic identifiers. Trace current requirements to tests and reconcile all retained constraints before cutover. Historical evidence is outside the normative hierarchy.
+**Authority:** these are the current product requirements, not an implementation or qualification claim. Approved product-owner changes update the relevant definition; machine-readable contracts must then be reconciled with it. Historical evidence, issue comments, code, candidate behavior and generated artifacts cannot silently redefine the product. Preserve existing IDs, headings used by the compatibility register, and valid inherited functionality.
+
+Use the [editing guide](Editing_Guide.md) for manual or AI-assisted changes and the [current checkpoint](../REBASELINE_CHECKPOINT.md) to understand what's implemented at each baseline. No company data is permitted in this development workspace.
 
 During cutover, `migration/constraint-disposition.json` tracks only where each inherited constraint was consolidated, explicitly superseded by the rebaseline, or remains under review. It is temporary migration evidence, not a new governing register. The original compatibility inventory remains unchanged until complete reconciliation and approval. Mapped requirements are not implementation or qualification claims.

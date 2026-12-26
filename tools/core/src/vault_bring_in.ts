@@ -19,7 +19,7 @@ export interface BringInVault {
   /** bytes of a non-Markdown file at a path that the package also has; used only to tell `same` from `conflict` */
   readBytes?: (path: string) => Promise<Uint8Array | null>;
 }
-export interface BringInOptions { packageName: string; authorCode: string; runDate: string; classes: Record<string, { prefix: string; subtype?: string[] }>; steps?: VaultMigration[] }
+export interface BringInOptions { packageName: string; authorCode: string; runDate: string; classes: Record<string, { prefix: string; subtype?: string[]; prefixBySubtype?:Record<string,string> }>; steps?: VaultMigration[] }
 
 const BI_UID = /^\d{17}[a-z-]{13}$/, BI_ID = /^([A-Z]+)-(\d{5})$/, BI_KEY = /^[A-Za-z][\w-]*$/;
 const biFm = (t: string): string => /^---\r?\n([\s\S]*?)\r?\n---/.exec(t)?.[1] ?? "";
@@ -68,7 +68,10 @@ export async function planBringIn(pkg: ExchangePackage, vault: BringInVault, o: 
   const entries: BringInEntry[] = [], writes: BringInWrite[] = [];
   // What the target vault holds, plus what this plan adds (so two package entries cannot claim the same thing).
   const byFold = new Map<string, string>(), byUid = new Map<string, string>(), byId = new Map<string, string>(), byPart = new Map<string, string>(), byBase = new Map<string, string>();
-  const maxId = new Map<string, number>();
+  const reservations = MDSE.identityInventory(vault.files);
+  const maxId = new Map<string, number>(reservations.highest);
+  const formerIds = reservations.formerIds as Map<string,Set<string>>;
+  const formerUids = reservations.formerUids as Map<string,Set<string>>;
   const learn = (path: string, text: string | null) => {
     byFold.set(biFold(path), path);
     if (!/\.md$/i.test(path)) return;
@@ -76,7 +79,7 @@ export async function planBringIn(pkg: ExchangePackage, vault: BringInVault, o: 
     if (text === null) return;
     const uid = biField(text, "uid"), id = biField(text, "id"), pk = biPartKey(text);
     if (uid) byUid.set(uid, path);
-    if (id && uid) { byId.set(id, uid); const m = BI_ID.exec(id); if (m && Number(m[2]) < 99000) maxId.set(m[1]!, Math.max(maxId.get(m[1]!) ?? 0, Number(m[2]))); }
+    if (id && uid) { byId.set(id, uid); MDSE.observeNumberedId(maxId,id); }
     if (pk && uid) byPart.set(pk, path);
   };
   for (const p of vault.allPaths) learn(p, vault.files.get(p) ?? null);
@@ -86,15 +89,17 @@ export async function planBringIn(pkg: ExchangePackage, vault: BringInVault, o: 
   /* Governed notes are decided in two passes: first who each note is (same, conflict, add, and with which id),
    * then the symbols are rewritten so references inside the package follow renumbered notes and point at the
    * vault's own note where a package note was left out because the vault already has that part. */
-  const notes: Array<{ source: string; path: string; text: string; fromPackage?: boolean }> = [];
+  const notes: Array<{ source: string; path: string; text: string; fromPackage?: boolean; allocatePrefix?: string }> = [];
   const symOf = (id: string) => id.replace("-", "_");
   const decideNotes = () => {
     const alias = new Map<string, string>(), claimed = new Map<string, string>(), oldIdCount = new Map<string, number>();
-    for (const c of notes) { const id = biField(c.text, "id"); if (id) oldIdCount.set(id, (oldIdCount.get(id) ?? 0) + 1); }
-    const adds: Array<{ source: string; path: string; text: string; fromPackage?: boolean; uid: string | null; oldId: string | null; newId: string | null }> = [];
+    for (const c of notes) { const id = biField(c.text, "id"); if (id && !c.allocatePrefix) oldIdCount.set(id, (oldIdCount.get(id) ?? 0) + 1); }
+    const adds: Array<{ source: string; path: string; text: string; fromPackage?: boolean; allocatePrefix?: string; uid: string | null; oldId: string | null; newId: string | null }> = [];
     for (const c of notes) {
       const uid = biField(c.text, "uid"), id = biField(c.text, "id"), pk = biPartKey(c.text), e = { source: c.source, path: c.path, uid };
-      const target = (p: string) => { const t = vault.files.get(p), tid = t ? biField(t, "id") : null; if (id && tid && tid !== id && oldIdCount.get(id) === 1) alias.set(symOf(id), symOf(tid)); };
+      if(uid&&formerUids.has(uid)&&!byUid.has(uid)){add(e,"conflict","UID was retired; reconcile the former identity");continue;}
+      if(id?.startsWith("PN:")) { add(e,"conflict","PN identity schema is qualification-only; no import or sequence-ID conversion"); continue; }
+      const target = (p: string) => { const t = vault.files.get(p), tid = t ? biField(t, "id") : null; if (!c.allocatePrefix && id && tid && tid !== id && oldIdCount.get(id) === 1) alias.set(symOf(id), symOf(tid)); };
       const atPath = byFold.get(biFold(c.path));
       if (atPath !== undefined) {
         const cur = vault.files.get(atPath);
@@ -115,21 +120,23 @@ export async function planBringIn(pkg: ExchangePackage, vault: BringInVault, o: 
       if (b !== undefined) { add(e, "conflict", `another note already uses the file name (${b}); links would become ambiguous`); continue; }
       let newId: string | null = null;
       const m = id ? BI_ID.exec(id) : null;
-      if (id && m && ((byId.has(id) && byId.get(id) !== uid) || (claimed.has(id) && claimed.get(id) !== uid))) {
-        const k = (maxId.get(m[1]!) ?? 0) + 1; maxId.set(m[1]!, k); newId = `${m[1]}-${String(k).padStart(5, "0")}`;
-        if (oldIdCount.get(id) === 1) alias.set(symOf(id), symOf(newId));
+      if(c.allocatePrefix)newId=MDSE.reserveNextNumberedId(maxId,c.allocatePrefix);
+      else if (id && m && ((byId.has(id) && byId.get(id) !== uid) || (claimed.has(id) && claimed.get(id) !== uid) || formerIds.has(id))) {
+        const allocated: string = MDSE.reserveNextNumberedId(maxId,m[1]!);
+        newId = allocated;
+        if (oldIdCount.get(id) === 1) alias.set(symOf(id), symOf(allocated));
       }
       const own = newId ?? id; if (own) claimed.set(own, uid ?? "");
-      if (own && m) maxId.set(m[1]!, Math.max(maxId.get(m[1]!) ?? 0, Number(BI_ID.exec(own)![2]) < 99000 ? Number(BI_ID.exec(own)![2]) : 0));
+      if (own && m) MDSE.observeNumberedId(maxId,own);
       if (pk) byPart.set(pk, c.path);
       byFold.set(biFold(c.path), c.path); byBase.set(biBase(c.path), c.path); if (uid) byUid.set(uid, c.path);
       adds.push({ ...c, uid, oldId: id, newId });
-      add(e, "add", newId ? `new; id ${id} is taken in this vault, renumbered ${newId}` : "new");
+      add(e, "add", newId ? c.allocatePrefix ? `new; allocated ${newId}` : `new; id ${id} is taken in this vault, renumbered ${newId}` : "new");
     }
     const SYM = /\b([A-Z]+_\d{5})\b/g;
     for (const a of adds) {
       let text = a.newId ? a.text.replace(new RegExp(`^id:[ \\t]*"?${a.oldId}"?[ \\t]*$`, "m"), "id: " + a.newId) : a.text;
-      if (a.newId && oldIdCount.get(a.oldId!) !== 1) text = text.replace(new RegExp(`\\b${symOf(a.oldId!)}\\b`, "g"), symOf(a.newId));
+      if (a.newId && !a.allocatePrefix && oldIdCount.get(a.oldId!) !== 1) text = text.replace(new RegExp(`\\b${symOf(a.oldId!)}\\b`, "g"), symOf(a.newId));
       if (alias.size) text = text.replace(SYM, (s0: string) => alias.get(s0) ?? s0);
       writes.push({ path: a.path, content: text });
     }
@@ -163,7 +170,7 @@ export async function planBringIn(pkg: ExchangePackage, vault: BringInVault, o: 
       add(e, "add", "new"); writes.push({ path: f.path, bytes }); learn(f.path, null);
     }
   } else {
-    const used = new Set(byUid.keys()), stamp = o.runDate.replace(/\D/g, "").slice(0, 14).padEnd(14, "0");
+    const used = new Set([...byUid.keys(), ...reservations.uids] as string[]), stamp = o.runDate.replace(/\D/g, "").slice(0, 14).padEnd(14, "0");
     let seq = 0;
     const nextUid = () => { for (;;) { const u = stamp + String(seq++).padStart(3, "0") + o.authorCode; if (seq > 999) throw Error("Too many notes for one second of uids; run again a second later."); if (!used.has(u)) { used.add(u); return u; } } };
     pkg.notes.forEach((raw, i) => {
@@ -173,12 +180,16 @@ export async function planBringIn(pkg: ExchangePackage, vault: BringInVault, o: 
       const cls = o.classes[n.type];
       if (!cls) return add({ source, path: n.path ?? "", uid: n.uid ?? null }, "conflict", `type "${n.type}" is not an MDSE class (see classes.json)`);
       const uid = n.uid && BI_UID.test(n.uid) ? n.uid : nextUid();
-      let id = n.id && BI_ID.test(n.id) && BI_ID.exec(n.id)![1] === cls.prefix ? n.id : "";
-      if (!id) { const k = (maxId.get(cls.prefix) ?? 0) + 1; maxId.set(cls.prefix, k); id = `${cls.prefix}-${String(k).padStart(5, "0")}`; }
+      if(n.id?.startsWith("PN:"))return add({source,path:n.path??"",uid:n.uid??null},"conflict","PN identity schema is qualification-only; no import or sequence-ID conversion");
+      const prefix=cls.prefixBySubtype?.[n.subtype??""]??cls.prefix;
+      const suppliedId = n.id && BI_ID.test(n.id) && BI_ID.exec(n.id)![1] === prefix ? n.id : "";
+      // A temporary in-memory token allows the same identity/path decisions
+      // without consuming a live sequence number for held or repeated rows.
+      const id = suppliedId || prefix+"-00000";
       const path = n.path && /\.md$/i.test(n.path) && exchangeSafePath(n.path) ? n.path : `Imported/${biSafeName(o.packageName.replace(/\.(mdse\.)?zip$/i, ""))}/${biSafeName(n.type)}/${biSafeName(n.title)}.md`;
       let text: string;
       try { text = renderBringInNote({ ...n, uid, id }, o); } catch (err) { return add({ source, path, uid }, "conflict", (err as Error).message); }
-      notes.push({ source, path, text, fromPackage: !(n.uid && BI_UID.test(n.uid)) });
+      notes.push({ source, path, text, fromPackage: !(n.uid && BI_UID.test(n.uid)),...(!suppliedId?{allocatePrefix:prefix}:{}) });
     });
   }
   decideNotes();

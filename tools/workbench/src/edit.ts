@@ -4,9 +4,10 @@
  * (D-0003); a new note gets uid, id, status and the SysML block, nothing else. */
 import MDSE from "../../core/src/mdse_core.js";
 import type { ModelIndex, Note } from "./index.ts";
+import { scanSysml } from "./sysml_scan.ts";
 
 export interface EditWrite { path: string; /** null = a new file */ before: string | null; after: string; /** the file is deleted (merge); `before` is what it held, so the undo can bring it back */ remove?: boolean }
-export interface EditPlan { summary: string; writes: EditWrite[]; problems: string[] }
+export interface EditPlan { summary: string; writes: EditWrite[]; problems: string[]; readChecks?: {path:string;sha256:string}[]; reviewedRequirementDraft?: {proposalPath:string;proposalHash:string;sourceHash:string;afterHash:string}; lineageRecovery?: {path:string;action:"complete"|"withdraw"|"restore-section"|"restore-proposal"|"adopt-edit"|"replace-reference";headHash:string;at:string;proposalPath?:string;reason?:string;refUid?:string;priorText?:string} }
 export interface EdClass { prefix: string; subtype: string[]; prefixBySubtype?: Record<string, string> }
 export type EdClasses = Record<string, EdClass>;
 
@@ -35,10 +36,7 @@ export function edUid(author: string, now: Date, taken: Set<string>): string {
 }
 /** Prefix plus the highest existing number plus one (MOD-007). */
 export function edNextId(ix: ModelIndex, prefix: string): string {
-  let max = 0;
-  const re = new RegExp(`^${prefix}-(\\d+)$`);
-  for (const id of ix.byId.keys()) { const m = re.exec(id); if (m) max = Math.max(max, Number(m[1])); }
-  return `${prefix}-${String(max + 1).padStart(5, "0")}`;
+  return MDSE.reserveNextNumberedId(new Map(ix.reservedNumbers),prefix);
 }
 
 /* ---- element kinds ------------------------------------------------------------------------------------------- */
@@ -71,11 +69,13 @@ export function planAddElement(ix: ModelIndex, classes: EdClasses, o: AddElement
   if (!title) return bad("A name is required.");
   if (!o.author) return bad("No author code yet: set `author:` in .vault.yaml (the importer fills it on its first run).");
   const folder = o.folder.replace(/^\/+|\/+$/g, "");
-  const prefix = cls.prefixBySubtype?.[o.subtype] ?? cls.prefix, id = edNextId(ix, prefix);
+  const prefix = cls.prefixBySubtype?.[o.subtype] ?? cls.prefix;
+  let id: string;
+  try { id = edNextId(ix, prefix); } catch (e) { return bad(String(e)); }
   // MOD-170 (D-0068): the file is named by the id; the typed title is the note's `name`
   const path = (folder ? folder + "/" : "") + id + ".md";
   if ([...ix.notes.keys()].some((k) => k.toLowerCase() === path.toLowerCase())) return bad(`${path} already exists.`);
-  const uid = edUid(o.author, o.now ?? new Date(), new Set([...ix.notes.values()].map((x) => x.uid)));
+  const uid = edUid(o.author, o.now ?? new Date(), new Set(ix.reservedUids));
   const kw = edKeyword(o.type, o.subtype), pkg = id.replace(/-/g, "_"), ident = edIdent(title, "Unnamed"), text = (o.text ?? "").replace(/\r\n/g, "\n").trim();
   const fm = [`type: ${o.type}`, `subtype:${o.subtype ? " " + o.subtype : ""}`, `id: ${id}`, `uid: ${uid}`, "status: Draft", "tags: []", `name: ${yamlName(title)}`];
   if (kw) fm.push("sourceRole: authoritative-model", `primarySymbol: ${pkg}::${ident}`);
@@ -251,33 +251,82 @@ export function planAddRelationship(ix: ModelIndex, files: Map<string, string>, 
   return { summary: `${from.title} — ${rel.label} — ${to.title}`, writes: [{ path: from.path, before: text, after: r.text }], problems: [] };
 }
 
-/** Sets the wording of a requirement: replaces its own doc comment, or adds one. Helper docs deeper in the block are left alone. */
+/** Construct a wording-only native block, leaving helper docs deeper in the block alone. */
+function edRequirementDocBlock(block:string, def:NonNullable<Note["def"]>, t:string):string|null{
+  const doc = `doc /* ${t.replace(/\*\//g, "* /").split("\n").join("\n           ")} */`;
+  const at = edFindDef(block, def.keyword, def.name);
+  if (!at) return null;
+  if (!at.open) return edInsert(block, def, doc);
+  let depth = 0;
+  for (let i = at.term; i < at.close; i++) {
+    const c = block[i]!;
+    if (c === "/" && block[i + 1] === "*") {
+      const e = block.indexOf("*/", i + 2);
+      if (e < 0) return null;
+      if (depth === 1 && /\bdoc\s*$/.test(block.slice(Math.max(0, i - 12), i))) { const ds = block.lastIndexOf("doc", i); return block.slice(0, ds) + doc + block.slice(e + 2); }
+      i = e + 1; continue;
+    }
+    if (c === "/" && block[i + 1] === "/") { i = block.indexOf("\n", i); continue; }
+    if (c === "{") depth++; else if (c === "}") depth--;
+  }
+  return edInsert(block, def, doc);
+}
+/** Sets the wording of a requirement: replaces its own doc comment, or adds one. */
 export function planSetRequirementText(ix: ModelIndex, files: Map<string, string>, path: string, wording: string): EditPlan {
   const n = ix.notes.get(path), text = files.get(path);
   if (!n || text === undefined || !n.def) return bad("That note has no SysML block.");
   if (n.def.keyword !== "requirement def") return bad("Only a requirement definition carries requirement text.");
   const t = wording.replace(/\r\n/g, "\n").trim();
   if (!t) return bad("The requirement text is empty.");
-  const doc = `doc /* ${t.replace(/\*\//g, "* /").split("\n").join("\n           ")} */`;
-  const r = edWithBlock(n, text, (block) => {
-    const at = edFindDef(block, n.def!.keyword, n.def!.name);
-    if (!at) return null;
-    if (!at.open) return edInsert(block, n.def!, doc);
-    let depth = 0;
-    for (let i = at.term; i < at.close; i++) {
-      const c = block[i]!;
-      if (c === "/" && block[i + 1] === "*") {
-        const e = block.indexOf("*/", i + 2);
-        if (depth === 1 && /\bdoc\s*$/.test(block.slice(Math.max(0, i - 12), i))) { const ds = block.lastIndexOf("doc", i); return block.slice(0, ds) + doc + block.slice(e + 2); }
-        i = e + 1; continue;
-      }
-      if (c === "/" && block[i + 1] === "/") { i = block.indexOf("\n", i); continue; }
-      if (c === "{") depth++; else if (c === "}") depth--;
-    }
-    return edInsert(block, n.def!, doc);
-  });
+  const r = edWithBlock(n, text, block => edRequirementDocBlock(block,n.def!,t));
   if ("problem" in r) return bad(r.problem);
   return { summary: `Set the text of "${n.title}".`, writes: [{ path, before: text, after: r.text }], problems: [] };
+}
+
+/** The checked RQD path is intentionally narrower than the general editor.
+ * Require unambiguous identity and preserve every byte outside the exact native
+ * fence; malformed/unsupported source is a hold, never a normalization. */
+export function planSetReviewedRequirementText(ix:ModelIndex,files:Map<string,string>,path:string,wording:string):EditPlan{
+  const n=ix.notes.get(path),text=files.get(path);
+  if(!n||text===undefined||!n.block||!n.def||n.def.keyword!=="requirement def")return bad("Exact native requirement source required.");
+  const d=n.def, parsed=MDSE.parse(text);
+  const headers=parsed.h2.filter((h:[number,string])=>h[1]===MDSE.SYSML_HEADING);
+  if(headers.length!==1||parsed.h2.at(-1)?.[1]!==MDSE.SYSML_HEADING||
+    ["id","uid","type","subtype","status","sourceRole","primarySymbol"].some(k=>parsed.keys.filter((x:string)=>x===k).length>1))
+    return bad("Ambiguous native section or identity metadata; preserve source for review.");
+  if(!n.id||!n.uid||n.meta.primarySymbol&&n.meta.primarySymbol!==d.symbol||
+    n.meta.sourceRole&&(n.meta.sourceRole!=="authoritative-model"||!n.meta.primarySymbol))
+    return bad("Native identity or primary symbol disagrees; review source.");
+  // A unique UID is not sufficient when another note declares or claims the
+  // same symbol or numbered ID (including retired allocations).
+  for(const other of ix.notes.values()){
+    if(other.path===path)continue;
+    if(other.uid===n.uid||other.id===n.id||other.meta.primarySymbol===d.symbol||
+      other.def?.symbol===d.symbol||other.block&&MDSE.qualifiedNames(other.block).has(d.symbol))
+      return bad("Ambiguous native identity: duplicate UID, numbered ID or qualified symbol.");
+  }
+  const t=wording.replace(/\r\n/g,"\n").trim();
+  if(!t||/\r|\/\*|\*\//.test(t)||t.split("\n").some(l=>l.trimStart().startsWith("```")))
+    return bad("Wording cannot be preserved exactly in this native doc comment; revise proposal.");
+  // The core reader accepts some incomplete source fences; the checked writer
+  // requires an explicit closing fence and one exact body match.
+  const fences=[...text.matchAll(/^```sysml[ \t]*\r?\n([\s\S]*?)^```[ \t]*(?=\r?$)/gm)];
+  const f=fences[0],raw=f?.[1];
+  if(fences.length!==1||raw===undefined||raw.replace(/\r\n/g,"\n")!==n.block||
+    /\r(?!\n)/.test(raw)||raw.includes("\r\n")&&/(^|[^\r])\n/.test(raw))
+    return bad("Exact single closed native source fence required; preserve source.");
+  const next=edRequirementDocBlock(n.block,d,t);
+  if(!next||next===n.block)return bad("No supported wording-only change.");
+  const sc=scanSysml(next),nd=sc.defs[0];
+  const withoutDoc=(x:NonNullable<Note["def"]>)=>{ const {doc,langs,...rest}=x; return rest; };
+  if(sc.warnings.length||sc.defs.length!==1||!nd||
+    nd.doc!==t.split("\n").map(l=>l.trimStart()).join("\n")||
+    JSON.stringify(withoutDoc(nd))!==JSON.stringify(withoutDoc(d)))
+    return bad("Native wording edit could not be confirmed without other model changes.");
+  const start=f!.index!+f![0].indexOf("\n")+1;
+  const after=text.slice(0,start)+(raw.includes("\r\n")?next.replace(/\n/g,"\r\n"):next)+text.slice(start+raw.length);
+  if(MDSE.extractSysml(after)!==next)return bad("Native fence round-trip failed; preserve source.");
+  return {summary:`Set reviewed local Draft text of "${n.title}".`,writes:[{path,before:text,after}],problems:[]};
 }
 
 /** Lines that differ, for the preview: common leading and trailing lines are dropped. */

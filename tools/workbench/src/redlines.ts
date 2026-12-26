@@ -10,7 +10,7 @@ export const REDLINE_ROOT="Redlines";
 export const REDLINE_COPY_LIMIT=25*1024*1024;
 export interface RedlineFlowIdentity {flowId:string;guid:string;author:string;at:string}
 export interface RedlineCopyPlan {notePath:string;before:string;after:string;copyPath:string;uid:string;revision:string;source:ExtRef;flow:RedlineFlowIdentity}
-function redlineTarget(note:string){
+export function redlineTarget(note:string){
  const n=MDSE.parse(note),m=n.meta;
  if(!m.type||!m.id||!/^\d{17}[a-z-]{13}$/.test(m.uid??"")||new Set(n.keys).size!==n.keys.length)throw Error("Select a governed note (with id and uid) that links the file to redline.");
  return {uid:m.uid!,revision:m.revision??"",pn:m.partNumber||m.id!};   // D-0210: any governed note; the part number, else the note id, names the export
@@ -21,6 +21,9 @@ export function redlineSourceChoices(note:string):ExtRef[]{
   const t=redlineTarget(note);
   return extRefsOf(note).map(x=>x.ref).filter(r=>r.drawingRole!=="redline"&&!isRedlineName(r.file)&&!r.file.toLowerCase().startsWith("redlines/")&&documentSafeRelative(r.file)&&/\.(pdf|png|jpe?g)$/i.test(r.file)&&/^[a-f0-9]{64}$/.test(r.sha256)&&Number.isSafeInteger(r.size)&&r.size>0&&r.size<=REDLINE_COPY_LIMIT&&(r.kind!=="drawing"||!t.revision||drawingRevisionMatches(t.revision,r.rev)));
  }catch{return [];}
+}
+function rlRecordEqual(actual:any,expected:Record<string,unknown>):boolean{
+ return !!actual&&typeof actual==="object"&&Object.keys(actual).length===Object.keys(expected).length&&Object.entries(expected).every(([key,value])=>actual[key]===value);
 }
 function redlineFlowValid(flow:RedlineFlowIdentity){
  if(!/^RDL-\d{4}-\d{4,}$/.test(flow.flowId)||!/^\d{17}[a-z-]{13}$/.test(flow.guid)||!/^[A-Za-z0-9_-]{3,80}$/.test(flow.author)||!Number.isFinite(Date.parse(flow.at)))throw Error("Explicit redline flow GUID, author and date required");
@@ -37,8 +40,13 @@ export function planRedlineCopy(notePath:string,before:string,source:ExtRef,flow
  const existing=before.split(marker).length-1;
  if(existing>1||existing===1&&before.split(embed).length!==2||existing===0&&before.includes(copyPath))throw Error("Conflicting redline association; review existing record.");
  let after=before;
- if(!existing){
-  const record={schema:1,kind:"redline-working-copy",targetUid:t.uid,partNumber:t.pn,baselineRevision:t.revision||source.rev,sourceKind:source.kind,flowId:flow.flowId,flowGuid:flow.guid,author:flow.author,createdAt:flow.at,sourceRoot:source.root,sourceFile:source.file,sourceRevision:source.rev,sourceSha256:source.sha256,sourceSize:source.size,copyPath,productionApproved:false};
+ const record={schema:1,kind:"redline-working-copy",targetUid:t.uid,partNumber:t.pn,baselineRevision:t.revision||source.rev,sourceKind:source.kind,flowId:flow.flowId,flowGuid:flow.guid,author:flow.author,createdAt:flow.at,sourceRoot:source.root,sourceFile:source.file,sourceRevision:source.rev,sourceSha256:source.sha256,sourceSize:source.size,copyPath,productionApproved:false};
+ const copies=redlineWorkingCopies(before).filter(w=>w.guid===flow.guid);
+ if(!existing&&copies.length)throw Error("Redline flow already has a working copy; preserve it for review.");
+ if(existing){
+  if(copies.length!==1||copies[0]!.flowId!==flow.flowId||copies[0]!.copyPath!==copyPath||!rlRecordEqual(copies[0]!.record,record))
+   throw Error("Conflicting redline provenance; preserve the working copy for review.");
+ }else{
   const nl=before.includes("\r\n")?"\r\n":"\n",normalized=before.replace(/\r\n/g,"\n"),at=userZoneEnd(normalized),head=normalized.slice(0,at),tail=normalized.slice(at);
   const section=["","## Redline working copy — "+flow.flowId,"","> [!warning] REDLINE — draft; not a released drawing. Edit only the vault working copy.","",marker,"",embed,"","[["+copyPath+"|Open redline working copy]]","","\x60\x60\x60mdse-redline",JSON.stringify(record),"\x60\x60\x60",""].join("\n");
   after=(head+(head.endsWith("\n")?"":"\n")+section+"\n"+tail).replace(/\n/g,nl);
@@ -49,7 +57,13 @@ export function redlineOpenPath(note:string,flow:RedlineFlowIdentity,copyPath:st
  try{redlineFlowValid(flow);const t=redlineTarget(note),prefix=REDLINE_ROOT+"/"+t.uid+"/"+flow.guid+"/";
  if(!copyPath.startsWith(prefix))return false;
  const suffix=copyPath.slice(prefix.length),key=/^([a-f0-9]{64})-REDLINE\.(?:pdf|png|jpe?g)$/.exec(suffix)?.[1];
- return !!key&&note.split("<!-- mdse-redline:"+flow.guid+":"+key+" -->").length===2&&note.split("![["+copyPath+"]]").length===2;
+ if(!key||note.split("<!-- mdse-redline:"+flow.guid+":"+key+" -->").length!==2||note.split("![["+copyPath+"]]").length!==2)return false;
+ const copies=redlineWorkingCopies(note).filter(w=>w.guid===flow.guid);
+ if(copies.length!==1||copies[0]!.copyPath!==copyPath)return false;
+ const r=copies[0]!.record;
+ const sources=redlineSourceChoices(note).filter(s=>s.kind===r.sourceKind&&s.root===r.sourceRoot&&s.file===r.sourceFile&&s.rev===r.sourceRevision&&s.sha256===r.sourceSha256&&s.size===r.sourceSize);
+ if(sources.length!==1)return false;
+ return planRedlineCopy("Redline.md",note,sources[0]!,flow).copyPath===copyPath;
  }catch{return false;}
 }
 export function validateRedlineBytes(bytes:Uint8Array,path:string){
@@ -100,7 +114,7 @@ export const REDLINE_KIND_CODE:Record<string,string>={drawing:"DWG",datasheet:"D
 export interface RedlineWorkingCopy {flowId:string;guid:string;copyPath:string;record:any;start:number;end:number}
 /** The working-copy sections on a note: heading through the closing fence of its record. */
 export function redlineWorkingCopies(note:string):RedlineWorkingCopy[]{
- const t=note.replace(/\r\n/g,"\n"),out:RedlineWorkingCopy[]=[],re=/\n## Redline working copy — (RDL-\d{4}-\d{4,})\n[\s\S]*?\n```mdse-redline\n(\{[^\n]*\})\n```\n?/g;
+ const t=note.replace(/\r\n/g,"\n"),out:RedlineWorkingCopy[]=[],re=/\n## Redline working copy — (RDL-\d{4}-\d{4,})\n(?:(?!\n## |\n```)[\s\S])*?\n```mdse-redline\n(\{[^\n]*\})\n```\n?/g;
  for(const m of t.matchAll(re)){let record:any;try{record=JSON.parse(m[2]!);}catch{continue;}
   if(record?.kind!=="redline-working-copy"||typeof record.copyPath!=="string"||typeof record.flowGuid!=="string")continue;
   out.push({flowId:m[1]!,guid:record.flowGuid,copyPath:record.copyPath,record,start:m.index!,end:m.index!+m[0].length});}
@@ -112,6 +126,13 @@ export function redlineExportPath(pn:string,kind:string,rev:string,ext:string,ex
  const code=REDLINE_KIND_CODE[kind]??"DOC",stem=rlSafe(pn)+" "+code+(rev?" "+rlSafe(rev):""),low=stem.toLowerCase()+" rl";
  let n=0;for(const f of existing){const name=f.slice(f.lastIndexOf("/")+1).toLowerCase();if(name.startsWith(low)){const k=/^(\d+)\./.exec(name.slice(low.length));if(k)n=Math.max(n,Number(k[1]));}}
  return rlSafe(pn)+"/"+stem+" RL"+(n+1)+"."+ext.toLowerCase();
+}
+/** Retained intents must use the same canonical export name as new exports. */
+function rlExportNameMatches(file:string,pn:string,kind:string,rev:string,ext:string):boolean{
+ const candidate=redlineExportPath(pn,kind,rev,ext,[]),suffix="1."+ext.toLowerCase(),prefix=candidate.slice(0,-suffix.length);
+ if(!file.startsWith(prefix)||!file.endsWith("."+ext.toLowerCase()))return false;
+ const num=file.slice(prefix.length,-ext.length-1);
+ return /^[1-9][0-9]*$/.test(num)&&Number.isSafeInteger(Number(num));
 }
 /** The note after Export: the working-copy section gone, the exported file linked as a redline block, its comments under it. */
 export function planRedlineExport(notePath:string,before:string,wc:RedlineWorkingCopy,out:{root:string;file:string;sha256:string;size:number;mtime:number;at:string;by:string;comments:PdfComment[]}):{after:string;ref:ExtRef}{
@@ -139,6 +160,25 @@ export function redlineCompletedRef(note:string,guid:string):ExtRef|null{
  if(records.length!==1)return null;
  const r=records[0],refs=extRefsOf(note).map(x=>x.ref).filter(x=>x.root===r.exportRoot&&x.file===r.exportFile&&x.sha256===r.exportSha256&&x.flow===r.flowId);
  return refs.length===1?refs[0]!:null;
+}
+/** Exact persisted source/export association. This is a projection of retained evidence, not a fresh binary read. */
+export interface RedlineDraftEvidence {
+ targetUid:string; partNumber:string; baselineRevision:string; sourceKind:string; sourceRoot:string; sourceFile:string; sourceRevision:string; sourceSha256:string; sourceSize:number;
+ exportRoot:string; exportFile:string; exportSha256:string; exportSize:number; verifiedAt:string; verifiedBy:string;
+}
+export function redlineDraftAssociation(note:string,flow:RedlineFlowIdentity):Omit<RedlineDraftEvidence,"verifiedAt"|"verifiedBy">|null{
+ try{
+  redlineFlowValid(flow);const target=redlineTarget(note),records:any[]=[];
+  for(const m of note.matchAll(/\n```mdse-redline-export\r?\n([^\r\n]+)\r?\n```/g)){const r=JSON.parse(m[1]!);if(r.flowGuid===flow.guid)records.push(r);}
+  const r=records[0],ref=redlineCompletedRef(note,flow.guid);
+  if(records.length!==1||!ref||redlineWorkingCopies(note).some(w=>w.guid===flow.guid)||r.schema!==1||r.kind!=="redline-export"||r.productionApproved!==false||r.targetUid!==target.uid||r.partNumber!==target.pn||r.flowId!==flow.flowId||r.author!==flow.author||r.createdAt!==flow.at||r.exportedBy!==flow.author)return null;
+  const src=redlineSourceChoices(note).filter(s=>s.kind===r.sourceKind&&s.root===r.sourceRoot&&s.file===r.sourceFile&&s.rev===r.sourceRevision&&s.sha256===r.sourceSha256&&s.size===r.sourceSize);
+  if(src.length!==1||r.baselineRevision!==(target.revision||src[0]!.rev)||ref.root!==REDLINE_EXPORT_ROOT||ref.kind!==r.sourceKind||ref.rev!==r.sourceRevision||ref.by!==flow.author||ref.size!==r.exportSize||!Number.isSafeInteger(ref.size)||ref.size<=0||ref.size>REDLINE_COPY_LIMIT||! /^[a-f0-9]{64}$/.test(ref.sha256)||ref.sha256===r.sourceSha256)return null;
+  const source=src[0]!,ext=source.file.slice(source.file.lastIndexOf(".")+1).toLowerCase();
+  if(r.copyPath!==REDLINE_ROOT+"/"+target.uid+"/"+flow.guid+"/"+sha256Text(JSON.stringify([source.root,source.file,source.sha256]))+"-REDLINE."+ext||!rlExportNameMatches(ref.file,target.pn,source.kind,source.rev,ext))return null;
+  if(ref.kind==="drawing"&&(ref.drawingRole!=="redline"||(ref.baseline??"")!==(r.baselineRevision||source.rev)))return null;
+  return {targetUid:target.uid,partNumber:target.pn,baselineRevision:r.baselineRevision,sourceKind:r.sourceKind,sourceRoot:r.sourceRoot,sourceFile:r.sourceFile,sourceRevision:r.sourceRevision,sourceSha256:r.sourceSha256,sourceSize:r.sourceSize,exportRoot:ref.root,exportFile:ref.file,exportSha256:ref.sha256,exportSize:ref.size};
+ }catch{return null;}
 }
 export interface RedlineExportIntent {schema:1;destinationBinding:string;guid:string;targetUid:string;sourceSha256:string;copyPath:string;copySha256:string;root:string;file:string;size:number;by:string;at:string}
 export interface RedlineExportHost {
@@ -182,7 +222,7 @@ export async function reconcileRedlineExport(
  const expectedCopy=REDLINE_ROOT+"/"+t.uid+"/"+flow.guid+"/"+sha256Text(JSON.stringify([source.root,source.file,source.sha256]))+"-REDLINE."+ext;
  if(r.copyPath!==expectedCopy||ref.root!==REDLINE_EXPORT_ROOT||ref.kind!==source.kind||ref.rev!==source.rev||ref.by!==flow.author||
     ref.size!==r.exportSize||!Number.isSafeInteger(ref.size)||ref.size<=0||ref.size>REDLINE_COPY_LIMIT||! /^[a-f0-9]{64}$/.test(ref.sha256)||
-    !documentSafeRelative(ref.file)||ref.file.split("/").length!==2||!ref.file.startsWith(rlSafe(t.pn)+"/")||!ref.file.endsWith("."+ext)||
+    !documentSafeRelative(ref.file)||ref.file.split("/").length!==2||!rlExportNameMatches(ref.file,t.pn,source.kind,source.rev,ext)||
     (ref.kind==="drawing"&&(ref.drawingRole!=="redline"||(ref.baseline??"")!==(r.baselineRevision||source.rev))))
   throw Error("Completed export reference is invalid; preserve for review.");
  const binding=host.destinationBinding(),intent=await host.readIntent(flow.guid);
@@ -205,14 +245,16 @@ export async function reconcileRedlineExport(
 /** Export one working copy. Order: write the export (never over an existing file), read it back and compare the hash,
  * rewrite the note, read the note back, and retain the working copy for reviewed cleanup. A failure stops before the next step. */
 export async function applyRedlineExport(host:RedlineExportHost,notePath:string,before:string,guid:string,o:{root:string;by:string;at:string;comments:PdfComment[];expectedCopySha256?:string}):Promise<{file:string;ref:ExtRef;removed:boolean}>{
+ if(o.root!==REDLINE_EXPORT_ROOT||!Number.isFinite(Date.parse(o.at)))throw Error("Explicit redline export root and date required.");
  if(await host.note(notePath)!==before)throw Error("The note changed; review again.");
  const matches=redlineWorkingCopies(before).filter(w=>w.guid===guid);
  if(matches.length!==1)throw Error("Expected exactly one working copy of this redline flow on the note.");
  const wc=matches[0]!;
  const target=redlineTarget(before),r=wc.record;
- if(r.author!==o.by||r.targetUid!==target.uid||r.flowId!==wc.flowId||!redlineOpenPath(before,{flowId:wc.flowId,guid,author:r.author,at:r.createdAt},wc.copyPath))throw Error("Invalid working-copy association; preserve for review.");
+ if(r.author!==o.by||r.targetUid!==target.uid||r.flowId!==wc.flowId)throw Error("Invalid working-copy association; preserve for review.");
  const sources=redlineSourceChoices(before).filter(s=>s.root===r.sourceRoot&&s.file===r.sourceFile&&s.sha256===r.sourceSha256&&s.rev===r.sourceRevision&&s.size===r.sourceSize);
- if(sources.length!==1||planRedlineCopy(notePath,before,sources[0]!,{flowId:wc.flowId,guid,author:r.author,at:r.createdAt}).copyPath!==wc.copyPath)throw Error("Original source association changed; preserve redline for review.");
+ if(sources.length!==1)throw Error("Original source association changed; preserve redline for review.");
+ if(!redlineOpenPath(before,{flowId:wc.flowId,guid,author:r.author,at:r.createdAt},wc.copyPath))throw Error("Invalid working-copy association; preserve for review.");
  const bytes=await host.readCopy(wc.copyPath);
  if(!bytes)throw Error("The working copy is missing: "+wc.copyPath);
  validateRedlineBytes(bytes,wc.copyPath);
@@ -226,7 +268,7 @@ export async function applyRedlineExport(host:RedlineExportHost,notePath:string,
  if(previous&&previous.destinationBinding!==binding)throw Error("Prior export destination root changed or unbound; preserve for review.");
  const intent:RedlineExportIntent=previous??{schema:1,destinationBinding:binding,guid,targetUid:t.uid,sourceSha256:r.sourceSha256,copyPath:wc.copyPath,copySha256:sha,root:o.root,file:redlineExportPath(t.pn,r.sourceKind??"drawing",rev,ext,await host.listDest(dir)),size:bytes.length,by:o.by,at:o.at};
  const file=intent.file;
- if(intent.schema!==1||intent.guid!==guid||intent.targetUid!==t.uid||intent.sourceSha256!==r.sourceSha256||intent.copyPath!==wc.copyPath||intent.copySha256!==sha||intent.size!==bytes.length||intent.root!==o.root||intent.by!==o.by||!documentSafeRelative(file)||!file.startsWith(dir+"/"))throw Error("Prior export intent conflicts with current redline; preserve both for review.");
+ if(intent.schema!==1||intent.guid!==guid||intent.targetUid!==t.uid||intent.sourceSha256!==r.sourceSha256||intent.copyPath!==wc.copyPath||intent.copySha256!==sha||intent.size!==bytes.length||intent.root!==o.root||intent.by!==o.by||!documentSafeRelative(file)||!rlExportNameMatches(file,t.pn,r.sourceKind,rev,ext)||!Number.isFinite(Date.parse(intent.at)))throw Error("Prior export intent conflicts with current redline; preserve both for review.");
  if(!previous)await host.createIntent(intent);
  const recorded=await host.readIntent(guid);
  if(JSON.stringify(recorded)!==JSON.stringify(intent))throw Error("Export intent readback differs; no destination write.");

@@ -127,11 +127,11 @@ class Rewrite(unittest.TestCase):
         self.assertEqual(crlf, out)
 
     def test_block_is_added_after_source_ea_without_touching_it(self):
-        src = "\n\n\n## Source: EA\nEA GUID: {ABC}\n\n- PN: 3024543\n"
+        src = "\n\n\n## Source: EA\nEA GUID: {ABC}\n\n- PN: 3000001\n"
         text = nf.replace_sysml_block(FRONT + USER.rstrip("\n") + "\n" + src, SYSML)
         self.assertEqual(codes(text), set())
         self.assertLess(text.index("## Source: EA"), text.index(nf.SYSML_HEADING))
-        self.assertIn("- PN: 3024543\n", text)
+        self.assertIn("- PN: 3000001\n", text)
 
     def test_block_is_added_to_note_without_footer(self):
         text = nf.replace_sysml_block(FRONT + USER, SYSML)

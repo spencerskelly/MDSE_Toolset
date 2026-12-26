@@ -68,7 +68,11 @@ document.getElementById('pick').onchange=e=>{send([...e.target.files]);e.target.
 }
 
 /** Open a capture session: start the server, return the link for the QR code. */
-export function openPairSession(deps: PairDeps, o: PairOptions): Promise<PairSession> {
+export async function openPairSession(deps: PairDeps, o: PairOptions): Promise<PairSession> {
+  // Discover the available routes before listening. OS policy can deny this
+  // query; don't leave an orphaned capture server or timer on failure.
+  let ips:string[];
+  try{ips=lanAddresses(deps.os);}catch{throw Error("Cannot enumerate local network interfaces; phone capture unavailable. Check IT network policy or use local file capture.");}
   const token = deps.randomHex(16), now = o.now ?? Date.now, limit = o.maxBytes ?? PAIR_MAX_BYTES;
   const expires = now() + (o.minutes ?? 15) * 60_000;
   const received: PairSession["received"] = [];
@@ -104,7 +108,7 @@ export function openPairSession(deps: PairDeps, o: PairOptions): Promise<PairSes
     server.requestTimeout = 120_000; server.headersTimeout = 30_000; server.keepAliveTimeout = 5_000;
     server.on("error", (e: unknown) => { clearTimeout(timer); reject(e); });
     server.listen(o.port ?? 0, "0.0.0.0", () => {
-      const port = server.address().port as number, ips = lanAddresses(deps.os);
+      const port = server.address().port as number;
       session.port = port; session.urls = ips.map((ip) => `http://${ip}:${port}/c/${token}`); session.url = session.urls[0] ?? `http://127.0.0.1:${port}/c/${token}`;
       resolve(session);
     });

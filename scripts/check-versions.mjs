@@ -37,6 +37,10 @@ try {
     if (i && cmp(importer.history[i-1].version,importer.history[i].version) <= 0) throw Error("Importer history must contain unique, descending version numbers");
   }
 } catch(e) { console.error("Importer version history: "+e.message);errors++; }
+if (existsSync(new URL("package-lock.json",root))) {
+  const lock = JSON.parse(readFileSync(new URL("package-lock.json",root),"utf8")), v = read("package.json");
+  if (lock.version !== v || (lock.packages?.[""] && lock.packages[""].version !== v)) { console.error("package-lock.json version must equal package.json: "+v);errors++; }
+}
 const at = process.argv.indexOf("--base");
 if (at >= 0) {
   const candidate = process.argv[at+1];

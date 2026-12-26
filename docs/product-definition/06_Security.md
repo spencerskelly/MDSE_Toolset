@@ -16,7 +16,7 @@ Each user uses a separate local Git clone outside sync roots; new vaults target 
 
 ## Development data boundary
 
-Apply the [public data policy](../PUBLIC_DATA_POLICY.md) to all development branches, logs, issues, fixtures, artifacts and exports, regardless of visibility. Do not import actual company engineering information, protected source IDs, private ledgers, credentials, or reconstructable derived records into this repository. Use synthetic fixtures and reviewed non-proprietary abstractions; real engineering ingestion and equivalence evaluation occur only in authorized private/local storage. Screening is a backstop, not a confidentiality guarantee. A standard/parser pass does not authorize release or certify fidelity of private imported data.
+The development repository may be opened as a plain Obsidian documentation workspace but must not be initialized as an MDSE vault. Apply the [public data policy](../PUBLIC_DATA_POLICY.md) to all development branches, logs, issues, fixtures, artifacts and exports, regardless of visibility. Do not import actual company engineering information, protected source IDs, private ledgers, credentials, or reconstructable derived records into this repository. Use synthetic fixtures and reviewed non-proprietary abstractions; real engineering ingestion and equivalence evaluation occur only in authorized private/local storage. Screening is a backstop, not a confidentiality guarantee. A standard/parser pass does not authorize release or certify fidelity of private imported data.
 
 ## Legacy author and template allocation transition
 
@@ -25,3 +25,8 @@ The existing UID format, person notes and codes remain readable. Authentication 
 ## Signed workstation configuration review
 
 The candidate review utility verifies an Ed25519 signed, bounded, canonical JSON deployment-binding manifest against an independently supplied public key, exact digest, root identity and enrollment metadata hashes. It checks provider-scoped account, author code, vault, enrollment, and a maximum 30-day review window against a supplied read-only binding observation. The host must independently establish key provenance, clock, observation freshness, ACLs and trusted installation; a supplied signature alone grants no write authority. No credentials or real employee identities belong in development or operational packages.
+
+AI service identities are distinct, scoped to task sources and proposal stores. Keep review authorization, native trust, credentials and transaction/recovery state beyond AI's write permissions. All AI-produced data remains untrusted until validated and independently authorized. Mapping and checksum checks are not authentication, physical storage qualification or data-loss-prevention controls. See [storage and AI architecture](../STORAGE_AUTHORITY_AND_AI.md).
+
+### Owner-controlled native definition and verification plan boundaries
+[Native definition authoring](workflows/Native_Definition_Authoring.md) distinguishes local guarded Draft writes from controlled nonpart authorization and owner-only plan issue/amendments. Local author matches are not authentication. Procedure version records are hash-chained evidence, not signatures; protected Git history is the control against coordinated rewriting. No issue, amendment, delegated approval, publication or release until qualified protected authority and exact evidence.
